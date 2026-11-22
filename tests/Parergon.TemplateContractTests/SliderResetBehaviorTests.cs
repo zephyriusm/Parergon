@@ -22,12 +22,8 @@ public sealed class SliderResetBehaviorTests
     [Fact]
     public Task Double_press_resets_before_child_controls_handle_the_pointer() => AvaloniaTestRuntime.RunAsync(() =>
     {
-        var child = new Border();
-        var slider = new Slider
-        {
-            Value = 72d,
-            Template = new FuncControlTemplate<Slider>((_, _) => child),
-        };
+        var child  = new Border();
+        var slider = new Slider { Value = 72d, Template = new FuncControlTemplate<Slider>((_, _) => child), };
         slider.ApplyTemplate();
         var childPresses = 0;
         child.AddHandler(InputElement.PointerPressedEvent, (_, _) => childPresses++);
@@ -52,8 +48,8 @@ public sealed class SliderResetBehaviorTests
     [Fact]
     public Task Disabled_controls_right_clicks_and_removed_commands_do_not_reset() => AvaloniaTestRuntime.RunAsync(() =>
     {
-        var slider = new Slider();
-        var resets = 0;
+        var slider  = new Slider();
+        var resets  = 0;
         var command = new RelayCommand(() => resets++);
         SliderResetBehavior.SetCommand(slider, command);
         slider.RaiseEvent(Press(slider, slider, 2, leftButton: false));
@@ -72,50 +68,53 @@ public sealed class SliderResetBehaviorTests
     });
 
     [Fact]
-    public Task Output_quality_slider_resets_through_its_real_binding_without_changing_format_or_destination() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        using var services = new ServiceCollection()
-            .AddWatermarkApplication()
-            .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
-            .AddSingleton(new ApplicationConfigurationService(null, null))
-            .BuildServiceProvider();
-        var workspace = services.GetRequiredService<WorkspaceViewModel>();
-        var host = workspace.Gallery.Session;
-        host.OutputEditor.DestinationFolder = "C:\\Export";
-        host.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg).SelectCommand.Execute(null);
-        host.OutputEditor.JpegQuality = 60;
-        // Export settings live in the third inspector tab; TabControl only realizes
-        // the selected tab's content, so open it through the view model binding.
-        workspace.Gallery.SelectedInspectorTabIndex = 2;
-        var gallery = new GalleryView { DataContext = workspace.Gallery };
-        var window = new Window { Content = gallery };
-        try
+    public Task Output_quality_slider_resets_through_its_real_binding_without_changing_format_or_destination() =>
+        AvaloniaTestRuntime.RunAsync(() =>
         {
-            window.Measure(new Size(1280, 780));
-            window.Arrange(new Rect(0, 0, 1280, 780));
-            var slider = Assert.Single(window.GetVisualDescendants().OfType<Slider>());
-            Assert.Equal(60d, slider.Value);
-            var command = SliderResetBehavior.GetCommand(slider);
-            Assert.NotNull(command);
-            Assert.True(command.CanExecute(null));
-            var press = Press(slider, slider, 2);
-            slider.RaiseEvent(press);
-            Assert.True(press.Handled);
+            using var services = new ServiceCollection()
+                .AddWatermarkApplication()
+                .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
+                .AddSingleton(new ApplicationConfigurationService(null, null))
+                .BuildServiceProvider();
+            var workspace = services.GetRequiredService<WorkspaceViewModel>();
+            var host      = workspace.Gallery.Session;
+            host.OutputEditor.DestinationFolder = "C:\\Export";
+            host.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg).SelectCommand
+                .Execute(null);
+            host.OutputEditor.JpegQuality               = 60;
+            // Export settings live in the third inspector tab; TabControl only realizes
+            // the selected tab's content, so open it through the view model binding.
+            workspace.Gallery.SelectedInspectorTabIndex = 2;
+            var gallery = new GalleryView { DataContext = workspace.Gallery };
+            var window  = new Window { Content          = gallery };
+            try
+            {
+                window.Measure(new Size(1280, 780));
+                window.Arrange(new Rect(0, 0, 1280, 780));
+                var slider = Assert.Single(window.GetVisualDescendants().OfType<Slider>());
+                Assert.Equal(60d, slider.Value);
+                var command = SliderResetBehavior.GetCommand(slider);
+                Assert.NotNull(command);
+                Assert.True(command.CanExecute(null));
+                var press = Press(slider, slider, 2);
+                slider.RaiseEvent(press);
+                Assert.True(press.Handled);
 
-            Assert.Equal(NativeRenderContract.DefaultJpegQuality, host.OutputEditor.JpegQuality);
-            Assert.Equal("C:\\Export", host.OutputEditor.DestinationFolder);
-            Assert.Equal(OutputFormatMode.Jpeg, host.OutputEditor.FormatMode);
-        }
-        finally
-        {
-            gallery.DataContext = null;
-            window.Close();
-        }
-    });
+                Assert.Equal(NativeRenderContract.DefaultJpegQuality, host.OutputEditor.JpegQuality);
+                Assert.Equal("C:\\Export", host.OutputEditor.DestinationFolder);
+                Assert.Equal(OutputFormatMode.Jpeg, host.OutputEditor.FormatMode);
+            }
+            finally
+            {
+                gallery.DataContext = null;
+                window.Close();
+            }
+        });
 
     private static PointerPressedEventArgs Press(Control source, Visual root, int clickCount, bool leftButton = true) =>
         new(source, new Pointer(0, PointerType.Mouse, true), root, default, 0,
-            new PointerPointProperties(leftButton ? RawInputModifiers.LeftMouseButton : RawInputModifiers.RightMouseButton,
+            new PointerPointProperties(
+                leftButton ? RawInputModifiers.LeftMouseButton : RawInputModifiers.RightMouseButton,
                 leftButton ? PointerUpdateKind.LeftButtonPressed : PointerUpdateKind.RightButtonPressed),
             KeyModifiers.None, clickCount);
 }

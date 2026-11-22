@@ -15,7 +15,7 @@ public sealed class ImageDataEditorTests
     public void Draft_commits_only_changed_fields_without_rounding_untouched_values()
     {
         var source = CreateMetadata();
-        var draft = new ImageDataEditDraftViewModel(source) { IsoText = "400" };
+        var draft  = new ImageDataEditDraftViewModel(source) { IsoText = "400" };
 
         Assert.True(draft.TryCreateOverride(out var patch));
 
@@ -40,19 +40,19 @@ public sealed class ImageDataEditorTests
     {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata())
         {
-            LensText = "",
-            CameraText = " ",
+            LensText        = "",
+            CameraText      = " ",
             FocalLengthText = "",
-            ApertureText = "",
-            ShutterText = "",
-            IsoText = "",
-            CapturedText = "",
+            ApertureText    = "",
+            ShutterText     = "",
+            IsoText         = "",
+            CapturedText    = "",
         };
         Assert.True(draft.TryCreateOverride(out var patch));
         var effective = patch.ApplyTo(CreateMetadata());
 
         Assert.True(patch.HasLens && patch.HasCamera && patch.HasFocalLength && patch.HasAperture
-            && patch.HasShutter && patch.HasIso && patch.HasCaptured);
+                    && patch.HasShutter && patch.HasIso && patch.HasCaptured);
         Assert.Null(effective.LensMake);
         Assert.Null(effective.LensModel);
         Assert.Null(effective.CameraMake);
@@ -73,18 +73,14 @@ public sealed class ImageDataEditorTests
     [InlineData("70mm")]
     public void Focal_length_and_aperture_reject_nonpositive_or_nonfinite_values(string text)
     {
-        var draft = new ImageDataEditDraftViewModel(CreateMetadata())
-        {
-            FocalLengthText = text,
-            ApertureText = text,
-        };
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { FocalLengthText = text, ApertureText = text, };
 
         Assert.False(draft.TryCreateOverride(out var patch));
         Assert.True(patch.IsEmpty);
         Assert.True(draft.HasFocalLengthError);
         Assert.True(draft.HasApertureError);
         draft.FocalLengthText = "35.5";
-        draft.ApertureText = "4";
+        draft.ApertureText    = "4";
         Assert.False(draft.HasFocalLengthError);
         Assert.False(draft.HasApertureError);
         Assert.True(draft.TryCreateOverride(out _));
@@ -99,7 +95,8 @@ public sealed class ImageDataEditorTests
     {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata()) { ShutterText = text };
         Assert.True(draft.TryCreateOverride(out var patch));
-        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), patch.ShutterSpeedSeconds);
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture),
+            patch.ShutterSpeedSeconds);
     }
 
     [Theory]
@@ -128,7 +125,8 @@ public sealed class ImageDataEditorTests
 
         Assert.True(draft.TryCreateOverride(out var patch));
 
-        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), patch.ShutterSpeedSeconds);
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture),
+            patch.ShutterSpeedSeconds);
         Assert.False(draft.HasShutterError);
     }
 
@@ -162,7 +160,7 @@ public sealed class ImageDataEditorTests
     public void Blank_shutter_inputs_explicitly_clear_the_original_exposure(string text)
     {
         var source = CreateMetadata();
-        var draft = new ImageDataEditDraftViewModel(source) { ShutterText = text };
+        var draft  = new ImageDataEditDraftViewModel(source) { ShutterText = text };
 
         Assert.True(draft.TryCreateOverride(out var patch));
 
@@ -192,11 +190,11 @@ public sealed class ImageDataEditorTests
     public void Iso_and_captured_errors_hold_the_whole_edit_until_valid()
     {
         var submissions = new List<ImageMetadataOverride>();
-        var model = new ImageDataViewModel(applyOverride: submissions.Add);
+        var model       = new ImageDataViewModel(applyOverride: submissions.Add);
         model.SetImage(Presentation(), CreateMetadata());
         model.BeginEditCommand.Execute(null);
-        model.Draft!.LensText = "New lens";
-        model.Draft.IsoText = "12.5";
+        model.Draft!.LensText    = "New lens";
+        model.Draft.IsoText      = "12.5";
         model.Draft.CapturedText = "2026-02-30 19:17:17";
 
         model.CompleteEditCommand.Execute(null);
@@ -205,7 +203,7 @@ public sealed class ImageDataEditorTests
         Assert.True(model.Draft.HasIsoError);
         Assert.True(model.Draft.HasCapturedError);
         Assert.Empty(submissions);
-        model.Draft.IsoText = "400";
+        model.Draft.IsoText      = "400";
         model.Draft.CapturedText = "2026-10-10 19:17:17";
         model.CompleteEditCommand.Execute(null);
         Assert.False(model.IsEditing);
@@ -236,12 +234,8 @@ public sealed class ImageDataEditorTests
     [InlineData("Nikon Z fc")]
     public void Camera_edits_preserve_the_complete_entered_model_and_matching_manufacturer(string text)
     {
-        var source = new ImageMetadata
-        {
-            CameraMake = "NIKON CORPORATION",
-            CameraModel = "NIKON Z 30",
-        };
-        var draft = new ImageDataEditDraftViewModel(source) { CameraText = text };
+        var source = new ImageMetadata { CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z 30", };
+        var draft  = new ImageDataEditDraftViewModel(source) { CameraText = text };
 
         Assert.True(draft.TryCreateOverride(out var patch));
 
@@ -271,8 +265,7 @@ public sealed class ImageDataEditorTests
     {
         var draft = new ImageDataEditDraftViewModel(CreateMetadata())
         {
-            CameraText = "Nikon\nZ 8",
-            LensText = "Example\r\nLens",
+            CameraText = "Nikon\nZ 8", LensText = "Example\r\nLens",
         };
         Assert.True(draft.TryCreateOverride(out var patch));
         Assert.Equal("Nikon Z 8", patch.CameraModel);
@@ -281,49 +274,50 @@ public sealed class ImageDataEditorTests
     }
 
     [Fact]
-    public Task Localization_and_presentation_refresh_keep_drafts_and_confirmed_clipboard_separate() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        var originalCulture = CultureInfo.CurrentUICulture;
-        var originalDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
-        var localization = new LocalizationService("en-US", preferencePath: null);
-        try
+    public Task Localization_and_presentation_refresh_keep_drafts_and_confirmed_clipboard_separate() =>
+        AvaloniaTestRuntime.RunAsync(() =>
         {
-            var submissions = new List<ImageMetadataOverride>();
-            var model = new ImageDataViewModel(localization, submissions.Add);
-            model.SetImage(Presentation(), CreateMetadata());
-            model.BeginEditCommand.Execute(null);
-            var draft = model.Draft!;
-            draft.LensText = "Unconfirmed lens";
-            draft.IsoText = "invalid";
-            model.CompleteEditCommand.Execute(null);
-            var englishError = draft.IsoError;
+            var originalCulture        = CultureInfo.CurrentUICulture;
+            var originalDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
+            var localization           = new LocalizationService("en-US", preferencePath: null);
+            try
+            {
+                var submissions = new List<ImageMetadataOverride>();
+                var model       = new ImageDataViewModel(localization, submissions.Add);
+                model.SetImage(Presentation(), CreateMetadata());
+                model.BeginEditCommand.Execute(null);
+                var draft = model.Draft!;
+                draft.LensText = "Unconfirmed lens";
+                draft.IsoText  = "invalid";
+                model.CompleteEditCommand.Execute(null);
+                var englishError = draft.IsoError;
 
-            localization.SetCulture("zh-CN");
-            model.SetPresentation(Presentation(clipboard: "confirmed Chinese"));
-            model.RefreshLocalization();
+                localization.SetCulture("zh-CN");
+                model.SetPresentation(Presentation(clipboard: "confirmed Chinese"));
+                model.RefreshLocalization();
 
-            Assert.Same(draft, model.Draft);
-            Assert.Equal("Unconfirmed lens", draft.LensText);
-            Assert.NotEqual(englishError, draft.IsoError);
-            Assert.Equal("confirmed Chinese", model.ClipboardText);
-            Assert.Empty(submissions);
-            model.CancelEditCommand.Execute(null);
-            Assert.False(model.IsEditing);
-            Assert.Null(model.Draft);
-        }
-        finally
-        {
-            localization.SetCulture(originalCulture.Name);
-            CultureInfo.DefaultThreadCurrentUICulture = originalDefaultCulture;
-            CultureInfo.CurrentUICulture = originalCulture;
-        }
-    });
+                Assert.Same(draft, model.Draft);
+                Assert.Equal("Unconfirmed lens", draft.LensText);
+                Assert.NotEqual(englishError, draft.IsoError);
+                Assert.Equal("confirmed Chinese", model.ClipboardText);
+                Assert.Empty(submissions);
+                model.CancelEditCommand.Execute(null);
+                Assert.False(model.IsEditing);
+                Assert.Null(model.Draft);
+            }
+            finally
+            {
+                localization.SetCulture(originalCulture.Name);
+                CultureInfo.DefaultThreadCurrentUICulture = originalDefaultCulture;
+                CultureInfo.CurrentUICulture              = originalCulture;
+            }
+        });
 
     [Fact]
     public void Loading_or_switching_images_cancels_drafts_and_missing_exif_remains_editable()
     {
         var submissions = new List<ImageMetadataOverride>();
-        var model = new ImageDataViewModel(applyOverride: submissions.Add);
+        var model       = new ImageDataViewModel(applyOverride: submissions.Add);
         Assert.False(model.CanEdit);
         model.SetImage(Presentation(), new ImageMetadata());
         Assert.True(model.CanEdit);
@@ -347,7 +341,7 @@ public sealed class ImageDataEditorTests
     public void Untouched_completion_does_not_submit_or_rewrite_original_camera_or_date()
     {
         var submissions = new List<ImageMetadataOverride>();
-        var model = new ImageDataViewModel(applyOverride: submissions.Add);
+        var model       = new ImageDataViewModel(applyOverride: submissions.Add);
         model.SetImage(Presentation(), CreateMetadata());
         model.BeginEditCommand.Execute(null);
         model.CompleteEditCommand.Execute(null);
@@ -358,21 +352,23 @@ public sealed class ImageDataEditorTests
 
     private static ImageDataPresentation Presentation(string name = "photo.png", string clipboard = "confirmed") => new(
         name,
-        [new("File", name), new("Image", "7008 × 4672 · PNG"), new("Lens", "Original lens"),
+        [
+            new("File", name), new("Image", "7008 × 4672 · PNG"), new("Lens", "Original lens"),
             new("Camera", "Sony ILCE-7M4"), new("Shooting", "70mm · f/2.8 · 1/50s · ISO 200"),
-            new("Captured", "2026-05-02 19:17:17"), new("ICC Profile", "Rec.2020")],
+            new("Captured", "2026-05-02 19:17:17"), new("ICC Profile", "Rec.2020")
+        ],
         clipboard);
 
     private static ImageMetadata CreateMetadata() => new()
     {
-        CameraMake = "SONY",
-        CameraModel = "ILCE-7M4",
-        LensMake = "SIGMA",
-        LensModel = "24-70mm F2.8 DG DN | Art 019",
+        CameraMake             = "SONY",
+        CameraModel            = "ILCE-7M4",
+        LensMake               = "SIGMA",
+        LensModel              = "24-70mm F2.8 DG DN | Art 019",
         FocalLengthMillimeters = 69.5,
-        Aperture = 2.79999,
-        ShutterSpeedSeconds = 0.02m,
-        Iso = 200,
-        DateTimeOriginal = new DateTime(2026, 5, 2, 19, 17, 17).AddTicks(1234),
+        Aperture               = 2.79999,
+        ShutterSpeedSeconds    = 0.02m,
+        Iso                    = 200,
+        DateTimeOriginal       = new DateTime(2026, 5, 2, 19, 17, 17).AddTicks(1234),
     };
 }

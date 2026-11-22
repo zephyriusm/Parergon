@@ -9,9 +9,9 @@ namespace Parergon.App.ViewModels;
 public sealed partial class GalleryFieldEditorViewModel
 {
     private string _validationError = "";
-    private bool _hasAcceptedCommit;
-    private string _effectiveStyleSummary = "";
-    private bool _isCardSeparatorVisible = true;
+    private bool   _hasAcceptedCommit;
+    private string _effectiveStyleSummary  = "";
+    private bool   _isCardSeparatorVisible = true;
 
     /// <summary>
     /// A card's separator is hidden while it has neither spacing nor a separator. Other fields keep it
@@ -22,6 +22,7 @@ public sealed partial class GalleryFieldEditorViewModel
         get => _isCardSeparatorVisible;
         internal set => SetProperty(ref _isCardSeparatorVisible, value);
     }
+
     public string EffectiveStyleSummary
     {
         get => _effectiveStyleSummary;
@@ -33,11 +34,12 @@ public sealed partial class GalleryFieldEditorViewModel
             }
         }
     }
+
     public bool ShowEffectiveStyleSummary => StudioPropertySchema.IsStyle(Field.Rule.Property);
 
-    public string ValidationError => _validationError;
-    public bool HasValidationError => ValidationError.Length != 0;
-    public bool IsToolbarField => Field.Rule.Property is "text.font.weight" or "text.font.slant" or "text.align";
+    public string ValidationError    => _validationError;
+    public bool   HasValidationError => ValidationError.Length != 0;
+    public bool   IsToolbarField     => Field.Rule.Property is "text.font.weight" or "text.font.slant" or "text.align";
 
     public void SetValidationError(string message)
     {
@@ -48,21 +50,26 @@ public sealed partial class GalleryFieldEditorViewModel
     public void AcceptCommittedValue(GalleryOverrideValue value)
     {
         _hasAcceptedCommit = true;
-        _original = value;
+        _original          = value;
         _originalSignature = Signature(value);
-        _textContent = (value as GalleryValue<DesignTextContent>)?.Value;
+        _textContent       = (value as GalleryValue<DesignTextContent>)?.Value;
         if (IsFontSize && value is not GalleryMissingValue && ModeOptions.Any(option => option.Value == "template"))
         {
             ModeOptions = ModeOptions.Where(option => option.Value != "template").ToArray();
             OnPropertyChanged(nameof(ModeOptions));
         }
+
         SetValidationError("");
         SyncChoiceSelection();
-        foreach (var property in new[] { nameof(HasMissingDeclaration), nameof(ShowSpecifyValueToggle), nameof(CanEditTypedValue), nameof(ContentSummary),
-            nameof(SelectedFontFamily) })
+        foreach (var property in new[]
+                 {
+                     nameof(HasMissingDeclaration), nameof(ShowSpecifyValueToggle), nameof(CanEditTypedValue),
+                     nameof(ContentSummary), nameof(SelectedFontFamily)
+                 })
         {
             OnPropertyChanged(property);
         }
+
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(ShowReset));
         ApplyCommand.NotifyCanExecuteChanged();
@@ -71,9 +78,12 @@ public sealed partial class GalleryFieldEditorViewModel
     internal object? ReadBufferedValue()
     {
         var value = CandidateValue();
-        return value is GalleryMissingValue or GalleryInheritValue ? null : value.GetType().GetProperty("Value")?.GetValue(value);
+        return value is GalleryMissingValue or GalleryInheritValue
+            ? null
+            : value.GetType().GetProperty("Value")?.GetValue(value);
     }
-    internal bool InheritsBufferedStyle => CandidateValue() is GalleryInheritValue;
+
+    internal bool InheritsBufferedStyle         => CandidateValue() is GalleryInheritValue;
     internal bool HasMissingBufferedDeclaration => CandidateValue() is GalleryMissingValue;
 
     internal bool AllowsToolbarValue(object value)
@@ -90,12 +100,14 @@ public sealed partial class GalleryFieldEditorViewModel
         }
 
         var element = JsonSerializer.SerializeToElement(value, value.GetType(), TemplateDocumentSerializer.Options);
-        if (!Field.Rule.AllowedValues.IsDefaultOrEmpty && !Field.Rule.AllowedValues.Any(allowed => JsonElement.DeepEquals(allowed, element)))
+        if (!Field.Rule.AllowedValues.IsDefaultOrEmpty &&
+            !Field.Rule.AllowedValues.Any(allowed => JsonElement.DeepEquals(allowed, element)))
         {
             return false;
         }
 
-        if (value is int number && (Field.Rule.Range?.Min is { } min && number < min || Field.Rule.Range?.Max is { } max && number > max))
+        if (value is int number && (Field.Rule.Range?.Min is { } min && number < min ||
+                                    Field.Rule.Range?.Max is { } max && number > max))
         {
             return false;
         }
@@ -113,11 +125,13 @@ public sealed partial class GalleryFieldEditorViewModel
         if (IsSimpleStyle && value is string text)
         {
             SimpleStyleInherit = false;
-            StringValue = text;
+            StringValue        = text;
             return;
         }
+
         var scalar = Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
-        var option = TypedEditor.Options.FirstOrDefault(candidate => string.Equals(candidate.Value, scalar, StringComparison.OrdinalIgnoreCase));
+        var option = TypedEditor.Options.FirstOrDefault(candidate =>
+            string.Equals(candidate.Value, scalar, StringComparison.OrdinalIgnoreCase));
         // Option-backed strings/enums read SelectedOption, never TextValue.
         // A value missing from the list must not silently retain the previous option.
         if (TypedEditor.HasOptions && option is null)
@@ -125,7 +139,7 @@ public sealed partial class GalleryFieldEditorViewModel
             return;
         }
 
-        UseTypedValue = true;
+        UseTypedValue           = true;
         TypedEditor.IsInherited = false;
         if (option is not null)
         {
@@ -144,7 +158,7 @@ public sealed partial class GalleryFieldEditorViewModel
             return;
         }
 
-        UseTypedValue = true;
+        UseTypedValue           = true;
         TypedEditor.IsInherited = false;
         var solid = TypedEditor.Options.FirstOrDefault(option => option.Value == nameof(SolidForeground));
         if (solid is not null)

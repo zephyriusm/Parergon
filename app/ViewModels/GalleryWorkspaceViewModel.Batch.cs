@@ -13,38 +13,53 @@ namespace Parergon.App.ViewModels;
 /// </summary>
 public sealed partial class GalleryWorkspaceViewModel
 {
-    private sealed record PeerEdit(ImageItemViewModel Photo, GalleryWatermarkInstance Instance, long Revision, ImageFileVersion Version,
-        ImageMetadataOverride? Metadata, GalleryInstanceCandidate Candidate, PhotoState Before);
+    private sealed record PeerEdit(
+        ImageItemViewModel Photo,
+        GalleryWatermarkInstance Instance,
+        long Revision,
+        ImageFileVersion Version,
+        ImageMetadataOverride? Metadata,
+        GalleryInstanceCandidate Candidate,
+        PhotoState Before);
 
     private int _lastBatchApplied;
     private int _lastBatchTargets;
 
     /// <summary>Number of photos a change applies to, including the previewed photo.</summary>
     public int BatchEditCount => Session.SelectedImage is { } current ? BatchPeers(current).Count + 1 : 0;
+
     public bool IsBatchEditing => BatchEditCount > 1;
-    public string BatchEditStatus => !IsBatchEditing ? ""
+
+    public string BatchEditStatus => !IsBatchEditing
+        ? ""
         : _lastBatchTargets > 0 && _lastBatchApplied < _lastBatchTargets
-            ? string.Format(_localization.Culture, Text("Gallery_BatchPartial", "Applied to {0} of {1} selected photos"), _lastBatchApplied, _lastBatchTargets)
-            : string.Format(_localization.Culture, Text("Gallery_BatchHint", "Changes apply to all {0} selected photos"), BatchEditCount);
+            ? string.Format(_localization.Culture,
+                Text("Gallery_BatchPartial", "Applied to {0} of {1} selected photos"), _lastBatchApplied,
+                _lastBatchTargets)
+            : string.Format(_localization.Culture,
+                Text("Gallery_BatchHint", "Changes apply to all {0} selected photos"), BatchEditCount);
 
     /// <summary>Other photos edited together with <paramref name="current"/>; none unless it is itself selected.</summary>
     private IReadOnlyList<ImageItemViewModel> BatchPeers(ImageItemViewModel current) => current.IsSelected
-        ? Session.Images.Where(photo => photo.IsSelected && !ReferenceEquals(photo, current) && photo.WatermarkInstance is not null).ToArray()
+        ? Session.Images.Where(photo =>
+            photo.IsSelected && !ReferenceEquals(photo, current) && photo.WatermarkInstance is not null).ToArray()
         : [];
 
     private async Task<IReadOnlyList<PeerEdit>> PreparePeerEditsAsync(ImageItemViewModel current,
-        IReadOnlyList<GalleryFieldOverride> edits, IReadOnlyList<GalleryFieldKey> resets, CancellationToken cancellationToken)
+        IReadOnlyList<GalleryFieldOverride> edits, IReadOnlyList<GalleryFieldKey> resets,
+        CancellationToken cancellationToken)
     {
         // Buffers flushed for a photo that is no longer previewed (for example before export)
         // were typed under an earlier selection, so they stay on that photo alone.
-        var peers = ReferenceEquals(Session.SelectedImage, current) ? BatchPeers(current) : [];
+        var peers    = ReferenceEquals(Session.SelectedImage, current) ? BatchPeers(current) : [];
         var prepared = new List<PeerEdit>();
-        var ppi = CapturePpi();
+        var ppi      = CapturePpi();
         foreach (var photo in peers)
         {
             var instance = photo.WatermarkInstance!;
-            var keys = _instances.GetFields(instance).Select(field => new GalleryFieldKey(field.Target, field.Rule.Property)).ToHashSet();
-            var peerEdits = edits.Where(edit => keys.Contains(edit.Key)).ToArray();
+            var keys = _instances.GetFields(instance)
+                .Select(field => new GalleryFieldKey(field.Target, field.Rule.Property)).ToHashSet();
+            var peerEdits  = edits.Where(edit => keys.Contains(edit.Key)).ToArray();
             var peerResets = resets.Where(keys.Contains).ToArray();
             if (peerEdits.Length + peerResets.Length == 0)
             {
@@ -53,11 +68,12 @@ public sealed partial class GalleryWorkspaceViewModel
 
             try
             {
-                var before = CapturePhotoState(photo);
+                var before    = CapturePhotoState(photo);
                 var candidate = _instances.CaptureCandidate(instance, peerEdits, peerResets);
-                var input = Input(photo, candidate.Materialized.Snapshot, ppi);
+                var input     = Input(photo, candidate.Materialized.Snapshot, ppi);
                 await _renderer.ValidateAsync(input, cancellationToken);
-                prepared.Add(new(photo, instance, instance.EditRevision, photo.Version, input.MetadataOverride, candidate, before));
+                prepared.Add(new(photo, instance, instance.EditRevision, photo.Version, input.MetadataOverride,
+                    candidate, before));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -69,6 +85,7 @@ public sealed partial class GalleryWorkspaceViewModel
                 // the batch status reports how many photos actually changed.
             }
         }
+
         _lastBatchTargets = peers.Count + 1;
         _lastBatchApplied = 1;
         return prepared;
@@ -76,10 +93,12 @@ public sealed partial class GalleryWorkspaceViewModel
 
     private bool IsPeerCurrent(PeerEdit peer) => Session.Images.Contains(peer.Photo) && peer.Photo.IsSelected
         && ReferenceEquals(peer.Photo.WatermarkInstance, peer.Instance) && peer.Instance.EditRevision == peer.Revision
-        && Equals(peer.Photo.Version, peer.Version) && Equals(Session.CaptureMetadataOverride(peer.Photo), peer.Metadata);
+        && Equals(peer.Photo.Version, peer.Version) &&
+        Equals(Session.CaptureMetadataOverride(peer.Photo), peer.Metadata);
 
     /// <summary>Commits the previewed photo and its still-current peers as one atomic, single-step change.</summary>
-    private void CommitWithPeers(ImageItemViewModel photo, GalleryWatermarkInstance instance, GalleryInstanceCandidate candidate,
+    private void CommitWithPeers(ImageItemViewModel photo, GalleryWatermarkInstance instance,
+        GalleryInstanceCandidate candidate,
         PhotoState before, IReadOnlyList<PeerEdit> peers, Action? afterCommit = null)
     {
         var current = peers.Where(IsPeerCurrent).ToArray();
@@ -88,6 +107,7 @@ public sealed partial class GalleryWorkspaceViewModel
         {
             ForgetFields(peer.Instance.InstanceId);
         }
+
         afterCommit?.Invoke();
         RecordHistory([before, .. current.Select(peer => peer.Before)],
             [CapturePhotoState(photo), .. current.Select(peer => CapturePhotoState(peer.Photo))]);
@@ -117,7 +137,8 @@ public sealed partial class GalleryWorkspaceViewModel
         var overridden = ActiveInstance?.Overrides.Select(edit => edit.Key).ToHashSet() ?? [];
         foreach (var field in Fields)
         {
-            field.IsOverridden = overridden.Contains(new GalleryFieldKey(field.Field.Target, field.Field.Rule.Property));
+            field.IsOverridden =
+                overridden.Contains(new GalleryFieldKey(field.Field.Target, field.Field.Rule.Property));
         }
     }
 
@@ -143,6 +164,7 @@ public sealed partial class GalleryWorkspaceViewModel
                     }
                 }
             }
+
             field.IsMixed = mixed;
         }
     }
@@ -152,8 +174,13 @@ public sealed partial class GalleryWorkspaceViewModel
         var value = _instances.GetDeclaredValue(instance, field.Target, field.Rule.Property);
         try
         {
-            return value.GetType().FullName + ":" + JsonSerializer.Serialize(value, value.GetType(), TemplateDocumentSerializer.Options);
+            return value.GetType().FullName + ":" +
+                   JsonSerializer.Serialize(value, value.GetType(), TemplateDocumentSerializer.Options);
         }
-        catch (Exception exception) when (exception is NotSupportedException or JsonException or InvalidOperationException) { return value.ToString() ?? ""; }
+        catch (Exception exception) when (exception is NotSupportedException or JsonException
+                                              or InvalidOperationException)
+        {
+            return value.ToString() ?? "";
+        }
     }
 }

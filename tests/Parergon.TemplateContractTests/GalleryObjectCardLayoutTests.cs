@@ -20,17 +20,24 @@ public sealed class GalleryObjectCardLayoutTests
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
-            foreach (var id in new[] { "builtin.overlay-frame-v8", "builtin.impression-frame-v8", "builtin.travel-journal-v8", "builtin.bury-frame-v8" })
+            foreach (var id in new[]
+                     {
+                         "builtin.overlay-frame-v8", "builtin.impression-frame-v8", "builtin.travel-journal-v8",
+                         "builtin.bury-frame-v8"
+                     })
             {
                 gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == id));
                 await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
                 fixture.Arrange();
                 Assert.NotEmpty(gallery.ObjectCards);
                 Assert.Single(gallery.ObjectCards, card => card.IsExpanded);
-                Assert.All(gallery.ObjectCards, card => Assert.False(string.IsNullOrWhiteSpace(card.Summary), card.Name));
+                Assert.All(gallery.ObjectCards,
+                    card => Assert.False(string.IsNullOrWhiteSpace(card.Summary), card.Name));
                 Assert.Equal(gallery.ObjectCards, gallery.ObjectCardGroups.SelectMany(group => group.Cards));
-                Assert.All(gallery.ObjectCardGroups, group => Assert.Equal(gallery.ObjectCardGroups.Count > 1, group.ShowTitle));
-                Assert.Equal(gallery.ObjectCardGroups.Count, gallery.ObjectCardGroups.Select(group => group.Title).Distinct().Count());
+                Assert.All(gallery.ObjectCardGroups,
+                    group => Assert.Equal(gallery.ObjectCardGroups.Count > 1, group.ShowTitle));
+                Assert.Equal(gallery.ObjectCardGroups.Count,
+                    gallery.ObjectCardGroups.Select(group => group.Title).Distinct().Count());
                 fixture.Capture("cards-" + id["builtin.".Length..^"-v8".Length]);
             }
 
@@ -51,12 +58,17 @@ public sealed class GalleryObjectCardLayoutTests
             Assert.False(gallery.ObjectCards.First(item => item.Target == card.Target).IsModified);
 
             // The colour field has half of its row, which still shows the value at the narrowest inspector.
-            var grid = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Grid>("GalleryWorkspaceGrid")!;
+            var grid =
+                fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Grid>(
+                    "GalleryWorkspaceGrid")!;
             grid.ColumnDefinitions[4].Width = new GridLength(260);
             fixture.Arrange();
-            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+            }, DispatcherPriority.Background);
             fixture.Arrange();
-            var colorField = fixture.Window.GetVisualDescendants().OfType<Border>().First(border => border.Name == "GalleryTextColorField" && border.IsVisible);
+            var colorField = fixture.Window.GetVisualDescendants().OfType<Border>()
+                .First(border => border.Name == "GalleryTextColorField" && border.IsVisible);
             Assert.DoesNotContain("compact", colorField.Classes);
             Assert.True(colorField.Bounds.Width >= GalleryObjectCardView.ColorHexMinimumWidth);
             fixture.Capture("cards-narrow");
@@ -70,19 +82,22 @@ public sealed class GalleryObjectCardLayoutTests
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
-            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.impression-frame-v8"));
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
+                entry.TemplateId == "builtin.impression-frame-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             var card = gallery.ObjectCards.First(item => item.GraphicField is not null);
             card.IsExpanded = true;
             fixture.Arrange();
             var editor = card.GraphicField!;
             var trigger = fixture.Window.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.Name == "GalleryLogoPickerButton" && ReferenceEquals(button.DataContext, editor));
+                .Single(button =>
+                    button.Name == "GalleryLogoPickerButton" && ReferenceEquals(button.DataContext, editor));
             Assert.True(trigger.IsVisible);
             Assert.Equal(40, trigger.Bounds.Height);
             Assert.Equal(editor.LogoOptions[0], editor.SelectedLogo);
             Assert.DoesNotContain(fixture.Window.GetVisualDescendants().OfType<ComboBox>(),
-                combo => ReferenceEquals(combo.DataContext, editor) && combo.GetSelfAndVisualAncestors().OfType<Visual>().All(item => item.IsVisible));
+                combo => ReferenceEquals(combo.DataContext, editor) &&
+                         combo.GetSelfAndVisualAncestors().OfType<Visual>().All(item => item.IsVisible));
             Assert.True(trigger.GetVisualDescendants().OfType<LogoThumbnail>().Single().HasImage);
             fixture.Capture("cards-logo");
 
@@ -91,12 +106,16 @@ public sealed class GalleryObjectCardLayoutTests
             Assert.True(flyout.IsOpen);
             var panel = Assert.IsType<Border>(flyout.Content);
             panel.UpdateLayout();
+
             Button[] Tiles()
             {
                 panel.UpdateLayout();
-                return panel.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("gallery-logo-tile")).ToArray();
+                return panel.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.Classes.Contains("gallery-logo-tile")).ToArray();
             }
-            var back = panel.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "GalleryLogoBrandBack");
+
+            var back = panel.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.Name == "GalleryLogoBrandBack");
             // First level: automatic, none, then one tile per brand.
             var tiles = Tiles();
             Assert.Equal(editor.LogoTiles.Count, tiles.Length);
@@ -104,7 +123,8 @@ public sealed class GalleryObjectCardLayoutTests
             Assert.False(back.IsVisible);
             Assert.Single(tiles, tile => tile.Classes.Contains("selected"));
             Assert.Contains("selected", tiles[0].Classes);
-            Assert.All(tiles.Skip(2), tile => Assert.True(tile.GetVisualDescendants().OfType<LogoThumbnail>().Single().HasImage));
+            Assert.All(tiles.Skip(2),
+                tile => Assert.True(tile.GetVisualDescendants().OfType<LogoThumbnail>().Single().HasImage));
             fixture.CaptureControl(panel, "cards-logo-picker");
 
             // A brand with several logos opens them on a second level instead of choosing.
@@ -116,7 +136,8 @@ public sealed class GalleryObjectCardLayoutTests
             Assert.True(back.IsVisible);
             Assert.Equal(["brand.sony.s", "brand.sony.g", "brand.sony.g-master", "brand.sony.alpha"],
                 tiles.Select(tile => ((GalleryLogoOption)tile.DataContext!).AssetId));
-            Assert.Equal(["S", "G", "G Master", "Alpha"], tiles.Select(tile => ((GalleryLogoOption)tile.DataContext!).TileCaption));
+            Assert.Equal(["S", "G", "G Master", "Alpha"],
+                tiles.Select(tile => ((GalleryLogoOption)tile.DataContext!).TileCaption));
             fixture.CaptureControl(panel, "cards-logo-picker-brand");
             back.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             tiles = Tiles();
@@ -143,8 +164,10 @@ public sealed class GalleryObjectCardLayoutTests
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
-            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
+                entry.TemplateId == "builtin.classic-camera-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
             async Task Settle()
             {
                 await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
@@ -153,7 +176,9 @@ public sealed class GalleryObjectCardLayoutTests
 
             // Both logos and the separator live on one Logo card; no logo has a card of its own.
             var card = Assert.Single(gallery.ObjectCards, item => item.HasLogoPair);
-            Assert.DoesNotContain(gallery.ObjectCards, item => !item.HasLogoPair && item.Fields.Any(editor => editor.IsGraphicSource || editor.IsSeparatorPicker));
+            Assert.DoesNotContain(gallery.ObjectCards,
+                item => !item.HasLogoPair &&
+                        item.Fields.Any(editor => editor.IsGraphicSource || editor.IsSeparatorPicker));
             Assert.Equal("Logo", card.Name);
             Assert.Equal("主 Logo", card.PrimaryLogoField!.Label);
             Assert.Equal("副 Logo", card.SecondaryLogoField!.Label);
@@ -169,12 +194,18 @@ public sealed class GalleryObjectCardLayoutTests
 
             card.IsExpanded = true;
             fixture.Arrange();
-            var separatorView = fixture.Window.GetVisualDescendants().OfType<ContentControl>().Single(control => control.Name == "GalleryLogoSeparator");
+            var separatorView = fixture.Window.GetVisualDescendants().OfType<ContentControl>()
+                .Single(control => control.Name == "GalleryLogoSeparator");
             Assert.False(separatorView.IsEffectivelyEnabled);
-            Assert.Equal(4, separatorView.GetVisualDescendants().OfType<ToggleButton>().Count(button => button.Classes.Contains("gallery-separator-option")));
-            var pickers = fixture.Window.GetVisualDescendants().OfType<Button>().Where(button => button.Name == "GalleryLogoPickerButton"
-                && button.GetSelfAndVisualAncestors().OfType<Visual>().TakeWhile(visual => visual is not TopLevel).All(visual => visual.IsVisible)).ToArray();
-            Assert.Equal([card.PrimaryLogoField, card.SecondaryLogoField], pickers.Select(button => button.DataContext));
+            Assert.Equal(4,
+                separatorView.GetVisualDescendants().OfType<ToggleButton>()
+                    .Count(button => button.Classes.Contains("gallery-separator-option")));
+            var pickers = fixture.Window.GetVisualDescendants().OfType<Button>().Where(button =>
+                button.Name == "GalleryLogoPickerButton"
+                && button.GetSelfAndVisualAncestors().OfType<Visual>().TakeWhile(visual => visual is not TopLevel)
+                    .All(visual => visual.IsVisible)).ToArray();
+            Assert.Equal([card.PrimaryLogoField, card.SecondaryLogoField],
+                pickers.Select(button => button.DataContext));
             fixture.Capture("cards-logo-pair");
 
             var zeiss = card.SecondaryLogoField.LogoOptions.Single(option => option.AssetId == "brand.zeiss");
@@ -210,14 +241,19 @@ public sealed class GalleryObjectCardLayoutTests
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
-            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
+                entry.TemplateId == "builtin.classic-camera-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             var photo = gallery.Session.SelectedImage!;
             var logos = new Parergon.App.Services.Logos.LogoRegistry();
-            var expected = logos.Resources.Single(resource => resource.Id == logos.TryResolveAssetIdByMake(photo.Metadata.CameraMake)).BrandName;
+            var expected = logos.Resources
+                .Single(resource => resource.Id == logos.TryResolveAssetIdByMake(photo.Metadata.CameraMake)).BrandName;
             // The sample is not of the fallback brand, so a card built before the photo was read would name another one.
             Assert.NotEqual(logos.TryGetFallbackAssetId(), logos.TryResolveAssetIdByMake(photo.Metadata.CameraMake));
-            string? Shown() => gallery.ObjectCards.Single(item => item.HasLogoPair).PrimaryLogoField!.SelectedLogo!.Detail;
+
+            string? Shown() =>
+                gallery.ObjectCards.Single(item => item.HasLogoPair).PrimaryLogoField!.SelectedLogo!.Detail;
+
             Assert.Equal(expected, Shown());
 
             // Choosing the photo again builds the cards at once, before its file is read; they follow when it is.
@@ -229,9 +265,11 @@ public sealed class GalleryObjectCardLayoutTests
                 Assert.True(DateTime.UtcNow < deadline, "The sample was not read again.");
                 await Task.Delay(20, TestContext.Current.CancellationToken);
             }
+
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.Equal(expected, Shown());
-            Assert.StartsWith("自动 · " + expected, gallery.ObjectCards.Single(item => item.HasLogoPair).Summary, StringComparison.Ordinal);
+            Assert.StartsWith("自动 · " + expected, gallery.ObjectCards.Single(item => item.HasLogoPair).Summary,
+                StringComparison.Ordinal);
         });
 
     [Fact]
@@ -242,26 +280,28 @@ public sealed class GalleryObjectCardLayoutTests
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
-            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
+                entry.TemplateId == "builtin.classic-camera-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             // The settings card's first row, named after the fields it shows.
             var settings = gallery.ObjectCards.Single(card => card.Name == "参数");
             Assert.Equal(["拍摄参数", "拍摄时间"], settings.Rows.Select(row => row.Name));
             var exposure = settings.Rows[0];
-            var content = exposure.ContentField!;
+            var content  = exposure.ContentField!;
             Assert.Equal(["焦距", "光圈", "快门速度", "ISO"], content.TextChips.Select(chip => chip.Label));
             Assert.Equal("␣", content.SelectedTextSeparator!.Glyph);
             Assert.True(exposure.HasTypographyControls);
 
             settings.IsExpanded = true;
             fixture.Arrange();
-            var editor = fixture.Window.GetVisualDescendants().OfType<GalleryFieldEditorView>().Single(view => ReferenceEquals(view.DataContext, content));
+            var editor = fixture.Window.GetVisualDescendants().OfType<GalleryFieldEditorView>()
+                .Single(view => ReferenceEquals(view.DataContext, content));
             Assert.Equal(4, GalleryTextContentSelectorTests.Chips(editor).Length);
             fixture.Capture("cards-text-chips");
 
             var trigger = editor.FindControl<Button>("GalleryTextChipAdd")!;
-            var flyout = Assert.IsType<Flyout>(trigger.Flyout);
+            var flyout  = Assert.IsType<Flyout>(trigger.Flyout);
             flyout.ShowAt(trigger);
             var panel = Assert.IsType<Border>(flyout.Content);
             panel.Measure(new Size(400, 600));

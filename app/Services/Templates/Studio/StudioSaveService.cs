@@ -6,11 +6,16 @@ namespace Parergon.App.Services.Templates.Studio;
 
 public enum StudioSaveOperation
 {
-    Save, SaveAs, SaveCopy
+    Save,
+    SaveAs,
+    SaveCopy
 }
 
-public sealed record StudioSaveResult(string DraftId, StudioSaveOperation Operation,
-    TemplateLibraryDocument Document, bool BaselineAccepted);
+public sealed record StudioSaveResult(
+    string DraftId,
+    StudioSaveOperation Operation,
+    TemplateLibraryDocument Document,
+    bool BaselineAccepted);
 
 /// <summary>Serializes writes for each draft and accepts only the exact successfully committed candidate.</summary>
 public sealed class StudioSaveService
@@ -25,10 +30,12 @@ public sealed class StudioSaveService
     public Task<StudioSaveResult> SaveAsync(StudioDraft draft, CancellationToken cancellationToken = default) =>
         SaveCoreAsync(draft, StudioSaveOperation.Save, null, cancellationToken);
 
-    public Task<StudioSaveResult> SaveAsAsync(StudioDraft draft, string name, CancellationToken cancellationToken = default) =>
+    public Task<StudioSaveResult> SaveAsAsync(StudioDraft draft, string name,
+        CancellationToken cancellationToken = default) =>
         SaveCoreAsync(draft, StudioSaveOperation.SaveAs, name, cancellationToken);
 
-    public Task<StudioSaveResult> SaveCopyAsync(StudioDraft draft, string name, CancellationToken cancellationToken = default) =>
+    public Task<StudioSaveResult> SaveCopyAsync(StudioDraft draft, string name,
+        CancellationToken cancellationToken = default) =>
         SaveCoreAsync(draft, StudioSaveOperation.SaveCopy, name, cancellationToken);
 
     private async Task<StudioSaveResult> SaveCoreAsync(StudioDraft draft, StudioSaveOperation operation, string? name,
@@ -40,6 +47,7 @@ public sealed class StudioSaveService
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
         }
+
         // Capture synchronously before waiting for another save. A queued command
         // must never silently switch to a target selected by a preceding SaveAs.
         var capture = draft.CaptureSave();
@@ -47,6 +55,7 @@ public sealed class StudioSaveService
         {
             throw new InvalidOperationException("Built-in templates are read-only. Save this draft with SaveAs.");
         }
+
         var creating = operation != StudioSaveOperation.Save || capture.Target is null;
         if (creating && operation != StudioSaveOperation.SaveCopy)
         {
@@ -54,11 +63,7 @@ public sealed class StudioSaveService
         }
 
         var metadata = creating
-            ? capture.Metadata with
-            {
-                Name = name?.Trim() ?? capture.Metadata.Name,
-                Origin = capture.NewEntryOrigin
-            }
+            ? capture.Metadata with { Name = name?.Trim() ?? capture.Metadata.Name, Origin = capture.NewEntryOrigin }
             : capture.Metadata;
         await draft.SaveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try

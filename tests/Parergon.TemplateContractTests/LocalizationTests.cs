@@ -22,7 +22,8 @@ public sealed class LocalizationTests
         ResourceBaseName,
         typeof(LocalizationService).Assembly);
 
-    private static readonly string[] CriticalKeys = [
+    private static readonly string[] CriticalKeys =
+    [
         "App_Title",
         "Window_Settings",
         "Window_Minimize",
@@ -78,49 +79,50 @@ public sealed class LocalizationTests
     [Fact]
     // SetCulture rewrites Application.Resources, which notifies every live visual
     // tree; Avalonia requires that to happen on the UI thread that owns those trees.
-    public Task Localization_service_switches_languages_notifies_indexer_and_formats_arguments() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        var originalCurrentUiCulture = CultureInfo.CurrentUICulture;
-        var originalDefaultThreadCurrentUiCulture = CultureInfo.DefaultThreadCurrentUICulture;
-        var localizationService = new LocalizationService(
-            LocalizationService.EnglishCultureName,
-            preferencePath: null);
-        var changedProperties = new List<string?>();
-        localizationService.PropertyChanged += (_, eventArgs) =>
-            changedProperties.Add(eventArgs.PropertyName);
-
-        try
+    public Task Localization_service_switches_languages_notifies_indexer_and_formats_arguments() =>
+        AvaloniaTestRuntime.RunAsync(() =>
         {
-            Assert.Equal("Settings", localizationService.Get("Settings_Title"));
+            var originalCurrentUiCulture              = CultureInfo.CurrentUICulture;
+            var originalDefaultThreadCurrentUiCulture = CultureInfo.DefaultThreadCurrentUICulture;
+            var localizationService = new LocalizationService(
+                LocalizationService.EnglishCultureName,
+                preferencePath: null);
+            var changedProperties = new List<string?>();
+            localizationService.PropertyChanged += (_, eventArgs) =>
+                changedProperties.Add(eventArgs.PropertyName);
 
-            localizationService.SetCulture(LocalizationService.ChineseCultureName);
+            try
+            {
+                Assert.Equal("Settings", localizationService.Get("Settings_Title"));
 
-            Assert.Equal("设置", localizationService.Get("Settings_Title"));
-            Assert.Equal(
-                "已添加 3 个图像；另有 2 个无法读取。",
-                localizationService.Format("Status_ImagesAddedWithFailures", 3, 2));
-            Assert.Contains("Item[]", changedProperties);
+                localizationService.SetCulture(LocalizationService.ChineseCultureName);
 
-            changedProperties.Clear();
-            localizationService.SetCulture(LocalizationService.ChineseCultureName);
-            Assert.Empty(changedProperties);
+                Assert.Equal("设置", localizationService.Get("Settings_Title"));
+                Assert.Equal(
+                    "已添加 3 个图像；另有 2 个无法读取。",
+                    localizationService.Format("Status_ImagesAddedWithFailures", 3, 2));
+                Assert.Contains("Item[]", changedProperties);
 
-            changedProperties.Clear();
-            localizationService.SetCulture(LocalizationService.EnglishCultureName);
+                changedProperties.Clear();
+                localizationService.SetCulture(LocalizationService.ChineseCultureName);
+                Assert.Empty(changedProperties);
 
-            Assert.Equal("Settings", localizationService.Get("Settings_Title"));
-            Assert.Equal(
-                "Added 3 image(s); 2 could not be read.",
-                localizationService.Format("Status_ImagesAddedWithFailures", 3, 2));
-            Assert.Contains("Item[]", changedProperties);
-        }
-        finally
-        {
-            localizationService.SetCulture(originalCurrentUiCulture.Name);
-            CultureInfo.DefaultThreadCurrentUICulture = originalDefaultThreadCurrentUiCulture;
-            CultureInfo.CurrentUICulture = originalCurrentUiCulture;
-        }
-    });
+                changedProperties.Clear();
+                localizationService.SetCulture(LocalizationService.EnglishCultureName);
+
+                Assert.Equal("Settings", localizationService.Get("Settings_Title"));
+                Assert.Equal(
+                    "Added 3 image(s); 2 could not be read.",
+                    localizationService.Format("Status_ImagesAddedWithFailures", 3, 2));
+                Assert.Contains("Item[]", changedProperties);
+            }
+            finally
+            {
+                localizationService.SetCulture(originalCurrentUiCulture.Name);
+                CultureInfo.DefaultThreadCurrentUICulture = originalDefaultThreadCurrentUiCulture;
+                CultureInfo.CurrentUICulture              = originalCurrentUiCulture;
+            }
+        });
 
     private static IReadOnlyDictionary<string, string> ReadResourceSet(CultureInfo culture)
     {
@@ -133,7 +135,7 @@ public sealed class LocalizationTests
         var resources = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (DictionaryEntry entry in resourceSet!)
         {
-            var key = Assert.IsType<string>(entry.Key);
+            var key   = Assert.IsType<string>(entry.Key);
             var value = Assert.IsType<string>(entry.Value);
             Assert.True(resources.TryAdd(key, value), $"Duplicate resource key '{key}'.");
         }

@@ -24,9 +24,9 @@ public static class FontStyleSelector
     {
         var available = fonts.ToArray();
         return FindFace(available, family, bold, italic, preferredWeight)
-            ?? (italic ? FindFace(available, family, bold, false, preferredWeight) : null)
-            ?? (bold ? FindFace(available, family, false, italic, 400) : null)
-            ?? (bold && italic ? FindFace(available, family, false, false, 400) : null);
+               ?? (italic ? FindFace(available, family, bold, false, preferredWeight) : null)
+               ?? (bold ? FindFace(available, family, false, italic, 400) : null)
+               ?? (bold && italic ? FindFace(available, family, false, false, 400) : null);
     }
 
     public static FontResource? FindFace(
@@ -38,9 +38,9 @@ public static class FontStyleSelector
     {
         return fonts
             .Where(font => font.IsAvailable
-                && string.Equals(font.Family, family, StringComparison.Ordinal)
-                && IsBold(font) == bold
-                && IsItalic(font) == italic)
+                           && string.Equals(font.Family, family, StringComparison.Ordinal)
+                           && IsBold(font) == bold
+                           && IsItalic(font) == italic)
             .OrderBy(font => Math.Abs(font.Weight - preferredWeight))
             .ThenBy(font => font.Id, StringComparer.Ordinal)
             .FirstOrDefault();

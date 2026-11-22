@@ -7,15 +7,18 @@ namespace Parergon.App.Services.Rendering;
 /// <summary>Opt-in, bounded diagnostics. File writes never run on the preview or UI thread.</summary>
 public sealed class PreviewPerformanceDiagnostics : IDisposable
 {
-    private const int Capacity = 128;
-    private readonly object _sync = new();
-    private readonly Queue<PreviewTimingReport> _recent = new();
-    private readonly Channel<PendingWrite>? _writes;
-    private readonly Task? _writerTask;
-    private long _nextOperationId;
-    private bool _disposed;
+    private const    int                        Capacity = 128;
+    private readonly object                     _sync    = new();
+    private readonly Queue<PreviewTimingReport> _recent  = new();
+    private readonly Channel<PendingWrite>?     _writes;
+    private readonly Task?                      _writerTask;
+    private          long                       _nextOperationId;
+    private          bool                       _disposed;
 
-    internal static PreviewPerformanceDiagnostics Disabled { get; } = new(false);
+    internal static PreviewPerformanceDiagnostics Disabled
+    {
+        get;
+    } = new(false);
 
     public PreviewPerformanceDiagnostics()
         : this(Environment.GetEnvironmentVariable("PARERGON_PREVIEW_TIMINGS") == "1", useDefaultPath: true)
@@ -32,14 +35,13 @@ public sealed class PreviewPerformanceDiagnostics : IDisposable
 
     public PreviewPerformanceDiagnostics(bool enabled, string? outputPath = null)
     {
-        Enabled = enabled;
+        Enabled    = enabled;
         OutputPath = enabled && outputPath is not null ? Path.GetFullPath(outputPath) : null;
         if (OutputPath is not null)
         {
             _writes = Channel.CreateBounded<PendingWrite>(new BoundedChannelOptions(Capacity)
             {
-                FullMode = BoundedChannelFullMode.Wait,
-                SingleReader = true,
+                FullMode = BoundedChannelFullMode.Wait, SingleReader = true,
             });
             _writerTask = Task.Run(WriteReportsAsync);
         }
@@ -49,13 +51,16 @@ public sealed class PreviewPerformanceDiagnostics : IDisposable
     {
         get;
     }
+
     public string? OutputPath
     {
         get;
     }
+
     public string? LogFailureType
     {
-        get; private set;
+        get;
+        private set;
     }
 
     public IReadOnlyList<PreviewTimingReport> RecentReports
@@ -88,12 +93,15 @@ public sealed class PreviewPerformanceDiagnostics : IDisposable
             {
                 return;
             }
+
             if (_recent.Count == Capacity)
             {
                 _recent.Dequeue();
             }
+
             _recent.Enqueue(report);
         }
+
         // Saturated diagnostics drop file records instead of delaying rendering.
         _writes?.Writer.TryWrite(new PendingWrite(report, null));
     }
@@ -104,6 +112,7 @@ public sealed class PreviewPerformanceDiagnostics : IDisposable
         {
             return;
         }
+
         var flushed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
@@ -122,13 +131,14 @@ public sealed class PreviewPerformanceDiagnostics : IDisposable
         {
             _disposed = true;
         }
+
         _writes?.Writer.TryComplete();
     }
 
     private async Task WriteReportsAsync()
     {
-        StreamWriter? writer = null;
-        PendingWrite pending = default;
+        StreamWriter? writer  = null;
+        PendingWrite  pending = default;
         try
         {
             var count = 0;
@@ -143,16 +153,18 @@ public sealed class PreviewPerformanceDiagnostics : IDisposable
                         writer = new StreamWriter(new FileStream(OutputPath!, FileMode.CreateNew,
                             FileAccess.Write, FileShare.Read, 4096, useAsync: true));
                     }
+
                     await writer.WriteLineAsync(JsonSerializer.Serialize(report)).ConfigureAwait(false);
                     await writer.FlushAsync().ConfigureAwait(false);
                     count++;
                 }
+
                 item.Flushed?.TrySetResult();
                 pending = default;
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-            or System.Security.SecurityException)
+                                              or System.Security.SecurityException)
         {
             LogFailureType = exception.GetType().Name;
             _writes!.Writer.TryComplete();

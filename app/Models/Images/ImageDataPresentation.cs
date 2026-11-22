@@ -22,7 +22,8 @@ public sealed record ImageDataField(
 
     public bool WrapValue
     {
-        get; init;
+        get;
+        init;
     }
 }
 

@@ -16,13 +16,16 @@ public sealed class TemplateFileRenderService(
     ContainerNativeRenderer renderer)
 {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
-    private readonly TemplateDocumentSerializer _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
-    private readonly TemplatePreviewService _previews = previews ?? throw new ArgumentNullException(nameof(previews));
+
+    private readonly TemplateDocumentSerializer _serializer =
+        serializer ?? throw new ArgumentNullException(nameof(serializer));
+
+    private readonly TemplatePreviewService  _previews = previews ?? throw new ArgumentNullException(nameof(previews));
     private readonly ContainerNativeRenderer _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
 
     public TemplateSnapshot LoadSnapshot(string templatePath)
     {
-        var path = Path.GetFullPath(templatePath);
+        var path       = Path.GetFullPath(templatePath);
         var definition = ReadDocument(path, text => _serializer.DeserializeDefinition(text, path));
         try
         {
@@ -66,7 +69,8 @@ public sealed class TemplateFileRenderService(
         return _previews.BuildPlan(snapshot, source, new ContainerOutputContext(oriented, oriented, outputPpi));
     }
 
-    public NativeRenderRequest CreateExportRequest(ContainerNativePlan plan, LoadedImage source, NativeOutputImage output) =>
+    public NativeRenderRequest CreateExportRequest(ContainerNativePlan plan, LoadedImage source,
+        NativeOutputImage output) =>
         _renderer.CreateExportRequest(plan, source, output);
 
     public void Export(ContainerNativePlan plan, LoadedImage source, NativeOutputImage output)

@@ -19,10 +19,11 @@ public sealed class ContainerTextInkBoundsTests
         double inkTop, double inkBottom, double expectedHeight, double expectedBaseline)
     {
         var metrics = Metrics(inkTop, inkBottom);
-        var plan = Build("sample", new StubMeasurement(new Dictionary<string, TextMeasurement> { ["sample"] = metrics }));
+        var plan = Build("sample",
+            new StubMeasurement(new Dictionary<string, TextMeasurement> { ["sample"] = metrics }));
         var placement = Assert.Single(plan.Layout.Placements);
-        var leaf = Assert.Single(placement.Root.Children);
-        var text = Assert.Single(Texts(plan));
+        var leaf      = Assert.Single(placement.Root.Children);
+        var text      = Assert.Single(Texts(plan));
 
         // Golden dimensions for a 20px advance with ink from x=-3 to x=24.
         Assert.Equal(27, placement.Bounds.Width, 6);
@@ -47,25 +48,23 @@ public sealed class ContainerTextInkBoundsTests
     {
         var measurements = new Dictionary<string, TextMeasurement>(StringComparer.Ordinal)
         {
-            ["upper"] = Metrics(-12, 2),
-            ["lower"] = Metrics(-8, 4),
-            ["plain"] = Metrics(-8, 2),
+            ["upper"] = Metrics(-12, 2), ["lower"] = Metrics(-8, 4), ["plain"] = Metrics(-8, 2),
         };
-        var plan = Build("upper\nlower\nplain", new StubMeasurement(measurements));
+        var plan      = Build("upper\nlower\nplain", new StubMeasurement(measurements));
         var placement = Assert.Single(plan.Layout.Placements);
-        var leaf = Assert.Single(placement.Root.Children);
-        var texts = Texts(plan);
+        var leaf      = Assert.Single(placement.Root.Children);
+        var texts     = Texts(plan);
 
         Assert.Equal(["upper", "lower", "plain"], texts.Select(text => text.Text));
         Assert.Equal(36, placement.Bounds.Height, 6);
         Assert.Equal(36, leaf.Bounds.Height, 6);
         double[] expectedBaselines = [12, 22, 34];
-        var previousBottom = 0d;
+        var      previousBottom    = 0d;
         for (var index = 0; index < texts.Length; index++)
         {
-            var text = texts[index];
+            var text    = texts[index];
             var metrics = measurements[text.Text];
-            var ink = Ink(text, metrics);
+            var ink     = Ink(text, metrics);
             Assert.Equal(expectedBaselines[index], text.Bounds.Y + metrics.AscenderPx, 6);
             Assert.Equal(10, text.Bounds.Height, 6);
             Assert.Equal(12, text.FontSizePx, 6);
@@ -74,6 +73,7 @@ public sealed class ContainerTextInkBoundsTests
             Contains(new ContentPixelRect(leaf.Bounds.X, leaf.Bounds.Y, leaf.Bounds.Width, leaf.Bounds.Height), ink);
             previousBottom = ink.Y + ink.Height;
         }
+
         Assert.Equal(36, previousBottom, 6);
     }
 
@@ -83,12 +83,14 @@ public sealed class ContainerTextInkBoundsTests
         {
             Layout = new ContainerLayoutDocument
             {
-                InfoBars = [new("bar", new LayoutContainer("root") {
-                    Children = [new(new LayoutLeaf("text"))],
-                })],
-                Placements = [new OverlayContainerPlacement("placement", "bar") {
-                    Anchor = OverlayAnchor.TopLeft, Clip = LayoutOverlayClip.Reference,
-                }],
+                InfoBars = [new("bar", new LayoutContainer("root") { Children = [new(new LayoutLeaf("text"))], })],
+                Placements =
+                [
+                    new OverlayContainerPlacement("placement", "bar")
+                    {
+                        Anchor = OverlayAnchor.TopLeft, Clip = LayoutOverlayClip.Reference,
+                    }
+                ],
             },
             Leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
             {
@@ -118,9 +120,11 @@ public sealed class ContainerTextInkBoundsTests
         Assert.True(ink.Y + ink.Height <= outer.Y + outer.Height);
     }
 
-    private sealed class StubMeasurement(IReadOnlyDictionary<string, TextMeasurement> measurements) : ITextMeasurementService
+    private sealed class StubMeasurement(IReadOnlyDictionary<string, TextMeasurement> measurements)
+        : ITextMeasurementService
     {
         public TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
-            bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null) => measurements[text];
+            bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null) =>
+            measurements[text];
     }
 }

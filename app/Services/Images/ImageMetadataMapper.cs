@@ -31,14 +31,14 @@ internal static class ImageMetadataMapper
 
         return new ImageMetadata
         {
-            CameraMake = FindValue(copiedTags, "Exif IFD0.Make"),
-            CameraModel = FindValue(copiedTags, "Exif IFD0.Model", "Exif SubIFD.Unique Camera Model"),
-            LensMake = FindValue(copiedTags, "Exif SubIFD.Lens Make"),
-            LensModel = FindValue(copiedTags, "Exif SubIFD.Lens Model"),
-            FocalLengthMillimeters = ParseNumber(FindValue(copiedTags, "Exif SubIFD.Focal Length")),
+            CameraMake               = FindValue(copiedTags, "Exif IFD0.Make"),
+            CameraModel              = FindValue(copiedTags, "Exif IFD0.Model", "Exif SubIFD.Unique Camera Model"),
+            LensMake                 = FindValue(copiedTags, "Exif SubIFD.Lens Make"),
+            LensModel                = FindValue(copiedTags, "Exif SubIFD.Lens Model"),
+            FocalLengthMillimeters   = ParseNumber(FindValue(copiedTags, "Exif SubIFD.Focal Length")),
             FocalLength35Millimeters = ParseNumber(FindValue(copiedTags, "Exif SubIFD.Focal Length 35")),
-            ShutterSpeedSeconds = ParseDecimal(FindValue(copiedTags, "Exif SubIFD.Exposure Time")),
-            Aperture = ParseNumber(FindValue(copiedTags, "Exif SubIFD.F-Number")),
+            ShutterSpeedSeconds      = ParseDecimal(FindValue(copiedTags, "Exif SubIFD.Exposure Time")),
+            Aperture                 = ParseNumber(FindValue(copiedTags, "Exif SubIFD.F-Number")),
             Iso = ParseIso(FindValue(
                 copiedTags,
                 "Exif SubIFD.ISO Speed Ratings",
@@ -47,7 +47,7 @@ internal static class ImageMetadataMapper
             DateTimeOriginal = ParseDateTimeOriginal(FindValue(
                 copiedTags,
                 "Exif SubIFD.Date/Time Original")),
-            RawTags = new ReadOnlyDictionary<string, string>(copiedTags),
+            RawTags  = new ReadOnlyDictionary<string, string>(copiedTags),
             Warnings = Array.AsReadOnly(copiedWarnings),
         };
     }
@@ -74,11 +74,9 @@ internal static class ImageMetadataMapper
             return null;
         }
 
-        var formats = new[] {
-            "yyyy:MM:dd HH:mm:ss",
-            "yyyy:MM:dd HH:mm:ss.FFFFFFF",
-            "yyyy-MM-dd HH:mm:ss",
-            "yyyy-MM-ddTHH:mm:ss",
+        var formats = new[]
+        {
+            "yyyy:MM:dd HH:mm:ss", "yyyy:MM:dd HH:mm:ss.FFFFFFF", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-ddTHH:mm:ss",
         };
 
         return DateTime.TryParseExact(
@@ -142,7 +140,7 @@ internal static class ImageMetadataMapper
         var separatorIndex = token.IndexOf('/');
         if (separatorIndex > 0 && separatorIndex < token.Length - 1)
         {
-            var numerator = token[..separatorIndex];
+            var numerator   = token[..separatorIndex];
             var denominator = token[(separatorIndex + 1)..];
             if (double.TryParse(numerator, NumberStyles.Float, CultureInfo.InvariantCulture, out var dividend)
                 && double.TryParse(denominator, NumberStyles.Float, CultureInfo.InvariantCulture, out var divisor)
@@ -155,7 +153,7 @@ internal static class ImageMetadataMapper
         }
 
         return double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var result)
-            && double.IsFinite(result)
+               && double.IsFinite(result)
             ? result
             : null;
     }

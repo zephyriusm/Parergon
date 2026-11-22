@@ -18,11 +18,7 @@ public sealed class ThumbnailCacheTests
     [Fact]
     public void Lease_keeps_an_evicted_bitmap_alive_until_the_item_releases_it()
     {
-        using var cache = new ThumbnailCache(new ThumbnailSettings
-        {
-            CacheMaxBytes = 4,
-            CacheMaxEntries = 1,
-        });
+        using var cache = new ThumbnailCache(new ThumbnailSettings { CacheMaxBytes = 4, CacheMaxEntries = 1, });
         var firstKey = new ThumbnailKey(
             "first.jpg",
             new ImageFileVersion(1, 1),
@@ -63,9 +59,9 @@ public sealed class ThumbnailCacheTests
             new ImageFileVersion(1, 1),
             1,
             ThumbnailColorConfiguration.SourceIccToSrgb);
-        var bitmap = new TrackingBitmap();
-        var leases = cache.StoreAndAcquire(key, bitmap, ThumbnailPriority.Visible, leaseCount: 2);
-        using var firstLease = leases[0];
+        var       bitmap      = new TrackingBitmap();
+        var       leases      = cache.StoreAndAcquire(key, bitmap, ThumbnailPriority.Visible, leaseCount: 2);
+        using var firstLease  = leases[0];
         using var secondLease = leases[1];
         cache.RemoveImage(key.ImageIdentity);
 
@@ -88,14 +84,10 @@ public sealed class ThumbnailCacheTests
     [Fact]
     public void Lower_priority_entries_are_evicted_before_more_important_older_entries()
     {
-        using var cache = new ThumbnailCache(new ThumbnailSettings
-        {
-            CacheMaxBytes = 8,
-            CacheMaxEntries = 2,
-        });
-        var visibleKey = CreateKey("visible.jpg");
-        var remainingKey = CreateKey("remaining.jpg");
-        var incomingKey = CreateKey("incoming.jpg");
+        using var cache        = new ThumbnailCache(new ThumbnailSettings { CacheMaxBytes = 8, CacheMaxEntries = 2, });
+        var       visibleKey   = CreateKey("visible.jpg");
+        var       remainingKey = CreateKey("remaining.jpg");
+        var       incomingKey  = CreateKey("incoming.jpg");
         cache.Store(visibleKey, CreateBitmap(), ThumbnailPriority.Visible);
         cache.Store(remainingKey, CreateBitmap(), ThumbnailPriority.Remaining);
         using (var recentLease = Assert.IsType<ThumbnailLease>(cache.TryAcquire(remainingKey)))
@@ -106,7 +98,7 @@ public sealed class ThumbnailCacheTests
         cache.Store(incomingKey, CreateBitmap(), ThumbnailPriority.NearVisible);
 
         Assert.Null(cache.TryAcquire(remainingKey));
-        using var visibleLease = Assert.IsType<ThumbnailLease>(cache.TryAcquire(visibleKey));
+        using var visibleLease  = Assert.IsType<ThumbnailLease>(cache.TryAcquire(visibleKey));
         using var incomingLease = Assert.IsType<ThumbnailLease>(cache.TryAcquire(incomingKey));
         Assert.Equal(8, cache.CachedBytes);
     }
@@ -114,14 +106,10 @@ public sealed class ThumbnailCacheTests
     [Fact]
     public void Cache_hits_protect_recent_entries_when_priorities_are_equal()
     {
-        using var cache = new ThumbnailCache(new ThumbnailSettings
-        {
-            CacheMaxBytes = 8,
-            CacheMaxEntries = 2,
-        });
-        var firstKey = CreateKey("first.jpg");
-        var secondKey = CreateKey("second.jpg");
-        var thirdKey = CreateKey("third.jpg");
+        using var cache     = new ThumbnailCache(new ThumbnailSettings { CacheMaxBytes = 8, CacheMaxEntries = 2, });
+        var       firstKey  = CreateKey("first.jpg");
+        var       secondKey = CreateKey("second.jpg");
+        var       thirdKey  = CreateKey("third.jpg");
         cache.Store(firstKey, CreateBitmap(), ThumbnailPriority.NearVisible);
         cache.Store(secondKey, CreateBitmap(), ThumbnailPriority.NearVisible);
         using (var recentLease = Assert.IsType<ThumbnailLease>(cache.TryAcquire(firstKey)))

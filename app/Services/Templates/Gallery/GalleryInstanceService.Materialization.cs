@@ -7,7 +7,8 @@ namespace Parergon.App.Services.Templates.Gallery;
 
 public sealed partial class GalleryInstanceService
 {
-    private GalleryMaterialization Materialize(TemplateSnapshot snapshot, ImmutableArray<GalleryFieldOverride> overrides)
+    private GalleryMaterialization Materialize(TemplateSnapshot snapshot,
+        ImmutableArray<GalleryFieldOverride> overrides)
     {
         var definition = snapshot.Definition;
         foreach (var edit in overrides.Where(edit => edit.Target is TemplateCapabilityTarget))
@@ -20,27 +21,21 @@ public sealed partial class GalleryInstanceService
                 "formatting.onMissing" => policy with { OnMissing = Typed<MissingValuePolicy>(edit.Value) },
                 _ => throw new InvalidOperationException("Unsupported template field."),
             };
-            definition = definition with
-            {
-                Formatting = policy
-            };
+            definition = definition with { Formatting = policy };
         }
+
         // Each InfoBar is owned by one frame side or overlay entry, so no per-appearance copies are needed.
         definition = definition.MapBars(bar =>
         {
-            foreach (var edit in overrides.Where(edit => edit.Target is InfoBarCapabilityTarget target && target.InfoBarId == bar.Id))
+            foreach (var edit in overrides.Where(edit =>
+                         edit.Target is InfoBarCapabilityTarget target && target.InfoBarId == bar.Id))
             {
                 bar = IsStyle(edit.Property)
-                    ? bar with
-                    {
-                        TextStyle = WriteStyle(bar.TextStyle, edit.Property, edit.Value)
-                    }
+                    ? bar with { TextStyle = WriteStyle(bar.TextStyle, edit.Property, edit.Value) }
                     : WriteBar(bar, edit);
             }
-            return bar with
-            {
-                Root = Rewrite(bar.Root, overrides)
-            };
+
+            return bar with { Root = Rewrite(bar.Root, overrides) };
         });
         return new(_serializer.CreateSnapshot(definition));
     }
@@ -48,15 +43,19 @@ public sealed partial class GalleryInstanceService
     private static DesignNode Rewrite(DesignNode original, IReadOnlyList<GalleryFieldOverride> edits)
     {
         var node = original;
-        foreach (var edit in edits.Where(edit => edit.Target is NodeCapabilityTarget target && target.NodeId == original.NodeId))
+        foreach (var edit in edits.Where(edit =>
+                     edit.Target is NodeCapabilityTarget target && target.NodeId == original.NodeId))
         {
             node = WriteNode(node, edit);
         }
 
-        return node is ContainerNode container ? container with
-        {
-            Children = container.Children.Select(slot => slot with { Node = Rewrite(slot.Node, edits) }).ToImmutableArray(),
-        } : node;
+        return node is ContainerNode container
+            ? container with
+            {
+                Children = container.Children.Select(slot => slot with { Node = Rewrite(slot.Node, edits) })
+                    .ToImmutableArray(),
+            }
+            : node;
     }
 
     private static InfoBar WriteBar(InfoBar bar, GalleryFieldOverride edit) => edit.Property switch
@@ -77,10 +76,7 @@ public sealed partial class GalleryInstanceService
     {
         if (IsStyle(edit.Property))
         {
-            return node with
-            {
-                TextStyle = WriteStyle(node.TextStyle, edit.Property, edit.Value)
-            };
+            return node with { TextStyle = WriteStyle(node.TextStyle, edit.Property, edit.Value) };
         }
 
         return edit.Property switch
@@ -88,7 +84,10 @@ public sealed partial class GalleryInstanceService
             "text.content" => ((TextNode)node) with { Content = Typed<DesignTextContent>(edit.Value) },
             "node.enabled" => node with { Enabled = Typed<bool>(edit.Value) },
             "node.size.width" => node with { Size = (node.Size ?? new()) with { Width = Typed<AxisSize>(edit.Value) } },
-            "node.size.height" => node with { Size = (node.Size ?? new()) with { Height = Typed<AxisSize>(edit.Value) } },
+            "node.size.height" => node with
+            {
+                Size = (node.Size ?? new()) with { Height = Typed<AxisSize>(edit.Value) }
+            },
             "graphic.source" => ((LogoNode)node) with { Source = Typed<LogoSourceSpec>(edit.Value) },
             "graphic.tint" => ((LogoNode)node) with { Tint = Typed<GraphicTint>(edit.Value) },
             "graphic.opacity" => ((LogoNode)node) with { Opacity = Typed<double>(edit.Value) },
@@ -96,10 +95,31 @@ public sealed partial class GalleryInstanceService
             "container.background" => ((ContainerNode)node) with { Background = Typed<BackgroundSpec>(edit.Value) },
             "container.border" => ((ContainerNode)node) with { Border = Typed<ContainerBorder>(edit.Value) },
             "container.radius" => ((ContainerNode)node) with { Radius = Typed<double>(edit.Value) },
-            "stack.gap" => ((ContainerNode)node) with { Layout = ((StackLayout)((ContainerNode)node).Layout) with { Gap = Typed<double>(edit.Value) } },
-            "stack.separator" => ((ContainerNode)node) with { Layout = ((StackLayout)((ContainerNode)node).Layout) with { Separator = Typed<SeparatorSpec>(edit.Value) } },
-            "stack.direction" => ((ContainerNode)node) with { Layout = ((StackLayout)((ContainerNode)node).Layout) with { Direction = Typed<StackDirection>(edit.Value) } },
-            "stack.crossAlign" => ((ContainerNode)node) with { Layout = ((StackLayout)((ContainerNode)node).Layout) with { CrossAlign = Typed<CrossAlignment>(edit.Value) } },
+            "stack.gap" => ((ContainerNode)node) with
+            {
+                Layout = ((StackLayout)((ContainerNode)node).Layout) with { Gap = Typed<double>(edit.Value) }
+            },
+            "stack.separator" => ((ContainerNode)node) with
+            {
+                Layout = ((StackLayout)((ContainerNode)node).Layout) with
+                {
+                    Separator = Typed<SeparatorSpec>(edit.Value)
+                }
+            },
+            "stack.direction" => ((ContainerNode)node) with
+            {
+                Layout = ((StackLayout)((ContainerNode)node).Layout) with
+                {
+                    Direction = Typed<StackDirection>(edit.Value)
+                }
+            },
+            "stack.crossAlign" => ((ContainerNode)node) with
+            {
+                Layout = ((StackLayout)((ContainerNode)node).Layout) with
+                {
+                    CrossAlign = Typed<CrossAlignment>(edit.Value)
+                }
+            },
             _ => throw new InvalidOperationException("Unsupported node field."),
         };
     }

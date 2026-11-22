@@ -40,18 +40,24 @@ public sealed partial class TemplateDocumentValidator
             }
             catch (JsonException exception)
             {
-                validation.Errors.Add(new("$.currentRevision.snapshot", "The content cannot be represented by the document schema: " + exception.Message));
+                validation.Errors.Add(new("$.currentRevision.snapshot",
+                    "The content cannot be represented by the document schema: " + exception.Message));
             }
         }
+
         return validation.Errors;
     }
 
     private sealed partial class Validation
     {
-        public List<TemplateDocumentError> Errors { get; } = [];
-        private readonly Dictionary<string, InfoBar> _bars = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, NodeEntry> _nodes = new(StringComparer.Ordinal);
-        private readonly HashSet<string> _styles = new(StringComparer.Ordinal);
+        public List<TemplateDocumentError> Errors
+        {
+            get;
+        } = [];
+
+        private readonly Dictionary<string, InfoBar>   _bars   = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, NodeEntry> _nodes  = new(StringComparer.Ordinal);
+        private readonly HashSet<string>               _styles = new(StringComparer.Ordinal);
 
         private sealed record NodeEntry(DesignNode Node, string InfoBarId, bool IsRoot, string Path);
 
@@ -62,19 +68,24 @@ public sealed partial class TemplateDocumentValidator
                 Error("$", "A library document is required.");
                 return;
             }
+
             if (document.SchemaVersion != 2)
             {
                 Error("$.schemaVersion", "Only library schema version 2 is supported.");
             }
+
             EnumValue(document.Source, "$.source");
             EnumValue(document.Category, "$.category");
             Id(document.TemplateId, "$.templateId");
             if (document.Source == TemplateSourceKind.User
                 && (!Guid.TryParseExact(document.TemplateId, "N", out var id) || id == Guid.Empty
-                    || !string.Equals(id.ToString("N"), document.TemplateId, StringComparison.Ordinal)))
+                                                                              || !string.Equals(id.ToString("N"),
+                                                                                  document.TemplateId,
+                                                                                  StringComparison.Ordinal)))
             {
                 Error("$.templateId", "A user template ID must be a nonempty lowercase GUID in N format.");
             }
+
             Id(document.Name, "$.name");
             Text(document.Description, "$.description");
             UniqueIds(document.Tags, "$.tags");
@@ -83,14 +94,17 @@ public sealed partial class TemplateDocumentValidator
             {
                 Error("$.entryVersion", "The entry version must be positive.");
             }
+
             if (document.CreatedAt == default)
             {
                 Error("$.createdAt", "A creation timestamp is required.");
             }
+
             if (document.UpdatedAt == default || document.UpdatedAt < document.CreatedAt)
             {
                 Error("$.updatedAt", "The update timestamp must not precede creation.");
             }
+
             if (document.Origin is { } origin)
             {
                 if (origin.TemplateId is not null)
@@ -111,6 +125,7 @@ public sealed partial class TemplateDocumentValidator
                         Error("$.origin.templateName", "An origin name requires a template ID.");
                     }
                 }
+
                 if (origin.InstanceId is not null)
                 {
                     Id(origin.InstanceId, "$.origin.instanceId");
@@ -120,34 +135,43 @@ public sealed partial class TemplateDocumentValidator
                 {
                     Error("$.origin.contentRevision", "A positive origin revision requires a template ID.");
                 }
+
                 if (origin.TemplateId is null && origin.DraftId is null && origin.InstanceId is null)
                 {
                     Error("$.origin", "An origin must identify its source.");
                 }
             }
+
             if (document.CurrentRevision is not { } current)
             {
                 Error("$.currentRevision", "A complete published revision is required.");
                 return;
             }
+
             if (!string.Equals(document.TemplateId, current.TemplateId, StringComparison.Ordinal))
             {
                 Error("$.currentRevision.templateId", "The published revision must belong to this library entry.");
             }
+
             if (current.ContentRevision < 1)
             {
                 Error("$.currentRevision.contentRevision", "The content revision must be positive.");
             }
+
             if (current.Snapshot is not { } snapshot)
             {
                 Error("$.currentRevision.snapshot", "A complete snapshot is required.");
                 return;
             }
+
             if (snapshot.ContentHash is null || snapshot.ContentHash.Length != 64
-                || snapshot.ContentHash.AsSpan().IndexOfAnyExcept("0123456789abcdefABCDEF") >= 0)
+                                             || snapshot.ContentHash.AsSpan()
+                                                 .IndexOfAnyExcept("0123456789abcdefABCDEF") >= 0)
             {
-                Error("$.currentRevision.snapshot.contentHash", "The content hash must be a SHA-256 hexadecimal digest.");
+                Error("$.currentRevision.snapshot.contentHash",
+                    "The content hash must be a SHA-256 hexadecimal digest.");
             }
+
             Definition(snapshot.Definition, "$.currentRevision.snapshot.definition");
         }
 
@@ -167,7 +191,7 @@ public sealed partial class TemplateDocumentValidator
         private void ResourceId(string? value, string path)
         {
             if (Id(value, path) && (value != value.Trim() || value is "." or ".."
-                || value.IndexOfAny(['/', '\\', ':']) >= 0))
+                                                          || value.IndexOfAny(['/', '\\', ':']) >= 0))
             {
                 Error(path, "A registered resource ID is required, not a path or URL.");
             }
@@ -192,6 +216,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "A string is required.");
                 return false;
             }
+
             for (var i = 0; i < value.Length; i++)
             {
                 if (char.IsHighSurrogate(value[i]))
@@ -208,6 +233,7 @@ public sealed partial class TemplateDocumentValidator
                     return false;
                 }
             }
+
             return true;
         }
 

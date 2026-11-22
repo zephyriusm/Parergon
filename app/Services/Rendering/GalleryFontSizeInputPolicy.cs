@@ -21,6 +21,7 @@ public static class GalleryFontSizeInputPolicy
         {
             throw new ArgumentOutOfRangeException(nameof(value), "Font size must be finite.");
         }
+
         // Clamp before conversion so even the largest finite doubles are safe.
         if (value <= Minimum)
         {
@@ -31,9 +32,11 @@ public static class GalleryFontSizeInputPolicy
         {
             return Maximum;
         }
+
         // Preserve the decimal intent of values such as 11.05 and 6.15,
         // while keeping the representable values on either side distinct.
-        var number = decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+        var number = decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float,
+            CultureInfo.InvariantCulture);
         return (double)NormalizeDecimal(number);
     }
 
@@ -52,8 +55,10 @@ public static class GalleryFontSizeInputPolicy
             normalized = NormalizeDecimal(number).ToString("0.#", CultureInfo.InvariantCulture);
             return true;
         }
+
         // Scientific values outside decimal's range may still be finite doubles.
-        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value))
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+            !double.IsFinite(value))
         {
             return false;
         }

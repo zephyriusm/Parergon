@@ -8,67 +8,86 @@ namespace Parergon.App.ViewModels;
 /// <summary>Input intent for one stable node; changes are applied as a complete candidate.</summary>
 public sealed class StudioNodeEditorViewModel : ViewModelBase
 {
-    private DesignNode _source;
+    private          DesignNode                     _source;
     private readonly Action<string, string, string> _setInput;
-    private string _displayName;
-    private bool _enabled;
-    private StackDirection _stackDirection;
-    private MainAlignment _mainAlign;
-    private CrossAlignment _crossAlign;
-    private string _stackGap;
-    private bool _mainRoom = true;
-    private bool _crossRoom = true;
+    private          string                         _displayName;
+    private          bool                           _enabled;
+    private          StackDirection                 _stackDirection;
+    private          MainAlignment                  _mainAlign;
+    private          CrossAlignment                 _crossAlign;
+    private          string                         _stackGap;
+    private          bool                           _mainRoom  = true;
+    private          bool                           _crossRoom = true;
 
     internal StudioNodeEditorViewModel(DesignNode source, Action<string, string, string> setInput,
         IReadOnlyDictionary<string, string>? inputs = null)
     {
-        _source = source;
-        _setInput = setInput;
+        _source      = source;
+        _setInput    = setInput;
         _displayName = source.DisplayName ?? "";
-        _enabled = source.Enabled;
+        _enabled     = source.Enabled;
         var stack = (source as ContainerNode)?.Layout as StackLayout;
         _stackDirection = stack?.Direction ?? StackDirection.Horizontal;
-        _stackGap = (stack?.Gap ?? 0).ToString("G", CultureInfo.InvariantCulture);
-        _mainAlign = stack?.MainAlign ?? MainAlignment.Start;
-        _crossAlign = stack?.CrossAlign ?? CrossAlignment.Center;
-        string Read(string field, string original) => inputs is not null && inputs.TryGetValue("studio.node." + source.NodeId + "." + field, out var value) ? value : original;
+        _stackGap       = (stack?.Gap ?? 0).ToString("G", CultureInfo.InvariantCulture);
+        _mainAlign      = stack?.MainAlign ?? MainAlignment.Start;
+        _crossAlign     = stack?.CrossAlign ?? CrossAlignment.Center;
+
+        string Read(string field, string original) =>
+            inputs is not null && inputs.TryGetValue("studio.node." + source.NodeId + "." + field, out var value)
+                ? value
+                : original;
+
         _displayName = Read("displayName", _displayName);
-        _enabled = bool.TryParse(Read("enabled", _enabled.ToString()), out var enabled) ? enabled : _enabled;
-        _stackDirection = Enum.TryParse<StackDirection>(Read("direction", _stackDirection.ToString()), out var direction) ? direction : _stackDirection;
+        _enabled     = bool.TryParse(Read("enabled", _enabled.ToString()), out var enabled) ? enabled : _enabled;
+        _stackDirection =
+            Enum.TryParse<StackDirection>(Read("direction", _stackDirection.ToString()), out var direction)
+                ? direction
+                : _stackDirection;
         _stackGap = Read("gap", _stackGap);
-        _mainAlign = Enum.TryParse<MainAlignment>(Read("mainAlign", _mainAlign.ToString()), out var main) ? main : _mainAlign;
-        _crossAlign = Enum.TryParse<CrossAlignment>(Read("crossAlign", _crossAlign.ToString()), out var cross) ? cross : _crossAlign;
-        SetHorizontalCommand = new RelayCommand(() => StackDirection = StackDirection.Horizontal);
-        SetVerticalCommand = new RelayCommand(() => StackDirection = StackDirection.Vertical);
+        _mainAlign = Enum.TryParse<MainAlignment>(Read("mainAlign", _mainAlign.ToString()), out var main)
+            ? main
+            : _mainAlign;
+        _crossAlign = Enum.TryParse<CrossAlignment>(Read("crossAlign", _crossAlign.ToString()), out var cross)
+            ? cross
+            : _crossAlign;
+        SetHorizontalCommand   = new RelayCommand(() => StackDirection = StackDirection.Horizontal);
+        SetVerticalCommand     = new RelayCommand(() => StackDirection = StackDirection.Vertical);
         AlignHorizontalCommand = new RelayCommand<string>(name => AlignAxis(true, name));
-        AlignVerticalCommand = new RelayCommand<string>(name => AlignAxis(false, name));
+        AlignVerticalCommand   = new RelayCommand<string>(name => AlignAxis(false, name));
     }
 
     /// <summary>Follows the published version of the same node without replacing this editor or its bound controls.</summary>
     internal bool TryRebase(DesignNode node)
     {
         if (node.NodeId != _source.NodeId || node.GetType() != _source.GetType()
-            || (node as ContainerNode)?.Layout.GetType() != (_source as ContainerNode)?.Layout.GetType())
+                                          || (node as ContainerNode)?.Layout.GetType() !=
+                                          (_source as ContainerNode)?.Layout.GetType())
         {
             return false;
         }
 
-        _source = node;
+        _source      = node;
         _displayName = node.DisplayName ?? "";
-        _enabled = node.Enabled;
+        _enabled     = node.Enabled;
         if (node is ContainerNode { Layout: StackLayout stack })
         {
             _stackDirection = stack.Direction;
-            _mainAlign = stack.MainAlign;
-            _crossAlign = stack.CrossAlign;
+            _mainAlign      = stack.MainAlign;
+            _crossAlign     = stack.CrossAlign;
             // Keep "24.0" as typed while it equals the published 24.
-            if (!double.TryParse(_stackGap, NumberStyles.Float, CultureInfo.InvariantCulture, out var typed) || typed != stack.Gap)
+            if (!double.TryParse(_stackGap, NumberStyles.Float, CultureInfo.InvariantCulture, out var typed) ||
+                typed != stack.Gap)
             {
                 _stackGap = stack.Gap.ToString("G", CultureInfo.InvariantCulture);
             }
         }
-        foreach (var name in new[] { nameof(DisplayName), nameof(Enabled), nameof(StackDirection), nameof(StackGap), nameof(MainAlign), nameof(CrossAlign),
-            nameof(IsHorizontalStack), nameof(IsVerticalStack), nameof(IsCard), nameof(IsNotCard) })
+
+        foreach (var name in new[]
+                 {
+                     nameof(DisplayName), nameof(Enabled), nameof(StackDirection), nameof(StackGap),
+                     nameof(MainAlign), nameof(CrossAlign), nameof(IsHorizontalStack), nameof(IsVerticalStack),
+                     nameof(IsCard), nameof(IsNotCard)
+                 })
         {
             OnPropertyChanged(name);
         }
@@ -78,16 +97,20 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
     }
 
     public bool IsText => _source is TextNode;
+
     /// <summary>A card's name is the title of its Gallery card.</summary>
     public bool IsCard => _source is ContainerNode { AsCard: true };
-    public bool IsNotCard => !IsCard;
-    public bool IsStack => _source is ContainerNode { Layout: StackLayout };
+
+    public bool IsNotCard         => !IsCard;
+    public bool IsStack           => _source is ContainerNode { Layout: StackLayout };
     public bool IsHorizontalStack => StackDirection == StackDirection.Horizontal;
-    public bool IsVerticalStack => StackDirection == StackDirection.Vertical;
+    public bool IsVerticalStack   => StackDirection == StackDirection.Vertical;
+
     public RelayCommand SetHorizontalCommand
     {
         get;
     }
+
     public RelayCommand SetVerticalCommand
     {
         get;
@@ -126,12 +149,13 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
             {
                 return;
             }
+
             // Turning a stack keeps its objects where they are on screen: the alignment along the old
             // direction becomes the alignment across the new one. Stretch has no counterpart along a direction.
             var (main, cross) = (_mainAlign, _crossAlign);
-            _stackDirection = value;
-            _mainAlign = cross == CrossAlignment.Stretch ? MainAlignment.Start : (MainAlignment)(int)cross;
-            _crossAlign = (CrossAlignment)(int)main;
+            _stackDirection   = value;
+            _mainAlign        = cross == CrossAlignment.Stretch ? MainAlignment.Start : (MainAlignment)(int)cross;
+            _crossAlign       = (CrossAlignment)(int)main;
             Input("direction", value.ToString(), SourceStack?.Direction.ToString() ?? "");
             if (_mainAlign != main)
             {
@@ -153,13 +177,30 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
     private StackLayout? SourceStack => (_source as ContainerNode)?.Layout as StackLayout;
 
     /// <summary>Where the objects sit along the direction (start, centre, end), as choices for the design tab.</summary>
-    public IReadOnlyList<StudioPropertyOption> MainAlignOptions { get; private set; } = [];
-    public IReadOnlyList<StudioPropertyOption> CrossAlignOptions { get; private set; } = [];
+    public IReadOnlyList<StudioPropertyOption> MainAlignOptions
+    {
+        get;
+        private set;
+    } = [];
+
+    public IReadOnlyList<StudioPropertyOption> CrossAlignOptions
+    {
+        get;
+        private set;
+    } = [];
 
     internal void LocalizeOptions(Services.Localization.ILocalizationService localization)
     {
-        MainAlignOptions = [.. Enum.GetNames<MainAlignment>().Select(value => new StudioPropertyOption(value, localization.Get("StudioEnum_MainAlignment_" + value, value)))];
-        CrossAlignOptions = [.. Enum.GetNames<CrossAlignment>().Select(value => new StudioPropertyOption(value, localization.Get("StudioEnum_CrossAlignment_" + value, value)))];
+        MainAlignOptions =
+        [
+            .. Enum.GetNames<MainAlignment>().Select(value =>
+                new StudioPropertyOption(value, localization.Get("StudioEnum_MainAlignment_" + value, value)))
+        ];
+        CrossAlignOptions =
+        [
+            .. Enum.GetNames<CrossAlignment>().Select(value =>
+                new StudioPropertyOption(value, localization.Get("StudioEnum_CrossAlignment_" + value, value)))
+        ];
         OnPropertyChanged(nameof(MainAlignOptions));
         OnPropertyChanged(nameof(CrossAlignOptions));
         OnPropertyChanged(nameof(MainAlign));
@@ -214,32 +255,41 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
         NotifyAlignment();
     }
 
-    private void InputMainAlign() => Input("mainAlign", _mainAlign.ToString(), (SourceStack?.MainAlign ?? MainAlignment.Start).ToString());
-    private void InputCrossAlign() => Input("crossAlign", _crossAlign.ToString(), (SourceStack?.CrossAlign ?? CrossAlignment.Center).ToString());
+    private void InputMainAlign() => Input("mainAlign", _mainAlign.ToString(),
+        (SourceStack?.MainAlign ?? MainAlignment.Start).ToString());
+
+    private void InputCrossAlign() => Input("crossAlign", _crossAlign.ToString(),
+        (SourceStack?.CrossAlign ?? CrossAlignment.Center).ToString());
 
     // The panel asks "left or right" and "up or down" instead of "along or across the direction":
     // which of the two stored alignments each row sets follows the direction.
     private CrossAlignment HorizontalAlign => IsHorizontalStack ? (CrossAlignment)(int)_mainAlign : _crossAlign;
-    private CrossAlignment VerticalAlign => IsHorizontalStack ? _crossAlign : (CrossAlignment)(int)_mainAlign;
-    public bool IsAlignLeft => HorizontalAlign == CrossAlignment.Start;
-    public bool IsAlignCenter => HorizontalAlign == CrossAlignment.Center;
-    public bool IsAlignRight => HorizontalAlign == CrossAlignment.End;
-    public bool IsStretchWidth => HorizontalAlign == CrossAlignment.Stretch;
-    public bool IsAlignTop => VerticalAlign == CrossAlignment.Start;
-    public bool IsAlignMiddle => VerticalAlign == CrossAlignment.Center;
-    public bool IsAlignBottom => VerticalAlign == CrossAlignment.End;
-    public bool IsStretchHeight => VerticalAlign == CrossAlignment.Stretch;
+    private CrossAlignment VerticalAlign   => IsHorizontalStack ? _crossAlign : (CrossAlignment)(int)_mainAlign;
+    public  bool           IsAlignLeft     => HorizontalAlign == CrossAlignment.Start;
+    public  bool           IsAlignCenter   => HorizontalAlign == CrossAlignment.Center;
+    public  bool           IsAlignRight    => HorizontalAlign == CrossAlignment.End;
+    public  bool           IsStretchWidth  => HorizontalAlign == CrossAlignment.Stretch;
+    public  bool           IsAlignTop      => VerticalAlign == CrossAlignment.Start;
+    public  bool           IsAlignMiddle   => VerticalAlign == CrossAlignment.Center;
+    public  bool           IsAlignBottom   => VerticalAlign == CrossAlignment.End;
+    public  bool           IsStretchHeight => VerticalAlign == CrossAlignment.Stretch;
+
     /// <summary>Objects can only be stretched across the direction.</summary>
     public bool CanStretchWidth => IsVerticalStack;
+
     public bool CanStretchHeight => IsHorizontalStack;
+
     /// <summary>False while the objects already fill that way, so moving them would change nothing.</summary>
     public bool CanAlignHorizontal => IsHorizontalStack ? _mainRoom : _crossRoom;
+
     public bool CanAlignVertical => IsHorizontalStack ? _crossRoom : _mainRoom;
+
     /// <summary>Start, Center, End or Stretch.</summary>
     public RelayCommand<string> AlignHorizontalCommand
     {
         get;
     }
+
     public RelayCommand<string> AlignVerticalCommand
     {
         get;
@@ -283,9 +333,13 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
         }
     }
 
-    private static readonly string[] AlignmentNames = [nameof(MainAlign), nameof(CrossAlign), nameof(IsAlignLeft), nameof(IsAlignCenter),
-        nameof(IsAlignRight), nameof(IsStretchWidth), nameof(IsAlignTop), nameof(IsAlignMiddle), nameof(IsAlignBottom), nameof(IsStretchHeight),
-        nameof(CanStretchWidth), nameof(CanStretchHeight), nameof(CanAlignHorizontal), nameof(CanAlignVertical)];
+    private static readonly string[] AlignmentNames =
+    [
+        nameof(MainAlign), nameof(CrossAlign), nameof(IsAlignLeft), nameof(IsAlignCenter),
+        nameof(IsAlignRight), nameof(IsStretchWidth), nameof(IsAlignTop), nameof(IsAlignMiddle), nameof(IsAlignBottom),
+        nameof(IsStretchHeight),
+        nameof(CanStretchWidth), nameof(CanStretchHeight), nameof(CanAlignHorizontal), nameof(CanAlignVertical)
+    ];
 
     public string StackGap
     {
@@ -294,23 +348,27 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
         {
             if (SetProperty(ref _stackGap, value))
             {
-                Input("gap", value, ((_source as ContainerNode)?.Layout as StackLayout)?.Gap.ToString("G", CultureInfo.InvariantCulture) ?? "0");
+                Input("gap", value,
+                    ((_source as ContainerNode)?.Layout as StackLayout)?.Gap.ToString("G",
+                        CultureInfo.InvariantCulture) ?? "0");
             }
         }
     }
 
-    private void Input(string field, string value, string original) => _setInput("studio.node." + _source.NodeId + "." + field, value, original);
+    private void Input(string field, string value, string original) =>
+        _setInput("studio.node." + _source.NodeId + "." + field, value, original);
 
     internal DesignNode BuildCandidate()
     {
         if (DisplayName.Any(char.IsControl))
         {
-            throw new StudioInputException("Studio_InvalidNodeName", "The object name cannot contain control characters.");
+            throw new StudioInputException("Studio_InvalidNodeName",
+                "The object name cannot contain control characters.");
         }
+
         DesignNode candidate = _source with
         {
-            Enabled = Enabled,
-            DisplayName = string.IsNullOrWhiteSpace(DisplayName) ? null : DisplayName.Trim()
+            Enabled = Enabled, DisplayName = string.IsNullOrWhiteSpace(DisplayName) ? null : DisplayName.Trim()
         };
         if (candidate is ContainerNode { Layout: StackLayout stack } container)
         {
@@ -324,18 +382,19 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
             {
                 Layout = stack with
                 {
-                    Direction = StackDirection,
-                    Gap = gap,
-                    MainAlign = _mainAlign,
-                    CrossAlign = _crossAlign
+                    Direction = StackDirection, Gap = gap, MainAlign = _mainAlign, CrossAlign = _crossAlign
                 }
             };
         }
+
         return candidate;
     }
 }
 
 internal sealed class StudioInputException(string key, string fallback) : InvalidOperationException(fallback)
 {
-    public string ResourceKey { get; } = key;
+    public string ResourceKey
+    {
+        get;
+    } = key;
 }

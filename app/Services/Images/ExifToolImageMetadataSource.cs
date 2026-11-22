@@ -37,12 +37,12 @@ public sealed class ExifToolImageMetadataSource : IImageMetadataSource
             return ExifToolMetadataMapper.Map(result.Json, request.SourcePath, result.Warnings);
         }
         catch (Exception exception) when (exception is IOException
-            or UnauthorizedAccessException
-            or InvalidDataException
-            or JsonException
-            or TimeoutException
-            or System.ComponentModel.Win32Exception
-            or InvalidOperationException)
+                                              or UnauthorizedAccessException
+                                              or InvalidDataException
+                                              or JsonException
+                                              or TimeoutException
+                                              or System.ComponentModel.Win32Exception
+                                              or InvalidOperationException)
         {
             return CreateUnavailableMetadata($"ExifTool metadata could not be read: {exception.Message}");
         }
@@ -50,10 +50,6 @@ public sealed class ExifToolImageMetadataSource : IImageMetadataSource
 
     private static ImageMetadata CreateUnavailableMetadata(string warning)
     {
-        return new ImageMetadata
-        {
-            ReadError = warning,
-            Warnings = [warning],
-        };
+        return new ImageMetadata { ReadError = warning, Warnings = [warning], };
     }
 }

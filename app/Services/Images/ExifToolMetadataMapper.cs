@@ -87,19 +87,19 @@ public static class ExifToolMetadataMapper
                 copiedTags,
                 "ExifIFD:FocalLengthIn35mmFormat",
                 "XMP-exif:FocalLengthIn35mmFormat"),
-            Aperture = FindDouble(copiedTags, "ExifIFD:FNumber", "XMP-exif:FNumber"),
+            Aperture            = FindDouble(copiedTags, "ExifIFD:FNumber", "XMP-exif:FNumber"),
             ShutterSpeedSeconds = FindPositiveDecimal(copiedTags, "ExifIFD:ExposureTime", "XMP-exif:ExposureTime"),
-            Iso = ResolveIso(copiedTags),
+            Iso                 = ResolveIso(copiedTags),
             ExposureCompensation = FindDouble(
                 copiedTags,
                 "ExifIFD:ExposureCompensation",
                 "XMP-exif:ExposureCompensation"),
-            ExposureMode = FindInteger(copiedTags, "ExifIFD:ExposureMode", "XMP-exif:ExposureMode"),
+            ExposureMode    = FindInteger(copiedTags, "ExifIFD:ExposureMode", "XMP-exif:ExposureMode"),
             ExposureProgram = FindInteger(copiedTags, "ExifIFD:ExposureProgram", "XMP-exif:ExposureProgram"),
-            MeteringMode = FindInteger(copiedTags, "ExifIFD:MeteringMode", "XMP-exif:MeteringMode"),
-            Flash = FindInteger(copiedTags, "ExifIFD:Flash", "XMP-exif:Flash"),
-            WhiteBalance = FindInteger(copiedTags, "ExifIFD:WhiteBalance", "XMP-exif:WhiteBalance"),
-            ColorSpace = FindInteger(copiedTags, "ExifIFD:ColorSpace", "XMP-exif:ColorSpace"),
+            MeteringMode    = FindInteger(copiedTags, "ExifIFD:MeteringMode", "XMP-exif:MeteringMode"),
+            Flash           = FindInteger(copiedTags, "ExifIFD:Flash", "XMP-exif:Flash"),
+            WhiteBalance    = FindInteger(copiedTags, "ExifIFD:WhiteBalance", "XMP-exif:WhiteBalance"),
+            ColorSpace      = FindInteger(copiedTags, "ExifIFD:ColorSpace", "XMP-exif:ColorSpace"),
             DateTimeOriginal = FindDateTimeOriginal(
                 copiedTags,
                 "ExifIFD:DateTimeOriginal",
@@ -113,16 +113,17 @@ public static class ExifToolMetadataMapper
                 raw: true,
                 "ExifIFD:SubSecTimeOriginal",
                 "XMP-exif:SubSecTimeOriginal"),
-            GpsLatitude = FindInRange(copiedTags, -90d, 90d, "GPS:GPSLatitude", "XMP-exif:GPSLatitude"),
-            GpsLongitude = FindInRange(copiedTags, -180d, 180d, "GPS:GPSLongitude", "XMP-exif:GPSLongitude"),
+            GpsLatitude       = FindInRange(copiedTags, -90d, 90d, "GPS:GPSLatitude", "XMP-exif:GPSLatitude"),
+            GpsLongitude      = FindInRange(copiedTags, -180d, 180d, "GPS:GPSLongitude", "XMP-exif:GPSLongitude"),
             GpsAltitudeMeters = FindDouble(copiedTags, "GPS:GPSAltitude", "XMP-exif:GPSAltitude"),
-            GpsDirectionDegrees = FindInRange(copiedTags, 0d, 359.999999999d, "GPS:GPSImgDirection", "XMP-exif:GPSImgDirection"),
-            Orientation = FindInteger(copiedTags, "IFD0:Orientation", "XMP-tiff:Orientation"),
+            GpsDirectionDegrees =
+                FindInRange(copiedTags, 0d, 359.999999999d, "GPS:GPSImgDirection", "XMP-exif:GPSImgDirection"),
+            Orientation  = FindInteger(copiedTags, "IFD0:Orientation", "XMP-tiff:Orientation"),
             SoftwareName = FindText(copiedTags, "IFD0:Software", "XMP-tiff:Software"),
-            Artist = FindText(copiedTags, "IFD0:Artist", "XMP-exif:Artist"),
-            Copyright = FindText(copiedTags, "IFD0:Copyright", "XMP-dc:Rights"),
-            RawTags = new ReadOnlyDictionary<string, string>(rawTags),
-            Warnings = Array.AsReadOnly(copiedWarnings),
+            Artist       = FindText(copiedTags, "IFD0:Artist", "XMP-exif:Artist"),
+            Copyright    = FindText(copiedTags, "IFD0:Copyright", "XMP-dc:Rights"),
+            RawTags      = new ReadOnlyDictionary<string, string>(rawTags),
+            Warnings     = Array.AsReadOnly(copiedWarnings),
         };
     }
 
@@ -130,8 +131,8 @@ public static class ExifToolMetadataMapper
         IReadOnlyList<KeyValuePair<string, JsonElement>> tags,
         string expectedSourcePath)
     {
-        var sourceFile = FindText(tags, "SourceFile");
-        var fileName = FindText(tags, "System:FileName");
+        var sourceFile             = FindText(tags, "SourceFile");
+        var fileName               = FindText(tags, "System:FileName");
         var normalizedExpectedPath = Path.GetFullPath(expectedSourcePath).Replace('\\', '/');
         if (!string.Equals(sourceFile, normalizedExpectedPath, StringComparison.OrdinalIgnoreCase))
         {
@@ -278,29 +279,25 @@ public static class ExifToolMetadataMapper
             return null;
         }
 
-        var offsetFormats = new[] {
-            "yyyy:MM:dd HH:mm:ss.FFFFFFFzzz",
-            "yyyy:MM:dd HH:mm:sszzz",
-            "yyyy-MM-ddTHH:mm:ss.FFFFFFFK",
+        var offsetFormats = new[]
+        {
+            "yyyy:MM:dd HH:mm:ss.FFFFFFFzzz", "yyyy:MM:dd HH:mm:sszzz", "yyyy-MM-ddTHH:mm:ss.FFFFFFFK",
             "yyyy-MM-ddTHH:mm:ssK",
         };
         if (DateTimeOffset.TryParseExact(
-            value,
-            offsetFormats,
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.AllowWhiteSpaces,
-            out var offsetDateTime))
+                value,
+                offsetFormats,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AllowWhiteSpaces,
+                out var offsetDateTime))
         {
             return DateTime.SpecifyKind(offsetDateTime.DateTime, DateTimeKind.Unspecified);
         }
 
-        var localFormats = new[] {
-            "yyyy:MM:dd HH:mm:ss.FFFFFFF",
-            "yyyy:MM:dd HH:mm:ss",
-            "yyyy-MM-dd HH:mm:ss.FFFFFFF",
-            "yyyy-MM-dd HH:mm:ss",
-            "yyyy-MM-ddTHH:mm:ss.FFFFFFF",
-            "yyyy-MM-ddTHH:mm:ss",
+        var localFormats = new[]
+        {
+            "yyyy:MM:dd HH:mm:ss.FFFFFFF", "yyyy:MM:dd HH:mm:ss", "yyyy-MM-dd HH:mm:ss.FFFFFFF",
+            "yyyy-MM-dd HH:mm:ss", "yyyy-MM-ddTHH:mm:ss.FFFFFFF", "yyyy-MM-ddTHH:mm:ss",
         };
         return DateTime.TryParseExact(
             value,
@@ -321,8 +318,8 @@ public static class ExifToolMetadataMapper
         }
 
         return value.ValueKind == JsonValueKind.String
-            && double.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out number)
-            && double.IsFinite(number);
+               && double.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out number)
+               && double.IsFinite(number);
     }
 
     private static bool TryParseDecimal(JsonElement value, out decimal number)
@@ -334,7 +331,7 @@ public static class ExifToolMetadataMapper
         }
 
         return value.ValueKind == JsonValueKind.String
-            && decimal.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out number);
+               && decimal.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out number);
     }
 
     private static bool TryParseInteger(JsonElement value, out int number)
@@ -346,7 +343,7 @@ public static class ExifToolMetadataMapper
         }
 
         return value.ValueKind == JsonValueKind.String
-            && int.TryParse(value.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number);
+               && int.TryParse(value.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number);
     }
 
     private static string? ToText(JsonElement value)

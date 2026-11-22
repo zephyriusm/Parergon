@@ -13,11 +13,11 @@ namespace Parergon.App.Services.Fonts;
 /// </summary>
 public sealed class FontRegistry
 {
-    private static readonly StringComparer IdComparer = StringComparer.Ordinal;
-    private readonly FontRegistryOptions _options;
-    private readonly IReadOnlyDictionary<string, FontResource> _resources;
-    private readonly string? _defaultFontId;
-    private readonly FontFallbackQueues? _fallbackQueues;
+    private static readonly StringComparer                            IdComparer = StringComparer.Ordinal;
+    private readonly        FontRegistryOptions                       _options;
+    private readonly        IReadOnlyDictionary<string, FontResource> _resources;
+    private readonly        string?                                   _defaultFontId;
+    private readonly        FontFallbackQueues?                       _fallbackQueues;
 
     public FontRegistry()
         : this(new FontRegistryOptions(
@@ -32,15 +32,14 @@ public sealed class FontRegistry
 
         _options = options with
         {
-            FontDirectory = Path.GetFullPath(options.FontDirectory),
-            ManifestPath = ResolveManifestPath(options),
+            FontDirectory = Path.GetFullPath(options.FontDirectory), ManifestPath = ResolveManifestPath(options),
         };
 
         var load = Load(_options);
-        _resources = load.Resources;
-        _defaultFontId = load.DefaultFontId;
+        _resources      = load.Resources;
+        _defaultFontId  = load.DefaultFontId;
         _fallbackQueues = load.FallbackQueues;
-        Warnings = load.Warnings;
+        Warnings        = load.Warnings;
     }
 
     public IReadOnlyList<FontResource> Resources => _resources.Values.ToArray();
@@ -74,14 +73,17 @@ public sealed class FontRegistry
         {
             return new FontResolution(requested, requested.IsAvailable
                 ? Array.Empty<FontRegistryWarning>()
-                : [new FontRegistryWarning(
-                    FontRegistryWarningCode.RequestedFontUnavailable,
-                    $"Font id '{fontId}' is registered but its file is unavailable; glyph fallback queues will be tried.",
-                    requested.AbsolutePath)]);
+                :
+                [
+                    new FontRegistryWarning(
+                        FontRegistryWarningCode.RequestedFontUnavailable,
+                        $"Font id '{fontId}' is registered but its file is unavailable; glyph fallback queues will be tried.",
+                        requested.AbsolutePath)
+                ]);
         }
 
-        var chinese = UsesChineseQueue(text);
-        var queue = chinese ? _fallbackQueues.Chinese : _fallbackQueues.Latin;
+        var chinese    = UsesChineseQueue(text);
+        var queue      = chinese ? _fallbackQueues.Chinese : _fallbackQueues.Latin;
         var otherQueue = chinese ? _fallbackQueues.Latin : _fallbackQueues.Chinese;
         var replacement = queue.Concat(otherQueue).Select(key => SelectFallbackResource(key, false, false, 400))
             .FirstOrDefault(resource => resource is not null);
@@ -106,9 +108,11 @@ public sealed class FontRegistry
             AbsolutePath = Path.Combine(_options.FontDirectory, placeholderPath),
             IsAvailable = false,
         };
-        return new FontResolution(primary, [new FontRegistryWarning(
-            FontRegistryWarningCode.RequestedFontUnavailable,
-            $"Font id '{fontId}' is not registered; script-specific glyph fallback queues will be tried.")]);
+        return new FontResolution(primary, [
+            new FontRegistryWarning(
+                FontRegistryWarningCode.RequestedFontUnavailable,
+                $"Font id '{fontId}' is not registered; script-specific glyph fallback queues will be tried.")
+        ]);
     }
 
     /// <summary>Resolves queue families to faces without probing glyph coverage.</summary>
@@ -123,7 +127,7 @@ public sealed class FontRegistry
             return null;
         }
 
-        var requestedBold = bold || FontStyleSelector.IsBold(primary);
+        var requestedBold   = bold || FontStyleSelector.IsBold(primary);
         var requestedItalic = italic || FontStyleSelector.IsItalic(primary);
         var preferredWeight = bold && primary.Weight < 600 ? 700 : primary.Weight;
         return new NativeFontFallbacks(
@@ -150,6 +154,7 @@ public sealed class FontRegistry
                     bold && !FontStyleSelector.IsBold(resource)));
             }
         }
+
         return faces.AsReadOnly();
     }
 
@@ -183,11 +188,13 @@ public sealed class FontRegistry
             {
                 return true;
             }
+
             if (Rune.IsLetterOrDigit(rune))
             {
                 return false;
             }
         }
+
         return false;
     }
 
@@ -283,8 +290,8 @@ public sealed class FontRegistry
 
     private static LoadResult Load(FontRegistryOptions options)
     {
-        var warnings = new List<FontRegistryWarning>();
-        var resources = new Dictionary<string, FontResource>(IdComparer);
+        var warnings     = new List<FontRegistryWarning>();
+        var resources    = new Dictionary<string, FontResource>(IdComparer);
         var manifestPath = options.ManifestPath!;
         if (!File.Exists(manifestPath))
         {
@@ -349,7 +356,7 @@ public sealed class FontRegistry
             }
         }
 
-        var defaultFontId = NormalizeOptionalId(manifest.DefaultFontId);
+        var defaultFontId  = NormalizeOptionalId(manifest.DefaultFontId);
         var fallbackQueues = ReadFallbackQueues(manifest.FallbackQueues, resources, manifestPath, warnings);
         return new LoadResult(resources, defaultFontId, fallbackQueues, warnings.AsReadOnly());
     }
@@ -364,6 +371,7 @@ public sealed class FontRegistry
         {
             return null;
         }
+
         if (json.ValueKind != JsonValueKind.Object)
         {
             warnings.Add(new FontRegistryWarning(
@@ -372,6 +380,7 @@ public sealed class FontRegistry
                 manifestPath));
             return new FontFallbackQueues(Array.Empty<string>(), Array.Empty<string>());
         }
+
         return new FontFallbackQueues(
             ReadFallbackQueue(json, "chinese", resources, manifestPath, warnings),
             ReadFallbackQueue(json, "latin", resources, manifestPath, warnings));
@@ -406,6 +415,7 @@ public sealed class FontRegistry
                     manifestPath));
                 continue;
             }
+
             if (!seen.Add(key))
             {
                 warnings.Add(new FontRegistryWarning(
@@ -414,6 +424,7 @@ public sealed class FontRegistry
                     manifestPath));
                 continue;
             }
+
             if (!resources.Keys.Any(id => id.StartsWith($"font.{key}.", StringComparison.Ordinal)))
             {
                 warnings.Add(new FontRegistryWarning(
@@ -422,8 +433,10 @@ public sealed class FontRegistry
                     manifestPath));
                 continue;
             }
+
             keys.Add(key);
         }
+
         return keys.AsReadOnly();
     }
 
@@ -454,7 +467,8 @@ public sealed class FontRegistry
                 continue;
             }
 
-            var family = ReadEntry<FontRegistryFamily>(familyProperty.Value, $"family '{familyKey}'", manifestPath, warnings);
+            var family =
+                ReadEntry<FontRegistryFamily>(familyProperty.Value, $"family '{familyKey}'", manifestPath, warnings);
             if (family is null)
             {
                 continue;
@@ -471,13 +485,13 @@ public sealed class FontRegistry
                 continue;
             }
 
-            var familyName = family.Name.Trim();
-            var variantKeys = new HashSet<string>(IdComparer);
+            var familyName    = family.Name.Trim();
+            var variantKeys   = new HashSet<string>(IdComparer);
             var italicEntries = new List<FontRegistryManifestEntry>();
             foreach (var variantProperty in family.Variants.EnumerateObject())
             {
                 var variantKey = variantProperty.Name;
-                var id = $"font.{familyKey}.{variantKey}";
+                var id         = $"font.{familyKey}.{variantKey}";
                 if (!IsValidKey(variantKey))
                 {
                     warnings.Add(new FontRegistryWarning(
@@ -496,7 +510,8 @@ public sealed class FontRegistry
                     continue;
                 }
 
-                var variant = ReadEntry<FontRegistryVariant>(variantProperty.Value, $"variant '{id}'", manifestPath, warnings);
+                var variant =
+                    ReadEntry<FontRegistryVariant>(variantProperty.Value, $"variant '{id}'", manifestPath, warnings);
                 if (variant is null)
                 {
                     continue;
@@ -582,7 +597,8 @@ public sealed class FontRegistry
     /// <summary>A variant named after a weight tier needs no weight of its own; any other key must state one.</summary>
     private static int TierWeight(string variantKey)
     {
-        var key = variantKey.EndsWith("-italic", StringComparison.Ordinal) ? variantKey[..^7] : variantKey == "italic" ? "regular" : variantKey;
+        var key = variantKey.EndsWith("-italic", StringComparison.Ordinal) ? variantKey[..^7] :
+            variantKey == "italic" ? "regular" : variantKey;
         return FontWeightTiers.TryParse(key, out var tier) ? FontWeightTiers.Weight(tier) : 0;
     }
 
@@ -600,7 +616,7 @@ public sealed class FontRegistry
         out FontRegistryWarning? warning)
     {
         resource = null;
-        warning = null;
+        warning  = null;
         if (entry is null
             || string.IsNullOrWhiteSpace(entry.Id)
             || string.IsNullOrWhiteSpace(entry.Family)
@@ -628,14 +644,15 @@ public sealed class FontRegistry
         }
 
         var normalizedDirectory = Path.GetFullPath(fontDirectory)
-            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            + Path.DirectorySeparatorChar;
+                                      .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                                  + Path.DirectorySeparatorChar;
         string absolutePath;
         try
         {
             absolutePath = Path.GetFullPath(Path.Combine(fontDirectory, relativePath));
         }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
+                                              or PathTooLongException)
         {
             warning = new FontRegistryWarning(
                 FontRegistryWarningCode.InvalidFontEntry,
@@ -643,6 +660,7 @@ public sealed class FontRegistry
                 relativePath);
             return false;
         }
+
         if (!absolutePath.StartsWith(normalizedDirectory, StringComparison.OrdinalIgnoreCase))
         {
             warning = new FontRegistryWarning(
@@ -682,11 +700,7 @@ public sealed class FontRegistry
             entry.Weight,
             relativePath,
             absolutePath,
-            isAvailable)
-        {
-            FaceIndex = entry.FaceIndex,
-            NamedInstanceIndex = entry.NamedInstanceIndex,
-        };
+            isAvailable) { FaceIndex = entry.FaceIndex, NamedInstanceIndex = entry.NamedInstanceIndex, };
         return true;
     }
 
@@ -697,8 +711,7 @@ public sealed class FontRegistry
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
+        PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip,
     };
 
     private sealed record FontRegistryManifest(

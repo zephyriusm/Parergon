@@ -19,13 +19,13 @@ namespace Parergon.TemplateContractTests;
 public sealed class TemplateTextAlignmentTests
 {
     private readonly TemplateDocumentSerializer _serializer = new();
-    private static TemplateDefinition Source => StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
+    private static   TemplateDefinition Source => StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
 
     [Fact]
     public void Older_v8_documents_omit_new_optional_declarations_and_keep_their_left_alignment()
     {
-        var snapshot = _serializer.CreateSnapshot(Source);
-        var json = _serializer.SerializeSnapshot(snapshot);
+        var snapshot  = _serializer.CreateSnapshot(Source);
+        var json      = _serializer.SerializeSnapshot(snapshot);
         var roundTrip = _serializer.DeserializeSnapshot(json);
 
         Assert.DoesNotContain("\"alignment\"", json);
@@ -38,18 +38,16 @@ public sealed class TemplateTextAlignmentTests
     [InlineData(TextAlignment.Left, "left")]
     [InlineData(TextAlignment.Center, "center")]
     [InlineData(TextAlignment.Right, "right")]
-    public void Explicit_alignment_round_trips_as_a_strict_style_and_reaches_evaluated_paint(TextAlignment alignment, string jsonValue)
+    public void Explicit_alignment_round_trips_as_a_strict_style_and_reaches_evaluated_paint(TextAlignment alignment,
+        string jsonValue)
     {
         var source = Source;
         source = source with
         {
-            RootTextStyle = source.RootTextStyle with
-            {
-                Alignment = StyleValue<TextAlignment>.Explicit(alignment)
-            }
+            RootTextStyle = source.RootTextStyle with { Alignment = StyleValue<TextAlignment>.Explicit(alignment) }
         };
         var snapshot = _serializer.CreateSnapshot(source);
-        var json = _serializer.SerializeSnapshot(snapshot);
+        var json     = _serializer.SerializeSnapshot(snapshot);
 
         Assert.Contains("\"alignment\": \"" + jsonValue + "\"", json);
         Assert.Equal(alignment, Paint(_serializer.DeserializeSnapshot(json)).Alignment);
@@ -59,27 +57,32 @@ public sealed class TemplateTextAlignmentTests
     public void Explicit_inherit_skips_shared_alignment_and_each_ancestor_cascades_independently()
     {
         var source = Source;
-        var root = (ContainerNode)source.InfoBars[0].Root;
-        var text = (TextNode)root.Children[0].Node;
-        var shared = new SharedTextStyle { StyleId = "shared-right", Alignment = StyleValue<TextAlignment>.Explicit(TextAlignment.Right) };
+        var root   = (ContainerNode)source.InfoBars[0].Root;
+        var text   = (TextNode)root.Children[0].Node;
+        var shared = new SharedTextStyle
+        {
+            StyleId = "shared-right", Alignment = StyleValue<TextAlignment>.Explicit(TextAlignment.Right)
+        };
         root = root with
         {
             TextStyle = new TextStyle { Alignment = StyleValue<TextAlignment>.Explicit(TextAlignment.Center) },
-            Children = [root.Children[0] with { Node = text with {
-                StyleId = shared.StyleId, TextStyle = new TextStyle { Alignment = StyleValue<TextAlignment>.Inherited() },
-            } }],
+            Children =
+            [
+                root.Children[0] with
+                {
+                    Node = text with
+                    {
+                        StyleId = shared.StyleId,
+                        TextStyle = new TextStyle { Alignment = StyleValue<TextAlignment>.Inherited() },
+                    }
+                }
+            ],
         };
-        source = WithRoot(source with
-        {
-            TextStyles = [shared]
-        }, root);
+        source = WithRoot(source with { TextStyles = [shared] }, root);
         Assert.Equal(TextAlignment.Center, Paint(_serializer.CreateSnapshot(source)).Alignment);
 
         var child = (TextNode)root.Children[0].Node;
-        root = root with
-        {
-            Children = [root.Children[0] with { Node = child with { TextStyle = null } }]
-        };
+        root = root with { Children = [root.Children[0] with { Node = child with { TextStyle = null } }] };
         Assert.Equal(TextAlignment.Right, Paint(_serializer.CreateSnapshot(WithRoot(source, root))).Alignment);
     }
 
@@ -89,10 +92,7 @@ public sealed class TemplateTextAlignmentTests
         var source = Source;
         Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(source with
         {
-            RootTextStyle = source.RootTextStyle with
-            {
-                Alignment = StyleValue<TextAlignment>.Inherited()
-            },
+            RootTextStyle = source.RootTextStyle with { Alignment = StyleValue<TextAlignment>.Inherited() },
         }));
         Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(source with
         {
@@ -107,7 +107,7 @@ public sealed class TemplateTextAlignmentTests
     public void Gallery_alignment_obeys_inherit_and_reset_and_keeps_the_published_snapshot_isolated()
     {
         var document = StudioTestFixtures.Document();
-        var source = document.CurrentRevision.Snapshot.Definition;
+        var source   = document.CurrentRevision.Snapshot.Definition;
         source = source with
         {
             RootTextStyle = source.RootTextStyle with
@@ -116,16 +116,10 @@ public sealed class TemplateTextAlignmentTests
             }
         };
         var snapshot = _serializer.CreateSnapshot(source);
-        document = document with
-        {
-            CurrentRevision = document.CurrentRevision with
-            {
-                Snapshot = snapshot
-            }
-        };
-        var service = new GalleryInstanceService(_serializer);
+        document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+        var service  = new GalleryInstanceService(_serializer);
         var instance = service.Apply(document, "photo");
-        var target = service.GetFields(instance).First(field => field.Rule.Property == "text.align").Target;
+        var target   = service.GetFields(instance).First(field => field.Rule.Property == "text.align").Target;
 
         Assert.IsType<GalleryMissingValue>(service.GetDeclaredValue(instance, target, "text.align"));
         service.Commit(instance, service.CaptureCandidate(instance,
@@ -133,7 +127,8 @@ public sealed class TemplateTextAlignmentTests
         Assert.Equal(TextAlignment.Right, Paint(service.Materialize(instance).Snapshot).Alignment);
         Assert.Null(((ContainerNode)snapshot.Definition.InfoBars[0].Root).Children[0].Node.TextStyle?.Alignment);
 
-        service.Commit(instance, service.CaptureCandidate(instance, [new(target, "text.align", new GalleryInheritValue())]));
+        service.Commit(instance,
+            service.CaptureCandidate(instance, [new(target, "text.align", new GalleryInheritValue())]));
         Assert.IsType<GalleryInheritValue>(service.GetDeclaredValue(instance, target, "text.align"));
         Assert.Equal(TextAlignment.Center, Paint(service.Materialize(instance).Snapshot).Alignment);
         service.Commit(instance, service.CaptureCandidate(instance, [], [new(target, "text.align")]));
@@ -146,11 +141,15 @@ public sealed class TemplateTextAlignmentTests
     public void Studio_exposes_alignment_as_a_typed_optional_inheritable_enum()
     {
         var source = Source;
-        var editor = new StudioPropertyEditorViewModel("Alignment", "Alignment", typeof(StyleValue<TextAlignment>), null,
-            new StudioPropertyContext(source, []), () => { }, optional: true);
+        var editor = new StudioPropertyEditorViewModel("Alignment", "Alignment", typeof(StyleValue<TextAlignment>),
+            null,
+            new StudioPropertyContext(source, []), () =>
+            {
+            }, optional: true);
         editor.IsPresent = true;
         var alignment = Assert.Single(editor.Children);
-        alignment.SelectedOption = Assert.Single(alignment.Options, option => option.Value == nameof(TextAlignment.Right));
+        alignment.SelectedOption =
+            Assert.Single(alignment.Options, option => option.Value == nameof(TextAlignment.Right));
         var value = Assert.IsType<StyleValue<TextAlignment>>(editor.BuildBufferedValue());
         Assert.Equal(TextAlignment.Right, value.Value);
         editor.IsInherited = true;
@@ -159,17 +158,15 @@ public sealed class TemplateTextAlignmentTests
 
     private ContainerTextPaint Paint(TemplateSnapshot snapshot)
     {
-        var evaluator = new TemplateDefinitionEvaluator(_serializer, new FontRegistry(), new LogoRegistry(), new Measurement());
+        var evaluator =
+            new TemplateDefinitionEvaluator(_serializer, new FontRegistry(), new LogoRegistry(), new Measurement());
         return Assert.IsType<ContainerTextPaint>(Assert.Single(evaluator.Evaluate(snapshot,
             new ImageMetadata { CameraModel = "Camera" }, new(new(1000, 600), new(1000, 600))).Document.Leaves).Value);
     }
 
     private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with
     {
-        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with
-        {
-            Root = root
-        }),
+        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with { Root = root }),
     };
 
     private sealed class Measurement : ITextMeasurementService

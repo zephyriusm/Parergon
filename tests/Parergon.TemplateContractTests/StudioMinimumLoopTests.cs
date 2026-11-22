@@ -24,12 +24,12 @@ public sealed class StudioMinimumLoopTests
     [Fact]
     public async Task New_edit_structure_save_close_and_reopen_preserves_the_complete_design()
     {
-        var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
-        using var workspace = CreateWorkspace(repository);
+        var       repository = new ControlledStudioRepository(StudioTestFixtures.Document());
+        using var workspace  = CreateWorkspace(repository);
         workspace.NewCommand.Execute(null);
         var originalRoot = workspace.SelectedNode!.NodeId;
-        workspace.MetadataName = "Studio design";
-        workspace.MetadataDescription = "Edited in Studio";
+        workspace.MetadataName         = "Studio design";
+        workspace.MetadataDescription  = "Edited in Studio";
         workspace.NodeEditor!.StackGap = "14.5";
         Assert.True(workspace.TryApplyInputs());
         workspace.AddTextCommand.Execute(null);
@@ -48,7 +48,8 @@ public sealed class StudioMinimumLoopTests
         // Added at the end of the starting layout's bar, then moved up past its last group.
         var moved = root.Children[^2].Node;
         Assert.Equal(newTextId, moved.NodeId);
-        Assert.Equal("Saved structure", Assert.IsType<LiteralSegment>(Assert.IsType<TextNode>(moved).Content.Segments[0]).Value);
+        Assert.Equal("Saved structure",
+            Assert.IsType<LiteralSegment>(Assert.IsType<TextNode>(moved).Content.Segments[0]).Value);
 
         workspace.CloseDraftCommand.Execute(null);
         Assert.False(workspace.HasDraft);
@@ -63,10 +64,10 @@ public sealed class StudioMinimumLoopTests
     public void Invalid_node_input_is_never_partially_applied_and_is_dropped_when_leaving_the_object()
     {
         using var workspace = CreateWorkspace();
-        var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+        var       draft     = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
         var original = draft.WorkingDefinition;
-        workspace.MetadataName = "Must stay buffered";
+        workspace.MetadataName         = "Must stay buffered";
         workspace.NodeEditor!.StackGap = "NaN";
         Assert.False(workspace.TryApplyInputs());
         Assert.Same(original, draft.WorkingDefinition);
@@ -86,9 +87,9 @@ public sealed class StudioMinimumLoopTests
     [Fact]
     public async Task Failed_save_preserves_dirty_working_design_and_published_baseline()
     {
-        var source = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(source) { Failure = new IOException("disk unavailable") };
-        using var workspace = CreateWorkspace(repository);
+        var       source     = StudioTestFixtures.Document();
+        var       repository = new ControlledStudioRepository(source) { Failure = new IOException("disk unavailable") };
+        using var workspace  = CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(source));
         workspace.NodeEditor!.StackGap = "19";
         await workspace.SaveCommand.ExecuteAsync(null);
@@ -96,20 +97,19 @@ public sealed class StudioMinimumLoopTests
         Assert.True(workspace.HasUnsavedChanges);
         Assert.Equal(source.EntryVersion, workspace.ActiveDraft!.SaveTarget!.ExpectedEntryVersion);
         Assert.Equal(source.CurrentRevision.Snapshot.ContentHash, workspace.ActiveDraft.Baseline!.Snapshot.ContentHash);
-        Assert.Equal(19, Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(workspace.ActiveDraft.WorkingDefinition.InfoBars[0].Root).Layout).Gap);
+        Assert.Equal(19,
+            Assert.IsType<StackLayout>(Assert
+                .IsType<ContainerNode>(workspace.ActiveDraft.WorkingDefinition.InfoBars[0].Root).Layout).Gap);
         Assert.Same(source, repository.Latest);
     }
 
     [Fact]
     public async Task Stale_target_conflicts_without_automatic_rebinding_or_discard()
     {
-        var latest = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(latest);
-        using var workspace = CreateWorkspace(repository);
-        workspace.OpenDraft(StudioDraft.FromLibrary(latest with
-        {
-            EntryVersion = latest.EntryVersion - 1
-        }));
+        var       latest     = StudioTestFixtures.Document();
+        var       repository = new ControlledStudioRepository(latest);
+        using var workspace  = CreateWorkspace(repository);
+        workspace.OpenDraft(StudioDraft.FromLibrary(latest with { EntryVersion = latest.EntryVersion - 1 }));
         workspace.MetadataDescription = "My change";
         await workspace.SaveCommand.ExecuteAsync(null);
         Assert.Contains("changed in the library", workspace.ErrorMessage);
@@ -123,11 +123,11 @@ public sealed class StudioMinimumLoopTests
     [InlineData(true)]
     public async Task Save_as_rebinds_and_save_copy_preserves_the_source_session(bool saveCopy)
     {
-        var source = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(source);
-        using var workspace = CreateWorkspace(repository);
+        var       source     = StudioTestFixtures.Document();
+        var       repository = new ControlledStudioRepository(source);
+        using var workspace  = CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(source));
-        var target = workspace.ActiveDraft!.SaveTarget;
+        var target   = workspace.ActiveDraft!.SaveTarget;
         var baseline = workspace.ActiveDraft.Baseline;
         (saveCopy ? workspace.SaveCopyCommand : workspace.SaveAsCommand).Execute(null);
         workspace.SaveName = "Independent entry";
@@ -152,9 +152,9 @@ public sealed class StudioMinimumLoopTests
     [Fact]
     public async Task Save_as_allows_buffering_during_write_and_applies_against_the_successful_baseline()
     {
-        var source = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(source) { PauseWrites = true };
-        using var workspace = CreateWorkspace(repository);
+        var       source     = StudioTestFixtures.Document();
+        var       repository = new ControlledStudioRepository(source) { PauseWrites = true };
+        using var workspace  = CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(source));
         workspace.SaveAsCommand.Execute(null);
         workspace.SaveName = "Published copy";
@@ -179,9 +179,9 @@ public sealed class StudioMinimumLoopTests
     [Fact]
     public async Task Save_as_preserves_a_name_input_edited_away_and_back_during_the_write()
     {
-        var source = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(source) { PauseWrites = true };
-        using var workspace = CreateWorkspace(repository);
+        var       source     = StudioTestFixtures.Document();
+        var       repository = new ControlledStudioRepository(source) { PauseWrites = true };
+        using var workspace  = CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(source));
         workspace.SaveAsCommand.Execute(null);
         workspace.SaveName = "Published copy";
@@ -223,26 +223,28 @@ public sealed class StudioMinimumLoopTests
     [Fact]
     public void Complex_binding_is_preserved_until_an_explicit_conversion_is_applied()
     {
-        var source = StudioTestFixtures.Document();
+        var source     = StudioTestFixtures.Document();
         var definition = source.CurrentRevision.Snapshot.Definition;
-        var bar = definition.InfoBars[0];
-        var root = (ContainerNode)bar.Root;
-        var text = (TextNode)root.Children[0].Node;
+        var bar        = definition.InfoBars[0];
+        var root       = (ContainerNode)bar.Root;
+        var text       = (TextNode)root.Children[0].Node;
         var complexText = text with
         {
             Content = text.Content with
             {
-                Segments = [
-            new LiteralSegment { Value = "Camera:" },
-            new MetadataBinding { Field = "camera.model" },
-        ]
+                Segments =
+                [
+                    new LiteralSegment { Value  = "Camera:" },
+                    new MetadataBinding { Field = "camera.model" },
+                ]
             }
         };
         definition = definition with
         {
-            InfoBars = [bar with { Root = root with {
-            Children = [root.Children[0] with { Node = complexText }],
-        } }]
+            InfoBars =
+            [
+                bar with { Root = root with { Children = [root.Children[0] with { Node = complexText }], } }
+            ]
         };
         var serializer = new TemplateDocumentSerializer();
         var draft = StudioDraft.Create(serializer.CreateSnapshot(definition),

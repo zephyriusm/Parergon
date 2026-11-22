@@ -12,10 +12,10 @@ public readonly record struct FrameThickness
             throw new ArgumentOutOfRangeException(nameof(top), "Frame thickness values cannot be negative.");
         }
 
-        Top = top;
-        Right = right;
+        Top    = top;
+        Right  = right;
         Bottom = bottom;
-        Left = left;
+        Left   = left;
     }
 
     public int Top

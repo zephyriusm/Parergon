@@ -20,10 +20,12 @@ public static class SliderValueInput
             {
                 continue;
             }
+
             if (index == 0 && character is '+' or '-')
             {
                 continue;
             }
+
             if (character == '.' && !hasDecimalPoint)
             {
                 hasDecimalPoint = true;

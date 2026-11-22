@@ -52,21 +52,27 @@ public sealed class LogoThumbnail : Control
             context.DrawImage(bitmap, Fit(bitmap.Size.Width, bitmap.Size.Height));
             return;
         }
-        var vector = (LogoVectorImage)image;
-        var target = Fit(vector.ViewBox.Width, vector.ViewBox.Height);
-        var scale = target.Width / vector.ViewBox.Width;
-        var monochrome = _monochrome;
+
+        var       vector     = (LogoVectorImage)image;
+        var       target     = Fit(vector.ViewBox.Width, vector.ViewBox.Height);
+        var       scale      = target.Width / vector.ViewBox.Width;
+        var       monochrome = _monochrome;
         // Some artwork reaches past its viewBox (Sony "G" carries the "MASTER" lettering); only the viewBox is shown.
-        using var viewBox = context.PushClip(target);
+        using var viewBox    = context.PushClip(target);
         using var fit = context.PushTransform(Matrix.CreateTranslation(-vector.ViewBox.X, -vector.ViewBox.Y)
-            * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(target.X, target.Y));
+                                              * Matrix.CreateScale(scale, scale) *
+                                              Matrix.CreateTranslation(target.X, target.Y));
         foreach (var shape in vector.Shapes)
         {
             using var transform = context.PushTransform(shape.Transform);
-            using var clip = shape.Clip is null ? (IDisposable?)null : context.PushGeometryClip(shape.Clip);
-            using var opacity = shape.Opacity < 1 ? context.PushOpacity(Math.Clamp(shape.Opacity, 0, 1)) : (IDisposable?)null;
+            using var clip      = shape.Clip is null ? (IDisposable?)null : context.PushGeometryClip(shape.Clip);
+            using var opacity = shape.Opacity < 1
+                ? context.PushOpacity(Math.Clamp(shape.Opacity, 0, 1))
+                : (IDisposable?)null;
             var fill = shape.Fill is { } fillColor ? Paint(fillColor, monochrome) : null;
-            var pen = shape.Stroke is { } strokeColor && shape.StrokeWidth > 0 ? new Pen(Paint(strokeColor, monochrome), shape.StrokeWidth) : null;
+            var pen = shape.Stroke is { } strokeColor && shape.StrokeWidth > 0
+                ? new Pen(Paint(strokeColor, monochrome), shape.StrokeWidth)
+                : null;
             context.DrawGeometry(fill, pen, shape.Geometry);
         }
     }
@@ -83,7 +89,9 @@ public sealed class LogoThumbnail : Control
             return Foreground;
         }
 
-        return Foreground is ISolidColorBrush solid ? new SolidColorBrush(solid.Color, solid.Opacity * color.A / 255d) : Foreground;
+        return Foreground is ISolidColorBrush solid
+            ? new SolidColorBrush(solid.Color, solid.Opacity * color.A / 255d)
+            : Foreground;
     }
 
     private Rect Fit(double width, double height)
@@ -94,7 +102,7 @@ public sealed class LogoThumbnail : Control
         }
 
         var scale = Math.Min(Bounds.Width / width, Bounds.Height / height);
-        var size = new Size(width * scale, height * scale);
+        var size  = new Size(width * scale, height * scale);
         return new Rect((Bounds.Width - size.Width) / 2, (Bounds.Height - size.Height) / 2, size.Width, size.Height);
     }
 
@@ -112,8 +120,8 @@ public sealed class LogoThumbnail : Control
     private object? Image()
     {
         var source = Source;
-        var dark = source?.DarkPath is not null && ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
-        var path = dark ? source!.DarkPath : source?.Path;
+        var dark   = source?.DarkPath is not null && ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+        var path   = dark ? source!.DarkPath : source?.Path;
         _monochrome = dark || source?.IsMonochrome == true;
         if (path == _loadedPath)
         {
@@ -132,6 +140,10 @@ public sealed class LogoThumbnail : Control
         {
             return new Bitmap(path);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { return null; }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException
+                                              or InvalidOperationException)
+        {
+            return null;
+        }
     }
 }

@@ -17,10 +17,10 @@ public enum ThumbnailColorConfiguration
 
 public enum ThumbnailPriority
 {
-    Selected = 0,
-    Visible = 1,
+    Selected    = 0,
+    Visible     = 1,
     NearVisible = 2,
-    Remaining = 3,
+    Remaining   = 3,
 }
 
 public enum ThumbnailState

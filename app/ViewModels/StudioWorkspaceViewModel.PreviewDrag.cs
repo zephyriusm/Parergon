@@ -6,12 +6,21 @@ using Parergon.App.Services.Templates.Studio;
 namespace Parergon.App.ViewModels;
 
 /// <summary>Moving a whole info bar: an overlay's new anchor and offset, or a frame bar's new edge.</summary>
-public sealed record StudioPlacementDrop(string InfoBarId, DuRect Indicator, OverlayAnchor? Anchor = null,
-    double OffsetX = 0, double OffsetY = 0, FrameSide? Side = null);
+public sealed record StudioPlacementDrop(
+    string InfoBarId,
+    DuRect Indicator,
+    OverlayAnchor? Anchor = null,
+    double OffsetX = 0,
+    double OffsetY = 0,
+    FrameSide? Side = null);
 
 public enum StudioHandleKind
 {
-    Gap, PaddingTop, PaddingRight, PaddingBottom, PaddingLeft
+    Gap,
+    PaddingTop,
+    PaddingRight,
+    PaddingBottom,
+    PaddingLeft
 }
 
 /// <summary>A draggable spacing handle of the selected stack, in canvas du.</summary>
@@ -26,7 +35,8 @@ public sealed partial class StudioWorkspaceViewModel
 {
     public StudioPreviewDrop? PlanPreviewDrop(string nodeId, double xDu, double yDu, bool siblingsOnly) =>
         PreviewPlan is { } plan && HasDraft && CanStructureEdit
-            ? StudioPreviewDropPlanner.Plan(plan, _activeDraft!.WorkingDefinition, nodeId, xDu, yDu, siblingsOnly) : null;
+            ? StudioPreviewDropPlanner.Plan(plan, _activeDraft!.WorkingDefinition, nodeId, xDu, yDu, siblingsOnly)
+            : null;
 
     public string PreviewDropLabel(StudioPreviewDrop drop)
     {
@@ -61,23 +71,21 @@ public sealed partial class StudioWorkspaceViewModel
         RunStructureEdit(capture =>
         {
             var parent = (ContainerNode)FindNode(capture.Definition, source.ParentNodeId!)!;
-            var layout = source.ParentNodeId == drop.ParentNodeId ? parent.Children[source.Index].Layout : new ChildLayout();
-            var at = drop.Kind == StudioPreviewDropKind.Combine && drop.CombineAfter ? drop.Index + 1 : drop.Index;
+            var layout = source.ParentNodeId == drop.ParentNodeId
+                ? parent.Children[source.Index].Layout
+                : new ChildLayout();
+            var at    = drop.Kind == StudioPreviewDropKind.Combine && drop.CombineAfter ? drop.Index + 1 : drop.Index;
             var moved = _structureEditor.MoveNode(capture.Definition, nodeId, drop.ParentNodeId, Adjust(at), layout);
-            if (drop.Kind == StudioPreviewDropKind.Align && FindNode(moved.Definition, drop.ParentNodeId) is ContainerNode { Layout: StackLayout stack } container)
+            if (drop.Kind == StudioPreviewDropKind.Align &&
+                FindNode(moved.Definition, drop.ParentNodeId) is ContainerNode { Layout: StackLayout stack } container)
             {
                 moved = _structureEditor.UpdateNode(moved.Definition,
-                    container with
+                        container with { Layout = stack with { MainAlign = drop.Align!.Value } }) with
                     {
-                        Layout = stack with
-                        {
-                            MainAlign = drop.Align!.Value
-                        }
-                    }) with
-                {
-                    SelectedNodeId = nodeId
-                };
+                        SelectedNodeId = nodeId
+                    };
             }
+
             if (drop.Kind == StudioPreviewDropKind.Combine)
             {
                 moved = _structureEditor.GroupNodes(moved.Definition, [nodeId, drop.TargetNodeId]) with
@@ -85,19 +93,22 @@ public sealed partial class StudioWorkspaceViewModel
                     SelectedNodeId = nodeId
                 };
             }
+
             return moved;
         });
     }
 
     /// <summary>The placement drawn at a canvas point, topmost first.</summary>
     public string? PlacementAtPreviewPoint(double xDu, double yDu) => PreviewPlan?.Layout.Placements.Reverse()
-        .FirstOrDefault(placement => placement.Root.Participates && Contains(placement.Bounds.Intersect(placement.Clip), xDu, yDu))?.Id;
+        .FirstOrDefault(placement =>
+            placement.Root.Participates && Contains(placement.Bounds.Intersect(placement.Clip), xDu, yDu))?.Id;
 
     /// <summary>
     /// Where a whole info bar would go when dragged by (dx, dy) with the pointer at (px, py): an overlay snaps to
     /// the nearest anchor and keeps the rest as an offset; a frame bar moves to the canvas edge nearest the pointer.
     /// </summary>
-    public StudioPlacementDrop? PlanPlacementDrop(string placementId, double dxDu, double dyDu, double pxDu, double pyDu)
+    public StudioPlacementDrop? PlanPlacementDrop(string placementId, double dxDu, double dyDu, double pxDu,
+        double pyDu)
     {
         if (PreviewPlan is not { } plan || !HasDraft || !CanStructureEdit)
         {
@@ -105,8 +116,8 @@ public sealed partial class StudioWorkspaceViewModel
         }
 
         var definition = _activeDraft!.WorkingDefinition;
-        var layout = plan.Layout.Placements.FirstOrDefault(item => item.Id == placementId);
-        var placement = definition.FindBar(placementId);
+        var layout     = plan.Layout.Placements.FirstOrDefault(item => item.Id == placementId);
+        var placement  = definition.FindBar(placementId);
         if (layout is null || placement is null)
         {
             return null;
@@ -118,10 +129,12 @@ public sealed partial class StudioWorkspaceViewModel
             {
                 PhotoOverlayReference => plan.Layout.Photo,
                 FrameSideOverlayReference frame when definition.Frame.Edge(frame.Side) is InfoBarFrameEdge edge
-                    => plan.Layout.Placements.FirstOrDefault(item => item.Id == edge.Bar.Id)?.Bounds ?? plan.Layout.Canvas,
+                    => plan.Layout.Placements.FirstOrDefault(item => item.Id == edge.Bar.Id)?.Bounds ??
+                       plan.Layout.Canvas,
                 _ => plan.Layout.Canvas,
             };
-            var target = new DuRect(layout.Bounds.X + dxDu, layout.Bounds.Y + dyDu, layout.Bounds.Width, layout.Bounds.Height);
+            var target = new DuRect(layout.Bounds.X + dxDu, layout.Bounds.Y + dyDu, layout.Bounds.Width,
+                layout.Bounds.Height);
             var best = Enum.GetValues<OverlayAnchor>().Select(anchor =>
             {
                 var (ax, ay) = AnchorFactors(anchor);
@@ -131,10 +144,14 @@ public sealed partial class StudioWorkspaceViewModel
             }).OrderBy(item => item.X * item.X + item.Y * item.Y).First();
             return new(placementId, target, best.Anchor, best.X, best.Y);
         }
+
         var canvas = plan.Layout.Canvas;
-        var distances = new[] {
-            (Side: FrameSide.Top, Distance: pyDu - canvas.Y), (Side: FrameSide.Bottom, Distance: canvas.Bottom - pyDu),
-            (Side: FrameSide.Left, Distance: pxDu - canvas.X), (Side: FrameSide.Right, Distance: canvas.Right - pxDu),
+        var distances = new[]
+        {
+            (Side: FrameSide.Top, Distance: pyDu - canvas.Y),
+            (Side: FrameSide.Bottom, Distance: canvas.Bottom - pyDu),
+            (Side: FrameSide.Left, Distance: pxDu - canvas.X),
+            (Side: FrameSide.Right, Distance: canvas.Right - pxDu),
         };
         var side = distances.OrderBy(item => item.Distance).First().Side;
         if (definition.SideOf(placementId) == side)
@@ -163,21 +180,30 @@ public sealed partial class StudioWorkspaceViewModel
     {
         if (definition.FindBar(drop.InfoBarId) is OverlayInfoBar overlay && drop.Anchor is { } anchor)
         {
-            return definition.ReplaceBar(overlay.Id, _ => overlay with
-            {
-                Anchor = anchor,
-                Offset = new DesignOffset { X = new AbsoluteLength(drop.OffsetX), Y = new AbsoluteLength(drop.OffsetY) },
-            });
+            return definition.ReplaceBar(overlay.Id,
+                _ => overlay with
+                {
+                    Anchor = anchor,
+                    Offset = new DesignOffset
+                    {
+                        X = new AbsoluteLength(drop.OffsetX), Y = new AbsoluteLength(drop.OffsetY)
+                    },
+                });
         }
-        return drop.Side is { } side && definition.SideOf(drop.InfoBarId) is { } from ? definition.MoveFrameBar(from, side) : definition;
+
+        return drop.Side is { } side && definition.SideOf(drop.InfoBarId) is { } from
+            ? definition.MoveFrameBar(from, side)
+            : definition;
     });
 
     /// <summary>Arrow keys move the selected overlay by 1 du (10 with Shift), keeping its anchor.</summary>
     public bool NudgeOverlay(double dx, double dy)
     {
         if (SelectedPlacement is not { } selected || !HasDraft
-            || _activeDraft!.WorkingDefinition.FindBar(selected.InfoBarId) is not OverlayInfoBar overlay
-            || PreviewPlan?.Layout.Placements.FirstOrDefault(item => item.Id == overlay.Id) is null)
+                                                  || _activeDraft!.WorkingDefinition.FindBar(selected.InfoBarId) is not
+                                                      OverlayInfoBar overlay
+                                                  || PreviewPlan?.Layout.Placements.FirstOrDefault(item =>
+                                                      item.Id == overlay.Id) is null)
         {
             return false;
         }
@@ -187,15 +213,11 @@ public sealed partial class StudioWorkspaceViewModel
         {
             return false;
         }
+
         // A nudge keeps the anchor; only the offset changes.
         var x = (overlay.Offset.X as AbsoluteLength)?.Value ?? 0;
         var y = (overlay.Offset.Y as AbsoluteLength)?.Value ?? 0;
-        ApplyPlacementDrop(drop with
-        {
-            Anchor = overlay.Anchor,
-            OffsetX = x + dx,
-            OffsetY = y + dy
-        });
+        ApplyPlacementDrop(drop with { Anchor = overlay.Anchor, OffsetX = x + dx, OffsetY = y + dy });
         return true;
     }
 
@@ -217,19 +239,21 @@ public sealed partial class StudioWorkspaceViewModel
             _nodeEditor.SetAlignRoom(true, true);
             return;
         }
+
         var children = box.Children.Where(child => child.HasArea).Select(child => child.Bounds).ToArray();
         if (children.Length == 0)
         {
             _nodeEditor.SetAlignRoom(true, true);
             return;
         }
+
         var horizontal = stack.Direction == StackDirection.Horizontal;
-        var content = box.ContentBounds;
-        var used = horizontal ? children[^1].Right - children[0].X : children[^1].Bottom - children[0].Y;
-        var main = (horizontal ? content.Width : content.Height) - used > 1;
-        var across = horizontal ? content.Height : content.Width;
+        var content    = box.ContentBounds;
+        var used       = horizontal ? children[^1].Right - children[0].X : children[^1].Bottom - children[0].Y;
+        var main       = (horizontal ? content.Width : content.Height) - used > 1;
+        var across     = horizontal ? content.Height : content.Width;
         var cross = stack.CrossAlign == CrossAlignment.Stretch
-            || children.Any(child => across - (horizontal ? child.Height : child.Width) > 1);
+                    || children.Any(child => across - (horizontal ? child.Height : child.Width) > 1);
         _nodeEditor.SetAlignRoom(main, cross);
     }
 
@@ -242,9 +266,9 @@ public sealed partial class StudioWorkspaceViewModel
             return [];
         }
 
-        var handles = new List<StudioPreviewHandle>();
+        var handles    = new List<StudioPreviewHandle>();
         var horizontal = stack.Direction == StackDirection.Horizontal;
-        var children = box.Children.Where(child => child.HasArea).Select(child => child.VisibleBounds).ToArray();
+        var children   = box.Children.Where(child => child.HasArea).Select(child => child.VisibleBounds).ToArray();
         for (var i = 1; i < children.Length; i++)
         {
             var (a, b) = (children[i - 1], children[i]);
@@ -252,11 +276,16 @@ public sealed partial class StudioWorkspaceViewModel
                 ? new DuRect(a.Right, box.ContentBounds.Y, Math.Max(b.X - a.Right, 0), box.ContentBounds.Height)
                 : new DuRect(box.ContentBounds.X, a.Bottom, box.ContentBounds.Width, Math.Max(b.Y - a.Bottom, 0))));
         }
+
         var (outer, inner) = (box.Bounds, box.ContentBounds);
-        handles.Add(new(StudioHandleKind.PaddingLeft, new DuRect(outer.X, outer.Y, Math.Max(inner.X - outer.X, 0), outer.Height)));
-        handles.Add(new(StudioHandleKind.PaddingRight, new DuRect(inner.Right, outer.Y, Math.Max(outer.Right - inner.Right, 0), outer.Height)));
-        handles.Add(new(StudioHandleKind.PaddingTop, new DuRect(outer.X, outer.Y, outer.Width, Math.Max(inner.Y - outer.Y, 0))));
-        handles.Add(new(StudioHandleKind.PaddingBottom, new DuRect(outer.X, inner.Bottom, outer.Width, Math.Max(outer.Bottom - inner.Bottom, 0))));
+        handles.Add(new(StudioHandleKind.PaddingLeft,
+            new DuRect(outer.X, outer.Y, Math.Max(inner.X - outer.X, 0), outer.Height)));
+        handles.Add(new(StudioHandleKind.PaddingRight,
+            new DuRect(inner.Right, outer.Y, Math.Max(outer.Right - inner.Right, 0), outer.Height)));
+        handles.Add(new(StudioHandleKind.PaddingTop,
+            new DuRect(outer.X, outer.Y, outer.Width, Math.Max(inner.Y - outer.Y, 0))));
+        handles.Add(new(StudioHandleKind.PaddingBottom,
+            new DuRect(outer.X, inner.Bottom, outer.Width, Math.Max(outer.Bottom - inner.Bottom, 0))));
         return handles;
     }
 
@@ -295,7 +324,7 @@ public sealed partial class StudioWorkspaceViewModel
         RunStructureEdit(capture =>
         {
             var container = (ContainerNode)FindNode(capture.Definition, id)!;
-            var stack = (StackLayout)container.Layout;
+            var stack     = (StackLayout)container.Layout;
             ContainerNode updated = kind switch
             {
                 StudioHandleKind.Gap => container with { Layout = stack with { Gap = value } },
@@ -318,7 +347,7 @@ public sealed partial class StudioWorkspaceViewModel
 
         try
         {
-            var draft = _activeDraft!;
+            var draft   = _activeDraft!;
             var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
             draft.CommitEdit(capture, change(capture.Definition), capture.Metadata,
                 SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
@@ -333,7 +362,9 @@ public sealed partial class StudioWorkspaceViewModel
     }
 
     private string NodeName(string id) => Flatten(RootNodes).FirstOrDefault(node => node.NodeId == id)?.Name ?? id;
-    private string Format(string key, string fallback, string value) => string.Format(_localization.Culture, Text(key, fallback), value);
+
+    private string Format(string key, string fallback, string value) =>
+        string.Format(_localization.Culture, Text(key, fallback), value);
 
     private static (double X, double Y) AnchorFactors(OverlayAnchor anchor) => anchor switch
     {
@@ -358,11 +389,13 @@ public sealed partial class StudioWorkspaceViewModel
                 return found;
             }
         }
+
         return null;
 
         LayoutBox? Find(LayoutBox box, string placementId)
         {
-            if (plan.Occurrences.TryGetValue(box.NodeId, out var occurrence) && occurrence.InfoBarId == placementId && occurrence.NodeId == nodeId)
+            if (plan.Occurrences.TryGetValue(box.NodeId, out var occurrence) && occurrence.InfoBarId == placementId &&
+                occurrence.NodeId == nodeId)
             {
                 return box;
             }
@@ -372,5 +405,6 @@ public sealed partial class StudioWorkspaceViewModel
     }
 
     private static bool Contains(DuRect bounds, double x, double y) => bounds.HasArea
-        && x >= bounds.X && x < bounds.Right && y >= bounds.Y && y < bounds.Bottom;
+                                                                       && x >= bounds.X && x < bounds.Right &&
+                                                                       y >= bounds.Y && y < bounds.Bottom;
 }

@@ -8,12 +8,22 @@ namespace Parergon.App.ViewModels;
 
 public sealed partial class StudioWorkspaceViewModel
 {
-    private string ReadInput(string key, string original) => HasDraft && _activeDraft!.InputBuffers.TryGetValue(key, out var value) ? value : original;
+    private string ReadInput(string key, string original) =>
+        HasDraft && _activeDraft!.InputBuffers.TryGetValue(key, out var value) ? value : original;
 
     /// <summary>Delay between the last keystroke and the live commit; tests may shorten it.</summary>
-    internal TimeSpan LiveApplyDelay { get; set; } = TimeSpan.FromMilliseconds(250);
+    internal TimeSpan LiveApplyDelay
+    {
+        get;
+        set;
+    } = TimeSpan.FromMilliseconds(250);
+
     /// <summary>The pending live commit, for callers that must observe its result.</summary>
-    public Task LiveApplyWork { get; private set; } = Task.CompletedTask;
+    public Task LiveApplyWork
+    {
+        get;
+        private set;
+    } = Task.CompletedTask;
 
     private void SetInput(string key, string value, string original)
     {
@@ -40,6 +50,7 @@ public sealed partial class StudioWorkspaceViewModel
             ValidationErrors.Clear();
             SetError("");
         }
+
         RefreshCommands();
         RefreshFeedback();
         ScheduleLiveApply();
@@ -70,7 +81,7 @@ public sealed partial class StudioWorkspaceViewModel
 
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _liveApplyCancellation = cancellation;
-        LiveApplyWork = RunLiveApplyAsync(cancellation);
+        LiveApplyWork          = RunLiveApplyAsync(cancellation);
     }
 
     private async Task RunLiveApplyAsync(CancellationTokenSource cancellation)
@@ -92,6 +103,7 @@ public sealed partial class StudioWorkspaceViewModel
 
             cancellation.Dispose();
         }
+
         if (!_disposed && HasDraft && !IsSaving)
         {
             ApplyInputs(live: true);
@@ -147,65 +159,91 @@ public sealed partial class StudioWorkspaceViewModel
         try
         {
             var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.InfoBarId);
-            var prefix = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
-            var fields = new HashSet<string>(StringComparer.Ordinal) { "displayName", "enabled", "direction", "gap", "content", "mainAlign", "crossAlign" };
-            var styleKey = _selectedNode is null ? null : StudioTextStyleEditorViewModel.InputPrefix + _selectedNode.NodeId;
-            var panelPrefix = _selectedNode is null ? null : StudioObjectPanelViewModel.InputPrefix + _selectedNode.NodeId + ".";
-            if (draft.InputBuffers.Keys.Any(key => !key.StartsWith(StudioLayoutPanelViewModel.InputPrefix, StringComparison.Ordinal)
-                && key is not ("studio.name" or "studio.description" or "studio.tags") && key != styleKey
-                && (panelPrefix is null || !key.StartsWith(panelPrefix, StringComparison.Ordinal))
-                && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) || !fields.Contains(key[prefix.Length..]))))
+            var prefix  = _selectedNode is null ? null : "studio.node." + _selectedNode.NodeId + ".";
+            var fields = new HashSet<string>(StringComparer.Ordinal)
             {
-                throw new StudioInputException("Studio_UnsupportedBuffer", "Some pending input belongs to an unsupported editor. Apply or discard it first.");
+                "displayName",
+                "enabled",
+                "direction",
+                "gap",
+                "content",
+                "mainAlign",
+                "crossAlign"
+            };
+            var styleKey = _selectedNode is null
+                ? null
+                : StudioTextStyleEditorViewModel.InputPrefix + _selectedNode.NodeId;
+            var panelPrefix = _selectedNode is null
+                ? null
+                : StudioObjectPanelViewModel.InputPrefix + _selectedNode.NodeId + ".";
+            if (draft.InputBuffers.Keys.Any(key =>
+                    !key.StartsWith(StudioLayoutPanelViewModel.InputPrefix, StringComparison.Ordinal)
+                    && key is not ("studio.name" or "studio.description" or "studio.tags") && key != styleKey
+                    && (panelPrefix is null || !key.StartsWith(panelPrefix, StringComparison.Ordinal))
+                    && (prefix is null || !key.StartsWith(prefix, StringComparison.Ordinal) ||
+                        !fields.Contains(key[prefix.Length..]))))
+            {
+                throw new StudioInputException("Studio_UnsupportedBuffer",
+                    "Some pending input belongs to an unsupported editor. Apply or discard it first.");
             }
+
             var metadata = capture.Metadata with
             {
                 Name = MetadataName,
                 Description = MetadataDescription,
-                Tags = [.. MetadataTags.Split([',', '，'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal)]
+                Tags =
+                [
+                    .. MetadataTags
+                        .Split([',', '，'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Distinct(StringComparer.Ordinal)
+                ]
             };
             if (string.IsNullOrWhiteSpace(metadata.Name) || metadata.Name.Any(char.IsControl))
             {
-                throw new StudioInputException("Studio_InvalidName", "Enter a nonempty template name without control characters.");
+                throw new StudioInputException("Studio_InvalidName",
+                    "Enter a nonempty template name without control characters.");
             }
+
             var definition = capture.Definition;
             if (_nodeEditor is not null)
             {
                 var result = _structureEditor.UpdateNode(definition, _nodeEditor.BuildCandidate());
                 definition = result.Definition;
             }
-            if (_selectedNode is not null && draft.InputBuffers.TryGetValue(ContentKey(_selectedNode.NodeId), out var contentJson)
-                && FindNode(definition, _selectedNode.NodeId) is TextNode written)
+
+            if (_selectedNode is not null && draft.InputBuffers.TryGetValue(ContentKey(_selectedNode.NodeId),
+                                              out var contentJson)
+                                          && FindNode(definition, _selectedNode.NodeId) is TextNode written)
             {
-                var content = System.Text.Json.JsonSerializer.Deserialize<DesignTextContent>(contentJson, Services.Templates.Documents.TemplateDocumentSerializer.Options)!;
+                var content = System.Text.Json.JsonSerializer.Deserialize<DesignTextContent>(contentJson,
+                    Services.Templates.Documents.TemplateDocumentSerializer.Options)!;
                 if (content.Segments.Length == 0)
                 {
                     throw new StudioInputException("Studio_InvalidContent", "Add at least one field or piece of text.");
                 }
 
-                definition = _structureEditor.UpdateNode(definition, written with
-                {
-                    Content = content
-                }).Definition;
+                definition = _structureEditor.UpdateNode(definition, written with { Content = content }).Definition;
             }
+
             if (_textStyleEditor is { HasChanges: true } style && _selectedNode is not null
-                && FindNode(definition, _selectedNode.NodeId) is { } styled)
+                                                               && FindNode(definition, _selectedNode.NodeId) is
+                                                                   { } styled)
             {
                 var result = _structureEditor.UpdateNode(definition, style.BuildCandidate(styled));
                 definition = result.Definition;
             }
+
             if (_objectPanel is { HasChanges: true } panel && _selectedNode is not null
-                && FindNode(definition, _selectedNode.NodeId) is { } shaped)
+                                                           && FindNode(definition, _selectedNode.NodeId) is { } shaped)
             {
                 definition = _structureEditor.UpdateNode(definition, panel.BuildCandidate(shaped)).Definition;
-                if (panel.IsInfoBarRoot && definition.FindBar(_selectedNode.InfoBarId) is { } bar && panel.BuildBarCandidate(bar) is { } changedBar)
+                if (panel.IsInfoBarRoot && definition.FindBar(_selectedNode.InfoBarId) is { } bar &&
+                    panel.BuildBarCandidate(bar) is { } changedBar)
                 {
-                    definition = definition with
-                    {
-                        InfoBars = [changedBar]
-                    };
+                    definition = definition with { InfoBars = [changedBar] };
                 }
             }
+
             if (_layoutPanel is { HasChanges: true } layout)
             {
                 definition = layout.BuildCandidate(definition);
@@ -213,7 +251,8 @@ public sealed partial class StudioWorkspaceViewModel
 
             var mergeKey = _liveSession.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|"
                 + string.Join(",", draft.InputBuffers.Keys.Order(StringComparer.Ordinal));
-            draft.CommitEdit(capture, definition, metadata, _selectedNode?.NodeId, SelectedPlacement?.InfoBarId, mergeKey);
+            draft.CommitEdit(capture, definition, metadata, _selectedNode?.NodeId, SelectedPlacement?.InfoBarId,
+                mergeKey);
             ValidationErrors.Clear();
             SetError("");
             _displayedDefinition = null;
@@ -255,9 +294,13 @@ public sealed partial class StudioWorkspaceViewModel
     /// empty container takes it inside; to add into a filled container, select one of its objects or drag.
     /// </summary>
     private bool CanAddNode => CanStructureEdit && SelectedNode is { } node
-        && (AddsInside(node) || Parent(node)?.Node is ContainerNode { Layout: StackLayout });
+                                                && (AddsInside(node) || Parent(node)?.Node is ContainerNode
+                                                {
+                                                    Layout: StackLayout
+                                                });
 
-    private static bool AddsInside(StudioNodeViewModel node) => node.IsRoot || node.Node is ContainerNode { Children.Length: 0 };
+    private static bool AddsInside(StudioNodeViewModel node) =>
+        node.IsRoot || node.Node is ContainerNode { Children.Length: 0 };
 
     private void AddNode(StudioNewNodeKind kind)
     {
@@ -274,13 +317,15 @@ public sealed partial class StudioWorkspaceViewModel
         else
         {
             var parentId = node.ParentNodeId!;
-            var index = node.Index + 1;
+            var index    = node.Index + 1;
             RunStructureEdit(capture =>
             {
                 var added = _structureEditor.AddNode(capture.Definition, parentId, kind);
-                return _structureEditor.MoveNode(added.Definition, added.SelectedNodeId!, parentId, index, new ChildLayout());
+                return _structureEditor.MoveNode(added.Definition, added.SelectedNodeId!, parentId, index,
+                    new ChildLayout());
             });
         }
+
         // The new object is selected; its name can be typed straight away.
         if (SelectedNode is { } added && added.NodeId != node.NodeId)
         {
@@ -296,7 +341,8 @@ public sealed partial class StudioWorkspaceViewModel
         }
 
         var parent = Flatten(RootNodes).FirstOrDefault(item => item.NodeId == node.ParentNodeId);
-        return parent?.Node is ContainerNode { Layout: StackLayout } && node.Index + offset >= 0 && node.Index + offset < parent.Children.Count;
+        return parent?.Node is ContainerNode { Layout: StackLayout } && node.Index + offset >= 0 &&
+               node.Index + offset < parent.Children.Count;
     }
 
     private void MoveNode(int offset)
@@ -319,9 +365,9 @@ public sealed partial class StudioWorkspaceViewModel
 
         try
         {
-            var draft = _activeDraft!;
+            var draft   = _activeDraft!;
             var capture = draft.CaptureEdit(_selectedNode?.NodeId, SelectedPlacement?.InfoBarId);
-            var result = edit(capture);
+            var result  = edit(capture);
             // The selection scope follows the selected node, which a structure command may move to another InfoBar.
             var owner = result.SelectedNodeId is { } selectedId
                 ? result.Definition.InfoBars.FirstOrDefault(bar => ContainsNode(bar.Root, selectedId))

@@ -18,26 +18,33 @@ public sealed record PreviewTimingReport(
 {
     public PreviewLayerTiming? Layers
     {
-        get; init;
+        get;
+        init;
     }
+
     public PreviewNativeTiming? Native
     {
-        get; init;
+        get;
+        init;
     }
 }
 
 public sealed record PreviewStageTiming(string Stage, int Calls, double Milliseconds);
 
 public sealed record PreviewLayerTiming(
-    bool BaseReused, ulong CachedPixelBytes, uint CachedBases,
-    double BaseRenderMilliseconds, double ContentRenderMilliseconds);
+    bool BaseReused,
+    ulong CachedPixelBytes,
+    uint CachedBases,
+    double BaseRenderMilliseconds,
+    double ContentRenderMilliseconds);
 
 /// <summary>Inclusive parent stages and their children must not be summed together.</summary>
 public sealed record PreviewNativeTiming(double TotalMilliseconds, IReadOnlyList<PreviewNativeStageTiming> Stages)
 {
     public PreviewPhotoCompositeTiming? PhotoComposite
     {
-        get; init;
+        get;
+        init;
     }
 }
 
@@ -46,7 +53,9 @@ public sealed record PreviewNativeTiming(double TotalMilliseconds, IReadOnlyList
 /// Parallel durations may overlap and exceed the source_place wall time.
 /// </summary>
 public sealed record PreviewPhotoCompositeTiming(
-    ulong OpaqueRows, ulong TransparentRows, ulong MixedRows,
+    ulong OpaqueRows,
+    ulong TransparentRows,
+    ulong MixedRows,
     IReadOnlyList<PreviewNativeStageTiming> Stages)
 {
     public string TimingSemantics => "cumulative-worker-duration";

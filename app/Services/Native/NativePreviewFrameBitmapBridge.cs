@@ -19,9 +19,9 @@ public static class NativePreviewFrameBitmapBridge
 
         // Read the pointer before allocating a bitmap so an already-disposed
         // source fails without creating any destination resource.
-        var sourceAddress = frame.Data;
-        var copyPlan = CreateCopyPlan(frame);
-        WriteableBitmap? bitmap = null;
+        var              sourceAddress = frame.Data;
+        var              copyPlan      = CreateCopyPlan(frame);
+        WriteableBitmap? bitmap        = null;
         try
         {
             bitmap = new WriteableBitmap(
@@ -52,7 +52,7 @@ public static class NativePreviewFrameBitmapBridge
         ArgumentNullException.ThrowIfNull(framebuffer);
 
         var sourceAddress = frame.Data;
-        var copyPlan = CreateCopyPlan(frame);
+        var copyPlan      = CreateCopyPlan(frame);
         ValidateFramebuffer(framebuffer, copyPlan);
         CopyRows(frame, sourceAddress, framebuffer, copyPlan);
     }
@@ -119,15 +119,15 @@ public static class NativePreviewFrameBitmapBridge
         ILockedFramebuffer framebuffer,
         CopyPlan copyPlan)
     {
-        var source = (byte*)sourceAddress;
-        var destination = (byte*)framebuffer.Address;
-        var sourceStride = frame.RowStride;
+        var source            = (byte*)sourceAddress;
+        var destination       = (byte*)framebuffer.Address;
+        var sourceStride      = frame.RowStride;
         var destinationStride = (ulong)framebuffer.RowBytes;
-        var rowCopyBytes = checked((long)copyPlan.RowCopyBytes);
+        var rowCopyBytes      = checked((long)copyPlan.RowCopyBytes);
 
         for (var y = 0U; y < frame.Height; ++y)
         {
-            var sourceOffset = sourceStride * y;
+            var sourceOffset      = sourceStride * y;
             var destinationOffset = destinationStride * y;
             Buffer.MemoryCopy(
                 source + (nint)sourceOffset,

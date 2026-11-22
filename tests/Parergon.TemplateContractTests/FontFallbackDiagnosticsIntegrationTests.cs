@@ -14,9 +14,9 @@ public sealed class FontFallbackDiagnosticsIntegrationTests
     public void Available_primary_glyphs_do_not_report_a_fallback(string text)
     {
         var registry = new FontRegistry();
-        var primary = registry.ResolveRequired("font.montserrat.regular");
-        var service = new NativeTextMeasurementService();
-        var queues = registry.ResolveGlyphFallbacks(primary);
+        var primary  = registry.ResolveRequired("font.montserrat.regular");
+        var service  = new NativeTextMeasurementService();
+        var queues   = registry.ResolveGlyphFallbacks(primary);
 
         var actual = service.MeasureWithFallbackDiagnostics(primary.AbsolutePath, text, 32,
             primary.FreeTypeFaceIndex, fontFallbacks: queues);
@@ -31,10 +31,10 @@ public sealed class FontFallbackDiagnosticsIntegrationTests
     public void Mixed_text_reports_only_Chinese_and_the_actual_SC_collection_face()
     {
         var registry = new FontRegistry();
-        var primary = registry.ResolveRequired("font.montserrat.regular");
-        var chinese = registry.ResolveRequired("font.source-han-sans-sc.regular");
-        var service = new NativeTextMeasurementService();
-        var queues = registry.ResolveGlyphFallbacks(primary);
+        var primary  = registry.ResolveRequired("font.montserrat.regular");
+        var chinese  = registry.ResolveRequired("font.source-han-sans-sc.regular");
+        var service  = new NativeTextMeasurementService();
+        var queues   = registry.ResolveGlyphFallbacks(primary);
 
         var actual = service.MeasureWithFallbackDiagnostics(primary.AbsolutePath, "Photo 照片", 32,
             primary.FreeTypeFaceIndex, fontFallbacks: queues);
@@ -52,9 +52,9 @@ public sealed class FontFallbackDiagnosticsIntegrationTests
     [Fact]
     public void Missing_file_and_missing_glyph_candidates_are_not_reported_as_the_selected_face()
     {
-        var registry = new FontRegistry();
-        var primary = registry.ResolveRequired("font.montserrat.regular");
-        var chinese = registry.ResolveRequired("font.source-han-sans-sc.regular");
+        var registry    = new FontRegistry();
+        var primary     = registry.ResolveRequired("font.montserrat.regular");
+        var chinese     = registry.ResolveRequired("font.source-han-sans-sc.regular");
         var missingPath = Path.Combine(AppContext.BaseDirectory, "assets", "fonts", $"missing-{Guid.NewGuid():N}.ttf");
         var queues = new NativeFontFallbacks(
             [new NativeFontFace(missingPath), Face(primary), Face(chinese)], [Face(primary)]);
@@ -77,19 +77,21 @@ public sealed class FontFallbackDiagnosticsIntegrationTests
     public void Unknown_primary_reports_each_script_queue_face_regardless_of_text_order(string text)
     {
         var registry = new FontRegistry();
-        var primary = registry.ResolveForText("font.unregistered", text).Resource;
-        var chinese = registry.ResolveRequired("font.source-han-sans-sc.regular");
-        var latin = registry.ResolveRequired("font.montserrat.regular");
-        var service = new NativeTextMeasurementService();
+        var primary  = registry.ResolveForText("font.unregistered", text).Resource;
+        var chinese  = registry.ResolveRequired("font.source-han-sans-sc.regular");
+        var latin    = registry.ResolveRequired("font.montserrat.regular");
+        var service  = new NativeTextMeasurementService();
 
         var actual = service.MeasureWithFallbackDiagnostics(primary.AbsolutePath, text, 32,
             primary.FreeTypeFaceIndex, fontFallbacks: registry.ResolveGlyphFallbacks(primary));
 
         Assert.Equal(2, actual.Fallbacks.Count);
         Assert.Contains(actual.Fallbacks, usage => usage.Text == "照片"
-            && usage.FontPath == chinese.AbsolutePath && usage.FontFaceIndex == chinese.FreeTypeFaceIndex);
+                                                   && usage.FontPath == chinese.AbsolutePath &&
+                                                   usage.FontFaceIndex == chinese.FreeTypeFaceIndex);
         Assert.Contains(actual.Fallbacks, usage => usage.Text == "Photo"
-            && usage.FontPath == latin.AbsolutePath && usage.FontFaceIndex == latin.FreeTypeFaceIndex);
+                                                   && usage.FontPath == latin.AbsolutePath &&
+                                                   usage.FontFaceIndex == latin.FreeTypeFaceIndex);
         Assert.DoesNotContain(actual.Fallbacks, usage => usage.FontPath == primary.AbsolutePath);
     }
 
@@ -97,13 +99,15 @@ public sealed class FontFallbackDiagnosticsIntegrationTests
     public void Final_Chinese_candidate_is_reported_when_the_earlier_candidates_are_unavailable()
     {
         var registry = new FontRegistry();
-        var primary = registry.ResolveRequired("font.montserrat.regular");
-        var serif = registry.ResolveRequired("font.source-han-serif-sc.regular");
-        var queues = registry.ResolveGlyphFallbacks(primary)!;
+        var primary  = registry.ResolveRequired("font.montserrat.regular");
+        var serif    = registry.ResolveRequired("font.source-han-serif-sc.regular");
+        var queues   = registry.ResolveGlyphFallbacks(primary)!;
         var chinese = queues.Chinese.Select((face, index) => index == queues.Chinese.Count - 1
-            ? face : face with
+            ? face
+            : face with
             {
-                FontPath = Path.Combine(AppContext.BaseDirectory, "assets", "fonts", $"missing-{Guid.NewGuid():N}.ttf"),
+                FontPath = Path.Combine(AppContext.BaseDirectory, "assets", "fonts",
+                    $"missing-{Guid.NewGuid():N}.ttf"),
             }).ToArray();
         var service = new NativeTextMeasurementService();
 
@@ -120,8 +124,8 @@ public sealed class FontFallbackDiagnosticsIntegrationTests
     public void Unsupported_emoji_reports_exhaustion_instead_of_a_successful_fallback()
     {
         var registry = new FontRegistry();
-        var primary = registry.ResolveRequired("font.montserrat.regular");
-        var service = new NativeTextMeasurementService();
+        var primary  = registry.ResolveRequired("font.montserrat.regular");
+        var service  = new NativeTextMeasurementService();
 
         var error = Assert.Throws<InvalidOperationException>(() =>
             service.MeasureWithFallbackDiagnostics(primary.AbsolutePath, "🦄", 32,

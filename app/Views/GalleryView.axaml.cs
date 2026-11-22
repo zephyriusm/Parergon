@@ -19,26 +19,23 @@ namespace Parergon.App.Views;
 
 public partial class GalleryView : UserControl
 {
-    private const double WheelZoomFactor = 1.15d;
+    private const           double   WheelZoomFactor             = 1.15d;
     private static readonly TimeSpan ImageDataCopyStatusDuration = TimeSpan.FromMilliseconds(1500);
 
     private readonly PreviewViewportTransformCalculator _previewViewportTransformCalculator = new();
-    private readonly PreviewViewportState _previewViewportState = new()
-    {
-        Mode = PreviewZoomMode.Fit,
-    };
-    private readonly DispatcherTimer _imageDataCopyStatusTimer;
-    private ILocalizationService _localizationService;
-    private TopLevel? _topLevel;
-    private GalleryPhotoSessionViewModel? _previewViewModel;
-    private IPointer? _previewPanPointer;
-    private bool _isPanning;
-    private Point _panStartPosition;
-    private double _panStartOffsetX;
-    private double _panStartOffsetY;
-    private bool _panCanMoveHorizontally;
-    private bool _panCanMoveVertically;
-    private double _filmstripVerticalOffset;
+    private readonly PreviewViewportState               _previewViewportState = new() { Mode = PreviewZoomMode.Fit, };
+    private readonly DispatcherTimer                    _imageDataCopyStatusTimer;
+    private          ILocalizationService               _localizationService;
+    private          TopLevel?                          _topLevel;
+    private          GalleryPhotoSessionViewModel?      _previewViewModel;
+    private          IPointer?                          _previewPanPointer;
+    private          bool                               _isPanning;
+    private          Point                              _panStartPosition;
+    private          double                             _panStartOffsetX;
+    private          double                             _panStartOffsetY;
+    private          bool                               _panCanMoveHorizontally;
+    private          bool                               _panCanMoveVertically;
+    private          double                             _filmstripVerticalOffset;
 
     public GalleryView() : this(null)
     {
@@ -49,12 +46,9 @@ public partial class GalleryView : UserControl
     {
         _localizationService = localizationService ?? LocalizationService.English;
         InitializeComponent();
-        _imageDataCopyStatusTimer = new DispatcherTimer
-        {
-            Interval = ImageDataCopyStatusDuration,
-        };
+        _imageDataCopyStatusTimer      =  new DispatcherTimer { Interval = ImageDataCopyStatusDuration, };
         _imageDataCopyStatusTimer.Tick += OnImageDataCopyStatusTimerTick;
-        DataContextChanged += OnDataContextChanged;
+        DataContextChanged             += OnDataContextChanged;
         GalleryDropTarget.AddHandler(DragDrop.DragEnterEvent, OnPhotoDragOver);
         GalleryDropTarget.AddHandler(DragDrop.DragOverEvent, OnPhotoDragOver);
         GalleryDropTarget.AddHandler(DragDrop.DragLeaveEvent, OnPhotoDragLeave);
@@ -65,10 +59,10 @@ public partial class GalleryView : UserControl
     private void OnPhotoDragOver(object? sender, DragEventArgs e)
     {
         var accepts = DataContext is GalleryWorkspaceViewModel { Session.CanAcceptDroppedImages: true }
-            && e.DataTransfer.Contains(DataFormat.File);
-        e.DragEffects = accepts ? DragDropEffects.Copy : DragDropEffects.None;
+                      && e.DataTransfer.Contains(DataFormat.File);
+        e.DragEffects                = accepts ? DragDropEffects.Copy : DragDropEffects.None;
         GalleryDropOverlay.IsVisible = accepts;
-        e.Handled = true;
+        e.Handled                    = true;
     }
 
     private void OnPhotoDragLeave(object? sender, DragEventArgs e)
@@ -81,7 +75,7 @@ public partial class GalleryView : UserControl
     private async void OnPhotoDrop(object? sender, DragEventArgs e)
     {
         GalleryDropOverlay.IsVisible = false;
-        e.Handled = true;
+        e.Handled                    = true;
         if (DataContext is not GalleryWorkspaceViewModel { Session: { CanAcceptDroppedImages: true } session })
         {
             return;
@@ -109,7 +103,7 @@ public partial class GalleryView : UserControl
     public async Task InitializeAsync()
     {
         var gallery = DataContext as GalleryWorkspaceViewModel
-            ?? throw new InvalidOperationException("GalleryView requires a Gallery workspace.");
+                      ?? throw new InvalidOperationException("GalleryView requires a Gallery workspace.");
         UpdatePreviewViewportTransform();
         UpdateFilmstripViewport();
         await gallery.InitializeAsync();
@@ -193,6 +187,7 @@ public partial class GalleryView : UserControl
         {
             await TryCopyImageDataAsync(viewModel.ImageData.ClipboardText);
         }
+
         e.Handled = true;
     }
 
@@ -281,6 +276,7 @@ public partial class GalleryView : UserControl
             {
                 EndPreviewPan();
             }
+
             // A completed quality request only replaces pixels. It must not
             // submit another request or change the user's viewport state.
             UpdatePreviewViewportTransform(notifyQuality: false);
@@ -321,7 +317,8 @@ public partial class GalleryView : UserControl
 
         var onBadge = e.Source is Visual source && source.GetSelfAndVisualAncestors()
             .OfType<Border>().Any(border => border.Classes.Contains("filmstrip-selection-indicator"));
-        var mode = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? PhotoSelectionMode.Range
+        var mode = e.KeyModifiers.HasFlag(KeyModifiers.Shift)
+            ? PhotoSelectionMode.Range
             : onBadge || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)
                 ? PhotoSelectionMode.Toggle
                 : PhotoSelectionMode.Single;
@@ -337,10 +334,10 @@ public partial class GalleryView : UserControl
     private void ResetPreviewViewportToFit()
     {
         EndPreviewPan();
-        _previewViewportState.Mode = PreviewZoomMode.Fit;
+        _previewViewportState.Mode       = PreviewZoomMode.Fit;
         _previewViewportState.CustomZoom = 1d;
-        _previewViewportState.OffsetX = 0d;
-        _previewViewportState.OffsetY = 0d;
+        _previewViewportState.OffsetX    = 0d;
+        _previewViewportState.OffsetY    = 0d;
         UpdatePreviewViewportTransform();
     }
 
@@ -388,8 +385,8 @@ public partial class GalleryView : UserControl
     {
         var pointerPosition = e.GetPosition(PreviewViewport);
         if (e.Handled || _previewViewModel?.PreviewBitmap is null
-            || !IsInsidePreviewViewport(pointerPosition)
-            || !double.IsFinite(e.Delta.Y) || e.Delta.Y == 0d)
+                      || !IsInsidePreviewViewport(pointerPosition)
+                      || !double.IsFinite(e.Delta.Y) || e.Delta.Y == 0d)
         {
             return;
         }
@@ -405,16 +402,16 @@ public partial class GalleryView : UserControl
         }
 
         EndPreviewPan(e.Pointer);
-        var canvasX = (pointerPosition.X - previousTransform.OffsetX) / previousTransform.EffectiveScale;
-        var canvasY = (pointerPosition.Y - previousTransform.OffsetY) / previousTransform.EffectiveScale;
+        var canvasX           = (pointerPosition.X - previousTransform.OffsetX) / previousTransform.EffectiveScale;
+        var canvasY           = (pointerPosition.Y - previousTransform.OffsetY) / previousTransform.EffectiveScale;
         var currentCustomZoom = previousTransform.EffectiveScale * PreviewRenderScaling;
-        var zoomFactor = Math.Pow(WheelZoomFactor, e.Delta.Y);
+        var zoomFactor        = Math.Pow(WheelZoomFactor, e.Delta.Y);
         var requestedCustomZoom = Math.Clamp(
             currentCustomZoom * zoomFactor,
             PreviewViewportState.MinimumCustomZoom,
             PreviewViewportState.MaximumCustomZoom);
 
-        _previewViewportState.Mode = PreviewZoomMode.Custom;
+        _previewViewportState.Mode       = PreviewZoomMode.Custom;
         _previewViewportState.CustomZoom = requestedCustomZoom;
 
         var updatedTransform = _previewViewportTransformCalculator.Calculate(
@@ -454,16 +451,16 @@ public partial class GalleryView : UserControl
         }
 
         _panCanMoveHorizontally = transform.ScaledWidth > PreviewViewport.Bounds.Width;
-        _panCanMoveVertically = transform.ScaledHeight > PreviewViewport.Bounds.Height;
+        _panCanMoveVertically   = transform.ScaledHeight > PreviewViewport.Bounds.Height;
         if (!_panCanMoveHorizontally && !_panCanMoveVertically)
         {
             return;
         }
 
-        _isPanning = true;
-        _panStartPosition = e.GetPosition(PreviewViewport);
-        _panStartOffsetX = transform.OffsetX;
-        _panStartOffsetY = transform.OffsetY;
+        _isPanning         = true;
+        _panStartPosition  = e.GetPosition(PreviewViewport);
+        _panStartOffsetX   = transform.OffsetX;
+        _panStartOffsetY   = transform.OffsetY;
         _previewPanPointer = e.Pointer;
         e.Pointer.Capture(PreviewViewport);
         e.Handled = true;
@@ -515,16 +512,17 @@ public partial class GalleryView : UserControl
     {
         ResetObjectClick();
         var capturedPointer = _previewPanPointer;
-        _previewPanPointer = null;
-        _isPanning = false;
+        _previewPanPointer      = null;
+        _isPanning              = false;
         _panCanMoveHorizontally = false;
-        _panCanMoveVertically = false;
+        _panCanMoveVertically   = false;
         if (capturedPointer is not null && ReferenceEquals(capturedPointer.Captured, PreviewViewport))
         {
             capturedPointer.Capture(null);
         }
+
         if (pointer is not null && !ReferenceEquals(pointer, capturedPointer)
-            && ReferenceEquals(pointer.Captured, PreviewViewport))
+                                && ReferenceEquals(pointer.Captured, PreviewViewport))
         {
             pointer.Capture(null);
         }
@@ -532,7 +530,7 @@ public partial class GalleryView : UserControl
 
     private bool IsInsidePreviewViewport(Point position) =>
         position.X >= 0d && position.X < PreviewViewport.Bounds.Width
-        && position.Y >= 0d && position.Y < PreviewViewport.Bounds.Height;
+                         && position.Y >= 0d && position.Y < PreviewViewport.Bounds.Height;
 
     private PixelSize GetPreviewCanvasPixelSize()
     {
@@ -544,7 +542,7 @@ public partial class GalleryView : UserControl
         // Stretch the proxy into its original-resolution canvas before applying
         // the viewport transform, so quality changes cannot resize the picture.
         var pixelSize = _previewViewModel.PreviewCanvasPixelSize;
-        PreviewSurface.Width = pixelSize.Width;
+        PreviewSurface.Width  = pixelSize.Width;
         PreviewSurface.Height = pixelSize.Height;
         return pixelSize;
     }
@@ -574,10 +572,12 @@ public partial class GalleryView : UserControl
 
         var files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = _localizationService.Get("FilePicker_Title", "Choose an image"),
+            Title         = _localizationService.Get("FilePicker_Title", "Choose an image"),
             AllowMultiple = true,
-            FileTypeFilter = [
-                new FilePickerFileType(_localizationService.Get("FilePicker_Images", "Images")) {
+            FileTypeFilter =
+            [
+                new FilePickerFileType(_localizationService.Get("FilePicker_Images", "Images"))
+                {
                     Patterns = ["*.jpeg", "*.jpg", "*.png"],
                 },
             ],
@@ -612,7 +612,10 @@ public partial class GalleryView : UserControl
 
     private async void OnOpenExportFolderClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not GalleryWorkspaceViewModel { Session: { CanOpenExportFolder: true, LastExportFolder: { } folder } })
+        if (DataContext is not GalleryWorkspaceViewModel
+            {
+                Session: { CanOpenExportFolder: true, LastExportFolder: { } folder }
+            })
         {
             return;
         }
@@ -625,11 +628,7 @@ public partial class GalleryView : UserControl
                 return;
             }
 
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = folder,
-                UseShellExecute = true,
-            });
+            Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true, });
         }
         catch
         {

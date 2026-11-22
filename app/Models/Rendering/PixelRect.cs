@@ -20,9 +20,9 @@ public readonly record struct PixelRect
         _ = checked(x + width);
         _ = checked(y + height);
 
-        X = x;
-        Y = y;
-        Width = width;
+        X      = x;
+        Y      = y;
+        Width  = width;
         Height = height;
     }
 
@@ -46,5 +46,8 @@ public readonly record struct PixelRect
         get;
     }
 
-    public static PixelRect Empty { get; } = new(0, 0, 0, 0);
+    public static PixelRect Empty
+    {
+        get;
+    } = new(0, 0, 0, 0);
 }

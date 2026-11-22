@@ -14,11 +14,12 @@ public sealed class GalleryObjectCardTests
     [Fact]
     public void Explicit_child_style_can_inherit_a_live_parent_override_without_crossing_placement_scope()
     {
-        var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var parent = Editor(new NodeCapabilityTarget { NodeId = "camera-root" }, new GalleryValue<int>(700));
+        var definition      = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
+        var parent          = Editor(new NodeCapabilityTarget { NodeId = "camera-root" }, new GalleryValue<int>(700));
         var otherOccurrence = Editor(new NodeCapabilityTarget { NodeId = "camera-root" }, new GalleryValue<int>(900));
-        var child = Editor(new NodeCapabilityTarget { NodeId = "camera-model" }, new GalleryValue<int>(400));
-        using var card = new GalleryObjectCardViewModel([child], [parent, otherOccurrence, child], definition, null, LocalizationService.English);
+        var child           = Editor(new NodeCapabilityTarget { NodeId = "camera-model" }, new GalleryValue<int>(400));
+        using var card = new GalleryObjectCardViewModel([child], [parent, otherOccurrence, child], definition, null,
+            LocalizationService.English);
         Assert.False(card.IsBold);
         child.TypedEditor.IsInherited = true;
         Assert.True(card.IsBold);
@@ -33,15 +34,33 @@ public sealed class GalleryObjectCardTests
     public void Author_object_names_take_priority_over_display_groups_and_card_fields_are_not_cloned()
     {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var root = Assert.IsType<ContainerNode>(source.InfoBars[0].Root);
+        var root   = Assert.IsType<ContainerNode>(source.InfoBars[0].Root);
         var definition = source with
         {
-            InfoBars = [source.InfoBars[0] with { Root = root with {
-            Children = [root.Children[0] with { Node = root.Children[0].Node with { DisplayName = "Photographer signature" } }],
-        } }]
+            InfoBars =
+            [
+                source.InfoBars[0] with
+                {
+                    Root = root with
+                    {
+                        Children =
+                        [
+                            root.Children[0] with
+                            {
+                                Node = root.Children[0].Node with
+                                {
+                                    DisplayName = "Photographer signature"
+                                }
+                            }
+                        ],
+                    }
+                }
+            ]
         };
-        var editor = Editor(new NodeCapabilityTarget { NodeId = "camera-model" }, new GalleryValue<int>(400), "Author grouping");
-        using var card = new GalleryObjectCardViewModel([editor], [editor], definition, null, LocalizationService.English);
+        var editor = Editor(new NodeCapabilityTarget { NodeId = "camera-model" }, new GalleryValue<int>(400),
+            "Author grouping");
+        using var card =
+            new GalleryObjectCardViewModel([editor], [editor], definition, null, LocalizationService.English);
         Assert.Equal("Photographer signature", card.Name);
         Assert.Same(editor, Assert.Single(card.Fields));
         Assert.Contains("Bottom", card.Position);
@@ -53,8 +72,9 @@ public sealed class GalleryObjectCardTests
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var target = new NodeCapabilityTarget { NodeId = "camera-model" };
         var weight = Editor(target, new GalleryValue<int>(400));
-        var slant = Editor(target, new GalleryValue<FontSlant>(FontSlant.Normal), property: "text.font.slant");
-        var fonts = new FontRegistry();
+        var slant  = Editor(target, new GalleryValue<FontSlant>(FontSlant.Normal), property: "text.font.slant");
+        var fonts  = new FontRegistry();
+
         TemplateDefinition With(string family, ImmutableArray<string> fallbacks) => source with
         {
             RootTextStyle = source.RootTextStyle with
@@ -66,8 +86,10 @@ public sealed class GalleryObjectCardTests
                 }
             },
         };
+
         // A fallback family that is only regular no longer limits the choices: it is thickened or slanted when drawn.
-        using var card = new GalleryObjectCardViewModel([weight, slant], [weight, slant], With("montserrat", ["noto-sans-math"]), fonts, LocalizationService.English);
+        using var card = new GalleryObjectCardViewModel([weight, slant], [weight, slant],
+            With("montserrat", ["noto-sans-math"]), fonts, LocalizationService.English);
         Assert.Equal(["light", "regular", "semibold", "bold"], card.WeightOptions.Select(option => option.Value));
         Assert.Equal(["Light", "Regular", "Semibold", "Bold"], card.WeightOptions.Select(option => option.Label));
         Assert.Equal("regular", card.SelectedWeight!.Value);
@@ -83,14 +105,16 @@ public sealed class GalleryObjectCardTests
         card.SelectedWeight = card.WeightOptions.Single(option => option.Value == "regular");
 
         // A font with one heavy face lists that one; a bold request shows as it.
-        using var pingfang = new GalleryObjectCardViewModel([weight, slant], [weight, slant], With("pingfang-sc", []), fonts, LocalizationService.English);
+        using var pingfang = new GalleryObjectCardViewModel([weight, slant], [weight, slant], With("pingfang-sc", []),
+            fonts, LocalizationService.English);
         Assert.Equal(["regular", "semibold"], pingfang.WeightOptions.Select(option => option.Value));
         pingfang.ToggleItalicCommand.Execute(null);
         Assert.Contains("slanted", pingfang.ItalicHint);
         pingfang.ToggleItalicCommand.Execute(null);
 
         // A font with no heavy face offers a synthesized bold and says so.
-        using var script = new GalleryObjectCardViewModel([weight, slant], [weight, slant], With("italianno", []), fonts, LocalizationService.English);
+        using var script = new GalleryObjectCardViewModel([weight, slant], [weight, slant], With("italianno", []),
+            fonts, LocalizationService.English);
         Assert.Equal(["regular", "bold"], script.WeightOptions.Select(option => option.Value));
         Assert.Equal("Bold (synthesized)", script.WeightOptions[1].Label);
         script.SelectedWeight = script.WeightOptions[1];
@@ -103,7 +127,7 @@ public sealed class GalleryObjectCardTests
     [Fact]
     public void Font_choices_show_family_names_but_store_family_ids()
     {
-        var options = GalleryFieldEditorViewModel.FontFamilyOptionsFor(new FontRegistry().AvailableResources);
+        var options    = GalleryFieldEditorViewModel.FontFamilyOptionsFor(new FontRegistry().AvailableResources);
         var montserrat = Assert.Single(options, option => option.Value == "montserrat");
         Assert.Equal("Montserrat", montserrat.Label);
         Assert.Equal(options.Length, options.Select(option => option.Value).Distinct().Count());
@@ -115,7 +139,8 @@ public sealed class GalleryObjectCardTests
         var unassigned = StudioPropertySchema.Properties.Keys
             .Where(property => GalleryEditorBlockRegistry.KindOf(property) == GalleryEditorBlockKind.Other).ToArray();
         Assert.Empty(unassigned);
-        Assert.Equal(GalleryEditorBlockKind.Placement, GalleryEditorBlockRegistry.KindOf("placement.someFutureProperty"));
+        Assert.Equal(GalleryEditorBlockKind.Placement,
+            GalleryEditorBlockRegistry.KindOf("placement.someFutureProperty"));
         Assert.Equal(GalleryEditorBlockKind.Arrangement, GalleryEditorBlockRegistry.KindOf("stack.gap"));
         Assert.Equal(GalleryEditorBlockKind.Arrangement, GalleryEditorBlockRegistry.KindOf("stack.someFutureProperty"));
         Assert.Equal(GalleryEditorBlockKind.TextContent, GalleryEditorBlockRegistry.KindOf("formatting.onMissing"));
@@ -159,10 +184,11 @@ public sealed class GalleryObjectCardTests
     public void A_card_without_text_properties_has_no_typography_block()
     {
         var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var target = new NodeCapabilityTarget { NodeId = "camera-model" };
-        var tint = Editor(target, new GalleryMissingValue(), property: "graphic.tint");
-        var opacity = Editor(target, new GalleryMissingValue(), property: "graphic.opacity");
-        using var card = new GalleryObjectCardViewModel([tint, opacity], [tint, opacity], definition, null, LocalizationService.English);
+        var target     = new NodeCapabilityTarget { NodeId = "camera-model" };
+        var tint       = Editor(target, new GalleryMissingValue(), property: "graphic.tint");
+        var opacity    = Editor(target, new GalleryMissingValue(), property: "graphic.opacity");
+        using var card = new GalleryObjectCardViewModel([tint, opacity], [tint, opacity], definition, null,
+            LocalizationService.English);
         Assert.False(card.HasTypographyBlock);
         var graphic = Assert.Single(card.LeadingBlocks);
         Assert.Equal(GalleryEditorBlockKind.Graphic, graphic.Kind);
@@ -174,15 +200,21 @@ public sealed class GalleryObjectCardTests
     public void Card_heading_summarises_the_object_and_the_color_value_accepts_typed_hex()
     {
         var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var target = new NodeCapabilityTarget { NodeId = "camera-model" };
-        var content = Editor(target, new GalleryValue<DesignTextContent>(new DesignTextContent
-        {
-            Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }],
-        }), property: "text.content");
-        var color = Editor(target, new GalleryValue<ForegroundSpec>(new SolidForeground { Color = "#FF1A1A1A" }), property: "text.foreground");
+        var target     = new NodeCapabilityTarget { NodeId = "camera-model" };
+        var content = Editor(target,
+            new GalleryValue<DesignTextContent>(new DesignTextContent
+            {
+                Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }],
+            }), property: "text.content");
+        var color = Editor(target, new GalleryValue<ForegroundSpec>(new SolidForeground { Color = "#FF1A1A1A" }),
+            property: "text.foreground");
         GalleryFieldEditorViewModel[] fields = [content, color];
-        var metadata = new ImageMetadata { CameraMake = "SONY", CameraModel = "ILCE-7M4", Aperture = 2.8, ShutterSpeedSeconds = 0.004m };
-        using var card = new GalleryObjectCardViewModel(fields, fields, definition, null, LocalizationService.English, metadata: metadata);
+        var metadata = new ImageMetadata
+        {
+            CameraMake = "SONY", CameraModel = "ILCE-7M4", Aperture = 2.8, ShutterSpeedSeconds = 0.004m
+        };
+        using var card = new GalleryObjectCardViewModel(fields, fields, definition, null, LocalizationService.English,
+            metadata: metadata);
 
         Assert.StartsWith("ILCE-7M4", card.Summary);
         Assert.False(card.IsModified);
@@ -190,11 +222,21 @@ public sealed class GalleryObjectCardTests
         Assert.Equal("ILCE-7M4", option.Detail);
         Assert.True(option.IsChecked);
         Assert.Equal("ILCE-7M4", Assert.Single(content.TextChips).Detail);
-        Assert.Equal("f/2.8", GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureAperture, System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Equal("1/250s", GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureShutterSpeed, System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Equal("SONY", GalleryMetadataPreview.Format(new ImageMetadata { CameraMake = "Sony" }, MetadataFieldNames.CameraMake, System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Equal("NIKON", GalleryMetadataPreview.Format(new ImageMetadata { CameraMake = "NIKON CORPORATION" }, MetadataFieldNames.CameraMake, System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Equal("CANON", GalleryMetadataPreview.Format(new ImageMetadata { CameraMake = "Canon" }, MetadataFieldNames.CameraMake, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("f/2.8",
+            GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureAperture,
+                System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("1/250s",
+            GalleryMetadataPreview.Format(metadata, MetadataFieldNames.ExposureShutterSpeed,
+                System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("SONY",
+            GalleryMetadataPreview.Format(new ImageMetadata { CameraMake = "Sony" }, MetadataFieldNames.CameraMake,
+                System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("NIKON",
+            GalleryMetadataPreview.Format(new ImageMetadata { CameraMake = "NIKON CORPORATION" },
+                MetadataFieldNames.CameraMake, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("CANON",
+            GalleryMetadataPreview.Format(new ImageMetadata { CameraMake = "Canon" }, MetadataFieldNames.CameraMake,
+                System.Globalization.CultureInfo.InvariantCulture));
 
         Assert.Equal("1A1A1A", card.ForegroundHex);
         Assert.False(card.TrySetForegroundHex("12345"));
@@ -207,8 +249,14 @@ public sealed class GalleryObjectCardTests
         Assert.True(card.IsModified);
     }
 
-    private static GalleryFieldEditorViewModel Editor(CapabilityTarget target, GalleryOverrideValue current, string? group = null,
+    private static GalleryFieldEditorViewModel Editor(CapabilityTarget target, GalleryOverrideValue current,
+        string? group = null,
         string property = "text.font.weight") =>
-        new(new GalleryEditableField(target, new CapabilityRule { Target = target, Property = property, Mode = CapabilityMode.Editable, DisplayGroup = group }),
+        new(
+            new GalleryEditableField(target,
+                new CapabilityRule
+                {
+                    Target = target, Property = property, Mode = CapabilityMode.Editable, DisplayGroup = group
+                }),
             current, _ => Task.CompletedTask, _ => Task.CompletedTask, LocalizationService.English);
 }

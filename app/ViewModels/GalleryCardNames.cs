@@ -39,12 +39,14 @@ internal static partial class GalleryCardNames
                 return fields;
             }
 
-            var literal = string.Join(" ", text.Content.Segments.OfType<LiteralSegment>().Select(segment => segment.Value));
+            var literal = string.Join(" ",
+                text.Content.Segments.OfType<LiteralSegment>().Select(segment => segment.Value));
             if (literal.Length != 0)
             {
                 return literal.Length > 28 ? literal[..28] + "…" : literal;
             }
         }
+
         return node switch
         {
             LogoNode => localization.Get("Gallery_ObjectLogo", "Logo"),
@@ -59,7 +61,8 @@ internal static partial class GalleryCardNames
     /// Rows of camera and lens names read as "Model", rows of exposure and date as "Settings";
     /// otherwise the rows' names.
     /// </summary>
-    internal static string Composite(IEnumerable<DesignNode?> rows, IEnumerable<string> rowNames, ILocalizationService localization)
+    internal static string Composite(IEnumerable<DesignNode?> rows, IEnumerable<string> rowNames,
+        ILocalizationService localization)
     {
         var nodes = rows.ToArray();
         if (nodes.All(node => node is TextNode))
@@ -76,6 +79,7 @@ internal static partial class GalleryCardNames
                 return localization.Get("Gallery_FieldFamily_shot", "Settings");
             }
         }
+
         return string.Join(" · ", rowNames.Distinct());
     }
 
@@ -85,7 +89,8 @@ internal static partial class GalleryCardNames
     /// </summary>
     internal static string? Fields(DesignTextContent content, ILocalizationService localization)
     {
-        var fields = content.Segments.OfType<MetadataBinding>().Select(GalleryTextFieldCatalog.SelectionField).Distinct().ToArray();
+        var fields = content.Segments.OfType<MetadataBinding>().Select(GalleryTextFieldCatalog.SelectionField)
+            .Distinct().ToArray();
         if (fields.Length == 0)
         {
             return null;
@@ -107,7 +112,8 @@ internal static partial class GalleryCardNames
     }
 
     internal static string MetadataLabel(string field, ILocalizationService localization) =>
-        localization.Get("Gallery_Metadata_" + field.Replace('.', '_'), CamelWords().Replace(field.Replace('.', ' '), "$1 $2"));
+        localization.Get("Gallery_Metadata_" + field.Replace('.', '_'),
+            CamelWords().Replace(field.Replace('.', ' '), "$1 $2"));
 
     [GeneratedRegex("([a-z])([A-Z])")]
     private static partial Regex CamelWords();

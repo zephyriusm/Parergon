@@ -18,12 +18,12 @@ public sealed class ContainerStructureFixtureTests
     [InlineData(3001, 1999)]
     public void Classic_groups_share_remaining_space_and_keep_order_without_scaling_content(int width, int height)
     {
-        var fixture = Classic();
-        var layout = Resolve(fixture, new RasterImageSize(width, height));
-        var placement = Assert.Single(layout.Placements);
-        var left = Find(placement.Root, "classic-text-group");
-        var right = Find(placement.Root, "classic-logo-group");
-        var logo = Find(placement.Root, "classic-logo");
+        var fixture    = Classic();
+        var layout     = Resolve(fixture, new RasterImageSize(width, height));
+        var placement  = Assert.Single(layout.Placements);
+        var left       = Find(placement.Root, "classic-text-group");
+        var right      = Find(placement.Root, "classic-logo-group");
+        var logo       = Find(placement.Root, "classic-logo");
         var parameters = Find(placement.Root, "classic-parameters");
 
         Assert.Equal(100, placement.Bounds.Height);
@@ -44,15 +44,13 @@ public sealed class ContainerStructureFixtureTests
         {
             Frame = new ContainerFrame { Right = ContainerFrameEdge.InfoBar("classic-placement") }
         };
-        var layout = Resolve(fixture with
-        {
-            Document = document
-        }, new RasterImageSize(1000, 600));
+        var layout    = Resolve(fixture with { Document = document }, new RasterImageSize(1000, 600));
         var placement = Assert.Single(layout.Placements);
         Assert.Equal(100, placement.Bounds.Width);
         Assert.Equal(layout.Photo.Height, placement.Bounds.Height);
         Assert.Equal(36, Find(placement.Root, "classic-logo").Bounds.Width);
-        Assert.True(Find(placement.Root, "classic-logo").Bounds.X < Find(placement.Root, "classic-parameters").Bounds.X);
+        Assert.True(Find(placement.Root, "classic-logo").Bounds.X <
+                    Find(placement.Root, "classic-parameters").Bounds.X);
         Assert.Equal(placement.Bounds, placement.Clip);
     }
 
@@ -62,13 +60,13 @@ public sealed class ContainerStructureFixtureTests
     [InlineData(300, 6000)]
     public void Impression_uses_text_label_containers_and_an_explicit_grid_on_the_photo_edge(int width, int height)
     {
-        var fixture = Impression();
-        var layout = Resolve(fixture, new RasterImageSize(width, height));
-        var placement = Assert.Single(layout.Placements);
-        var grid = Find(placement.Root, "impression-parameters");
-        var aperture = Find(placement.Root, "aperture-label");
+        var fixture      = Impression();
+        var layout       = Resolve(fixture, new RasterImageSize(width, height));
+        var placement    = Assert.Single(layout.Placements);
+        var grid         = Find(placement.Root, "impression-parameters");
+        var aperture     = Find(placement.Root, "aperture-label");
         var apertureText = Find(placement.Root, "aperture-text");
-        var shutter = Find(placement.Root, "shutter-label");
+        var shutter      = Find(placement.Root, "shutter-label");
 
         Assert.Equal(layout.Photo.Height, placement.Bounds.Height);
         Assert.Equal(layout.Photo.Y, placement.Bounds.Y);
@@ -85,14 +83,14 @@ public sealed class ContainerStructureFixtureTests
     public void Impression_long_values_grow_only_the_side_and_then_clip_at_its_maximum()
     {
         var fixture = Impression();
-        var normal = Resolve(fixture, new RasterImageSize(1000, 600));
+        var normal  = Resolve(fixture, new RasterImageSize(1000, 600));
         var longFixture = fixture with
         {
             Sizes = new Dictionary<string, DuSize>(fixture.Sizes) { ["aperture-value"] = new(1000, 14) }
         };
-        var longer = Resolve(longFixture, new RasterImageSize(1000, 600));
+        var longer    = Resolve(longFixture, new RasterImageSize(1000, 600));
         var placement = Assert.Single(longer.Placements);
-        var value = Find(placement.Root, "aperture-value");
+        var value     = Find(placement.Root, "aperture-value");
 
         Assert.True(longer.Canvas.Width > normal.Canvas.Width);
         Assert.Equal(350, placement.Bounds.Width);
@@ -106,13 +104,11 @@ public sealed class ContainerStructureFixtureTests
     public void Overlay_collapses_a_missing_row_and_keeps_the_same_edge_anchor_and_canvas()
     {
         var fixture = Overlay();
-        var normal = Resolve(fixture, new RasterImageSize(1000, 600));
-        var missing = Resolve(fixture with
-        {
-            HiddenContent = new HashSet<string>(StringComparer.Ordinal) { "overlay-lens" }
-        },
+        var normal  = Resolve(fixture, new RasterImageSize(1000, 600));
+        var missing = Resolve(
+            fixture with { HiddenContent = new HashSet<string>(StringComparer.Ordinal) { "overlay-lens" } },
             new RasterImageSize(1000, 600));
-        var full = Assert.Single(normal.Placements);
+        var full      = Assert.Single(normal.Placements);
         var collapsed = Assert.Single(missing.Placements);
 
         Assert.Equal(normal.Canvas, missing.Canvas);
@@ -136,9 +132,10 @@ public sealed class ContainerStructureFixtureTests
             "impression" => Impression(),
             _ => Overlay()
         };
-        var photo = new RasterImageSize(3000, 2000);
+        var photo    = new RasterImageSize(3000, 2000);
         var measurer = new NativeFixtureMeasurer(fixture, photo);
-        var result = new ContainerPlacementResolver(new ContainerLayoutEngine()).Resolve(fixture.Document, photo, measurer);
+        var result =
+            new ContainerPlacementResolver(new ContainerLayoutEngine()).Resolve(fixture.Document, photo, measurer);
 
         Assert.True(measurer.MeasurementCount > 0);
         Assert.True(result.Canvas.HasArea);
@@ -149,106 +146,125 @@ public sealed class ContainerStructureFixtureTests
 
     private static Fixture Classic()
     {
-        var text = Vertical("classic-text-group", 4, Leaf("classic-title"), Leaf("classic-camera"));
+        var text       = Vertical("classic-text-group", 4, Leaf("classic-title"), Leaf("classic-camera"));
         var parameters = Vertical("classic-parameters", 3, Leaf("classic-settings"), Leaf("classic-date"));
         var logos = new LayoutContainer("classic-logo-group")
         {
             Gap = 8,
-            Children = [Leaf("classic-logo") with { Width = LayoutAxisSize.Fixed(36), Height = LayoutAxisSize.Fixed(36) }, new(parameters)],
+            Children =
+            [
+                Leaf("classic-logo") with { Width = LayoutAxisSize.Fixed(36), Height = LayoutAxisSize.Fixed(36) },
+                new(parameters)
+            ],
         };
         var root = new LayoutContainer("classic-root")
         {
-            Gap = 16,
-            Children = [new(text) { Width = LayoutAxisSize.Fill() }, new(logos)],
+            Gap = 16, Children = [new(text) { Width = LayoutAxisSize.Fill() }, new(logos)],
         };
-        return new Fixture(new ContainerLayoutDocument
-        {
-            InfoBars = [new("classic-bar", root)],
-            Placements = [new FrameContainerPlacement("classic-placement", "classic-bar", LayoutAxisSize.Fixed(100)) { Inset = DuInsets.Uniform(10) }],
-            Frame = new ContainerFrame { Bottom = ContainerFrameEdge.InfoBar("classic-placement") },
-        }, new Dictionary<string, DuSize>(StringComparer.Ordinal)
-        {
-            ["classic-title"] = new(150, 22),
-            ["classic-camera"] = new(120, 14),
-            ["classic-logo"] = new(36, 36),
-            ["classic-settings"] = new(55, 12),
-            ["classic-date"] = new(50, 12),
-        });
+        return new Fixture(
+            new ContainerLayoutDocument
+            {
+                InfoBars = [new("classic-bar", root)],
+                Placements =
+                [
+                    new FrameContainerPlacement("classic-placement", "classic-bar", LayoutAxisSize.Fixed(100))
+                    {
+                        Inset = DuInsets.Uniform(10)
+                    }
+                ],
+                Frame = new ContainerFrame { Bottom = ContainerFrameEdge.InfoBar("classic-placement") },
+            }, new Dictionary<string, DuSize>(StringComparer.Ordinal)
+            {
+                ["classic-title"]    = new(150, 22),
+                ["classic-camera"]   = new(120, 14),
+                ["classic-logo"]     = new(36, 36),
+                ["classic-settings"] = new(55, 12),
+                ["classic-date"]     = new(50, 12),
+            });
     }
 
     private static Fixture Impression()
     {
-        string[] keys = ["aperture", "shutter", "iso"];
-        var cells = new List<LayoutChildSlot>();
+        string[] keys  = ["aperture", "shutter", "iso"];
+        var      cells = new List<LayoutChildSlot>();
         for (var row = 0; row < keys.Length; row++)
         {
             var key = keys[row];
             var label = new LayoutContainer(key + "-label")
             {
-                Padding = DuInsets.Uniform(4),
-                Children = [Leaf(key + "-text")],
+                Padding = DuInsets.Uniform(4), Children = [Leaf(key + "-text")],
             };
             cells.Add(new LayoutChildSlot(label) { Row = row, Column = 0 });
-            cells.Add(Leaf(key + "-value") with
-            {
-                Row = row,
-                Column = 1
-            });
+            cells.Add(Leaf(key + "-value") with { Row = row, Column = 1 });
         }
+
         var grid = new LayoutContainer("impression-parameters")
         {
-            Kind = LayoutContainerKind.Grid,
-            Gap = 8,
-            Columns = [LayoutAxisSize.Content(), LayoutAxisSize.Content()],
-            Rows = [LayoutAxisSize.Content(), LayoutAxisSize.Content(), LayoutAxisSize.Content()],
+            Kind     = LayoutContainerKind.Grid,
+            Gap      = 8,
+            Columns  = [LayoutAxisSize.Content(), LayoutAxisSize.Content()],
+            Rows     = [LayoutAxisSize.Content(), LayoutAxisSize.Content(), LayoutAxisSize.Content()],
             Children = cells,
         };
         var root = Vertical("impression-root", 10, Leaf("impression-logo"), Leaf("impression-title"), new(grid)) with
         {
             Padding = DuInsets.Uniform(6),
         };
-        return new Fixture(new ContainerLayoutDocument
-        {
-            InfoBars = [new("impression-bar", root)],
-            Placements = [new FrameContainerPlacement("impression-placement", "impression-bar", LayoutAxisSize.Content(max: 350)) { Inset = DuInsets.Uniform(12) }],
-            Frame = new ContainerFrame { Left = ContainerFrameEdge.InfoBar("impression-placement") },
-        }, new Dictionary<string, DuSize>(StringComparer.Ordinal)
-        {
-            ["impression-logo"] = new(100, 40),
-            ["impression-title"] = new(180, 24),
-            ["aperture-text"] = new(6, 14),
-            ["shutter-text"] = new(6, 14),
-            ["iso-text"] = new(18, 14),
-            ["aperture-value"] = new(110, 14),
-            ["shutter-value"] = new(60, 14),
-            ["iso-value"] = new(80, 14),
-        });
+        return new Fixture(
+            new ContainerLayoutDocument
+            {
+                InfoBars = [new("impression-bar", root)],
+                Placements =
+                [
+                    new FrameContainerPlacement("impression-placement", "impression-bar",
+                        LayoutAxisSize.Content(max: 350)) { Inset = DuInsets.Uniform(12) }
+                ],
+                Frame = new ContainerFrame { Left = ContainerFrameEdge.InfoBar("impression-placement") },
+            }, new Dictionary<string, DuSize>(StringComparer.Ordinal)
+            {
+                ["impression-logo"]  = new(100, 40),
+                ["impression-title"] = new(180, 24),
+                ["aperture-text"]    = new(6, 14),
+                ["shutter-text"]     = new(6, 14),
+                ["iso-text"]         = new(18, 14),
+                ["aperture-value"]   = new(110, 14),
+                ["shutter-value"]    = new(60, 14),
+                ["iso-value"]        = new(80, 14),
+            });
     }
 
-    private static Fixture Overlay() => new(new ContainerLayoutDocument
-    {
-        InfoBars = [new("overlay-bar", Vertical("overlay-root", 4, Leaf("overlay-camera"), Leaf("overlay-lens"), Leaf("overlay-settings")))],
-        Placements = [new OverlayContainerPlacement("overlay-placement", "overlay-bar") {
-            Inset = DuInsets.Uniform(8), Anchor = OverlayAnchor.BottomRight,
-        }],
-    }, new Dictionary<string, DuSize>(StringComparer.Ordinal)
-    {
-        ["overlay-camera"] = new(100, 14),
-        ["overlay-lens"] = new(180, 14),
-        ["overlay-settings"] = new(150, 14),
-    });
+    private static Fixture Overlay() => new(
+        new ContainerLayoutDocument
+        {
+            InfoBars =
+            [
+                new("overlay-bar",
+                    Vertical("overlay-root", 4, Leaf("overlay-camera"), Leaf("overlay-lens"),
+                        Leaf("overlay-settings")))
+            ],
+            Placements =
+            [
+                new OverlayContainerPlacement("overlay-placement", "overlay-bar")
+                {
+                    Inset = DuInsets.Uniform(8), Anchor = OverlayAnchor.BottomRight,
+                }
+            ],
+        },
+        new Dictionary<string, DuSize>(StringComparer.Ordinal)
+        {
+            ["overlay-camera"] = new(100, 14), ["overlay-lens"] = new(180, 14), ["overlay-settings"] = new(150, 14),
+        });
 
     private static LayoutChildSlot Leaf(string id) => new(new LayoutLeaf(id));
 
     private static LayoutContainer Vertical(string id, double gap, params LayoutChildSlot[] children) => new(id)
     {
-        Direction = LayoutStackDirection.Vertical,
-        Gap = gap,
-        Children = children,
+        Direction = LayoutStackDirection.Vertical, Gap = gap, Children = children,
     };
 
     private static ContainerCompositionLayout Resolve(Fixture fixture, RasterImageSize photo) =>
-        new ContainerPlacementResolver(new ContainerLayoutEngine()).Resolve(fixture.Document, photo, new FixtureMeasurer(fixture));
+        new ContainerPlacementResolver(new ContainerLayoutEngine()).Resolve(fixture.Document, photo,
+            new FixtureMeasurer(fixture));
 
     private static LayoutBox Find(LayoutBox root, string id) => Traverse(root).Single(box => box.NodeId == id);
 
@@ -263,21 +279,28 @@ public sealed class ContainerStructureFixtureTests
 
     private sealed record Fixture(ContainerLayoutDocument Document, IReadOnlyDictionary<string, DuSize> Sizes)
     {
-        public IReadOnlySet<string> HiddenContent { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+        public IReadOnlySet<string> HiddenContent
+        {
+            get;
+            init;
+        } = new HashSet<string>(StringComparer.Ordinal);
     }
 
     private sealed class FixtureMeasurer(Fixture fixture) : ILayoutLeafMeasurer
     {
-        public LayoutLeafMeasurement Measure(LayoutLeaf leaf) => new(fixture.Sizes[leaf.Id], !fixture.HiddenContent.Contains(leaf.Id));
+        public LayoutLeafMeasurement Measure(LayoutLeaf leaf) =>
+            new(fixture.Sizes[leaf.Id], !fixture.HiddenContent.Contains(leaf.Id));
     }
 
     private sealed class NativeFixtureMeasurer(Fixture fixture, RasterImageSize photo) : ILayoutLeafMeasurer
     {
-        private readonly NativeTextMeasurementService _text = new();
-        private readonly FontRegistry _fonts = new();
+        private readonly NativeTextMeasurementService _text  = new();
+        private readonly FontRegistry                 _fonts = new();
+
         public int MeasurementCount
         {
-            get; private set;
+            get;
+            private set;
         }
 
         public LayoutLeafMeasurement Measure(LayoutLeaf leaf)
@@ -287,11 +310,14 @@ public sealed class ContainerStructureFixtureTests
             {
                 return new(natural);
             }
+
             var face = _fonts.ResolveRequired("font.montserrat.regular");
-            var k = Math.Max(photo.Width, photo.Height) / 1000d;
-            var measured = _text.Measure(face.AbsolutePath, leaf.Id.Replace('-', ' '), natural.Height * k, face.FreeTypeFaceIndex);
+            var k    = Math.Max(photo.Width, photo.Height) / 1000d;
+            var measured = _text.Measure(face.AbsolutePath, leaf.Id.Replace('-', ' '), natural.Height * k,
+                face.FreeTypeFaceIndex);
             MeasurementCount++;
-            return new(new DuSize(Math.Max(measured.AdvanceWidthPx, measured.InkBounds.WidthPx) / k, measured.LineHeightPx / k));
+            return new(new DuSize(Math.Max(measured.AdvanceWidthPx, measured.InkBounds.WidthPx) / k,
+                measured.LineHeightPx / k));
         }
     }
 
@@ -302,8 +328,10 @@ public sealed class ContainerStructureFixtureTests
         {
             return;
         }
+
         Directory.CreateDirectory(directory);
-        var svg = new StringBuilder(FormattableString.Invariant($"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {layout.Canvas.Width} {layout.Canvas.Height}'>"));
+        var svg = new StringBuilder(FormattableString.Invariant(
+            $"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {layout.Canvas.Width} {layout.Canvas.Height}'>"));
         Rect(layout.Canvas, "#f1f3f5", "#8993a0");
         Rect(layout.Photo, "#dfe8ef", "#7b8fa1");
         foreach (var placement in layout.Placements)
@@ -315,10 +343,13 @@ public sealed class ContainerStructureFixtureTests
                 {
                     continue;
                 }
+
                 Rect(node.Bounds.Intersect(node.Clip), "none", node.Children.Count > 0 ? "#9b8cba" : "#387a68");
-                svg.Append(FormattableString.Invariant($"<text x='{node.Bounds.X + 2}' y='{node.Bounds.Y + 9}' font-family='sans-serif' font-size='7' fill='#263747'>{SecurityElement.Escape(node.NodeId)}</text>"));
+                svg.Append(FormattableString.Invariant(
+                    $"<text x='{node.Bounds.X + 2}' y='{node.Bounds.Y + 9}' font-family='sans-serif' font-size='7' fill='#263747'>{SecurityElement.Escape(node.NodeId)}</text>"));
             }
         }
+
         svg.Append("</svg>");
         File.WriteAllText(Path.Combine(directory, name + ".svg"), svg.ToString());
         return;

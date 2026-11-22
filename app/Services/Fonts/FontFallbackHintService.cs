@@ -21,8 +21,10 @@ public sealed class FontFallbackHintService(
         ArgumentNullException.ThrowIfNull(request.Text);
         if (!double.IsFinite(request.FontSizePixels) || request.FontSizePixels <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(request), "The resolved font size must be positive and finite.");
+            throw new ArgumentOutOfRangeException(nameof(request),
+                "The resolved font size must be positive and finite.");
         }
+
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(request.Text))
         {
@@ -44,7 +46,8 @@ public sealed class FontFallbackHintService(
         }
 
         var usages = new List<FontFallbackUsage>();
-        foreach (var line in request.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n'))
+        foreach (var line in request.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n')
+                     .Split('\n'))
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(line))
@@ -52,10 +55,12 @@ public sealed class FontFallbackHintService(
                 continue;
             }
 
-            var result = diagnosticsService.MeasureWithFallbackDiagnostics(request.Font.AbsolutePath, line, request.FontSizePixels,
+            var result = diagnosticsService.MeasureWithFallbackDiagnostics(request.Font.AbsolutePath, line,
+                request.FontSizePixels,
                 request.Font.FreeTypeFaceIndex, request.SyntheticItalic, request.SyntheticBold, request.Fallbacks);
             usages.AddRange(result.Fallbacks);
         }
+
         cancellationToken.ThrowIfCancellationRequested();
         if (usages.Count == 0)
         {
@@ -83,8 +88,10 @@ public sealed class FontFallbackHintService(
         catch (InvalidOperationException exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return localizationService.Get(exception.Message.Contains("fallback queue exhausted", StringComparison.Ordinal)
-                ? "Content_FontFallbackFailed" : "Content_FontFallbackUnavailable");
+            return localizationService.Get(
+                exception.Message.Contains("fallback queue exhausted", StringComparison.Ordinal)
+                    ? "Content_FontFallbackFailed"
+                    : "Content_FontFallbackUnavailable");
         }
         catch (Exception exception) when (exception is ArgumentException or JsonException or OverflowException)
         {
@@ -103,16 +110,18 @@ public sealed class FontFallbackHintService(
 
     private static string PreviewText(string text)
     {
-        var runes = text.EnumerateRunes().Take(33).ToArray();
+        var runes   = text.EnumerateRunes().Take(33).ToArray();
         var builder = new StringBuilder();
         foreach (var rune in runes.Take(32))
         {
             builder.Append(rune.ToString());
         }
+
         if (runes.Length > 32)
         {
             builder.Append('…');
         }
+
         return builder.ToString();
     }
 }

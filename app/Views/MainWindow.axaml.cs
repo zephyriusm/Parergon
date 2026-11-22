@@ -14,11 +14,13 @@ namespace Parergon.App.Views;
 public partial class MainWindow : Window
 {
     private readonly ILocalizationService _localizationService;
-    private WorkspaceViewModel? _workspace;
-    private AboutWindow? _aboutWindow;
-    private IInputElement? _returnFocus;
+    private          WorkspaceViewModel?  _workspace;
+    private          AboutWindow?         _aboutWindow;
+    private          IInputElement?       _returnFocus;
 
-    public MainWindow() : this(null) { }
+    public MainWindow() : this(null)
+    {
+    }
 
     public MainWindow(ILocalizationService? localizationService = null)
     {
@@ -26,9 +28,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         GalleryWorkspaceView.SetLocalizationService(_localizationService);
         DataContextChanged += OnDataContextChanged;
-        Opened += OnOpened;
-        Closing += OnClosing;
-        Closed += OnClosed;
+        Opened             += OnOpened;
+        Closing            += OnClosing;
+        Closed             += OnClosed;
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
@@ -40,8 +42,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        _workspace.CloseRequested += OnCloseRequested;
-        _workspace.PropertyChanged += OnWorkspacePropertyChanged;
+        _workspace.CloseRequested          += OnCloseRequested;
+        _workspace.PropertyChanged         += OnWorkspacePropertyChanged;
         _workspace.Gallery.PropertyChanged += OnGalleryPropertyChanged;
     }
 
@@ -52,10 +54,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        _workspace.CloseRequested -= OnCloseRequested;
-        _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
+        _workspace.CloseRequested          -= OnCloseRequested;
+        _workspace.PropertyChanged         -= OnWorkspacePropertyChanged;
         _workspace.Gallery.PropertyChanged -= OnGalleryPropertyChanged;
-        _workspace = null;
+        _workspace                         =  null;
     }
 
     private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -98,7 +100,9 @@ public partial class MainWindow : Window
             {
                 if (_workspace?.Gallery.IsExportDialogOpen == true)
                 {
-                    var target = ExportDialogStartButton.IsEffectivelyEnabled ? ExportDialogStartButton : ExportDialogCancelButton;
+                    var target = ExportDialogStartButton.IsEffectivelyEnabled
+                        ? ExportDialogStartButton
+                        : ExportDialogCancelButton;
                     target.Focus();
                 }
             }, DispatcherPriority.Input);
@@ -144,13 +148,14 @@ public partial class MainWindow : Window
                 e.Handled = true;
             }
         }
+
         base.OnKeyDown(e);
     }
 
     private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (_workspace?.CanSwitchWorkspace == false || e.Handled
-            || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                                                    || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             return;
         }
@@ -163,11 +168,13 @@ public partial class MainWindow : Window
                 return;
             }
         }
+
         BeginMoveDrag(e);
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
     private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
     private void OnMaximizeClick(object? sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 

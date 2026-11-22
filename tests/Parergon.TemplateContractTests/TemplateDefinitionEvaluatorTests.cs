@@ -18,8 +18,10 @@ namespace Parergon.TemplateContractTests;
 public sealed class TemplateDefinitionEvaluatorTests
 {
     private readonly TemplateDocumentSerializer _serializer = new();
-    private static TemplateDefinition Source => StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-    private static ContainerOutputContext Output => new(new RasterImageSize(3000, 2000), new RasterImageSize(1500, 1000));
+    private static   TemplateDefinition Source => StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
+
+    private static ContainerOutputContext Output =>
+        new(new RasterImageSize(3000, 2000), new RasterImageSize(1500, 1000));
 
     [Fact]
     public void Each_infoBar_receives_stable_appearance_ids_without_mutating_the_snapshot()
@@ -29,29 +31,42 @@ public sealed class TemplateDefinitionEvaluatorTests
         {
             Overlays = definition.Overlays.Add(new OverlayInfoBar
             {
-                Id = "overlay/appearance",
+                Id         = "overlay/appearance",
                 Background = new SolidBackground { Color = "#FFFFFFFF" },
-                Width = Fixed(300),
-                Height = Fixed(100),
-                Reference = new PhotoOverlayReference(),
+                Width      = Fixed(300),
+                Height     = Fixed(100),
+                Reference  = new PhotoOverlayReference(),
                 Root = new ContainerNode
                 {
                     NodeId = "overlay-root",
                     Layout = new StackLayout { Direction = StackDirection.Horizontal },
-                    Children = [new ChildSlot { Node = new TextNode { NodeId = "overlay-text",
-                    Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Overlay" }] } } }]
+                    Children =
+                    [
+                        new ChildSlot
+                        {
+                            Node = new TextNode
+                            {
+                                NodeId = "overlay-text",
+                                Content = new DesignTextContent
+                                {
+                                    Segments = [new LiteralSegment { Value = "Overlay" }]
+                                }
+                            }
+                        }
+                    ]
                 },
             })
         };
         var snapshot = _serializer.CreateSnapshot(definition);
         var original = _serializer.SerializeSnapshot(snapshot);
-        var first = Evaluator().Evaluate(snapshot, new ImageMetadata { CameraModel = "Camera" }, Output);
-        var second = Evaluator().Evaluate(snapshot, new ImageMetadata { CameraModel = "Camera" }, Output);
+        var first    = Evaluator().Evaluate(snapshot, new ImageMetadata { CameraModel = "Camera" }, Output);
+        var second   = Evaluator().Evaluate(snapshot, new ImageMetadata { CameraModel = "Camera" }, Output);
 
         Assert.Equal(2, first.Document.Layout.InfoBars.Count);
         Assert.Equal(2, first.Document.Leaves.Count);
         Assert.Equal(first.Document.Leaves.Keys, second.Document.Leaves.Keys);
-        Assert.Equal("overlay/appearance", first.Occurrences.Values.Single(value => value.NodeId == "overlay-text").InfoBarId);
+        Assert.Equal("overlay/appearance",
+            first.Occurrences.Values.Single(value => value.NodeId == "overlay-text").InfoBarId);
         Assert.Equal(original, _serializer.SerializeSnapshot(snapshot));
         Assert.Equal(2, snapshot.Definition.InfoBars.Length);
     }
@@ -60,12 +75,12 @@ public sealed class TemplateDefinitionEvaluatorTests
     public void Cascading_resolves_each_property_and_explicit_inherit_skips_the_objects_shared_declaration()
     {
         var definition = Source;
-        var root = Root(definition);
-        var child = (TextNode)root.Children[0].Node;
+        var root       = Root(definition);
+        var child      = (TextNode)root.Children[0].Node;
         var shared = new SharedTextStyle
         {
-            StyleId = "shared",
-            FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 70 }),
+            StyleId    = "shared",
+            FontSize   = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value  = 70 }),
             Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FFFF0000" }),
         };
         child = child with
@@ -73,26 +88,23 @@ public sealed class TemplateDefinitionEvaluatorTests
             StyleId = "shared",
             TextStyle = new TextStyle
             {
-                FontSize = StyleValue<DesignFontSize>.Inherited(),
+                FontSize   = StyleValue<DesignFontSize>.Inherited(),
                 Foreground = StyleValue<ForegroundSpec>.Inherited(),
-                Font = new FontRequest { Weight = StyleValue<int>.Explicit(700) },
+                Font       = new FontRequest { Weight = StyleValue<int>.Explicit(700) },
             },
         };
         root = root with
         {
             TextStyle = new TextStyle
             {
-                FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 40 }),
+                FontSize   = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value  = 40 }),
                 Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FF0000FF" }),
             },
             Children = [root.Children[0] with { Node = child }],
         };
-        definition = WithRoot(definition, root) with
-        {
-            TextStyles = [shared]
-        };
+        definition = WithRoot(definition, root) with { TextStyles = [shared] };
         var result = Evaluate(definition, new ImageMetadata { CameraModel = "Camera" });
-        var paint = Assert.IsType<ContainerTextPaint>(Assert.Single(result.Document.Leaves).Value);
+        var paint  = Assert.IsType<ContainerTextPaint>(Assert.Single(result.Document.Leaves).Value);
         Assert.Equal(40, paint.FontSize.Value);
         Assert.Equal(new Shared.ArgbColor(255, 0, 0, 255), paint.Color);
         Assert.Equal(700, paint.ResolvedFont!.Weight);
@@ -105,17 +117,23 @@ public sealed class TemplateDefinitionEvaluatorTests
         var definition = Source;
         var shared = new SharedTextStyle
         {
-            StyleId = "bar-shared",
+            StyleId  = "bar-shared",
             FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = 80 }),
         };
         definition = definition with
         {
             TextStyles = [shared],
-            InfoBars = [definition.InfoBars[0] with {
-                StyleId = shared.StyleId, TextStyle = new TextStyle { FontSize = StyleValue<DesignFontSize>.Inherited() },
-            }],
+            InfoBars =
+            [
+                definition.InfoBars[0] with
+                {
+                    StyleId = shared.StyleId,
+                    TextStyle = new TextStyle { FontSize = StyleValue<DesignFontSize>.Inherited() },
+                }
+            ],
         };
-        var paint = Assert.IsType<ContainerTextPaint>(Assert.Single(Evaluate(definition, new ImageMetadata { CameraModel = "Camera" }).Document.Leaves).Value);
+        var paint = Assert.IsType<ContainerTextPaint>(Assert
+            .Single(Evaluate(definition, new ImageMetadata { CameraModel = "Camera" }).Document.Leaves).Value);
         Assert.Equal(24, paint.FontSize.Value);
     }
 
@@ -125,10 +143,16 @@ public sealed class TemplateDefinitionEvaluatorTests
         var definition = WithContent(Source, new DesignTextContent
         {
             Separator = " | ",
-            Segments = [
+            Segments =
+            [
                 new MetadataBinding { Field = MetadataFieldNames.CameraModel, Prefix = "Body " },
                 new MetadataBinding { Field = MetadataFieldNames.ExposureIso, Prefix = "ISO " },
-                new MetadataBinding { Field = MetadataFieldNames.ExposureShutterSpeed, Formatter = new ShutterSpeedFormatter { Precision = 2 }, Suffix = "s" },
+                new MetadataBinding
+                {
+                    Field     = MetadataFieldNames.ExposureShutterSpeed,
+                    Formatter = new ShutterSpeedFormatter { Precision = 2 },
+                    Suffix    = "s"
+                },
                 new LiteralSegment { Value = "!" },
             ],
         });
@@ -142,18 +166,21 @@ public sealed class TemplateDefinitionEvaluatorTests
         var definition = WithContent(Source, new DesignTextContent
         {
             Separator = " / ",
-            Segments = [
-                new MetadataBinding { Field = MetadataFieldNames.ExposureFocalLength, Formatter = new NumberFormatter { Format = "0.00", Unit = "mm" } },
-                new MetadataBinding { Field = MetadataFieldNames.CaptureDateTimeOriginal, Formatter = new DateTimeFormatter { Format = "dd MMMM yyyy" } },
+            Segments =
+            [
+                new MetadataBinding
+                {
+                    Field     = MetadataFieldNames.ExposureFocalLength,
+                    Formatter = new NumberFormatter { Format = "0.00", Unit = "mm" }
+                },
+                new MetadataBinding
+                {
+                    Field     = MetadataFieldNames.CaptureDateTimeOriginal,
+                    Formatter = new DateTimeFormatter { Format = "dd MMMM yyyy" }
+                },
             ],
         });
-        definition = definition with
-        {
-            Formatting = definition.Formatting with
-            {
-                Locale = "fr-FR"
-            }
-        };
+        definition = definition with { Formatting = definition.Formatting with { Locale = "fr-FR" } };
         Assert.Equal("12,50mm / 28 octobre 2026", TextPaint(Evaluate(definition,
             new ImageMetadata { FocalLengthMillimeters = 12.5, DateTimeOriginal = new DateTime(2026, 10, 28) })).Text);
     }
@@ -163,12 +190,14 @@ public sealed class TemplateDefinitionEvaluatorTests
     {
         var definition = WithContent(Source, new DesignTextContent
         {
-            Segments = [
-            new MetadataBinding { Field = MetadataFieldNames.CameraModel, OnMissing = new HideNodePolicy() },
-            new MetadataBinding { Field = MetadataFieldNames.GpsLatitude },
-        ]
+            Segments =
+            [
+                new MetadataBinding { Field = MetadataFieldNames.CameraModel, OnMissing = new HideNodePolicy() },
+                new MetadataBinding { Field = MetadataFieldNames.GpsLatitude },
+            ]
         });
-        var error = Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, new ImageMetadata { GpsLatitude = double.NaN }));
+        var error = Assert.Throws<ContainerLayoutException>(() =>
+            Evaluate(definition, new ImageMetadata { GpsLatitude = double.NaN }));
         Assert.Contains("segments[1].field", error.Path);
     }
 
@@ -177,19 +206,20 @@ public sealed class TemplateDefinitionEvaluatorTests
     {
         var definition = WithContent(Source, new DesignTextContent
         {
-            Segments = [
-            new MetadataBinding { Field = MetadataFieldNames.CameraModel, OnMissing = new FallbackTextPolicy { Text = "Unknown" } },
-        ]
+            Segments =
+            [
+                new MetadataBinding
+                {
+                    Field = MetadataFieldNames.CameraModel, OnMissing = new FallbackTextPolicy { Text = "Unknown" }
+                },
+            ]
         });
         var root = Root(definition);
         var child = root.Children[0].Node with
         {
             Visibility = new MetadataPresentVisibility(MetadataFieldNames.ExposureCompensation)
         };
-        definition = WithRoot(definition, root with
-        {
-            Children = [root.Children[0] with { Node = child }]
-        });
+        definition = WithRoot(definition, root with { Children = [root.Children[0] with { Node = child }] });
         Assert.Empty(Evaluate(definition, new ImageMetadata()).Document.Leaves);
         Assert.Equal("Unknown", TextPaint(Evaluate(definition, new ImageMetadata { ExposureCompensation = 0 })).Text);
     }
@@ -213,7 +243,8 @@ public sealed class TemplateDefinitionEvaluatorTests
         var root = Root(definition) with
         {
             Enabled = invisible,
-            Visibility = invisible ? new MetadataPresentVisibility(MetadataFieldNames.CameraMake) : new AlwaysVisible(),
+            Visibility =
+            invisible ? new MetadataPresentVisibility(MetadataFieldNames.CameraMake) : new AlwaysVisible(),
         };
         definition = WithRoot(definition, root);
         Assert.Empty(Evaluate(definition, new ImageMetadata { GpsLatitude = double.NaN }).Document.Leaves);
@@ -223,6 +254,7 @@ public sealed class TemplateDefinitionEvaluatorTests
     public void A_weight_or_slant_a_family_lacks_is_met_by_its_nearest_face_and_synthetic_styling()
     {
         var definition = Source;
+
         TemplateDefinition With(string family, int weight, FontSlant slant) => definition with
         {
             RootTextStyle = definition.RootTextStyle with
@@ -232,10 +264,12 @@ public sealed class TemplateDefinitionEvaluatorTests
                     FamilyId = StyleValue<string>.Explicit(family),
                     Weight = StyleValue<int>.Explicit(weight),
                     Slant = StyleValue<FontSlant>.Explicit(slant),
-                    FallbackFamilyIds = StyleValue<ImmutableArray<string>>.Explicit(["source-han-sans-sc", "noto-sans-math"]),
+                    FallbackFamilyIds =
+                    StyleValue<ImmutableArray<string>>.Explicit(["source-han-sans-sc", "noto-sans-math"]),
                 },
             }
         };
+
         ContainerTextPaint Paint(string family, int weight, FontSlant slant = FontSlant.Normal) =>
             TextPaint(Evaluate(With(family, weight, slant), new ImageMetadata { CameraModel = "Camera" }));
 
@@ -245,7 +279,11 @@ public sealed class TemplateDefinitionEvaluatorTests
         Assert.False(regular.SyntheticBold || regular.SyntheticItalic);
         Assert.Contains("SourceHanSans", regular.FontFallbacks!.Chinese[0].FontPath);
         Assert.Contains("NotoSansMath", regular.FontFallbacks.Chinese[1].FontPath);
-        Assert.All(regular.FontFallbacks.Chinese, fallback => { Assert.False(fallback.SyntheticBold); Assert.False(fallback.SyntheticItalic); });
+        Assert.All(regular.FontFallbacks.Chinese, fallback =>
+        {
+            Assert.False(fallback.SyntheticBold);
+            Assert.False(fallback.SyntheticItalic);
+        });
 
         // Any number is one of four tiers: 450 is regular and 800 is bold.
         Assert.Equal("font.montserrat.regular", Paint("montserrat", 450).ResolvedFont!.Id);
@@ -281,23 +319,45 @@ public sealed class TemplateDefinitionEvaluatorTests
 
         // Only a family with no usable face is an error.
         Assert.Contains("belongs to family 'absent-family'", Assert.Throws<ContainerLayoutException>(() =>
-            Evaluate(With("absent-family", 400, FontSlant.Normal), new ImageMetadata { CameraModel = "Camera" })).Message);
+                Evaluate(With("absent-family", 400, FontSlant.Normal), new ImageMetadata { CameraModel = "Camera" }))
+            .Message);
     }
 
     [Fact]
-    public void Logo_none_is_removed_even_when_its_empty_policy_is_keep_and_a_registered_logo_keeps_its_tint_and_opacity()
+    public void
+        Logo_none_is_removed_even_when_its_empty_policy_is_keep_and_a_registered_logo_keeps_its_tint_and_opacity()
     {
         var definition = Source;
-        var root = Root(definition);
+        var root       = Root(definition);
         definition = WithRoot(definition, root with
         {
-            Children = [
-            new ChildSlot { Node = new LogoNode { NodeId = "no-logo", Source = new NoLogoSource(), EmptyBehavior = EmptyBehavior.Keep,
-                Visibility = new MetadataPresentVisibility(MetadataFieldNames.GpsLatitude), Size = new NodeSize { Width = Fixed(64), Height = Fixed(64) } } },
-            new ChildSlot { Node = new LogoNode { NodeId = "mark", Source = new RegisteredLogoSource { AssetId = "brand.zeiss" }, Size = new NodeSize { Width = Fixed(40) }, Opacity = 0.5, Tint = new SolidGraphicTint { Color = "#FF112233" } } },
-        ]
+            Children =
+            [
+                new ChildSlot
+                {
+                    Node = new LogoNode
+                    {
+                        NodeId        = "no-logo",
+                        Source        = new NoLogoSource(),
+                        EmptyBehavior = EmptyBehavior.Keep,
+                        Visibility    = new MetadataPresentVisibility(MetadataFieldNames.GpsLatitude),
+                        Size          = new NodeSize { Width = Fixed(64), Height = Fixed(64) }
+                    }
+                },
+                new ChildSlot
+                {
+                    Node = new LogoNode
+                    {
+                        NodeId  = "mark",
+                        Source  = new RegisteredLogoSource { AssetId = "brand.zeiss" },
+                        Size    = new NodeSize { Width               = Fixed(40) },
+                        Opacity = 0.5,
+                        Tint    = new SolidGraphicTint { Color = "#FF112233" }
+                    }
+                },
+            ]
         });
-        var result = Evaluate(definition, new ImageMetadata { GpsLatitude = double.NaN });
+        var result  = Evaluate(definition, new ImageMetadata { GpsLatitude = double.NaN });
         var graphic = Assert.IsType<ContainerGraphicPaint>(Assert.Single(result.Document.Leaves).Value);
         Assert.Equal("brand.zeiss", graphic.ResolvedResource!.AssetId);
         Assert.Equal(0.5, graphic.Opacity);
@@ -311,8 +371,8 @@ public sealed class TemplateDefinitionEvaluatorTests
     public void Paint_intent_preserves_relative_bounds_grid_gaps_line_lengths_and_deferred_auto_contrast()
     {
         var definition = Source;
-        var root = Root(definition);
-        var first = (TextNode)root.Children[0].Node;
+        var root       = Root(definition);
+        var first      = (TextNode)root.Children[0].Node;
         root = root with
         {
             Layout = new StackLayout
@@ -320,14 +380,29 @@ public sealed class TemplateDefinitionEvaluatorTests
                 Direction = StackDirection.Horizontal,
                 Separator = new LineSeparator
                 {
-                    Width = 2,
+                    Width  = 2,
                     Length = new RelativeLength(0.5, LengthReference.ParentHeight),
-                    Foreground = new AutoContrastForeground { Reference = ContrastReference.PlacementBackground },
+                    Foreground =
+                        new AutoContrastForeground { Reference = ContrastReference.PlacementBackground },
                 }
             },
-            Children = [root.Children[0] with { Node = first with { Size = new NodeSize {
-                Width = new ContentAxisSize { Min = new RelativeLength(0.1, LengthReference.PhotoWidth) },
-            } } }, new ChildSlot { Node = first with { NodeId = "second-text" } }],
+            Children =
+            [
+                root.Children[0] with
+                {
+                    Node = first with
+                    {
+                        Size = new NodeSize
+                        {
+                            Width = new ContentAxisSize
+                            {
+                                Min = new RelativeLength(0.1, LengthReference.PhotoWidth)
+                            },
+                        }
+                    }
+                },
+                new ChildSlot { Node = first with { NodeId = "second-text" } }
+            ],
         };
         // The InfoBar lives in the frame, so the border is added to the frame that already holds the new root.
         definition = WithRoot(definition, root);
@@ -350,16 +425,22 @@ public sealed class TemplateDefinitionEvaluatorTests
     [Fact]
     public void Classic_brand_group_draws_its_separator_only_once_the_second_logo_is_chosen()
     {
-        var classic = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json")));
+        var classic = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
+            "templates", "classic_camera", "template.json")));
         var metadata = new ImageMetadata { CameraMake = "SONY", CameraModel = "ILCE-7M4" };
+
         TemplateEvaluationResult Run(LogoSourceSpec secondary, SeparatorSpec? separator = null)
         {
             var definition = classic with
             {
-                InfoBars = [.. classic.InfoBars.Select(bar => bar with { Root = Rewrite(bar.Root, secondary, separator) })]
+                InfoBars =
+                [
+                    .. classic.InfoBars.Select(bar => bar with { Root = Rewrite(bar.Root, secondary, separator) })
+                ]
             };
             return Evaluator().Evaluate(_serializer.CreateSnapshot(definition), metadata, Output);
         }
+
         static IEnumerable<string> Ids(TemplateEvaluationResult result, string nodeId) =>
             result.Occurrences.Where(pair => pair.Value.NodeId == nodeId).Select(pair => pair.Key);
 
@@ -368,69 +449,77 @@ public sealed class TemplateDefinitionEvaluatorTests
         Assert.DoesNotContain(Ids(single, "camera-brand"), single.Document.GlyphSeparators.ContainsKey);
         Assert.Single(Ids(single, "camera-logo"));
 
-        var pair = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" });
+        var pair  = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" });
         var group = Assert.Single(Ids(pair, "camera-brand"));
         Assert.Equal("|", pair.Document.GlyphSeparators[group].Text);
         Assert.Contains(Ids(pair, "camera-logo-secondary"), pair.Document.Leaves.ContainsKey);
 
         // Plain space is a zero-width line: the gap stays, nothing is drawn in it.
-        var spaced = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" }, new LineSeparator
-        {
-            Width = 0,
-            Length = new AbsoluteLength(0),
-            Foreground = new SolidForeground { Color = "#00000000" },
-        });
+        var spaced = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" },
+            new LineSeparator
+            {
+                Width = 0, Length = new AbsoluteLength(0), Foreground = new SolidForeground { Color = "#00000000" },
+            });
         group = Assert.Single(Ids(spaced, "camera-brand"));
         Assert.False(spaced.Document.GlyphSeparators.ContainsKey(group));
         Assert.True(spaced.Document.SeparatorColors.ContainsKey(group));
     }
 
-    private static DesignNode Rewrite(DesignNode node, LogoSourceSpec secondary, SeparatorSpec? separator) => node switch
-    {
-        LogoNode logo when logo.NodeId == "camera-logo-secondary" => logo with { Source = secondary },
-        ContainerNode container => container with
+    private static DesignNode Rewrite(DesignNode node, LogoSourceSpec secondary, SeparatorSpec? separator) =>
+        node switch
         {
-            Layout = container.NodeId == "camera-brand" && separator is not null && container.Layout is StackLayout stack ? stack with
+            LogoNode logo when logo.NodeId == "camera-logo-secondary" => logo with { Source = secondary },
+            ContainerNode container => container with
             {
-                Separator = separator
-            } : container.Layout,
-            Children = [.. container.Children.Select(child => child with { Node = Rewrite(child.Node, secondary, separator) })],
-        },
-        _ => node,
-    };
+                Layout =
+                container.NodeId == "camera-brand" && separator is not null && container.Layout is StackLayout stack
+                    ? stack with { Separator = separator }
+                    : container.Layout,
+                Children =
+                [
+                    .. container.Children.Select(child =>
+                        child with { Node = Rewrite(child.Node, secondary, separator) })
+                ],
+            },
+            _ => node,
+        };
 
     [Fact]
     public void Glyph_separators_carry_strict_font_and_measured_shape_while_schema_and_hash_remain_required()
     {
         var definition = Source;
-        var root = Root(definition);
-        definition = WithRoot(definition, root with
-        {
-            Layout = new StackLayout { Direction = StackDirection.Horizontal, Separator = new GlyphSeparator { Text = "|" } },
-            Children = [root.Children[0], new ChildSlot { Node = root.Children[0].Node with { NodeId = "second-text" } }],
-        });
+        var root       = Root(definition);
+        definition = WithRoot(definition,
+            root with
+            {
+                Layout =
+                new StackLayout
+                {
+                    Direction = StackDirection.Horizontal, Separator = new GlyphSeparator { Text = "|" }
+                },
+                Children =
+                [
+                    root.Children[0], new ChildSlot { Node = root.Children[0].Node with { NodeId = "second-text" } }
+                ],
+            });
         var snapshot = _serializer.CreateSnapshot(definition);
-        var result = Evaluator().Evaluate(snapshot, new ImageMetadata { CameraModel = "Camera" }, Output);
+        var result   = Evaluator().Evaluate(snapshot, new ImageMetadata { CameraModel = "Camera" }, Output);
         Assert.Single(result.Document.GlyphSeparators);
         Assert.NotNull(Assert.Single(result.Document.GlyphSeparators).Value.ResolvedFont);
         Assert.True(result.Document.Layout.InfoBars[0].Root.Separator!.NaturalMainSize > 0);
-        Assert.Throws<JsonException>(() => Evaluator().Evaluate(snapshot with { ContentHash = new string('0', 64) }, new ImageMetadata(), Output));
+        Assert.Throws<JsonException>(() =>
+            Evaluator().Evaluate(snapshot with { ContentHash = new string('0', 64) }, new ImageMetadata(), Output));
     }
 
     [Fact]
     public void A_metadata_backend_error_is_only_queried_by_actual_bindings_and_does_not_erase_an_explicit_value()
     {
         var metadata = new ImageMetadata { ReadError = "ExifTool unavailable" };
-        var error = Assert.Throws<ContainerLayoutException>(() => Evaluate(Source, metadata));
+        var error    = Assert.Throws<ContainerLayoutException>(() => Evaluate(Source, metadata));
         Assert.Contains("ExifTool unavailable", error.Message);
-        var literal = WithContent(Source, new DesignTextContent { Segments = [new LiteralSegment { Value = "Static design" }] });
-        literal = literal with
-        {
-            Formatting = literal.Formatting with
-            {
-                CameraModelSymbols = true
-            }
-        };
+        var literal = WithContent(Source,
+            new DesignTextContent { Segments = [new LiteralSegment { Value = "Static design" }] });
+        literal = literal with { Formatting = literal.Formatting with { CameraModelSymbols = true } };
         Assert.Equal("Static design", TextPaint(Evaluate(literal, metadata)).Text);
         Assert.Equal("Manual override", TextPaint(Evaluate(Source,
             new ImageMetadata { CameraModel = "Manual override", ReadError = "ExifTool unavailable" })).Text);
@@ -440,38 +529,45 @@ public sealed class TemplateDefinitionEvaluatorTests
     public void Visibility_auto_logo_and_camera_symbol_policy_report_requested_metadata_read_errors()
     {
         var metadata = new ImageMetadata { ReadError = "ExifTool unavailable" };
-        var definition = WithContent(Source, new DesignTextContent { Segments = [new LiteralSegment { Value = "Static" }] });
+        var definition = WithContent(Source,
+            new DesignTextContent { Segments = [new LiteralSegment { Value = "Static" }] });
         var root = Root(definition);
-        definition = WithRoot(definition, root with
-        {
-            Visibility = new MetadataPresentVisibility(MetadataFieldNames.CameraMake)
-        });
-        Assert.Contains("visibility.field", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, metadata)).Path);
+        definition = WithRoot(definition,
+            root with { Visibility = new MetadataPresentVisibility(MetadataFieldNames.CameraMake) });
+        Assert.Contains("visibility.field",
+            Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, metadata)).Path);
 
-        definition = WithRoot(Source, Root(Source) with
-        {
-            Children = [new ChildSlot { Node = new LogoNode {
-            NodeId = "automatic-logo", Source = new AutoLogoSource(), Size = new NodeSize { Width = Fixed(64), Height = Fixed(64) },
-        } }]
-        });
-        Assert.Contains("source.camera.make", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, metadata)).Path);
+        definition = WithRoot(Source,
+            Root(Source) with
+            {
+                Children =
+                [
+                    new ChildSlot
+                    {
+                        Node = new LogoNode
+                        {
+                            NodeId = "automatic-logo",
+                            Source = new AutoLogoSource(),
+                            Size   = new NodeSize { Width = Fixed(64), Height = Fixed(64) },
+                        }
+                    }
+                ]
+            });
+        Assert.Contains("source.camera.make",
+            Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, metadata)).Path);
 
         definition = Source;
-        definition = definition with
-        {
-            Formatting = definition.Formatting with
-            {
-                CameraModelSymbols = true
-            }
-        };
+        definition = definition with { Formatting = definition.Formatting with { CameraModelSymbols = true } };
         var overriddenModel = new ImageMetadata { CameraModel = "Z6", ReadError = "ExifTool unavailable" };
-        Assert.Contains("camera.make", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, overriddenModel)).Path);
-        Assert.Equal("ℤ 6", TextPaint(Evaluate(definition, new ImageMetadata
-        {
-            CameraMake = "NIKON",
-            CameraModel = "Z6",
-            ReadError = "ExifTool unavailable",
-        })).Text);
+        Assert.Contains("camera.make",
+            Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, overriddenModel)).Path);
+        Assert.Equal("ℤ 6",
+            TextPaint(Evaluate(definition,
+                    new ImageMetadata
+                        {
+                            CameraMake = "NIKON", CameraModel = "Z6", ReadError = "ExifTool unavailable",
+                        }))
+                .Text);
     }
 
     [Fact]
@@ -482,7 +578,9 @@ public sealed class TemplateDefinitionEvaluatorTests
         {
             InfoBars = [definition.InfoBars[0] with { Background = new BlurredPhotoBackground() }]
         };
-        Assert.Contains("background", Assert.Throws<ContainerLayoutException>(() => Evaluate(definition, new ImageMetadata { CameraModel = "Camera" })).Path);
+        Assert.Contains("background",
+            Assert.Throws<ContainerLayoutException>(() =>
+                Evaluate(definition, new ImageMetadata { CameraModel = "Camera" })).Path);
     }
 
     [Theory]
@@ -496,10 +594,8 @@ public sealed class TemplateDefinitionEvaluatorTests
     [InlineData("Sigma", "SIGMA")]
     public void Camera_make_field_evaluates_to_normalized_uppercase(string rawMake, string expected)
     {
-        var definition = WithContent(Source, new DesignTextContent
-        {
-            Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraMake }],
-        });
+        var definition = WithContent(Source,
+            new DesignTextContent { Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraMake }], });
         var result = Evaluate(definition, new ImageMetadata { CameraMake = rawMake });
         Assert.Equal(expected, TextPaint(result).Text);
     }
@@ -510,26 +606,43 @@ public sealed class TemplateDefinitionEvaluatorTests
         var cardFrame = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "templates", "card_frame", "template.json")));
         var sampleMetadata = new StudioSamplePhoto().Metadata.ApplyTo(new ImageMetadata());
-        var result = Evaluate(cardFrame, sampleMetadata);
-        var occurrenceId = Assert.Single(result.Occurrences, pair => pair.Value.NodeId == "card-camera").Key;
-        var text = Assert.IsType<ContainerTextPaint>(result.Document.Leaves[occurrenceId]);
+        var result         = Evaluate(cardFrame, sampleMetadata);
+        var occurrenceId   = Assert.Single(result.Occurrences, pair => pair.Value.NodeId == "card-camera").Key;
+        var text           = Assert.IsType<ContainerTextPaint>(result.Document.Leaves[occurrenceId]);
         Assert.Equal("SONY", text.Text);
     }
 
-    private TemplateDefinitionEvaluator Evaluator() => new(_serializer, new FontRegistry(), new LogoRegistry(), new Measurement());
-    private TemplateEvaluationResult Evaluate(TemplateDefinition definition, ImageMetadata metadata) => Evaluator().Evaluate(_serializer.CreateSnapshot(definition), metadata, Output);
-    private static ContainerTextPaint TextPaint(TemplateEvaluationResult result) => Assert.IsType<ContainerTextPaint>(Assert.Single(result.Document.Leaves).Value);
+    private TemplateDefinitionEvaluator Evaluator() =>
+        new(_serializer, new FontRegistry(), new LogoRegistry(), new Measurement());
+
+    private TemplateEvaluationResult Evaluate(TemplateDefinition definition, ImageMetadata metadata) =>
+        Evaluator().Evaluate(_serializer.CreateSnapshot(definition), metadata, Output);
+
+    private static ContainerTextPaint TextPaint(TemplateEvaluationResult result) =>
+        Assert.IsType<ContainerTextPaint>(Assert.Single(result.Document.Leaves).Value);
+
     private static ContainerNode Root(TemplateDefinition definition) => (ContainerNode)definition.InfoBars[0].Root;
-    private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with { InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with { Root = root }) };
+
+    private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with
+    {
+        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with { Root = root })
+    };
+
     private static TemplateDefinition WithContent(TemplateDefinition definition, DesignTextContent content)
     {
         var root = Root(definition);
-        return WithRoot(definition, root with
-        {
-            Children = [root.Children[0] with { Node = ((TextNode)root.Children[0].Node) with { Content = content } }]
-        });
+        return WithRoot(definition,
+            root with
+            {
+                Children =
+                [
+                    root.Children[0] with { Node = ((TextNode)root.Children[0].Node) with { Content = content } }
+                ]
+            });
     }
+
     private static FixedAxisSize Fixed(double value) => new() { Value = new AbsoluteLength(value) };
+
     private sealed class Measurement : ITextMeasurementService
     {
         public TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,

@@ -14,9 +14,12 @@ public interface ITemplatePreviewService
 {
     Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
         int previewLongEdge = 1280, CancellationToken cancellationToken = default);
+
     Task<TemplatePreviewResult> RenderWithMetadataAsync(TemplateSnapshot snapshot, string photoPath,
-        ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280, CancellationToken cancellationToken = default) =>
-        metadataOverride.IsEmpty ? RenderAsync(snapshot, photoPath, outputPpi, previewLongEdge, cancellationToken)
+        ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280,
+        CancellationToken cancellationToken = default) =>
+        metadataOverride.IsEmpty
+            ? RenderAsync(snapshot, photoPath, outputPpi, previewLongEdge, cancellationToken)
             : throw new NotSupportedException("This preview producer cannot apply a photo metadata override.");
 }
 
@@ -29,25 +32,32 @@ public sealed class TemplatePreviewService(
     TemplateDocumentSerializer serializer) : ITemplatePreviewService
 {
     private readonly ImageService _images = images ?? throw new ArgumentNullException(nameof(images));
-    private readonly TemplateDefinitionEvaluator _evaluator = evaluator ?? throw new ArgumentNullException(nameof(evaluator));
+
+    private readonly TemplateDefinitionEvaluator _evaluator =
+        evaluator ?? throw new ArgumentNullException(nameof(evaluator));
+
     private readonly ContainerNativePlanBuilder _plans = plans ?? throw new ArgumentNullException(nameof(plans));
     private readonly ContainerNativeRenderer _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
-    private readonly TemplateDocumentSerializer _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
 
-    public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
+    private readonly TemplateDocumentSerializer _serializer =
+        serializer ?? throw new ArgumentNullException(nameof(serializer));
+
+    public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath,
+        double? outputPpi = null,
         int previewLongEdge = 1280, CancellationToken cancellationToken = default) =>
         RenderCapturedAsync(snapshot, photoPath, null, outputPpi, previewLongEdge, cancellationToken);
 
     public Task<TemplatePreviewResult> RenderWithMetadataAsync(TemplateSnapshot snapshot, string photoPath,
-        ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280, CancellationToken cancellationToken = default)
+        ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(metadataOverride);
-        return RenderCapturedAsync(snapshot, photoPath, metadataOverride with
-        {
-        }, outputPpi, previewLongEdge, cancellationToken);
+        return RenderCapturedAsync(snapshot, photoPath, metadataOverride with { }, outputPpi, previewLongEdge,
+            cancellationToken);
     }
 
-    private Task<TemplatePreviewResult> RenderCapturedAsync(TemplateSnapshot snapshot, string photoPath, ImageMetadataOverride? metadataOverride,
+    private Task<TemplatePreviewResult> RenderCapturedAsync(TemplateSnapshot snapshot, string photoPath,
+        ImageMetadataOverride? metadataOverride,
         double? outputPpi, int previewLongEdge, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -57,7 +67,7 @@ public sealed class TemplatePreviewService(
             throw new ArgumentOutOfRangeException(nameof(previewLongEdge));
         }
 
-        var captured = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
+        var captured     = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
         var capturedPath = Path.GetFullPath(photoPath);
         return Task.Run(() =>
         {
@@ -73,9 +83,10 @@ public sealed class TemplatePreviewService(
             {
                 throw new ContainerLayoutException("source.metadata", source.Metadata.ReadError);
             }
+
             var oriented = PreviewImageGeometry.GetOrientedPixelSize(source);
-            var output = new ContainerOutputContext(oriented, oriented, outputPpi);
-            var plan = BuildPlan(captured, source, output, cancellationToken);
+            var output   = new ContainerOutputContext(oriented, oriented, outputPpi);
+            var plan     = BuildPlan(captured, source, output, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var bitmap = _renderer.RenderPreview(plan, source, previewLongEdge, cancellationToken);
             if (cancellationToken.IsCancellationRequested)
@@ -83,6 +94,7 @@ public sealed class TemplatePreviewService(
                 bitmap.Dispose();
                 cancellationToken.ThrowIfCancellationRequested();
             }
+
             return new TemplatePreviewResult(bitmap, plan, source);
         }, cancellationToken);
     }
@@ -97,23 +109,25 @@ public sealed class TemplatePreviewService(
         {
             throw new ContainerLayoutException("source.metadata", source.Metadata.ReadError);
         }
+
         if (PreviewImageGeometry.GetOrientedPixelSize(source) != output.OrientedSourceSize)
         {
-            throw new ContainerLayoutException("outputContext.orientedSourceSize", "The output context does not match the selected photo.");
+            throw new ContainerLayoutException("outputContext.orientedSourceSize",
+                "The output context does not match the selected photo.");
         }
+
         var evaluated = _evaluator.Evaluate(snapshot, source.Metadata, output);
-        var plan = _plans.Build(evaluated.Document, output);
+        var plan      = _plans.Build(evaluated.Document, output);
         ValidateBudget(plan);
         if (evaluated.AutomaticForegrounds.Count != 0)
         {
-            var painted = TemplateAutomaticForegroundResolver.Resolve(evaluated, plan, source, _renderer, cancellationToken);
+            var painted =
+                TemplateAutomaticForegroundResolver.Resolve(evaluated, plan, source, _renderer, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             plan = _plans.Build(painted, output);
         }
-        return plan with
-        {
-            Occurrences = evaluated.Occurrences
-        };
+
+        return plan with { Occurrences = evaluated.Occurrences };
     }
 
     private static void ValidateBudget(ContainerNativePlan plan)
@@ -122,7 +136,8 @@ public sealed class TemplatePreviewService(
         var size = plan.Layout.CanvasPixelSize;
         if ((long)size.Width * size.Height > 64_000_000)
         {
-            throw new ContainerLayoutException("outputContext.canvas", "The canvas exceeds the 64 megapixel preview layout budget.");
+            throw new ContainerLayoutException("outputContext.canvas",
+                "The canvas exceeds the 64 megapixel preview layout budget.");
         }
     }
 }

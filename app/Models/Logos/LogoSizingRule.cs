@@ -14,10 +14,7 @@ public sealed record LogoSizingRule(
     {
         get;
     } = Array.AsReadOnly(
-        new[] {
-            new LogoSizingRule("compact", 0m, 75m, 75m),
-            new LogoSizingRule("wide", 1.9m, 160m, 40m),
-        });
+        new[] { new LogoSizingRule("compact", 0m, 75m, 75m), new LogoSizingRule("wide", 1.9m, 160m, 40m), });
 
     public static LogoSizingRule Select(
         LogoIntrinsicSize intrinsicSize,
@@ -36,7 +33,7 @@ public sealed record LogoSizingRule(
         }
 
         var aspectRatio = intrinsicSize.WidthPx / intrinsicSize.HeightPx;
-        var selected = rules[0];
+        var selected    = rules[0];
         foreach (var rule in rules)
         {
             if (rule.MinAspectRatio > aspectRatio)

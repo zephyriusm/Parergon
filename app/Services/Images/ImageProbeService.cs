@@ -15,7 +15,7 @@ public sealed class ImageProbeService
         ArgumentException.ThrowIfNullOrWhiteSpace(imagePath);
 
         var sourcePath = Path.GetFullPath(imagePath);
-        var fileInfo = new FileInfo(sourcePath);
+        var fileInfo   = new FileInfo(sourcePath);
         if (!fileInfo.Exists)
         {
             throw new FileNotFoundException("The selected image file was not found.", sourcePath);
@@ -28,7 +28,7 @@ public sealed class ImageProbeService
             FileShare.Read,
             bufferSize: 4096,
             FileOptions.SequentialScan);
-        var format = DetectFormat(stream);
+        var format      = DetectFormat(stream);
         var encodedSize = ImageDimensionReader.Read(stream, format);
         var orientation = format == ImageFileFormat.Jpeg
             ? ReadJpegOrientation(stream)
@@ -146,7 +146,7 @@ public sealed class ImageProbeService
             return 1;
         }
 
-        var entryCount = ReadUInt16(tiff, checked((int)ifdOffset), littleEndian);
+        var entryCount   = ReadUInt16(tiff, checked((int)ifdOffset), littleEndian);
         var entriesStart = checked((long)ifdOffset + 2);
         if (entriesStart + entryCount * 12L > tiff.Length)
         {

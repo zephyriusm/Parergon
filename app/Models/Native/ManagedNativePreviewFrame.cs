@@ -10,24 +10,25 @@ namespace Parergon.App.Models.Native;
 /// </summary>
 public sealed class ManagedNativePreviewFrame : IDisposable
 {
-    private readonly IntPtr _data;
-    private SafePreviewFrameHandle? _frameHandle;
+    private readonly IntPtr                  _data;
+    private          SafePreviewFrameHandle? _frameHandle;
 
     internal ManagedNativePreviewFrame(NativePreviewFrameRaw raw, SafePreviewFrameHandle frameHandle)
     {
         ArgumentNullException.ThrowIfNull(frameHandle);
         if (frameHandle.IsInvalid)
         {
-            throw new ArgumentException("A managed preview frame requires a non-null ownership handle.", nameof(frameHandle));
+            throw new ArgumentException("A managed preview frame requires a non-null ownership handle.",
+                nameof(frameHandle));
         }
 
-        Width = raw.Width;
-        Height = raw.Height;
-        PixelFormat = raw.PixelFormat;
-        AlphaMode = raw.AlphaMode;
-        RowStride = raw.RowStride;
-        DataSize = raw.DataSize;
-        _data = raw.Data;
+        Width        = raw.Width;
+        Height       = raw.Height;
+        PixelFormat  = raw.PixelFormat;
+        AlphaMode    = raw.AlphaMode;
+        RowStride    = raw.RowStride;
+        DataSize     = raw.DataSize;
+        _data        = raw.Data;
         _frameHandle = frameHandle;
     }
 

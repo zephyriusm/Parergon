@@ -13,7 +13,7 @@ namespace Parergon.App.Converters;
 public sealed class FontPreviewConverter : IValueConverter
 {
     private readonly Dictionary<(string Path, int FaceIndex), FontFamily> _families = [];
-    private PreviewFontCollection? _collection;
+    private          PreviewFontCollection?                               _collection;
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -104,7 +104,7 @@ public sealed class FontPreviewConverter : IValueConverter
             source.Position = BinaryPrimitives.ReadUInt32BigEndian(faceOffset);
             source.ReadExactly(header);
             var tableCount = BinaryPrimitives.ReadUInt16BigEndian(header[4..]);
-            var directory = new byte[tableCount * 16];
+            var directory  = new byte[tableCount * 16];
             source.ReadExactly(directory);
 
             using var output = new MemoryStream();
@@ -113,7 +113,7 @@ public sealed class FontPreviewConverter : IValueConverter
             long headOffset = -1;
             for (var i = 0; i < tableCount; i++)
             {
-                var entry = directory.AsSpan(i * 16, 16);
+                var entry  = directory.AsSpan(i * 16, 16);
                 var offset = BinaryPrimitives.ReadUInt32BigEndian(entry[8..]);
                 var length = BinaryPrimitives.ReadUInt32BigEndian(entry[12..]);
                 if (offset > source.Length || length > source.Length - offset)
@@ -147,6 +147,7 @@ public sealed class FontPreviewConverter : IValueConverter
                 {
                     checksum = unchecked(checksum + BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(offset, 4)));
                 }
+
                 BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(checked((int)headOffset + 8), 4),
                     unchecked(0xB1B0AFBAu - checksum));
             }
@@ -163,6 +164,9 @@ public sealed class FontPreviewConverter : IValueConverter
 
     private sealed class PreviewFontCollection : FontCollectionBase
     {
-        public override Uri Key { get; } = new($"fonts:WatermarkPreview-{Guid.NewGuid():N}");
+        public override Uri Key
+        {
+            get;
+        } = new($"fonts:WatermarkPreview-{Guid.NewGuid():N}");
     }
 }

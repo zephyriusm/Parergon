@@ -13,7 +13,8 @@ public sealed record NativeReviewRequestCommand(
 {
     public double? OutputPpi
     {
-        get; init;
+        get;
+        init;
     }
 }
 

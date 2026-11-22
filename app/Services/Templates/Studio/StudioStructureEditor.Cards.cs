@@ -24,7 +24,8 @@ public sealed partial class StudioStructureEditor
         }
 
         var source = Capture(definition);
-        var entries = nodeIds.Distinct(StringComparer.Ordinal).Select(id => Locate(source.Definition, id)).OrderBy(entry => entry.ChildIndex).ToArray();
+        var entries = nodeIds.Distinct(StringComparer.Ordinal).Select(id => Locate(source.Definition, id))
+            .OrderBy(entry => entry.ChildIndex).ToArray();
         if (entries.Any(entry => entry.Parent is null))
         {
             throw new InvalidOperationException("An InfoBar root cannot become a card.");
@@ -35,6 +36,7 @@ public sealed partial class StudioStructureEditor
         {
             throw new InvalidOperationException("Only objects in the same container can be combined into a card.");
         }
+
         if (CardAncestor(source.Definition, parent.NodeId) is not null)
         {
             throw new InvalidOperationException("These objects are already inside a card.");
@@ -50,14 +52,11 @@ public sealed partial class StudioStructureEditor
             throw new InvalidOperationException("A card cannot contain another card. Split the inner card first.");
         }
 
-        ContainerNode card;
+        ContainerNode      card;
         TemplateDefinition candidate;
         if (entries is [{ Node: ContainerNode single }])
         {
-            card = Hoist(single with
-            {
-                AsCard = true
-            });
+            card      = Hoist(single with { AsCard = true });
             candidate = Replace(source.Definition, entries[0], card);
         }
         else
@@ -70,19 +69,23 @@ public sealed partial class StudioStructureEditor
                 NodeId = Guid.NewGuid().ToString("N"),
                 Layout = layout,
                 AsCard = true,
-                Children = [.. entries.Select(entry => new ChildSlot {
-                    Node = entry.Node, Layout = new ChildLayout { AlignSelf = parent.Children[entry.ChildIndex].Layout.AlignSelf },
-                })],
+                Children =
+                [
+                    .. entries.Select(entry => new ChildSlot
+                    {
+                        Node   = entry.Node,
+                        Layout = new ChildLayout { AlignSelf = parent.Children[entry.ChildIndex].Layout.AlignSelf },
+                    })
+                ],
             });
             var removed = entries.Select(entry => entry.Node.NodeId).ToHashSet(StringComparer.Ordinal);
             var children = parent.Children.Where(slot => !removed.Contains(slot.Node.NodeId)).ToList();
             var at = parent.Children.Take(entries[0].ChildIndex).Count(slot => !removed.Contains(slot.Node.NodeId));
             children.Insert(at, new ChildSlot { Node = card, Layout = parent.Children[entries[0].ChildIndex].Layout });
-            candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId), parent with
-            {
-                Children = [.. children]
-            });
+            candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId),
+                parent with { Children = [.. children] });
         }
+
         return Complete(candidate, card.NodeId);
     }
 
@@ -100,7 +103,8 @@ public sealed partial class StudioStructureEditor
         }
 
         var source = Capture(definition);
-        var entries = nodeIds.Distinct(StringComparer.Ordinal).Select(id => Locate(source.Definition, id)).OrderBy(entry => entry.ChildIndex).ToArray();
+        var entries = nodeIds.Distinct(StringComparer.Ordinal).Select(id => Locate(source.Definition, id))
+            .OrderBy(entry => entry.ChildIndex).ToArray();
         if (entries.Any(entry => entry.Parent is null))
         {
             throw new InvalidOperationException("An InfoBar root cannot be grouped.");
@@ -122,19 +126,20 @@ public sealed partial class StudioStructureEditor
             NodeId = Guid.NewGuid().ToString("N"),
             Layout = new StackLayout
             {
-                Direction = stack.Direction == StackDirection.Horizontal ? StackDirection.Vertical : StackDirection.Horizontal,
+                Direction = stack.Direction == StackDirection.Horizontal
+                    ? StackDirection.Vertical
+                    : StackDirection.Horizontal,
                 CrossAlign = CrossAlignment.Start,
             },
-            Children = [.. entries.Select(entry => new ChildSlot { Node = entry.Node, Layout = new ChildLayout() })],
+            Children =
+                [.. entries.Select(entry => new ChildSlot { Node = entry.Node, Layout = new ChildLayout() })],
         };
-        var removed = entries.Select(entry => entry.Node.NodeId).ToHashSet(StringComparer.Ordinal);
+        var removed  = entries.Select(entry => entry.Node.NodeId).ToHashSet(StringComparer.Ordinal);
         var children = parent.Children.Where(slot => !removed.Contains(slot.Node.NodeId)).ToList();
-        var at = parent.Children.Take(entries[0].ChildIndex).Count(slot => !removed.Contains(slot.Node.NodeId));
+        var at       = parent.Children.Take(entries[0].ChildIndex).Count(slot => !removed.Contains(slot.Node.NodeId));
         children.Insert(at, new ChildSlot { Node = group, Layout = parent.Children[entries[0].ChildIndex].Layout });
-        var candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId), parent with
-        {
-            Children = [.. children]
-        });
+        var candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId),
+            parent with { Children = [.. children] });
         return Complete(candidate, nodeIds[0]);
     }
 
@@ -146,12 +151,10 @@ public sealed partial class StudioStructureEditor
         string nodeId, bool dissolve)
     {
         var source = Capture(definition);
-        var card = CardAncestor(source.Definition, nodeId) ?? throw new InvalidOperationException("The object is not in a card.");
-        var entry = Locate(source.Definition, card.NodeId);
-        var unmarked = card with
-        {
-            AsCard = false
-        };
+        var card = CardAncestor(source.Definition, nodeId) ??
+                   throw new InvalidOperationException("The object is not in a card.");
+        var entry    = Locate(source.Definition, card.NodeId);
+        var unmarked = card with { AsCard = false };
         if (!dissolve)
         {
             return Complete(Replace(source.Definition, entry, unmarked), card.NodeId);
@@ -165,20 +168,23 @@ public sealed partial class StudioStructureEditor
         var slot = parent.Children[entry.ChildIndex];
         if (parent.Layout is not StackLayout && card.Children.Length != 1)
         {
-            throw new InvalidOperationException("A container in a Grid cell can be dissolved only when it holds one object.");
+            throw new InvalidOperationException(
+                "A container in a Grid cell can be dissolved only when it holds one object.");
         }
-        var styles = source.Definition.TextStyles.ToDictionary(style => style.StyleId, style => (TextStyle)style, StringComparer.Ordinal);
+
+        var styles = source.Definition.TextStyles.ToDictionary(style => style.StyleId, style => (TextStyle)style,
+            StringComparer.Ordinal);
         var own = Own(card, styles);
         var moved = card.Children.Select(child => new ChildSlot
         {
             Node = PushDown(child.Node, own, styles),
-            Layout = parent.Layout is StackLayout ? new ChildLayout { AlignSelf = child.Layout.AlignSelf } : slot.Layout,
+            Layout = parent.Layout is StackLayout
+                ? new ChildLayout { AlignSelf = child.Layout.AlignSelf }
+                : slot.Layout,
         });
         var children = parent.Children.RemoveAt(entry.ChildIndex).InsertRange(entry.ChildIndex, moved);
-        var candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId), parent with
-        {
-            Children = children
-        });
+        var candidate = Replace(source.Definition, Locate(source.Definition, parent.NodeId),
+            parent with { Children = children });
         return Complete(candidate, card.Children.FirstOrDefault()?.Node.NodeId ?? parent.NodeId);
     }
 
@@ -192,6 +198,7 @@ public sealed partial class StudioStructureEditor
                 return path.OfType<ContainerNode>().FirstOrDefault(container => container.AsCard);
             }
         }
+
         return null;
     }
 
@@ -215,6 +222,7 @@ public sealed partial class StudioStructureEditor
                 return path;
             }
         }
+
         return null;
     }
 
@@ -231,8 +239,9 @@ public sealed partial class StudioStructureEditor
             return card;
         }
 
-        var font = card.TextStyle?.Font ?? new FontRequest();
+        var font  = card.TextStyle?.Font ?? new FontRequest();
         var style = card.TextStyle ?? new TextStyle();
+
         bool Same<T>(Func<DesignNode, StyleValue<T>?> read, out StyleValue<T>? value)
         {
             value = read(children[0]);
@@ -242,41 +251,36 @@ public sealed partial class StudioStructureEditor
             }
 
             var first = value;
-            return children.All(child => read(child) is { Inherit: false } other && EqualityComparer<T>.Default.Equals(other.Value, first.Value));
+            return children.All(child =>
+                read(child) is { Inherit: false } other &&
+                EqualityComparer<T>.Default.Equals(other.Value, first.Value));
         }
+
         var hoisted = new HashSet<string>(StringComparer.Ordinal);
         if (Same(node => node.TextStyle?.Font?.FamilyId, out var family))
         {
-            font = font with
-            {
-                FamilyId = family
-            };
+            font = font with { FamilyId = family };
             hoisted.Add("family");
         }
+
         if (Same(node => node.TextStyle?.Font?.Weight, out var weight))
         {
-            font = font with
-            {
-                Weight = weight
-            };
+            font = font with { Weight = weight };
             hoisted.Add("weight");
         }
+
         if (Same(node => node.TextStyle?.Font?.Slant, out var slant))
         {
-            font = font with
-            {
-                Slant = slant
-            };
+            font = font with { Slant = slant };
             hoisted.Add("slant");
         }
+
         if (Same(node => node.TextStyle?.Foreground, out var foreground))
         {
-            style = style with
-            {
-                Foreground = foreground
-            };
+            style = style with { Foreground = foreground };
             hoisted.Add("foreground");
         }
+
         if (hoisted.Count == 0)
         {
             return card;
@@ -284,7 +288,7 @@ public sealed partial class StudioStructureEditor
 
         DesignNode Clear(DesignNode node)
         {
-            var text = node.TextStyle!;
+            var text      = node.TextStyle!;
             var childFont = text.Font;
             if (childFont is not null)
             {
@@ -299,22 +303,17 @@ public sealed partial class StudioStructureEditor
                     childFont = null;
                 }
             }
+
             var next = text with
             {
-                Font = childFont,
-                Foreground = hoisted.Contains("foreground") ? null : text.Foreground
+                Font = childFont, Foreground = hoisted.Contains("foreground") ? null : text.Foreground
             };
-            return node with
-            {
-                TextStyle = next == new TextStyle() ? null : next
-            };
+            return node with { TextStyle = next == new TextStyle() ? null : next };
         }
+
         return card with
         {
-            TextStyle = style with
-            {
-                Font = font
-            },
+            TextStyle = style with { Font = font },
             Children = [.. card.Children.Select(slot => slot with { Node = Clear(slot.Node) })],
         };
     }
@@ -328,43 +327,43 @@ public sealed partial class StudioStructureEditor
         {
             Font = new FontRequest
             {
-                FamilyId = inline?.Font?.FamilyId ?? shared?.Font?.FamilyId,
-                Weight = inline?.Font?.Weight ?? shared?.Font?.Weight,
-                Slant = inline?.Font?.Slant ?? shared?.Font?.Slant,
+                FamilyId          = inline?.Font?.FamilyId ?? shared?.Font?.FamilyId,
+                Weight            = inline?.Font?.Weight ?? shared?.Font?.Weight,
+                Slant             = inline?.Font?.Slant ?? shared?.Font?.Slant,
                 FallbackFamilyIds = inline?.Font?.FallbackFamilyIds ?? shared?.Font?.FallbackFamilyIds,
             },
-            FontSize = inline?.FontSize ?? shared?.FontSize,
+            FontSize   = inline?.FontSize ?? shared?.FontSize,
             LineHeight = inline?.LineHeight ?? shared?.LineHeight,
             Foreground = inline?.Foreground ?? shared?.Foreground,
-            Alignment = inline?.Alignment ?? shared?.Alignment,
+            Alignment  = inline?.Alignment ?? shared?.Alignment,
         };
     }
 
     /// <summary>A value the object took from the dissolved container is written on the object itself.</summary>
     private static DesignNode PushDown(DesignNode node, TextStyle parent, IReadOnlyDictionary<string, TextStyle> styles)
     {
-        var mine = node.TextStyle;
+        var mine   = node.TextStyle;
         var shared = node.StyleId is { } id && styles.TryGetValue(id, out var found) ? found : null;
+
         StyleValue<T>? Pick<T>(StyleValue<T>? own, StyleValue<T>? fromShared, StyleValue<T>? inherited) =>
             own ?? (fromShared is not null ? null : inherited);
+
         var font = new FontRequest
         {
             FamilyId = Pick(mine?.Font?.FamilyId, shared?.Font?.FamilyId, parent.Font?.FamilyId),
-            Weight = Pick(mine?.Font?.Weight, shared?.Font?.Weight, parent.Font?.Weight),
-            Slant = Pick(mine?.Font?.Slant, shared?.Font?.Slant, parent.Font?.Slant),
-            FallbackFamilyIds = Pick(mine?.Font?.FallbackFamilyIds, shared?.Font?.FallbackFamilyIds, parent.Font?.FallbackFamilyIds),
+            Weight   = Pick(mine?.Font?.Weight, shared?.Font?.Weight, parent.Font?.Weight),
+            Slant    = Pick(mine?.Font?.Slant, shared?.Font?.Slant, parent.Font?.Slant),
+            FallbackFamilyIds = Pick(mine?.Font?.FallbackFamilyIds, shared?.Font?.FallbackFamilyIds,
+                parent.Font?.FallbackFamilyIds),
         };
         var style = new TextStyle
         {
-            Font = font == new FontRequest() ? null : font,
-            FontSize = Pick(mine?.FontSize, shared?.FontSize, parent.FontSize),
+            Font       = font == new FontRequest() ? null : font,
+            FontSize   = Pick(mine?.FontSize, shared?.FontSize, parent.FontSize),
             LineHeight = Pick(mine?.LineHeight, shared?.LineHeight, parent.LineHeight),
             Foreground = Pick(mine?.Foreground, shared?.Foreground, parent.Foreground),
-            Alignment = Pick(mine?.Alignment, shared?.Alignment, parent.Alignment),
+            Alignment  = Pick(mine?.Alignment, shared?.Alignment, parent.Alignment),
         };
-        return node with
-        {
-            TextStyle = style == new TextStyle() ? null : style
-        };
+        return node with { TextStyle = style == new TextStyle() ? null : style };
     }
 }

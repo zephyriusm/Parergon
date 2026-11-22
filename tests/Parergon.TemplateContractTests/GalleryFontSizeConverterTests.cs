@@ -12,7 +12,8 @@ public sealed class GalleryFontSizeConverterTests
     [InlineData(6000, 4000, 28.8)]
     [InlineData(4000, 6000, 28.8)]
     [InlineData(4000, 3000, 19.2)]
-    public void Du_values_display_in_points_at_the_photo_resolution_and_output_ppi(int width, int height, double expected)
+    public void Du_values_display_in_points_at_the_photo_resolution_and_output_ppi(int width, int height,
+        double expected)
     {
         var context = Context(width, height, 300);
         Assert.Equal(expected, GalleryFontSizeConverter.ToPoints(Size(20), context), 12);
@@ -26,8 +27,8 @@ public sealed class GalleryFontSizeConverterTests
     [InlineData(1e-150)]
     public void Converting_the_display_value_back_preserves_the_stored_magnitude(double value)
     {
-        var context = Context(6000, 4000, 300);
-        var points = GalleryFontSizeConverter.ToPoints(Size(value), context);
+        var context  = Context(6000, 4000, 300);
+        var points   = GalleryFontSizeConverter.ToPoints(Size(value), context);
         var restored = GalleryFontSizeConverter.FromPoints(points, context);
         Assert.InRange(Math.Abs(restored / value - 1), 0, 2e-15);
     }
@@ -43,19 +44,20 @@ public sealed class GalleryFontSizeConverterTests
     [Fact]
     public void Growing_the_canvas_frame_does_not_change_the_photo_context_or_point_size()
     {
-        var context = Context(6000, 4000, 300);
+        var context  = Context(6000, 4000, 300);
         var resolver = new ContainerPlacementResolver(new ContainerLayoutEngine());
-        var plain = resolver.Resolve(new ContainerLayoutDocument(), context.TargetPhotoSize, new NoLeaves());
-        var points = GalleryFontSizeConverter.ToPoints(Size(20), context);
-        var framed = resolver.Resolve(new ContainerLayoutDocument
-        {
-            Frame = new ContainerFrame
+        var plain    = resolver.Resolve(new ContainerLayoutDocument(), context.TargetPhotoSize, new NoLeaves());
+        var points   = GalleryFontSizeConverter.ToPoints(Size(20), context);
+        var framed = resolver.Resolve(
+            new ContainerLayoutDocument
             {
-                Left = ContainerFrameEdge.Border(new LayoutLength(100)),
-                Right = ContainerFrameEdge.Border(new LayoutLength(100)),
-                Bottom = ContainerFrameEdge.Border(new LayoutLength(200)),
-            },
-        }, context.TargetPhotoSize, new NoLeaves());
+                Frame = new ContainerFrame
+                {
+                    Left   = ContainerFrameEdge.Border(new LayoutLength(100)),
+                    Right  = ContainerFrameEdge.Border(new LayoutLength(100)),
+                    Bottom = ContainerFrameEdge.Border(new LayoutLength(200)),
+                },
+            }, context.TargetPhotoSize, new NoLeaves());
 
         Assert.NotEqual(plain.CanvasPixelSize, framed.CanvasPixelSize);
         Assert.Equal(plain.Photo.Width, framed.Photo.Width);
@@ -81,8 +83,10 @@ public sealed class GalleryFontSizeConverterTests
     public void Missing_output_ppi_is_reported_without_assuming_screen_dpi()
     {
         var context = Context(6000, 4000);
-        Assert.Equal("fontSize", Assert.Throws<ContainerLayoutException>(() => GalleryFontSizeConverter.ToPoints(Size(20), context)).Path);
-        Assert.Equal("fontSize", Assert.Throws<ContainerLayoutException>(() => GalleryFontSizeConverter.FromPoints(20, context)).Path);
+        Assert.Equal("fontSize",
+            Assert.Throws<ContainerLayoutException>(() => GalleryFontSizeConverter.ToPoints(Size(20), context)).Path);
+        Assert.Equal("fontSize",
+            Assert.Throws<ContainerLayoutException>(() => GalleryFontSizeConverter.FromPoints(20, context)).Path);
     }
 
     [Fact]
@@ -98,14 +102,19 @@ public sealed class GalleryFontSizeConverterTests
     [Fact]
     public void Final_overflow_or_underflow_is_reported_instead_of_returning_an_invalid_size()
     {
-        Assert.Throws<ContainerLayoutException>(() => GalleryFontSizeConverter.ToPoints(Size(double.MaxValue), Context(1000, 1000, 1)));
-        Assert.Throws<ContainerLayoutException>(() => GalleryFontSizeConverter.FromPoints(144, Context(1000, 1000, double.MaxValue)));
+        Assert.Throws<ContainerLayoutException>(() =>
+            GalleryFontSizeConverter.ToPoints(Size(double.MaxValue), Context(1000, 1000, 1)));
+        Assert.Throws<ContainerLayoutException>(() =>
+            GalleryFontSizeConverter.FromPoints(144, Context(1000, 1000, double.MaxValue)));
         Assert.Equal(double.Epsilon, GalleryFontSizeConverter.ToPoints(Size(double.Epsilon), Context(1000, 1000, 72)));
-        Assert.Throws<ContainerLayoutException>(() => GalleryFontSizeConverter.ToPoints(Size(double.Epsilon), Context(1000, 1000, 144)));
-        Assert.Throws<ContainerLayoutException>(() => GalleryFontSizeConverter.FromPoints(double.Epsilon, Context(1000, 1000, 1)));
+        Assert.Throws<ContainerLayoutException>(() =>
+            GalleryFontSizeConverter.ToPoints(Size(double.Epsilon), Context(1000, 1000, 144)));
+        Assert.Throws<ContainerLayoutException>(() =>
+            GalleryFontSizeConverter.FromPoints(double.Epsilon, Context(1000, 1000, 1)));
     }
 
     private static DesignFontSize Size(double value) => new() { Value = value };
+
     private static ContainerOutputContext Context(int width, int height, double? ppi = null)
     {
         var size = new RasterImageSize(width, height);
@@ -114,6 +123,7 @@ public sealed class GalleryFontSizeConverterTests
 
     private sealed class NoLeaves : ILayoutLeafMeasurer
     {
-        public LayoutLeafMeasurement Measure(LayoutLeaf leaf) => throw new InvalidOperationException("A plain frame has no content leaves.");
+        public LayoutLeafMeasurement Measure(LayoutLeaf leaf) =>
+            throw new InvalidOperationException("A plain frame has no content leaves.");
     }
 }

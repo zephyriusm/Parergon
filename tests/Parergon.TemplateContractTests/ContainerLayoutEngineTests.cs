@@ -16,7 +16,7 @@ public sealed class ContainerLayoutEngineTests
             Slot("limited", width: LayoutAxisSize.Fill(weight: 1, max: 20)),
             Slot("remaining", width: LayoutAxisSize.Fill(weight: 2)));
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(5, 10));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
 
         Assert.Equal(10, Child(box, "fixed").Bounds.Width);
         Assert.Equal(20, Child(box, "limited").Bounds.Width);
@@ -32,7 +32,7 @@ public sealed class ContainerLayoutEngineTests
             MainAlignment = LayoutAlignment.Center,
         };
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(40, 10));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
 
         Assert.Equal(80, Child(box, "fixed").Bounds.Width);
         Assert.Equal(40, Child(box, "natural").Bounds.Width);
@@ -47,7 +47,7 @@ public sealed class ContainerLayoutEngineTests
         var root = Stack(Slot("fixed", width: LayoutAxisSize.Fixed(90)),
             Slot("fill", width: LayoutAxisSize.Fill(min: 25)));
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(10, 10));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
 
         Assert.Equal(25, Child(box, "fill").Bounds.Width);
         Assert.Equal(90, Child(box, "fill").Bounds.X);
@@ -57,15 +57,11 @@ public sealed class ContainerLayoutEngineTests
     [Fact]
     public void Padding_and_a_single_interior_gap_are_counted_once()
     {
-        var root = Stack(Slot("first"), Slot("second")) with
-        {
-            Gap = 3,
-            Padding = new DuInsets(2, 4, 6, 8),
-        };
+        var root = Stack(Slot("first"), Slot("second")) with { Gap = 3, Padding = new DuInsets(2, 4, 6, 8), };
         var measurer = new LeafMeasurer(leaf => new LayoutLeafMeasurement(
             leaf.Id == "first" ? new DuSize(10, 5) : new DuSize(20, 7)));
         var measurement = _engine.Measure(root, Intrinsic(), measurer);
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 41, 19), new DuRect(0, 0, 41, 19));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 41, 19), new DuRect(0, 0, 41, 19));
 
         Assert.Equal(new DuSize(41, 19), measurement.DesiredSize);
         Assert.Equal(new DuRect(2, 4, 33, 7), box.ContentBounds);
@@ -78,13 +74,11 @@ public sealed class ContainerLayoutEngineTests
     {
         var padded = new LayoutContainer("padded")
         {
-            Padding = DuInsets.Uniform(4),
-            CrossAlignment = LayoutAlignment.Start,
-            Children = [Slot("content")],
+            Padding = DuInsets.Uniform(4), CrossAlignment = LayoutAlignment.Start, Children = [Slot("content")],
         };
-        var root = Stack(new LayoutChildSlot(padded) { Width = LayoutAxisSize.Content(min: 20, max: 22) });
+        var root        = Stack(new LayoutChildSlot(padded) { Width = LayoutAxisSize.Content(min: 20, max: 22) });
         var measurement = _engine.Measure(root, Intrinsic(), Natural(10, 6));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 20, 14), new DuRect(0, 0, 20, 14));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 20, 14), new DuRect(0, 0, 20, 14));
 
         Assert.Equal(new DuSize(20, 14), measurement.DesiredSize);
         Assert.Equal(new DuRect(4, 4, 12, 6), Assert.Single(box.Children).ContentBounds);
@@ -96,7 +90,7 @@ public sealed class ContainerLayoutEngineTests
         var root = Stack(Slot("first", height: LayoutAxisSize.Fill()),
             Slot("second", height: LayoutAxisSize.Fill()));
         var measurement = _engine.Measure(root, Definite(100, 30), Natural(10, 5));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 100, 30), new DuRect(0, 0, 100, 30));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 100, 30), new DuRect(0, 0, 100, 30));
 
         Assert.All(box.Children, child => Assert.Equal(30, child.Bounds.Height));
         Assert.All(box.Children, child => Assert.Equal(10, child.Bounds.Width));
@@ -108,14 +102,23 @@ public sealed class ContainerLayoutEngineTests
         var root = new LayoutContainer("root")
         {
             Kind = LayoutContainerKind.Grid,
-            Gap = 5,
-            Columns = [LayoutAxisSize.Content(), LayoutAxisSize.Fixed(20), LayoutAxisSize.Content(), LayoutAxisSize.Content()],
+            Gap  = 5,
+            Columns =
+            [
+                LayoutAxisSize.Content(), LayoutAxisSize.Fixed(20), LayoutAxisSize.Content(), LayoutAxisSize.Content()
+            ],
             Rows = [LayoutAxisSize.Fixed(10)],
-            Children = [new LayoutChildSlot(new LayoutLeaf("fixed-cell")) { Column = 1, HorizontalAlignment = LayoutAlignment.Start },
-                new LayoutChildSlot(new LayoutLeaf("content-cell")) { Column = 2 }],
+            Children =
+            [
+                new LayoutChildSlot(new LayoutLeaf("fixed-cell"))
+                {
+                    Column = 1, HorizontalAlignment = LayoutAlignment.Start
+                },
+                new LayoutChildSlot(new LayoutLeaf("content-cell")) { Column = 2 }
+            ],
         };
         var measurement = _engine.Measure(root, Intrinsic(), Natural(10, 10));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 35, 10), new DuRect(0, 0, 35, 10));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 35, 10), new DuRect(0, 0, 35, 10));
 
         Assert.Equal(new DuSize(35, 10), measurement.DesiredSize);
         Assert.Equal(0, Child(box, "fixed-cell").Bounds.X);
@@ -127,14 +130,14 @@ public sealed class ContainerLayoutEngineTests
     {
         var root = new LayoutContainer("root")
         {
-            Kind = LayoutContainerKind.Grid,
-            Gap = 5,
-            Columns = [LayoutAxisSize.Fill(), LayoutAxisSize.Content()],
-            Rows = [LayoutAxisSize.Fixed(10)],
+            Kind     = LayoutContainerKind.Grid,
+            Gap      = 5,
+            Columns  = [LayoutAxisSize.Fill(), LayoutAxisSize.Content()],
+            Rows     = [LayoutAxisSize.Fixed(10)],
             Children = [new LayoutChildSlot(new LayoutLeaf("content")) { Column = 1 }],
         };
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(10, 10));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
 
         Assert.Equal(90, Child(box, "content").Bounds.X);
         Assert.Equal(10, Child(box, "content").Bounds.Width);
@@ -148,15 +151,18 @@ public sealed class ContainerLayoutEngineTests
     {
         var root = new LayoutContainer("root")
         {
-            Kind = LayoutContainerKind.Grid,
-            Gap = 5,
+            Kind    = LayoutContainerKind.Grid,
+            Gap     = 5,
             Columns = [LayoutAxisSize.Content(), LayoutAxisSize.Fill(), LayoutAxisSize.Content()],
-            Rows = [LayoutAxisSize.Fixed(10)],
-            Children = [new LayoutChildSlot(new LayoutLeaf("left")),
-                new LayoutChildSlot(new LayoutLeaf("right")) { Column = 2 }],
+            Rows    = [LayoutAxisSize.Fixed(10)],
+            Children =
+            [
+                new LayoutChildSlot(new LayoutLeaf("left")),
+                new LayoutChildSlot(new LayoutLeaf("right")) { Column = 2 }
+            ],
         };
         var measurement = _engine.Measure(root, Definite(width, 10), Natural(10, 10));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, width, 10), new DuRect(0, 0, width, 10));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, width, 10), new DuRect(0, 0, width, 10));
 
         Assert.Equal(0, Child(box, "left").Bounds.X);
         Assert.Equal(rightX, Child(box, "right").Bounds.X);
@@ -185,14 +191,18 @@ public sealed class ContainerLayoutEngineTests
     {
         var root = new LayoutContainer("root")
         {
-            Kind = LayoutContainerKind.Grid,
+            Kind    = LayoutContainerKind.Grid,
             Columns = [LayoutAxisSize.Content()],
-            Rows = [LayoutAxisSize.Fixed(10)],
-            Children = [Slot("dependent", LayoutAxisSize.Fixed(
-                new LayoutLength(0.5, LayoutLengthReference.ParentWidth)))],
+            Rows    = [LayoutAxisSize.Fixed(10)],
+            Children =
+            [
+                Slot("dependent", LayoutAxisSize.Fixed(
+                    new LayoutLength(0.5, LayoutLengthReference.ParentWidth)))
+            ],
         };
 
-        var exception = Assert.Throws<ContainerLayoutException>(() => _engine.Measure(root, Definite(100, 10), Natural(10, 10)));
+        var exception =
+            Assert.Throws<ContainerLayoutException>(() => _engine.Measure(root, Definite(100, 10), Natural(10, 10)));
 
         Assert.Contains("width", exception.Path, StringComparison.OrdinalIgnoreCase);
     }
@@ -210,23 +220,19 @@ public sealed class ContainerLayoutEngineTests
     [Fact]
     public void Hidden_and_disabled_subtrees_are_not_measured_or_given_gaps()
     {
-        var hidden = Stack(Slot("hidden-child")) with
-        {
-            Id = "hidden",
-            Visible = false
-        };
+        var hidden = Stack(Slot("hidden-child")) with { Id = "hidden", Visible = false };
         var root = Stack(new LayoutChildSlot(hidden),
-            new LayoutChildSlot(new LayoutLeaf("disabled") { Enabled = false }), Slot("visible")) with
-        {
-            Gap = 8
-        };
+                new LayoutChildSlot(new LayoutLeaf("disabled") { Enabled = false }), Slot("visible")) with
+            {
+                Gap = 8
+            };
         var measurer = new LeafMeasurer(leaf =>
         {
             Assert.Equal("visible", leaf.Id);
             return new LayoutLeafMeasurement(new DuSize(10, 5));
         });
         var measurement = _engine.Measure(root, Intrinsic(), measurer);
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 10, 5), new DuRect(0, 0, 10, 5));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 10, 5), new DuRect(0, 0, 10, 5));
 
         Assert.Equal(["visible"], measurer.Calls);
         Assert.Equal(new DuSize(10, 5), measurement.DesiredSize);
@@ -260,8 +266,7 @@ public sealed class ContainerLayoutEngineTests
     {
         var root = new LayoutContainer("root")
         {
-            EmptyBehavior = LayoutEmptyBehavior.Keep,
-            Padding = DuInsets.Uniform(4),
+            EmptyBehavior = LayoutEmptyBehavior.Keep, Padding = DuInsets.Uniform(4),
         };
         var measurement = _engine.Measure(root, Intrinsic(), Natural(0, 0));
 
@@ -273,7 +278,7 @@ public sealed class ContainerLayoutEngineTests
     [Fact]
     public void An_empty_root_does_not_gain_layout_content_from_its_external_definite_box()
     {
-        var root = new LayoutContainer("root") { EmptyBehavior = LayoutEmptyBehavior.Keep };
+        var root        = new LayoutContainer("root") { EmptyBehavior = LayoutEmptyBehavior.Keep };
         var measurement = _engine.Measure(root, Definite(100, 40), Natural(0, 0));
 
         Assert.Equal(new DuSize(100, 40), measurement.DesiredSize);
@@ -287,8 +292,7 @@ public sealed class ContainerLayoutEngineTests
         var child = new LayoutContainer("kept") { EmptyBehavior = LayoutEmptyBehavior.Keep };
         var root = Stack(new LayoutChildSlot(child)
         {
-            Width = LayoutAxisSize.Fixed(10),
-            Height = LayoutAxisSize.Fixed(10),
+            Width = LayoutAxisSize.Fixed(10), Height = LayoutAxisSize.Fixed(10),
         });
         var measurement = _engine.Measure(root, Definite(100, 40), Natural(0, 0));
 
@@ -301,18 +305,17 @@ public sealed class ContainerLayoutEngineTests
     {
         var nested = new LayoutContainer("visible-container")
         {
-            Overflow = LayoutOverflow.Visible,
+            Overflow       = LayoutOverflow.Visible,
             CrossAlignment = LayoutAlignment.Start,
-            Children = [Slot("large-leaf", LayoutAxisSize.Fixed(60), LayoutAxisSize.Fixed(60))],
+            Children       = [Slot("large-leaf", LayoutAxisSize.Fixed(60), LayoutAxisSize.Fixed(60))],
         };
         var root = Stack(new LayoutChildSlot(nested)
         {
-            Width = LayoutAxisSize.Fixed(50),
-            Height = LayoutAxisSize.Fixed(50),
+            Width = LayoutAxisSize.Fixed(50), Height = LayoutAxisSize.Fixed(50),
         });
         var measurement = _engine.Measure(root, Definite(20, 20), Natural(60, 60));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 20, 20), new DuRect(5, 5, 8, 8));
-        var leaf = Assert.Single(Assert.Single(box.Children).Children);
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 20, 20), new DuRect(5, 5, 8, 8));
+        var leaf        = Assert.Single(Assert.Single(box.Children).Children);
 
         Assert.Equal(new DuRect(0, 0, 60, 60), leaf.Bounds);
         Assert.Equal(new DuRect(5, 5, 8, 8), leaf.Clip);
@@ -323,15 +326,19 @@ public sealed class ContainerLayoutEngineTests
     {
         var root = new LayoutContainer("root")
         {
-            Kind = LayoutContainerKind.Grid,
+            Kind    = LayoutContainerKind.Grid,
             Columns = [LayoutAxisSize.Fixed(10)],
-            Rows = [LayoutAxisSize.Fixed(10)],
-            Children = [Slot("oversized", LayoutAxisSize.Fixed(30), LayoutAxisSize.Fixed(10)) with {
-                HorizontalAlignment = LayoutAlignment.Start,
-            }],
+            Rows    = [LayoutAxisSize.Fixed(10)],
+            Children =
+            [
+                Slot("oversized", LayoutAxisSize.Fixed(30), LayoutAxisSize.Fixed(10)) with
+                {
+                    HorizontalAlignment = LayoutAlignment.Start,
+                }
+            ],
         };
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(30, 10));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
 
         Assert.Equal(30, Assert.Single(box.Children).Bounds.Width);
         Assert.Equal(30, Assert.Single(box.Children).VisibleBounds.Width);
@@ -345,9 +352,9 @@ public sealed class ContainerLayoutEngineTests
             Overflow = LayoutOverflow.Visible,
         };
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(50, 10));
-        var hardClip = new DuRect(0, 0, 100, 10);
-        var box = _engine.Arrange(measurement, hardClip, hardClip);
-        var leaf = Assert.Single(box.Children);
+        var hardClip    = new DuRect(0, 0, 100, 10);
+        var box         = _engine.Arrange(measurement, hardClip, hardClip);
+        var leaf        = Assert.Single(box.Children);
 
         Assert.Equal(10, leaf.Bounds.Width);
         Assert.Equal(hardClip, leaf.Clip);
@@ -360,12 +367,11 @@ public sealed class ContainerLayoutEngineTests
     {
         var root = Stack(Slot("outside", LayoutAxisSize.Fixed(10), LayoutAxisSize.Fixed(10))) with
         {
-            MainAlignment = LayoutAlignment.End,
-            Overflow = LayoutOverflow.Visible,
+            MainAlignment = LayoutAlignment.End, Overflow = LayoutOverflow.Visible,
         };
         var measurement = _engine.Measure(root, Definite(100, 10), Natural(10, 10));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 20, 10));
-        var leaf = Assert.Single(box.Children);
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 20, 10));
+        var leaf        = Assert.Single(box.Children);
 
         Assert.Equal(90, leaf.Bounds.X);
         Assert.Equal(0, leaf.VisibleBounds.Width);
@@ -375,9 +381,9 @@ public sealed class ContainerLayoutEngineTests
     [Fact]
     public void Zero_area_allocation_produces_no_drawable_child_area()
     {
-        var root = Stack(Slot("fill", LayoutAxisSize.Fill(), LayoutAxisSize.Fill()));
+        var root        = Stack(Slot("fill", LayoutAxisSize.Fill(), LayoutAxisSize.Fill()));
         var measurement = _engine.Measure(root, Definite(0, 10), Natural(10, 10));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 0, 10), new DuRect(0, 0, 0, 10));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 0, 10), new DuRect(0, 0, 0, 10));
 
         Assert.False(box.HasArea);
         Assert.All(box.Children, child => Assert.False(child.HasArea));
@@ -388,11 +394,10 @@ public sealed class ContainerLayoutEngineTests
     {
         var root = Stack(Slot("first"), Slot("second")) with
         {
-            Gap = 4,
-            Separator = new LayoutSeparator(2, CrossSize: 100),
+            Gap = 4, Separator = new LayoutSeparator(2, CrossSize: 100),
         };
         var measurement = _engine.Measure(root, Intrinsic(), Natural(10, 5));
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 24, 5), new DuRect(0, 0, 24, 5));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 24, 5), new DuRect(0, 0, 24, 5));
 
         Assert.Equal(new DuSize(24, 5), measurement.DesiredSize);
         Assert.Equal(14, Child(box, "second").Bounds.X);
@@ -408,13 +413,12 @@ public sealed class ContainerLayoutEngineTests
         var barrier = new LayoutLeaf("barrier", barrierKind) { EmptyBehavior = LayoutEmptyBehavior.Keep };
         var root = Stack(Slot("first"), new LayoutChildSlot(barrier), Slot("second")) with
         {
-            Gap = 2,
-            Separator = new LayoutSeparator(4),
+            Gap = 2, Separator = new LayoutSeparator(4),
         };
         var measurer = new LeafMeasurer(leaf => new LayoutLeafMeasurement(
             new DuSize(leaf.Id == "barrier" ? 3 : 10, 5), HasContent: leaf.Id != "barrier"));
         var measurement = _engine.Measure(root, Intrinsic(), measurer);
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 27, 5), new DuRect(0, 0, 27, 5));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 27, 5), new DuRect(0, 0, 27, 5));
 
         Assert.Empty(box.Separators);
         Assert.Equal(3, box.Children.Count);
@@ -426,12 +430,11 @@ public sealed class ContainerLayoutEngineTests
     {
         var root = Stack(Slot("first"), Slot("empty"), Slot("second")) with
         {
-            Gap = 2,
-            Separator = new LayoutSeparator(4),
+            Gap = 2, Separator = new LayoutSeparator(4),
         };
-        var measurer = new LeafMeasurer(leaf => new LayoutLeafMeasurement(new DuSize(10, 5), leaf.Id != "empty"));
+        var measurer    = new LeafMeasurer(leaf => new LayoutLeafMeasurement(new DuSize(10, 5), leaf.Id != "empty"));
         var measurement = _engine.Measure(root, Intrinsic(), measurer);
-        var box = _engine.Arrange(measurement, new DuRect(0, 0, 24, 5), new DuRect(0, 0, 24, 5));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 24, 5), new DuRect(0, 0, 24, 5));
 
         Assert.Equal(24, measurement.DesiredSize.Width);
         Assert.Single(box.Separators);
@@ -441,7 +444,7 @@ public sealed class ContainerLayoutEngineTests
     [Fact]
     public void Duplicate_node_ids_are_rejected_before_leaf_measurement()
     {
-        var root = Stack(Slot("duplicate"), Slot("duplicate"));
+        var root     = Stack(Slot("duplicate"), Slot("duplicate"));
         var measurer = Natural(10, 10);
 
         var exception = Assert.Throws<ContainerLayoutException>(() => _engine.Measure(root, Intrinsic(), measurer));
@@ -454,15 +457,12 @@ public sealed class ContainerLayoutEngineTests
     public void A_node_cannot_be_owned_by_two_different_containers()
     {
         var shared = new LayoutLeaf("shared");
-        var root = Stack(new LayoutChildSlot(new LayoutContainer("first-parent")
-        {
-            Children = [new LayoutChildSlot(shared)],
-        }), new LayoutChildSlot(new LayoutContainer("second-parent")
-        {
-            Children = [new LayoutChildSlot(shared)],
-        }));
+        var root = Stack(
+            new LayoutChildSlot(new LayoutContainer("first-parent") { Children  = [new LayoutChildSlot(shared)], }),
+            new LayoutChildSlot(new LayoutContainer("second-parent") { Children = [new LayoutChildSlot(shared)], }));
 
-        var exception = Assert.Throws<ContainerLayoutException>(() => _engine.Measure(root, Intrinsic(), Natural(10, 10)));
+        var exception =
+            Assert.Throws<ContainerLayoutException>(() => _engine.Measure(root, Intrinsic(), Natural(10, 10)));
 
         Assert.NotEmpty(exception.Path);
     }
@@ -471,10 +471,11 @@ public sealed class ContainerLayoutEngineTests
     public void Cyclic_container_ownership_is_reported_with_a_path()
     {
         var children = new List<LayoutChildSlot>();
-        var root = new LayoutContainer("root") { Children = children };
+        var root     = new LayoutContainer("root") { Children = children };
         children.Add(new LayoutChildSlot(root));
 
-        var exception = Assert.Throws<ContainerLayoutException>(() => _engine.Measure(root, Intrinsic(), Natural(10, 10)));
+        var exception =
+            Assert.Throws<ContainerLayoutException>(() => _engine.Measure(root, Intrinsic(), Natural(10, 10)));
 
         Assert.NotEmpty(exception.Path);
     }
@@ -484,42 +485,47 @@ public sealed class ContainerLayoutEngineTests
     {
         var root = new LayoutContainer("root")
         {
-            Kind = LayoutContainerKind.Grid,
-            Columns = [LayoutAxisSize.Content()],
-            Rows = [LayoutAxisSize.Content()],
+            Kind     = LayoutContainerKind.Grid,
+            Columns  = [LayoutAxisSize.Content()],
+            Rows     = [LayoutAxisSize.Content()],
             Children = [Slot("first"), Slot("second")],
         };
 
-        var exception = Assert.Throws<ContainerLayoutException>(() => _engine.Measure(root, Intrinsic(), Natural(10, 10)));
+        var exception =
+            Assert.Throws<ContainerLayoutException>(() => _engine.Measure(root, Intrinsic(), Natural(10, 10)));
 
         Assert.NotEmpty(exception.Path);
     }
 
     private static LayoutContainer Stack(params LayoutChildSlot[] children) => new("root")
     {
-        Direction = LayoutStackDirection.Horizontal,
-        CrossAlignment = LayoutAlignment.Start,
-        Children = children,
+        Direction = LayoutStackDirection.Horizontal, CrossAlignment = LayoutAlignment.Start, Children = children,
     };
 
-    private static LayoutChildSlot Slot(string id, LayoutAxisSize? width = null, LayoutAxisSize? height = null) => new(new LayoutLeaf(id))
-    {
-        Width = width ?? LayoutAxisSize.Content(),
-        Height = height ?? LayoutAxisSize.Content(),
-    };
+    private static LayoutChildSlot Slot(string id, LayoutAxisSize? width = null, LayoutAxisSize? height = null) =>
+        new(new LayoutLeaf(id))
+        {
+            Width = width ?? LayoutAxisSize.Content(), Height = height ?? LayoutAxisSize.Content(),
+        };
 
     private static LayoutMeasureContext Definite(double width, double height) => new(new DuSize(200, 100),
         AxisConstraint.Definite(width), AxisConstraint.Definite(height));
 
-    private static LayoutMeasureContext Intrinsic() => new(new DuSize(200, 100), AxisConstraint.Intrinsic(), AxisConstraint.Intrinsic());
+    private static LayoutMeasureContext Intrinsic() =>
+        new(new DuSize(200, 100), AxisConstraint.Intrinsic(), AxisConstraint.Intrinsic());
 
-    private static LayoutBox Child(LayoutBox parent, string nodeId) => Assert.Single(parent.Children, child => child.NodeId == nodeId);
+    private static LayoutBox Child(LayoutBox parent, string nodeId) =>
+        Assert.Single(parent.Children, child => child.NodeId == nodeId);
 
-    private static LeafMeasurer Natural(double width, double height) => new(_ => new LayoutLeafMeasurement(new DuSize(width, height)));
+    private static LeafMeasurer Natural(double width, double height) =>
+        new(_ => new LayoutLeafMeasurement(new DuSize(width, height)));
 
     private sealed class LeafMeasurer(Func<LayoutLeaf, LayoutLeafMeasurement> measure) : ILayoutLeafMeasurer
     {
-        public List<string> Calls { get; } = [];
+        public List<string> Calls
+        {
+            get;
+        } = [];
 
         public LayoutLeafMeasurement Measure(LayoutLeaf leaf)
         {

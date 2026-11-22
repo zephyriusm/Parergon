@@ -10,20 +10,33 @@ public sealed class StudioCardSiblingOption(string nodeId, string name, bool isC
 {
     private bool _isChecked = isChecked;
 
-    public string NodeId { get; } = nodeId;
-    public string Name { get; } = name;
+    public string NodeId
+    {
+        get;
+    } = nodeId;
+
+    public string Name
+    {
+        get;
+    } = name;
+
     /// <summary>A card beside the selected object cannot go inside another card.</summary>
-    public bool CanJoin { get; } = canJoin;
+    public bool CanJoin
+    {
+        get;
+    } = canJoin;
+
     public bool IsChecked
     {
-        get => _isChecked; set => SetProperty(ref _isChecked, value);
+        get => _isChecked;
+        set => SetProperty(ref _isChecked, value);
     }
 }
 
 /// <summary>One card of the info bar as Gallery will show it, with the names of its rows.</summary>
 public sealed record StudioCardPreviewItem(string NodeId, string Name, IReadOnlyList<string> Rows, bool IsSelected)
 {
-    public bool HasRows => Rows.Count != 0;
+    public bool   HasRows  => Rows.Count != 0;
     public string RowsText => string.Join("\n", Rows.Select(row => "· " + row));
 }
 
@@ -34,31 +47,58 @@ public sealed record StudioCardPreviewItem(string NodeId, string Name, IReadOnly
 public sealed partial class StudioWorkspaceViewModel
 {
     private IReadOnlyList<StudioCardSiblingOption> _cardSiblings = [];
-    private IReadOnlyList<StudioCardPreviewItem> _cardPreview = [];
-    private ContainerNode? _selectedCard;
+    private IReadOnlyList<StudioCardPreviewItem>   _cardPreview  = [];
+    private ContainerNode?                         _selectedCard;
 
-    public RelayCommand CombineAsCardCommand { get; private set; } = null!;
-    public RelayCommand SplitCardCommand { get; private set; } = null!;
-    public RelayCommand DissolveCardCommand { get; private set; } = null!;
-    public RelayCommand<StudioCardPreviewItem> SelectCardCommand { get; private set; } = null!;
+    public RelayCommand CombineAsCardCommand
+    {
+        get;
+        private set;
+    } = null!;
+
+    public RelayCommand SplitCardCommand
+    {
+        get;
+        private set;
+    } = null!;
+
+    public RelayCommand DissolveCardCommand
+    {
+        get;
+        private set;
+    } = null!;
+
+    public RelayCommand<StudioCardPreviewItem> SelectCardCommand
+    {
+        get;
+        private set;
+    } = null!;
 
     /// <summary>The selected object and its siblings; the checked ones are combined.</summary>
     public IReadOnlyList<StudioCardSiblingOption> CardSiblings => _cardSiblings;
+
     public bool HasCardSiblings => _cardSiblings.Count > 1;
     public IReadOnlyList<StudioCardPreviewItem> CardPreview => _cardPreview;
     public bool HasCardPreview => _cardPreview.Count != 0;
     public bool IsInCard => _selectedCard is not null;
     public bool CanOfferCombine => _selectedCard is null && SelectedNode is { IsRoot: false } && !ParentInCard;
-    public string CardMembershipText => _selectedCard is null ? "" : string.Format(_localization.Culture,
-        Text("Studio_CardMembership", "In Gallery this object is part of the card “{0}”."), CardName(_selectedCard));
+
+    public string CardMembershipText => _selectedCard is null
+        ? ""
+        : string.Format(_localization.Culture,
+            Text("Studio_CardMembership", "In Gallery this object is part of the card “{0}”."),
+            CardName(_selectedCard));
 
     private bool ParentInCard => SelectedNode?.ParentNodeId is { } parent && HasDraft
-        && StudioStructureEditor.CardAncestor(_activeDraft!.WorkingDefinition, parent) is not null;
+                                                                          && StudioStructureEditor.CardAncestor(
+                                                                              _activeDraft!.WorkingDefinition,
+                                                                              parent) is not null;
 
     private void InitializeCards()
     {
-        CombineAsCardCommand = new RelayCommand(CombineAsCard, () => CanStructureEdit && CanOfferCombine && _cardSiblings.Any(option => option.IsChecked));
-        SplitCardCommand = new RelayCommand(() => SplitCard(false), () => CanStructureEdit && IsInCard);
+        CombineAsCardCommand = new RelayCommand(CombineAsCard,
+            () => CanStructureEdit && CanOfferCombine && _cardSiblings.Any(option => option.IsChecked));
+        SplitCardCommand    = new RelayCommand(() => SplitCard(false), () => CanStructureEdit && IsInCard);
         DissolveCardCommand = new RelayCommand(() => SplitCard(true), () => CanStructureEdit && CanDissolve);
         SelectCardCommand = new RelayCommand<StudioCardPreviewItem>(item =>
         {
@@ -70,8 +110,11 @@ public sealed partial class StudioWorkspaceViewModel
     }
 
     /// <summary>A card in a Grid cell can be dissolved only into that one cell.</summary>
-    private bool CanDissolve => _selectedCard is { } card && Flatten(RootNodes).FirstOrDefault(node => node.NodeId == card.NodeId) is { IsRoot: false } item
-        && (Flatten(RootNodes).First(node => node.NodeId == item.ParentNodeId).Node is ContainerNode { Layout: StackLayout } || card.Children.Length == 1);
+    private bool CanDissolve =>
+        _selectedCard is { } card && Flatten(RootNodes).FirstOrDefault(node => node.NodeId == card.NodeId) is
+                                      { IsRoot: false } item
+                                  && (Flatten(RootNodes).First(node => node.NodeId == item.ParentNodeId).Node is
+                                      ContainerNode { Layout: StackLayout } || card.Children.Length == 1);
 
     private void RefreshCards(StudioNodeViewModel? node)
     {
@@ -81,20 +124,33 @@ public sealed partial class StudioWorkspaceViewModel
         }
 
         var definition = HasDraft ? _activeDraft!.WorkingDefinition : null;
-        _selectedCard = definition is null || node is null ? null : StudioStructureEditor.CardAncestor(definition, node.NodeId);
-        var parent = node?.ParentNodeId is { } parentId ? Flatten(RootNodes).FirstOrDefault(item => item.NodeId == parentId) : null;
-        _cardSiblings = parent is null || _selectedCard is not null ? []
-            : [.. parent.Children.Select(child => new StudioCardSiblingOption(child.NodeId, ObjectName(definition!, child.Node, _localization),
-                child.NodeId == node!.NodeId, child.Node is not ContainerNode { AsCard: true }))];
+        _selectedCard = definition is null || node is null
+            ? null
+            : StudioStructureEditor.CardAncestor(definition, node.NodeId);
+        var parent = node?.ParentNodeId is { } parentId
+            ? Flatten(RootNodes).FirstOrDefault(item => item.NodeId == parentId)
+            : null;
+        _cardSiblings = parent is null || _selectedCard is not null
+            ? []
+            :
+            [
+                .. parent.Children.Select(child => new StudioCardSiblingOption(child.NodeId,
+                    ObjectName(definition!, child.Node, _localization),
+                    child.NodeId == node!.NodeId, child.Node is not ContainerNode { AsCard: true }))
+            ];
         foreach (var option in _cardSiblings)
         {
             option.PropertyChanged += OnCardSiblingChanged;
         }
 
-        _cardPreview = definition is null || node is null || !HasDraft ? []
+        _cardPreview = definition is null || node is null || !HasDraft
+            ? []
             : BuildCardPreview(definition, node.InfoBarId, node.NodeId, _localization);
-        foreach (var name in new[] { nameof(CardSiblings), nameof(HasCardSiblings), nameof(CardPreview), nameof(HasCardPreview),
-            nameof(IsInCard), nameof(CanOfferCombine), nameof(CardMembershipText) })
+        foreach (var name in new[]
+                 {
+                     nameof(CardSiblings), nameof(HasCardSiblings), nameof(CardPreview), nameof(HasCardPreview),
+                     nameof(IsInCard), nameof(CanOfferCombine), nameof(CardMembershipText)
+                 })
         {
             OnPropertyChanged(name);
         }
@@ -102,7 +158,8 @@ public sealed partial class StudioWorkspaceViewModel
         RefreshCardCommands();
     }
 
-    private void OnCardSiblingChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => CombineAsCardCommand.NotifyCanExecuteChanged();
+    private void OnCardSiblingChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
+        CombineAsCardCommand.NotifyCanExecuteChanged();
 
     private void RefreshCardCommands()
     {
@@ -139,7 +196,7 @@ public sealed partial class StudioWorkspaceViewModel
     }
 
     private string CardName(ContainerNode card) => _cardPreview.FirstOrDefault(item => item.NodeId == card.NodeId)?.Name
-        ?? card.DisplayName ?? Text("Studio_NodeCard", "Card");
+                                                   ?? card.DisplayName ?? Text("Studio_NodeCard", "Card");
 
     /// <summary>
     /// An object named as Gallery would name it: a container after what it holds ("Logo", "Model").
@@ -152,7 +209,8 @@ public sealed partial class StudioWorkspaceViewModel
                 container.Children.Select(slot => ObjectName(definition, slot.Node, localization)), localization)
             : null;
         return GalleryCardNames.Of(node, null, logoGroup, composite, localization)
-            ?? localization.Get("Studio_Node" + node.GetType().Name.Replace("Node", "", StringComparison.Ordinal), node.GetType().Name);
+               ?? localization.Get("Studio_Node" + node.GetType().Name.Replace("Node", "", StringComparison.Ordinal),
+                   node.GetType().Name);
     }
 
     /// <summary>
@@ -168,9 +226,10 @@ public sealed partial class StudioWorkspaceViewModel
             return [];
         }
 
-        var order = new Dictionary<string, int>(StringComparer.Ordinal);
+        var order   = new Dictionary<string, int>(StringComparer.Ordinal);
         var subtree = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-        var nodes = new Dictionary<string, DesignNode>(StringComparer.Ordinal);
+        var nodes   = new Dictionary<string, DesignNode>(StringComparer.Ordinal);
+
         HashSet<string> Walk(DesignNode node)
         {
             order[node.NodeId] = order.Count;
@@ -186,20 +245,33 @@ public sealed partial class StudioWorkspaceViewModel
 
             return subtree[node.NodeId] = ids;
         }
+
         Walk(bar.Root);
-        var rules = TemplateCapabilityCatalog.Derive(definition).Rules.Where(rule => rule.Mode != CapabilityMode.Hidden && rule.Target is NodeCapabilityTarget target
-            && nodes.ContainsKey(target.NodeId)).ToArray();
+        var rules = TemplateCapabilityCatalog.Derive(definition).Rules.Where(rule =>
+            rule.Mode != CapabilityMode.Hidden && rule.Target is NodeCapabilityTarget target
+                                               && nodes.ContainsKey(target.NodeId)).ToArray();
         string Id(CapabilityTarget target) => ((NodeCapabilityTarget)target).NodeId;
-        string? Group(IEnumerable<CapabilityRule> items) => items.Select(rule => rule.DisplayGroup).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+
+        string? Group(IEnumerable<CapabilityRule> items) => items.Select(rule => rule.DisplayGroup)
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+
         bool IsLogoGroup(string id) => GalleryLogoGroup.GroupOf(definition, id)?.NodeId == id;
-        string Name(string id, IEnumerable<CapabilityRule> items) => GalleryCardNames.Of(nodes[id], Group(items), IsLogoGroup(id), null, localization)
+
+        string Name(string id, IEnumerable<CapabilityRule> items) =>
+            GalleryCardNames.Of(nodes[id], Group(items), IsLogoGroup(id), null, localization)
             ?? localization.Get("Gallery_TargetElement", "Element");
 
-        var objects = rules.GroupBy(rule => Id(GalleryLogoGroup.CardTarget(definition, rule.Target)), StringComparer.Ordinal).ToArray();
-        var cards = objects.GroupBy(group => Id(GalleryCompositeCard.CardTarget(definition, new NodeCapabilityTarget { NodeId = group.Key })), StringComparer.Ordinal)
+        var objects = rules
+            .GroupBy(rule => Id(GalleryLogoGroup.CardTarget(definition, rule.Target)), StringComparer.Ordinal)
+            .ToArray();
+        var cards = objects
+            .GroupBy(
+                group => Id(
+                    GalleryCompositeCard.CardTarget(definition, new NodeCapabilityTarget { NodeId = group.Key })),
+                StringComparer.Ordinal)
             .Select(card =>
             {
-                var own = card.FirstOrDefault(group => group.Key == card.Key)?.ToArray() ?? [];
+                var own  = card.FirstOrDefault(group => group.Key == card.Key)?.ToArray() ?? [];
                 var rows = card.Where(group => group.Key != card.Key).OrderBy(group => order[group.Key]).ToArray();
                 if (rows.Length == 1 && own.Length == 0)
                 {
@@ -213,13 +285,16 @@ public sealed partial class StudioWorkspaceViewModel
 
                 var rowNames = rows.Select(row => Name(row.Key, row)).ToArray();
                 var name = GalleryCardNames.Of(nodes[card.Key], Group(own), false,
-                    () => GalleryCardNames.Composite(rows.Select(row => (DesignNode?)nodes[row.Key]), rowNames, localization), localization)!;
+                    () => GalleryCardNames.Composite(rows.Select(row => (DesignNode?)nodes[row.Key]), rowNames,
+                        localization), localization)!;
                 return (Id: card.Key, Name: name, Rows: rowNames);
             })
             .OrderBy(card => order[card.Id]).ToArray();
         // The selected object's card: the deepest card whose object holds it.
-        var selected = selectedNodeId is null ? null : cards.Where(card => subtree[card.Id].Contains(selectedNodeId))
-            .OrderByDescending(card => order[card.Id]).Select(card => card.Id).FirstOrDefault();
+        var selected = selectedNodeId is null
+            ? null
+            : cards.Where(card => subtree[card.Id].Contains(selectedNodeId))
+                .OrderByDescending(card => order[card.Id]).Select(card => card.Id).FirstOrDefault();
         return [.. cards.Select(card => new StudioCardPreviewItem(card.Id, card.Name, card.Rows, card.Id == selected))];
     }
 }

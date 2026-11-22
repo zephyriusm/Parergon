@@ -23,7 +23,7 @@ public sealed class ExifToolProcessTests
     public void Perl_script_is_passed_as_one_argument_to_the_absolute_system_interpreter()
     {
         var scriptPath = Path.GetFullPath(Path.Combine("Application 中文 #1", "tools", "exiftool.pl"));
-        var startInfo = new ExifToolProcess(scriptPath).CreateStartInfo();
+        var startInfo  = new ExifToolProcess(scriptPath).CreateStartInfo();
 
         Assert.Equal("/usr/bin/perl", startInfo.FileName);
         Assert.Equal(scriptPath, startInfo.ArgumentList[0]);
@@ -41,7 +41,7 @@ public sealed class ExifToolProcessTests
     public void Windows_executable_keeps_the_direct_launch_contract()
     {
         var executablePath = Path.GetFullPath(Path.Combine("Application 中文", "exiftool.exe"));
-        var startInfo = new ExifToolProcess(executablePath).CreateStartInfo();
+        var startInfo      = new ExifToolProcess(executablePath).CreateStartInfo();
 
         Assert.Equal(executablePath, startInfo.FileName);
         Assert.Equal("-a", startInfo.ArgumentList[0]);
@@ -55,7 +55,7 @@ public sealed class ExifToolProcessTests
     public void Missing_runtime_returns_an_explicit_warning_without_fabricating_metadata(string entryPoint)
     {
         var missingPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), entryPoint);
-        var source = new ExifToolImageMetadataSource(new ExifToolProcess(missingPath));
+        var source      = new ExifToolImageMetadataSource(new ExifToolProcess(missingPath));
 
         var metadata = source.Read(new ImageMetadataReadRequest(
             ReadOnlyMemory<byte>.Empty, ImageFileFormat.Jpeg, "photo.jpg", Path.GetFullPath("photo.jpg")));
@@ -63,6 +63,7 @@ public sealed class ExifToolProcessTests
         Assert.Null(metadata.CameraModel);
         Assert.Null(metadata.Iso);
         Assert.Empty(metadata.RawTags);
-        Assert.Contains("ExifTool executable was not deployed", Assert.Single(metadata.Warnings), StringComparison.Ordinal);
+        Assert.Contains("ExifTool executable was not deployed", Assert.Single(metadata.Warnings),
+            StringComparison.Ordinal);
     }
 }

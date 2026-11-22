@@ -23,17 +23,20 @@ internal static class TemplateCanonicalJson
             case JsonValueKind.Object:
                 builder.Append('{');
                 var firstProperty = true;
-                foreach (var property in value.EnumerateObject().OrderBy(property => property.Name, StringComparer.Ordinal))
+                foreach (var property in value.EnumerateObject()
+                             .OrderBy(property => property.Name, StringComparer.Ordinal))
                 {
                     if (!firstProperty)
                     {
                         builder.Append(',');
                     }
+
                     firstProperty = false;
                     WriteString(property.Name, builder);
                     builder.Append(':');
                     Write(property.Value, builder);
                 }
+
                 builder.Append('}');
                 break;
             case JsonValueKind.Array:
@@ -45,9 +48,11 @@ internal static class TemplateCanonicalJson
                     {
                         builder.Append(',');
                     }
+
                     firstItem = false;
                     Write(item, builder);
                 }
+
                 builder.Append(']');
                 break;
             case JsonValueKind.String:
@@ -72,23 +77,26 @@ internal static class TemplateCanonicalJson
 
     private static string NormalizeNumber(string text)
     {
-        var negative = text[0] == '-';
-        var unsigned = negative ? text[1..] : text;
+        var negative      = text[0] == '-';
+        var unsigned      = negative ? text[1..] : text;
         var exponentIndex = unsigned.IndexOfAny(['e', 'E']);
-        var exponent = 0;
-        if (exponentIndex >= 0 && (!int.TryParse(unsigned[(exponentIndex + 1)..], CultureInfo.InvariantCulture, out exponent)
-            || exponent is < -1024 or > 1024))
+        var exponent      = 0;
+        if (exponentIndex >= 0 &&
+            (!int.TryParse(unsigned[(exponentIndex + 1)..], CultureInfo.InvariantCulture, out exponent)
+             || exponent is < -1024 or > 1024))
         {
             throw TemplateJsonGuard.Error("$", "Number is outside the supported finite numeric representation.");
         }
+
         var mantissa = exponentIndex < 0 ? unsigned : unsigned[..exponentIndex];
-        var dot = mantissa.IndexOf('.');
-        var scale = (dot < 0 ? 0 : mantissa.Length - dot - 1) - exponent;
-        var digits = mantissa.Replace(".", "", StringComparison.Ordinal).TrimStart('0');
+        var dot      = mantissa.IndexOf('.');
+        var scale    = (dot < 0 ? 0 : mantissa.Length - dot - 1) - exponent;
+        var digits   = mantissa.Replace(".", "", StringComparison.Ordinal).TrimStart('0');
         if (digits.Length == 0)
         {
             return "0";
         }
+
         while (scale > 0 && digits.EndsWith('0'))
         {
             digits = digits[..^1];
@@ -123,6 +131,7 @@ internal static class TemplateCanonicalJson
                 {
                     throw TemplateJsonGuard.Error("$", "Unpaired Unicode surrogate.");
                 }
+
                 builder.Append(character).Append(value[++index]);
             }
             else if (char.IsLowSurrogate(character))
@@ -134,6 +143,7 @@ internal static class TemplateCanonicalJson
                 builder.Append(character);
             }
         }
+
         builder.Append('"');
     }
 }

@@ -35,9 +35,9 @@ internal static class IccProfileReader
             return null;
         }
 
-        var chunks = new SortedDictionary<byte, (int Offset, int Length)>();
+        var  chunks     = new SortedDictionary<byte, (int Offset, int Length)>();
         byte chunkCount = 0;
-        var offset = 2;
+        var  offset     = 2;
 
         while (offset < source.Length)
         {
@@ -81,7 +81,7 @@ internal static class IccProfileReader
             }
 
             var payloadOffset = offset;
-            var payload = source.Slice(payloadOffset, segmentLength - 2);
+            var payload       = source.Slice(payloadOffset, segmentLength - 2);
             offset += segmentLength - 2;
 
             if (marker != 0xE2 || payload.Length < 14 || !payload[..12].SequenceEqual("ICC_PROFILE\0"u8))
@@ -89,7 +89,7 @@ internal static class IccProfileReader
                 continue;
             }
 
-            var sequenceNumber = payload[12];
+            var sequenceNumber     = payload[12];
             var declaredChunkCount = payload[13];
             if (sequenceNumber == 0 || declaredChunkCount == 0 || sequenceNumber > declaredChunkCount)
             {
@@ -101,7 +101,7 @@ internal static class IccProfileReader
                 return null;
             }
 
-            chunkCount = declaredChunkCount;
+            chunkCount             = declaredChunkCount;
             chunks[sequenceNumber] = (payloadOffset + 14, payload.Length - 14);
         }
 
@@ -125,7 +125,7 @@ internal static class IccProfileReader
             }
         }
 
-        var profile = new byte[totalLength];
+        var profile           = new byte[totalLength];
         var destinationOffset = 0;
         for (var sequenceNumber = 1; sequenceNumber <= chunkCount; sequenceNumber++)
         {
@@ -184,8 +184,8 @@ internal static class IccProfileReader
     private static byte[]? Decompress(ReadOnlySpan<byte> compressedData)
     {
         using var compressedStream = new MemoryStream(compressedData.ToArray(), writable: false);
-        using var zlibStream = new ZLibStream(compressedStream, CompressionMode.Decompress);
-        using var output = new MemoryStream();
+        using var zlibStream       = new ZLibStream(compressedStream, CompressionMode.Decompress);
+        using var output           = new MemoryStream();
 
         var buffer = new byte[81920];
         while (true)

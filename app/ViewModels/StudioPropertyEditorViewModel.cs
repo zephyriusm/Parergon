@@ -18,58 +18,63 @@ public sealed record StudioPropertyOption(string Value, string Label);
 public sealed class StudioPropertyInputException(StudioPropertyEditorViewModel editor, Exception innerException)
     : InvalidOperationException(innerException.Message, innerException)
 {
-    public StudioPropertyEditorViewModel Editor { get; } = editor;
+    public StudioPropertyEditorViewModel Editor
+    {
+        get;
+    } = editor;
 }
 
 /// <summary>A typed record editor. Its buffered text is independent of the published design.</summary>
 public sealed class StudioPropertyEditorViewModel : ViewModelBase
 {
-    private readonly Type _declaredType;
-    private object? _source;
-    private StudioPropertyContext _context;
-    private readonly Action _changed;
-    private readonly Func<PropertyInfo, bool>? _include;
-    private readonly bool _fixedKind;
-    private readonly string? _capabilityProperty;
-    private Type _valueType;
-    private object? _workingSource;
-    private string _text = "";
-    private bool _boolean;
-    private bool _present;
-    private bool _inherited;
-    private bool _isExpanded;
-    private StudioPropertyOption? _selectedOption;
-    private string _originalState = "";
-    private string _itemToken = "";
-    private StudioPropertyEditorViewModel? _parent;
-    private string _errorMessage = "";
+    private readonly Type                           _declaredType;
+    private          object?                        _source;
+    private          StudioPropertyContext          _context;
+    private readonly Action                         _changed;
+    private readonly Func<PropertyInfo, bool>?      _include;
+    private readonly bool                           _fixedKind;
+    private readonly string?                        _capabilityProperty;
+    private          Type                           _valueType;
+    private          object?                        _workingSource;
+    private          string                         _text = "";
+    private          bool                           _boolean;
+    private          bool                           _present;
+    private          bool                           _inherited;
+    private          bool                           _isExpanded;
+    private          StudioPropertyOption?          _selectedOption;
+    private          string                         _originalState = "";
+    private          string                         _itemToken     = "";
+    private          StudioPropertyEditorViewModel? _parent;
+    private          string                         _errorMessage = "";
 
     internal StudioPropertyEditorViewModel(string name, string label, Type type, object? source,
         StudioPropertyContext context, Action changed, bool optional = false, bool fixedKind = false,
         Func<PropertyInfo, bool>? include = null, string? capabilityProperty = null)
     {
-        Name = name;
-        Label = label;
-        _declaredType = type;
-        _valueType = Nullable.GetUnderlyingType(type) ?? type;
-        _source = source;
-        _workingSource = source;
-        _context = context;
-        _changed = changed;
-        _include = include;
-        _fixedKind = fixedKind;
+        Name                = name;
+        Label               = label;
+        _declaredType       = type;
+        _valueType          = Nullable.GetUnderlyingType(type) ?? type;
+        _source             = source;
+        _workingSource      = source;
+        _context            = context;
+        _changed            = changed;
+        _include            = include;
+        _fixedKind          = fixedKind;
         _capabilityProperty = capabilityProperty;
-        IsOptional = optional || Nullable.GetUnderlyingType(type) is not null;
-        _present = source is not null;
+        IsOptional          = optional || Nullable.GetUnderlyingType(type) is not null;
+        _present            = source is not null;
         if (_valueType == typeof(JsonElement))
         {
             IsAllowedValue = true;
-            _valueType = StudioPropertySchema.ValueType(capabilityProperty ?? "node.enabled");
-            if (source is JsonElement element && element.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null))
+            _valueType     = StudioPropertySchema.ValueType(capabilityProperty ?? "node.enabled");
+            if (source is JsonElement element &&
+                element.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null))
             {
                 _inherited = element.ValueKind == JsonValueKind.Object && element.TryGetProperty("mode", out var mode)
-                    && mode.GetString() == "inherit";
-                _workingSource = _inherited ? null : element.Deserialize(_valueType, TemplateDocumentSerializer.Options);
+                                                                       && mode.GetString() == "inherit";
+                _workingSource =
+                    _inherited ? null : element.Deserialize(_valueType, TemplateDocumentSerializer.Options);
             }
             else
             {
@@ -78,7 +83,8 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
 
             _present = true;
         }
-        IsStyle = _valueType.IsGenericType && _valueType.GetGenericTypeDefinition() == typeof(StyleValue<>);
+
+        IsStyle    = _valueType.IsGenericType && _valueType.GetGenericTypeDefinition() == typeof(StyleValue<>);
         CanInherit = IsStyle || IsAllowedValue && StudioPropertySchema.IsStyle(capabilityProperty ?? "");
         if (IsStyle && source is not null)
         {
@@ -86,18 +92,23 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
         }
 
         _workingSource ??= StudioPropertySchema.Default(_valueType, name, context);
-        Options = BuildOptions();
+        Options        =   BuildOptions();
         if (Options.Count != 0)
         {
-            var value = HasTypeOptions ? _workingSource!.GetType().Name : Convert.ToString(_workingSource, CultureInfo.InvariantCulture) ?? "";
+            var value = HasTypeOptions
+                ? _workingSource!.GetType().Name
+                : Convert.ToString(_workingSource, CultureInfo.InvariantCulture) ?? "";
             _selectedOption = Options.FirstOrDefault(option => option.Value == value);
         }
+
         ReadScalar();
         BuildChildren();
-        AddItemCommand = new RelayCommand(AddItem, () => IsArray && _present);
+        AddItemCommand    = new RelayCommand(AddItem, () => IsArray && _present);
         RemoveItemCommand = new RelayCommand(() => _parent?.RemoveItem(this), () => _parent?.IsArray == true);
-        MoveUpItemCommand = new RelayCommand(() => _parent?.MoveItem(this, -1), () => _parent is { IsArray: true } parent && parent.Children.IndexOf(this) > 0);
-        MoveDownItemCommand = new RelayCommand(() => _parent?.MoveItem(this, 1), () => _parent is { IsArray: true } parent && parent.Children.IndexOf(this) < parent.Children.Count - 1);
+        MoveUpItemCommand = new RelayCommand(() => _parent?.MoveItem(this, -1),
+            () => _parent is { IsArray: true } parent && parent.Children.IndexOf(this) > 0);
+        MoveDownItemCommand = new RelayCommand(() => _parent?.MoveItem(this, 1),
+            () => _parent is { IsArray: true } parent && parent.Children.IndexOf(this) < parent.Children.Count - 1);
         _originalState = SerializeState();
     }
 
@@ -105,43 +116,64 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
     {
         get;
     }
+
     public string Label
     {
         get;
     }
-    public string Breadcrumb => _parent is null ? Label : _parent.Breadcrumb + " / " + Label;
-    public string ErrorMessage => _errorMessage;
-    public bool HasError => ErrorMessage.Length != 0;
+
+    public string Breadcrumb    => _parent is null ? Label : _parent.Breadcrumb + " / " + Label;
+    public string ErrorMessage  => _errorMessage;
+    public bool   HasError      => ErrorMessage.Length != 0;
     public string OriginalState => _originalState;
-    public ObservableCollection<StudioPropertyEditorViewModel> Children { get; } = [];
+
+    public ObservableCollection<StudioPropertyEditorViewModel> Children
+    {
+        get;
+    } = [];
+
     public IReadOnlyList<StudioPropertyOption> Options
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public bool IsOptional
     {
         get;
     }
+
     public bool IsStyle
     {
         get;
     }
+
     public bool IsAllowedValue
     {
         get;
     }
+
     public bool CanInherit
     {
         get;
     }
+
     public bool IsReadOnly
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public string ReadOnlyValue => _text;
-    public bool IsArray => _valueType.IsGenericType && _valueType.GetGenericTypeDefinition() == typeof(ImmutableArray<>);
+
+    public bool IsArray =>
+        _valueType.IsGenericType && _valueType.GetGenericTypeDefinition() == typeof(ImmutableArray<>);
+
     public bool IsBoolean => _valueType == typeof(bool);
-    public bool IsText => _valueType == typeof(string) && Options.Count == 0 || StudioPropertySchema.IsNumber(_valueType);
+
+    public bool IsText =>
+        _valueType == typeof(string) && Options.Count == 0 || StudioPropertySchema.IsNumber(_valueType);
+
     public bool HasOptions => Options.Count != 0;
     public bool HasTypeOptions => !_fixedKind && StudioPropertySchema.Kinds(_valueType).Count != 0;
     public bool HasChildren => _present && !_inherited && Children.Count != 0;
@@ -152,18 +184,22 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
     public bool ShowInherit => _present && CanInherit;
     public bool CanRemove => _parent?.IsArray == true;
     public bool HasChanges => SerializeState() != _originalState;
+
     public RelayCommand AddItemCommand
     {
         get;
     }
+
     public RelayCommand RemoveItemCommand
     {
         get;
     }
+
     public RelayCommand MoveUpItemCommand
     {
         get;
     }
+
     public RelayCommand MoveDownItemCommand
     {
         get;
@@ -192,6 +228,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             }
         }
     }
+
     public bool BooleanValue
     {
         get => _boolean;
@@ -203,6 +240,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             }
         }
     }
+
     public bool IsPresent
     {
         get => _present;
@@ -220,6 +258,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             }
         }
     }
+
     public bool IsInherited
     {
         get => _inherited;
@@ -232,6 +271,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             }
         }
     }
+
     public StudioPropertyOption? SelectedOption
     {
         get => _selectedOption;
@@ -249,6 +289,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
                 BuildChildren();
                 IsExpanded = true;
             }
+
             Changed();
         }
     }
@@ -274,7 +315,8 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
         {
             throw;
         }
-        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or FormatException or OverflowException)
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or FormatException
+                                              or OverflowException)
         {
             throw new StudioPropertyInputException(this, exception);
         }
@@ -303,10 +345,13 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             var desired = BuildEditedValue(_source);
             if (!SameValue(current, _source) && !SameValue(current, desired))
             {
-                throw new InvalidOperationException($"{Label}: both editors changed this value. Apply or discard one set of edits first. / 两个编辑器同时修改了此值，请先应用或丢弃其中一组输入。");
+                throw new InvalidOperationException(
+                    $"{Label}: both editors changed this value. Apply or discard one set of edits first. / 两个编辑器同时修改了此值，请先应用或丢弃其中一组输入。");
             }
+
             return SameValue(current, desired) ? current : desired;
         }
+
         return BuildEditedValue(current);
     }
 
@@ -335,10 +380,12 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
 
         if (IsStyle && _source is not null)
         {
-            var inherit = _valueType.GetProperty("Inherit")!;
+            var inherit           = _valueType.GetProperty("Inherit")!;
             var originalInherited = (bool)inherit.GetValue(_source)!;
-            return originalInherited != _inherited || current is not null && originalInherited != (bool)inherit.GetValue(current)!;
+            return originalInherited != _inherited ||
+                   current is not null && originalInherited != (bool)inherit.GetValue(current)!;
         }
+
         return false;
     }
 
@@ -354,7 +401,8 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             return false;
         }
 
-        return JsonElement.DeepEquals(JsonSerializer.SerializeToElement(left, _declaredType, TemplateDocumentSerializer.Options),
+        return JsonElement.DeepEquals(
+            JsonSerializer.SerializeToElement(left, _declaredType, TemplateDocumentSerializer.Options),
             JsonSerializer.SerializeToElement(right, _declaredType, TemplateDocumentSerializer.Options));
     }
 
@@ -369,23 +417,26 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
         {
             if (_inherited && CanInherit)
             {
-                return JsonSerializer.SerializeToElement(new
-                {
-                    mode = "inherit"
-                });
+                return JsonSerializer.SerializeToElement(new { mode = "inherit" });
             }
 
             object? typed = null;
-            if (current is JsonElement element && element.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null))
+            if (current is JsonElement element &&
+                element.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null))
             {
                 try
                 {
                     typed = element.Deserialize(_valueType, TemplateDocumentSerializer.Options);
                 }
-                catch (JsonException) { }
+                catch (JsonException)
+                {
+                }
             }
-            return JsonSerializer.SerializeToElement(BuildTypedValue(typed), _valueType, TemplateDocumentSerializer.Options);
+
+            return JsonSerializer.SerializeToElement(BuildTypedValue(typed), _valueType,
+                TemplateDocumentSerializer.Options);
         }
+
         return BuildTypedValue(current);
     }
 
@@ -393,15 +444,19 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
     {
         if (IsStyle)
         {
-            var style = StudioPropertySchema.Clone(current ?? _workingSource!);
+            var style        = StudioPropertySchema.Clone(current ?? _workingSource!);
             var wasInherited = (bool)_valueType.GetProperty("Inherit")!.GetValue(style)!;
             _valueType.GetProperty("Inherit")!.SetValue(style, _inherited);
             var payload = _valueType.GetProperty("Value")!;
-            payload.SetValue(style, _inherited ? (_valueType.GenericTypeArguments[0].IsValueType
-                ? Activator.CreateInstance(_valueType.GenericTypeArguments[0]) : null)
-                : Children[0].BuildValue((wasInherited ? null : payload.GetValue(style)) ?? Children[0]._workingSource));
+            payload.SetValue(style, _inherited
+                ? (_valueType.GenericTypeArguments[0].IsValueType
+                    ? Activator.CreateInstance(_valueType.GenericTypeArguments[0])
+                    : null)
+                : Children[0]
+                    .BuildValue((wasInherited ? null : payload.GetValue(style)) ?? Children[0]._workingSource));
             return style;
         }
+
         if (_valueType == typeof(string))
         {
             return HasOptions ? _selectedOption?.Value ?? _text : _text;
@@ -419,16 +474,21 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
 
         if (StudioPropertySchema.IsNumber(_valueType))
         {
-            if (!double.TryParse(_text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || !double.IsFinite(number))
+            if (!double.TryParse(_text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ||
+                !double.IsFinite(number))
             {
                 throw new InvalidOperationException($"{Label}: enter a finite number.");
             }
-            if (_valueType == typeof(int) && (number != Math.Truncate(number) || number < int.MinValue || number > int.MaxValue))
+
+            if (_valueType == typeof(int) &&
+                (number != Math.Truncate(number) || number < int.MinValue || number > int.MaxValue))
             {
                 throw new InvalidOperationException($"{Label}: enter a whole number in range.");
             }
+
             return Convert.ChangeType(number, _valueType, CultureInfo.InvariantCulture);
         }
+
         if (IsArray)
         {
             var currentItems = current is IEnumerable values ? values.Cast<object?>().ToArray() : [];
@@ -443,14 +503,17 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
                         value = currentItems[index];
                     }
                 }
+
                 return child.BuildValue(value);
             }).ToArray();
             return StudioPropertySchema.Array(_valueType.GenericTypeArguments[0], items);
         }
-        var type = HasTypeOptions ? StudioPropertySchema.Kinds(_valueType).Single(kind => kind.Name == _selectedOption!.Value)
+
+        var type = HasTypeOptions
+            ? StudioPropertySchema.Kinds(_valueType).Single(kind => kind.Name == _selectedOption!.Value)
             : _workingSource!.GetType();
         var valueSource = current?.GetType() == type ? current : StudioPropertySchema.Default(type, Name, _context);
-        var candidate = StudioPropertySchema.Clone(valueSource!);
+        var candidate   = StudioPropertySchema.Clone(valueSource!);
         foreach (var child in Children)
         {
             var property = type.GetProperty(child.Name)!;
@@ -459,6 +522,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
                 property.SetValue(candidate, child.BuildValue(property.GetValue(candidate)));
             }
         }
+
         return candidate;
     }
 
@@ -478,9 +542,12 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
         return true;
     }
 
-    internal bool SameShape(StudioPropertyEditorViewModel fresh) => Name == fresh.Name && _declaredType == fresh._declaredType
-        && _valueType == fresh._valueType && Children.Count == fresh.Children.Count
-        && Children.Zip(fresh.Children).All(pair => pair.First.SameShape(pair.Second));
+    internal bool SameShape(StudioPropertyEditorViewModel fresh) => Name == fresh.Name &&
+                                                                    _declaredType == fresh._declaredType
+                                                                    && _valueType == fresh._valueType &&
+                                                                    Children.Count == fresh.Children.Count
+                                                                    && Children.Zip(fresh.Children).All(pair =>
+                                                                        pair.First.SameShape(pair.Second));
 
     private void Adopt(StudioPropertyEditorViewModel fresh)
     {
@@ -488,33 +555,39 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
         {
             Children[index].Adopt(fresh.Children[index]);
         }
+
         // A number typed as "24.0" stays as typed while it means the published value.
         var keepText = StudioPropertySchema.IsNumber(_valueType) && _text != fresh._text
-            && double.TryParse(_text, NumberStyles.Float, CultureInfo.InvariantCulture, out var typed)
-            && double.TryParse(fresh._text, NumberStyles.Float, CultureInfo.InvariantCulture, out var published) && typed == published;
-        _source = fresh._source;
+                                                                 && double.TryParse(_text, NumberStyles.Float,
+                                                                     CultureInfo.InvariantCulture, out var typed)
+                                                                 && double.TryParse(fresh._text, NumberStyles.Float,
+                                                                     CultureInfo.InvariantCulture, out var published) &&
+                                                                 typed == published;
+        _source        = fresh._source;
         _workingSource = fresh._workingSource;
-        _context = fresh._context;
-        _present = fresh._present;
-        _inherited = fresh._inherited;
-        _boolean = fresh._boolean;
-        _itemToken = fresh._itemToken;
+        _context       = fresh._context;
+        _present       = fresh._present;
+        _inherited     = fresh._inherited;
+        _boolean       = fresh._boolean;
+        _itemToken     = fresh._itemToken;
         if (!keepText)
         {
             _text = fresh._text;
         }
 
         IsReadOnly = fresh.IsReadOnly;
-        if (!Options.Select(option => (option.Value, option.Label)).SequenceEqual(fresh.Options.Select(option => (option.Value, option.Label))))
+        if (!Options.Select(option => (option.Value, option.Label))
+                .SequenceEqual(fresh.Options.Select(option => (option.Value, option.Label))))
         {
-            Options = fresh.Options;
+            Options         = fresh.Options;
             _selectedOption = fresh._selectedOption;
         }
         else
         {
             _selectedOption = Options.FirstOrDefault(option => option.Value == fresh._selectedOption?.Value);
         }
-        _errorMessage = "";
+
+        _errorMessage  = "";
         _originalState = SerializeState();
     }
 
@@ -525,9 +598,12 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             child.NotifyAdopted();
         }
 
-        foreach (var property in new[] { nameof(TextValue), nameof(BooleanValue), nameof(IsPresent), nameof(IsInherited),
-            nameof(Options), nameof(SelectedOption), nameof(HasChanges), nameof(IsReadOnly), nameof(ReadOnlyValue),
-            nameof(ErrorMessage), nameof(HasError) })
+        foreach (var property in new[]
+                 {
+                     nameof(TextValue), nameof(BooleanValue), nameof(IsPresent), nameof(IsInherited),
+                     nameof(Options), nameof(SelectedOption), nameof(HasChanges), nameof(IsReadOnly),
+                     nameof(ReadOnlyValue), nameof(ErrorMessage), nameof(HasError)
+                 })
         {
             OnPropertyChanged(property);
         }
@@ -542,7 +618,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
     internal void RestoreState(string text)
     {
         var state = JsonSerializer.Deserialize<StudioPropertyBuffer>(text)
-            ?? throw new InvalidOperationException("The buffered property input cannot be empty.");
+                    ?? throw new InvalidOperationException("The buffered property input cannot be empty.");
         Restore(state);
         NotifyRestoredState();
     }
@@ -554,8 +630,11 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             child.NotifyRestoredState();
         }
 
-        foreach (var property in new[] { nameof(TextValue), nameof(BooleanValue), nameof(IsPresent), nameof(IsInherited),
-            nameof(SelectedOption), nameof(HasChanges) })
+        foreach (var property in new[]
+                 {
+                     nameof(TextValue), nameof(BooleanValue), nameof(IsPresent), nameof(IsInherited),
+                     nameof(SelectedOption), nameof(HasChanges)
+                 })
         {
             OnPropertyChanged(property);
         }
@@ -568,21 +647,23 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
 
     private void Restore(StudioPropertyBuffer state)
     {
-        _text = state.Text;
-        _boolean = state.Boolean;
-        _present = state.Present;
+        _text      = state.Text;
+        _boolean   = state.Boolean;
+        _present   = state.Present;
         _inherited = state.Inherited;
         _itemToken = state.Token;
         if (HasOptions)
         {
             _selectedOption = Options.FirstOrDefault(option => option.Value == state.Option) ?? _selectedOption;
-            if (HasTypeOptions && _selectedOption is not null && _workingSource!.GetType().Name != _selectedOption.Value)
+            if (HasTypeOptions && _selectedOption is not null &&
+                _workingSource!.GetType().Name != _selectedOption.Value)
             {
                 _workingSource = StudioPropertySchema.Default(StudioPropertySchema.Kinds(_valueType)
                     .Single(type => type.Name == _selectedOption.Value), Name, _context);
                 BuildChildren();
             }
         }
+
         if (IsArray)
         {
             var originals = Children.ToArray();
@@ -590,15 +671,17 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             foreach (var childState in state.Children)
             {
                 var child = originals.FirstOrDefault(item => item._itemToken == childState.Token)
-                    ?? CreateItem(NewItemDefault(), childState.Token);
+                            ?? CreateItem(NewItemDefault(), childState.Token);
                 child.Restore(childState);
-                if (child._workingSource is SharedTextStyle style && childState.Token.StartsWith("added:", StringComparison.Ordinal))
+                if (child._workingSource is SharedTextStyle style &&
+                    childState.Token.StartsWith("added:", StringComparison.Ordinal))
                 {
                     child._workingSource = style with
                     {
                         StyleId = child.Find(nameof(SharedTextStyle.StyleId))!.TextValue
                     };
                 }
+
                 Children.Add(child);
             }
         }
@@ -616,12 +699,14 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
         if (HasTypeOptions)
         {
             return StudioPropertySchema.Kinds(_valueType)
-            .Select(type => new StudioPropertyOption(type.Name, StudioPropertySchema.TypeLabel(type, _context))).ToArray();
+                .Select(type => new StudioPropertyOption(type.Name, StudioPropertySchema.TypeLabel(type, _context)))
+                .ToArray();
         }
 
         if (_valueType.IsEnum)
         {
-            return Enum.GetNames(_valueType).Select(value => new StudioPropertyOption(value, StudioPropertySchema.EnumLabel(_valueType, value, _context))).ToArray();
+            return Enum.GetNames(_valueType).Select(value =>
+                new StudioPropertyOption(value, StudioPropertySchema.EnumLabel(_valueType, value, _context))).ToArray();
         }
 
         if (_valueType != typeof(string))
@@ -634,7 +719,8 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
             return _context.FontFamilies.Select(value => new StudioPropertyOption(value, value)).ToArray();
         }
 
-        return _context.Choices(Name, _parent?._valueType).Select(value => new StudioPropertyOption(value, value)).ToArray();
+        return _context.Choices(Name, _parent?._valueType).Select(value => new StudioPropertyOption(value, value))
+            .ToArray();
     }
 
     private void ReadScalar()
@@ -660,11 +746,10 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
         {
             var type = _valueType.GenericTypeArguments[0];
             var source = (_inherited ? null : _workingSource!.GetType().GetProperty("Value")!.GetValue(_workingSource))
-                ?? StudioPropertySchema.Default(type, Name, _context);
-            Children.Add(new("Value", _context.Localization is null ? "Value / 值" : StudioPropertySchema.Label("Value", _context), type, source, _context, Changed)
-            {
-                _parent = this
-            });
+                         ?? StudioPropertySchema.Default(type, Name, _context);
+            Children.Add(new("Value",
+                _context.Localization is null ? "Value / 值" : StudioPropertySchema.Label("Value", _context), type,
+                source, _context, Changed) { _parent = this });
         }
         else if (IsArray)
         {
@@ -677,7 +762,8 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
         else if (!IsText && !IsBoolean && !_valueType.IsEnum && _valueType != typeof(string))
         {
             var type = _workingSource!.GetType();
-            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.SetMethod is not null))
+            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                         .Where(property => property.SetMethod is not null))
             {
                 if (_include?.Invoke(property) == false)
                 {
@@ -685,22 +771,24 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
                 }
 
                 var optional = Nullable.GetUnderlyingType(property.PropertyType) is not null
-                    || new NullabilityInfoContext().Create(property).ReadState == NullabilityState.Nullable;
+                               || new NullabilityInfoContext().Create(property).ReadState == NullabilityState.Nullable;
                 var capabilityProperty = type == typeof(CapabilityRule)
-                    ? (string?)type.GetProperty(nameof(CapabilityRule.Property))!.GetValue(_workingSource) : _capabilityProperty;
-                var child = new StudioPropertyEditorViewModel(property.Name, StudioPropertySchema.Label(property.Name, _context),
+                    ? (string?)type.GetProperty(nameof(CapabilityRule.Property))!.GetValue(_workingSource)
+                    : _capabilityProperty;
+                var child = new StudioPropertyEditorViewModel(property.Name,
+                    StudioPropertySchema.Label(property.Name, _context),
                     property.PropertyType, property.GetValue(_workingSource), _context, Changed, optional,
-                    fixedKind: property.PropertyType == typeof(ContainerLayoutSpec), capabilityProperty: capabilityProperty)
-                {
-                    _parent = this
-                };
+                    fixedKind: property.PropertyType == typeof(ContainerLayoutSpec),
+                    capabilityProperty: capabilityProperty) { _parent = this };
                 // Structural identities are managed by explicit composition commands; capability targets are references.
                 if (property.Name is "NodeId" or "InfoBarId" && !typeof(CapabilityTarget).IsAssignableFrom(type))
                 {
                     continue;
                 }
+
                 // An InfoBar and its content tree are edited in their own sections, not inside the frame side.
-                if (property.Name is "Children" or "Root" || type == typeof(InfoBarFrameEdge) && property.Name == nameof(InfoBarFrameEdge.Bar))
+                if (property.Name is "Children" or "Root" ||
+                    type == typeof(InfoBarFrameEdge) && property.Name == nameof(InfoBarFrameEdge.Bar))
                 {
                     continue;
                 }
@@ -713,43 +801,47 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
                 if (type == typeof(TemplateEntryMetadata) && property.Name == nameof(TemplateEntryMetadata.Category))
                 {
                     child.IsReadOnly = true;
-                    child._text = child._workingSource?.ToString() ?? "";
+                    child._text      = child._workingSource?.ToString() ?? "";
                 }
+
                 child.Options = child.BuildOptions();
                 if (child._valueType == typeof(string) && child.Options.Count != 0)
                 {
                     child._selectedOption = child.Options.FirstOrDefault(option => option.Value == child._text);
-                    child._originalState = child.SerializeState();
+                    child._originalState  = child.SerializeState();
                 }
+
                 Children.Add(child);
             }
         }
+
         NotifyShape();
     }
 
     private StudioPropertyEditorViewModel CreateItem(object? value, string token)
     {
-        var child = new StudioPropertyEditorViewModel("Item", _context.Localization is null ? "Item / 项目" : StudioPropertySchema.Label("Item", _context), _valueType.GenericTypeArguments[0], value,
-            _context, Changed, capabilityProperty: CurrentCapabilityProperty())
-        {
-            _parent = this,
-            _itemToken = token
-        };
+        var child = new StudioPropertyEditorViewModel("Item",
+            _context.Localization is null ? "Item / 项目" : StudioPropertySchema.Label("Item", _context),
+            _valueType.GenericTypeArguments[0], value,
+            _context, Changed, capabilityProperty: CurrentCapabilityProperty()) { _parent = this, _itemToken = token };
         child._originalState = child.SerializeState();
         return child;
     }
 
     private string? CurrentCapabilityProperty() => _parent?._valueType == typeof(CapabilityRule)
         ? _parent.Children.FirstOrDefault(child => child.Name == "Property")?.SelectedOption?.Value
-            ?? _parent.Children.FirstOrDefault(child => child.Name == "Property")?.TextValue ?? _capabilityProperty
+          ?? _parent.Children.FirstOrDefault(child => child.Name == "Property")?.TextValue ?? _capabilityProperty
         : _capabilityProperty;
 
     private object? NewItemDefault()
     {
         var element = _valueType.GenericTypeArguments[0];
         return element == typeof(JsonElement)
-            ? JsonSerializer.SerializeToElement(StudioPropertySchema.Default(StudioPropertySchema.ValueType(CurrentCapabilityProperty() ?? "node.enabled"), Name, _context),
-                StudioPropertySchema.ValueType(CurrentCapabilityProperty() ?? "node.enabled"), TemplateDocumentSerializer.Options)
+            ? JsonSerializer.SerializeToElement(
+                StudioPropertySchema.Default(
+                    StudioPropertySchema.ValueType(CurrentCapabilityProperty() ?? "node.enabled"), Name, _context),
+                StudioPropertySchema.ValueType(CurrentCapabilityProperty() ?? "node.enabled"),
+                TemplateDocumentSerializer.Options)
             : StudioPropertySchema.Default(element, Name, _context);
     }
 
@@ -770,7 +862,7 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
 
     private void MoveItem(StudioPropertyEditorViewModel child, int offset)
     {
-        var index = Children.IndexOf(child);
+        var index       = Children.IndexOf(child);
         var destination = index + offset;
         if (index < 0 || destination < 0 || destination >= Children.Count)
         {
@@ -792,34 +884,60 @@ public sealed class StudioPropertyEditorViewModel : ViewModelBase
                 values.NotifyShape();
             }
         }
+
         foreach (var child in Children)
         {
             child.MoveUpItemCommand.NotifyCanExecuteChanged();
             child.MoveDownItemCommand.NotifyCanExecuteChanged();
         }
+
         _changed();
         OnPropertyChanged(nameof(HasChanges));
     }
 
     private void NotifyShape()
     {
-        foreach (var name in new[] { nameof(HasChildren), nameof(VisibleChildren), nameof(ShowText), nameof(ShowBoolean), nameof(ShowOptions), nameof(ShowInherit), nameof(CanRemove) })
+        foreach (var name in new[]
+                 {
+                     nameof(HasChildren), nameof(VisibleChildren), nameof(ShowText), nameof(ShowBoolean),
+                     nameof(ShowOptions), nameof(ShowInherit), nameof(CanRemove)
+                 })
         {
             OnPropertyChanged(name);
         }
     }
 
-    private sealed record StudioPropertyBuffer(string Text, bool Boolean, bool Present, bool Inherited,
-        string? Option, string Token, StudioPropertyBuffer[] Children);
+    private sealed record StudioPropertyBuffer(
+        string Text,
+        bool Boolean,
+        bool Present,
+        bool Inherited,
+        string? Option,
+        string Token,
+        StudioPropertyBuffer[] Children);
 }
 
-internal sealed class StudioPropertyContext(TemplateDefinition? definition, IReadOnlyList<string>? fontFamilies = null,
+internal sealed class StudioPropertyContext(
+    TemplateDefinition? definition,
+    IReadOnlyList<string>? fontFamilies = null,
     Parergon.App.Services.Localization.ILocalizationService? localization = null)
 {
-    public TemplateDefinition? Definition { get; } = definition;
+    public TemplateDefinition? Definition
+    {
+        get;
+    } = definition;
+
     /// <summary>When present, labels are shown in the interface language alone.</summary>
-    public Parergon.App.Services.Localization.ILocalizationService? Localization { get; } = localization;
-    public IReadOnlyList<string> FontFamilies { get; } = fontFamilies ?? [];
+    public Parergon.App.Services.Localization.ILocalizationService? Localization
+    {
+        get;
+    } = localization;
+
+    public IReadOnlyList<string> FontFamilies
+    {
+        get;
+    } = fontFamilies ?? [];
+
     public IEnumerable<string> Choices(string name, Type? owner) => name switch
     {
         "Property" when owner == typeof(CapabilityRule) => StudioPropertySchema.Properties.Keys,
@@ -849,54 +967,70 @@ internal sealed class StudioPropertyContext(TemplateDefinition? definition, IRea
 
 internal static class StudioPropertySchema
 {
-    private static readonly MethodInfo CloneMethod = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!;
-    private static readonly MethodInfo ArrayMethod = typeof(StudioPropertySchema).GetMethod(nameof(CreateArray), BindingFlags.Static | BindingFlags.NonPublic)!;
-    internal static readonly IReadOnlyDictionary<string, Type> Properties = new Dictionary<string, Type>(StringComparer.Ordinal)
-    {
-        ["text.content"] = typeof(DesignTextContent),
-        ["text.font.familyId"] = typeof(string),
-        ["text.font.weight"] = typeof(int),
-        ["text.font.slant"] = typeof(FontSlant),
-        ["text.font.fallbackFamilyIds"] = typeof(ImmutableArray<string>),
-        ["text.fontSize"] = typeof(DesignFontSize),
-        ["text.lineHeight"] = typeof(LineHeight),
-        ["text.foreground"] = typeof(ForegroundSpec),
-        ["text.align"] = typeof(TextAlignment),
-        ["node.enabled"] = typeof(bool),
-        ["node.size.width"] = typeof(AxisSize),
-        ["node.size.height"] = typeof(AxisSize),
-        ["graphic.source"] = typeof(LogoSourceSpec),
-        ["graphic.tint"] = typeof(GraphicTint),
-        ["graphic.opacity"] = typeof(double),
-        ["container.padding"] = typeof(Insets),
-        ["container.background"] = typeof(BackgroundSpec),
-        ["container.border"] = typeof(ContainerBorder),
-        ["container.radius"] = typeof(double),
-        ["stack.gap"] = typeof(double),
-        ["stack.separator"] = typeof(SeparatorSpec),
-        ["stack.direction"] = typeof(StackDirection),
-        ["stack.crossAlign"] = typeof(CrossAlignment),
-        ["placement.width"] = typeof(AxisSize),
-        ["placement.height"] = typeof(AxisSize),
-        ["placement.thickness"] = typeof(AxisSize),
-        ["placement.anchor"] = typeof(OverlayAnchor),
-        ["placement.offset"] = typeof(DesignOffset),
-        ["placement.reference"] = typeof(OverlayReference),
-        ["placement.clip"] = typeof(OverlayClip),
-        ["placement.inset"] = typeof(Insets),
-        ["placement.emptyBehavior"] = typeof(EmptyBehavior),
-        ["formatting.locale"] = typeof(string),
-        ["formatting.cameraModelSymbols"] = typeof(bool),
-        ["formatting.onMissing"] = typeof(MissingValuePolicy),
-    };
+    private static readonly MethodInfo CloneMethod =
+        typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-    public static Type ValueType(string property) => Properties.TryGetValue(property, out var type) ? type
-        : throw new InvalidOperationException("Choose a supported capability property before editing its allowed values.");
-    public static bool IsStyle(string property) => property.StartsWith("text.", StringComparison.Ordinal) && property != "text.content";
-    public static bool IsNumber(Type type) => type == typeof(double) || type == typeof(int) || type == typeof(float) || type == typeof(long);
+    private static readonly MethodInfo ArrayMethod =
+        typeof(StudioPropertySchema).GetMethod(nameof(CreateArray), BindingFlags.Static | BindingFlags.NonPublic)!;
+
+    internal static readonly IReadOnlyDictionary<string, Type> Properties =
+        new Dictionary<string, Type>(StringComparer.Ordinal)
+        {
+            ["text.content"]                  = typeof(DesignTextContent),
+            ["text.font.familyId"]            = typeof(string),
+            ["text.font.weight"]              = typeof(int),
+            ["text.font.slant"]               = typeof(FontSlant),
+            ["text.font.fallbackFamilyIds"]   = typeof(ImmutableArray<string>),
+            ["text.fontSize"]                 = typeof(DesignFontSize),
+            ["text.lineHeight"]               = typeof(LineHeight),
+            ["text.foreground"]               = typeof(ForegroundSpec),
+            ["text.align"]                    = typeof(TextAlignment),
+            ["node.enabled"]                  = typeof(bool),
+            ["node.size.width"]               = typeof(AxisSize),
+            ["node.size.height"]              = typeof(AxisSize),
+            ["graphic.source"]                = typeof(LogoSourceSpec),
+            ["graphic.tint"]                  = typeof(GraphicTint),
+            ["graphic.opacity"]               = typeof(double),
+            ["container.padding"]             = typeof(Insets),
+            ["container.background"]          = typeof(BackgroundSpec),
+            ["container.border"]              = typeof(ContainerBorder),
+            ["container.radius"]              = typeof(double),
+            ["stack.gap"]                     = typeof(double),
+            ["stack.separator"]               = typeof(SeparatorSpec),
+            ["stack.direction"]               = typeof(StackDirection),
+            ["stack.crossAlign"]              = typeof(CrossAlignment),
+            ["placement.width"]               = typeof(AxisSize),
+            ["placement.height"]              = typeof(AxisSize),
+            ["placement.thickness"]           = typeof(AxisSize),
+            ["placement.anchor"]              = typeof(OverlayAnchor),
+            ["placement.offset"]              = typeof(DesignOffset),
+            ["placement.reference"]           = typeof(OverlayReference),
+            ["placement.clip"]                = typeof(OverlayClip),
+            ["placement.inset"]               = typeof(Insets),
+            ["placement.emptyBehavior"]       = typeof(EmptyBehavior),
+            ["formatting.locale"]             = typeof(string),
+            ["formatting.cameraModelSymbols"] = typeof(bool),
+            ["formatting.onMissing"]          = typeof(MissingValuePolicy),
+        };
+
+    public static Type ValueType(string property) => Properties.TryGetValue(property, out var type)
+        ? type
+        : throw new InvalidOperationException(
+            "Choose a supported capability property before editing its allowed values.");
+
+    public static bool IsStyle(string property) =>
+        property.StartsWith("text.", StringComparison.Ordinal) && property != "text.content";
+
+    public static bool IsNumber(Type type) => type == typeof(double) || type == typeof(int) || type == typeof(float) ||
+                                              type == typeof(long);
+
     public static object Clone(object source) => CloneMethod.Invoke(source, null)!;
-    public static object Array(Type elementType, IEnumerable<object?> values) => ArrayMethod.MakeGenericMethod(elementType).Invoke(null, [values])!;
-    private static ImmutableArray<T> CreateArray<T>(IEnumerable<object?> values) => values.Select(value => (T)value!).ToImmutableArray();
+
+    public static object Array(Type elementType, IEnumerable<object?> values) =>
+        ArrayMethod.MakeGenericMethod(elementType).Invoke(null, [values])!;
+
+    private static ImmutableArray<T> CreateArray<T>(IEnumerable<object?> values) =>
+        values.Select(value => (T)value!).ToImmutableArray();
 
     public static IReadOnlyList<Type> Kinds(Type type)
     {
@@ -910,7 +1044,8 @@ internal static class StudioPropertySchema
             return [typeof(AlwaysVisible), typeof(MetadataPresentVisibility)];
         }
 
-        return type.GetCustomAttributes<JsonDerivedTypeAttribute>().Select(attribute => attribute.DerivedType).ToArray();
+        return type.GetCustomAttributes<JsonDerivedTypeAttribute>().Select(attribute => attribute.DerivedType)
+            .ToArray();
     }
 
     public static object? Default(Type type, string name, StudioPropertyContext context, int depth = 0)
@@ -951,7 +1086,8 @@ internal static class StudioPropertySchema
 
         if (IsNumber(type))
         {
-            return Convert.ChangeType(name is "Weight" ? 400 : name is "Opacity" ? 1 : 0, type, CultureInfo.InvariantCulture);
+            return Convert.ChangeType(name is "Weight" ? 400 : name is "Opacity" ? 1 : 0, type,
+                CultureInfo.InvariantCulture);
         }
 
         if (type == typeof(JsonElement))
@@ -996,13 +1132,19 @@ internal static class StudioPropertySchema
 
         if (type == typeof(CapabilityRule))
         {
-            return new CapabilityRule { Target = new TemplateCapabilityTarget(), Property = "formatting.cameraModelSymbols", Mode = CapabilityMode.Editable };
+            return new CapabilityRule
+            {
+                Target   = new TemplateCapabilityTarget(),
+                Property = "formatting.cameraModelSymbols",
+                Mode     = CapabilityMode.Editable
+            };
         }
 
         if (type == typeof(DateTimeFormatter))
         {
             return new DateTimeFormatter { Format = "yyyy-MM-dd" };
         }
+
         // Choosing "InfoBar" for a frame side creates the InfoBar that side owns.
         if (type == typeof(InfoBarFrameEdge))
         {
@@ -1010,24 +1152,34 @@ internal static class StudioPropertySchema
             {
                 Bar = new FrameInfoBar
                 {
-                    Id = Guid.NewGuid().ToString("N"),
+                    Id         = Guid.NewGuid().ToString("N"),
                     Background = new SolidBackground { Color = "#FFFFFFFF" },
-                    Thickness = new ContentAxisSize { Min = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
-                    Root = new ContainerNode { NodeId = Guid.NewGuid().ToString("N"), Layout = new StackLayout { Direction = StackDirection.Horizontal } },
+                    Thickness  = new ContentAxisSize { Min   = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
+                    Root = new ContainerNode
+                    {
+                        NodeId = Guid.NewGuid().ToString("N"),
+                        Layout = new StackLayout { Direction = StackDirection.Horizontal }
+                    },
                 }
             };
         }
 
-        var value = Activator.CreateInstance(type) ?? throw new InvalidOperationException("This property has no editable value.");
-        foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.SetMethod is not null))
+        var value = Activator.CreateInstance(type) ??
+                    throw new InvalidOperationException("This property has no editable value.");
+        foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                     .Where(property => property.SetMethod is not null))
         {
             var existing = property.GetValue(value);
-            if (property.PropertyType.IsGenericType && property.PropertyType.GetGenericTypeDefinition() == typeof(ImmutableArray<>)
-                && existing is not null && (bool)property.PropertyType.GetProperty("IsDefault")!.GetValue(existing)!)
+            if (property.PropertyType.IsGenericType && property.PropertyType.GetGenericTypeDefinition() ==
+                                                    typeof(ImmutableArray<>)
+                                                    && existing is not null &&
+                                                    (bool)property.PropertyType.GetProperty("IsDefault")!.GetValue(
+                                                        existing)!)
             {
                 property.SetValue(value, Array(property.PropertyType.GenericTypeArguments[0], []));
                 continue;
             }
+
             if (existing is not null)
             {
                 continue;
@@ -1040,10 +1192,12 @@ internal static class StudioPropertySchema
 
             property.SetValue(value, Default(property.PropertyType, property.Name, context, depth + 1));
         }
+
         if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(StyleValue<>))
         {
             type.GetProperty("Value")!.SetValue(value, Default(type.GenericTypeArguments[0], name, context, depth + 1));
         }
+
         return value;
     }
 
@@ -1051,11 +1205,14 @@ internal static class StudioPropertySchema
     {
         var name = type.Name.Replace("Spec", "", StringComparison.Ordinal);
         return context?.Localization is { } localization
-            ? localization.Get("StudioType_" + name, Words(name)) : Label(name);
+            ? localization.Get("StudioType_" + name, Words(name))
+            : Label(name);
     }
 
     public static string EnumLabel(Type type, string value, StudioPropertyContext? context = null) =>
-        context?.Localization is { } localization ? localization.Get("StudioEnum_" + type.Name + "_" + value, Words(value)) : Label(value);
+        context?.Localization is { } localization
+            ? localization.Get("StudioEnum_" + type.Name + "_" + value, Words(value))
+            : Label(value);
 
     public static string Label(string name, StudioPropertyContext? context) =>
         context?.Localization is { } localization ? localization.Get("StudioProp_" + name, Words(name)) : Label(name);

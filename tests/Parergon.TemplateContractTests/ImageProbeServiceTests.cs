@@ -191,6 +191,7 @@ public sealed class ImageProbeServiceTests
         {
             AddJpegSegment(source, 0xE1, exifPayload);
         }
+
         source.AddRange([0xFF, 0xD9]);
         return source.ToArray();
     }
@@ -198,21 +199,26 @@ public sealed class ImageProbeServiceTests
     private static byte[] CreateExifPayload(int orientation, bool littleEndian)
     {
         // One inline SHORT orientation tag in IFD0, followed by a null next-IFD offset.
-        byte[] tiff = littleEndian ? [
-            (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0,
-            1, 0,
-            0x12, 1, 3, 0, 1, 0, 0, 0, (byte)orientation, 0, 0, 0,
-            0, 0, 0, 0,
-        ] : [
-            (byte)'M', (byte)'M', 0, 42, 0, 0, 0, 8,
-            0, 1,
-            1, 0x12, 0, 3, 0, 0, 0, 1, 0, (byte)orientation, 0, 0,
-            0, 0, 0, 0,
-        ];
+        byte[] tiff = littleEndian
+            ?
+            [
+                (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0,
+                1, 0,
+                0x12, 1, 3, 0, 1, 0, 0, 0, (byte)orientation, 0, 0, 0,
+                0, 0, 0, 0,
+            ]
+            :
+            [
+                (byte)'M', (byte)'M', 0, 42, 0, 0, 0, 8,
+                0, 1,
+                1, 0x12, 0, 3, 0, 0, 0, 1, 0, (byte)orientation, 0, 0,
+                0, 0, 0, 0,
+            ];
         return "Exif\0\0"u8.ToArray().Concat(tiff).ToArray();
     }
 
-    private static byte[] CreatePngHeader() => [
+    private static byte[] CreatePngHeader() =>
+    [
         137, 80, 78, 71, 13, 10, 26, 10,
         0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R',
         0, 0, 0, 64, 0, 0, 0, 32,

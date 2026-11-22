@@ -16,7 +16,8 @@ public sealed class PreviewResolutionEvaluator
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         if (!double.IsFinite(_settings.OversamplingFactor) || _settings.OversamplingFactor <= 0d)
         {
-            throw new ArgumentOutOfRangeException(nameof(settings), "Preview oversampling must be finite and positive.");
+            throw new ArgumentOutOfRangeException(nameof(settings),
+                "Preview oversampling must be finite and positive.");
         }
     }
 
@@ -53,8 +54,10 @@ public sealed class PreviewResolutionEvaluator
             return PreviewResolutionRequirement.Invalid;
         }
 
-        var requiredCanvasWidth = RoundRequired(fullCanvasPixelSize.Width * canvasPhysicalScale * _settings.OversamplingFactor);
-        var requiredCanvasHeight = RoundRequired(fullCanvasPixelSize.Height * canvasPhysicalScale * _settings.OversamplingFactor);
+        var requiredCanvasWidth =
+            RoundRequired(fullCanvasPixelSize.Width * canvasPhysicalScale * _settings.OversamplingFactor);
+        var requiredCanvasHeight =
+            RoundRequired(fullCanvasPixelSize.Height * canvasPhysicalScale * _settings.OversamplingFactor);
         if (requiredCanvasWidth is null || requiredCanvasHeight is null)
         {
             return PreviewResolutionRequirement.Invalid;

@@ -19,18 +19,18 @@ namespace Parergon.TemplateContractTests;
 public sealed class WorkspaceLibraryRefreshTests
 {
     [Fact]
-    public Task Publishing_while_gallery_refresh_is_running_retries_after_command_completion_without_reapplying_photos() =>
+    public Task
+        Publishing_while_gallery_refresh_is_running_retries_after_command_completion_without_reapplying_photos() =>
         AvaloniaTestRuntime.RunAsync(async () =>
         {
             var cancellationToken = TestContext.Current.CancellationToken;
-            var source = StudioTestFixtures.Document();
-            var repository = new PausedReadRepository(source);
-            var staleRead = repository.PauseRead(2);
-            var latestRead = repository.PauseRead(3);
+            var source            = StudioTestFixtures.Document();
+            var repository        = new PausedReadRepository(source);
+            var staleRead         = repository.PauseRead(2);
+            var latestRead        = repository.PauseRead(3);
             using var services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-
                 .AddSingleton<ITemplateLibraryRepository>(repository)
                 .BuildServiceProvider();
             var workspace = services.GetRequiredService<WorkspaceViewModel>();
@@ -68,12 +68,14 @@ public sealed class WorkspaceLibraryRefreshTests
                 Assert.DoesNotContain(workspace.Gallery.LibraryEntries, entry => entry.Name == repository.Latest.Name);
 
                 latestRead.Release.TrySetResult();
-                await workspace.Gallery.RefreshLibraryCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+                await workspace.Gallery.RefreshLibraryCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(10),
+                    cancellationToken);
 
                 Assert.Equal(3, repository.ReadCalls);
                 Assert.False(workspace.Gallery.IsBusy);
                 Assert.False(workspace.Gallery.HasError, workspace.Gallery.Error);
-                Assert.Contains(workspace.Gallery.LibraryEntries, entry => entry.TemplateId == repository.Latest.TemplateId
+                Assert.Contains(workspace.Gallery.LibraryEntries, entry =>
+                    entry.TemplateId == repository.Latest.TemplateId
                     && entry.Name == "Published during a Gallery read");
                 Assert.Same(instance, photo.WatermarkInstance);
                 Assert.Equal(source.CurrentRevision.Snapshot.ContentHash, instance.Snapshot.ContentHash);
@@ -91,19 +93,28 @@ public sealed class WorkspaceLibraryRefreshTests
 
     private sealed class PausedRead
     {
-        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Started
+        {
+            get;
+        } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Release
+        {
+            get;
+        } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     private sealed class PausedReadRepository(TemplateLibraryDocument initial) : ITemplateLibraryRepository
     {
-        private readonly ControlledStudioRepository _writes = new(initial);
-        private readonly Dictionary<int, PausedRead> _reads = [];
+        private readonly ControlledStudioRepository  _writes = new(initial);
+        private readonly Dictionary<int, PausedRead> _reads  = [];
 
         public int ReadCalls
         {
-            get; private set;
+            get;
+            private set;
         }
+
         public TemplateLibraryDocument Latest => _writes.Latest;
 
         public PausedRead PauseRead(int call)
@@ -113,32 +124,38 @@ public sealed class WorkspaceLibraryRefreshTests
             return read;
         }
 
-        public async Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(CancellationToken cancellationToken = default)
+        public async Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(
+            CancellationToken cancellationToken = default)
         {
-            var call = ++ReadCalls;
+            var call     = ++ReadCalls;
             var captured = Latest;
             if (_reads.TryGetValue(call, out var read))
             {
                 read.Started.TrySetResult();
                 await read.Release.Task.WaitAsync(cancellationToken);
             }
+
             return [new("memory", captured, null)];
         }
 
-        public Task<TemplateLibraryDocument> LoadAsync(string templateId, CancellationToken cancellationToken = default) =>
+        public Task<TemplateLibraryDocument>
+            LoadAsync(string templateId, CancellationToken cancellationToken = default) =>
             _writes.LoadAsync(templateId, cancellationToken);
 
         public Task<TemplateLibraryDocument> CreateAsync(TemplateEntryMetadata metadata, TemplateSnapshot snapshot,
-            CancellationToken cancellationToken = default) => _writes.CreateAsync(metadata, snapshot, cancellationToken);
+            CancellationToken cancellationToken = default) =>
+            _writes.CreateAsync(metadata, snapshot, cancellationToken);
 
         public Task<TemplateLibraryDocument> SaveAsync(string templateId, long expectedEntryVersion,
             TemplateEntryMetadata metadata, TemplateSnapshot snapshot, CancellationToken cancellationToken = default) =>
             _writes.SaveAsync(templateId, expectedEntryVersion, metadata, snapshot, cancellationToken);
 
         public Task<TemplateLibraryDocument> RenameAsync(string templateId, long expectedEntryVersion, string name,
-            CancellationToken cancellationToken = default) => _writes.RenameAsync(templateId, expectedEntryVersion, name, cancellationToken);
+            CancellationToken cancellationToken = default) =>
+            _writes.RenameAsync(templateId, expectedEntryVersion, name, cancellationToken);
 
-        public Task DeleteAsync(string templateId, long expectedEntryVersion, CancellationToken cancellationToken = default) =>
+        public Task DeleteAsync(string templateId, long expectedEntryVersion,
+            CancellationToken cancellationToken = default) =>
             _writes.DeleteAsync(templateId, expectedEntryVersion, cancellationToken);
     }
 }

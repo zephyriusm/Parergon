@@ -13,8 +13,8 @@ public sealed partial class TemplateDefinitionEvaluator
 
         private EvaluatedText Text(DesignTextContent content, string path)
         {
-            var segments = new List<string>();
-            var hideNode = false;
+            var        segments   = new List<string>();
+            var        hideNode   = false;
             Exception? firstError = null;
             for (var index = 0; index < content.Segments.Length; index++)
             {
@@ -28,35 +28,40 @@ public sealed partial class TemplateDefinitionEvaluator
 
                     continue;
                 }
-                var binding = (MetadataBinding)segment;
+
+                var binding     = (MetadataBinding)segment;
                 var segmentPath = path + ".segments[" + index.ToString(CultureInfo.InvariantCulture) + "]";
                 try
                 {
-                    var raw = binding.Formatter is GpsCoordinatesFormatter && binding.Field == MetadataFieldNames.GpsLatitude
+                    var raw = binding.Formatter is GpsCoordinatesFormatter &&
+                              binding.Field == MetadataFieldNames.GpsLatitude
                         ? ReadGpsCoordinates(segmentPath + ".field")
                         : ReadField(binding.Field, segmentPath + ".field");
                     string? value;
                     if (raw is null)
                     {
                         var missing = binding.OnMissing ?? _definition.Formatting.OnMissing;
-                        value = missing is FallbackTextPolicy fallback ? fallback.Text : null;
+                        value    =  missing is FallbackTextPolicy fallback ? fallback.Text : null;
                         hideNode |= missing is HideNodePolicy;
                     }
                     else
                     {
                         value = Format(raw, binding, segmentPath + ".formatter");
                     }
+
                     if (!string.IsNullOrEmpty(value))
                     {
                         segments.Add(binding.Prefix + value + binding.Suffix);
                     }
                 }
-                catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+                catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
+                                                      or OverflowException)
                 {
                     // Inspect all participating segments: an early hideNode cannot suppress a later error.
                     firstError ??= exception;
                 }
             }
+
             if (firstError is not null)
             {
                 throw firstError;
@@ -74,7 +79,8 @@ public sealed partial class TemplateDefinitionEvaluator
                     TextFormatter => TextValue(raw, binding.Field, path),
                     NumberFormatter number => Number(raw, number.Format) + Unit(number.Unit),
                     DateTimeFormatter date => ((DateTime)raw).ToString(date.Format, _culture),
-                    ShutterSpeedFormatter shutter => Shutter(Convert.ToDecimal(raw, CultureInfo.InvariantCulture), shutter.Precision, path),
+                    ShutterSpeedFormatter shutter => Shutter(Convert.ToDecimal(raw, CultureInfo.InvariantCulture),
+                        shutter.Precision, path),
                     GpsCoordinatesFormatter when raw is string coordinates => coordinates,
                     null when raw is string => TextValue(raw, binding.Field, path),
                     null when raw is DateTime date => date.ToString("yyyy-MM-dd HH:mm", _culture),
@@ -90,7 +96,7 @@ public sealed partial class TemplateDefinitionEvaluator
 
         private string? ReadGpsCoordinates(string path)
         {
-            var latitude = ReadField(MetadataFieldNames.GpsLatitude, path);
+            var latitude  = ReadField(MetadataFieldNames.GpsLatitude, path);
             var longitude = ReadField(MetadataFieldNames.GpsLongitude, path);
             if (latitude is not double lat || longitude is not double lon)
             {
@@ -104,12 +110,14 @@ public sealed partial class TemplateDefinitionEvaluator
         {
             MetadataFieldNames.CameraMake => CameraMakeFormatter.FormatUppercase((string)raw) ?? "",
             MetadataFieldNames.CameraModel when _definition.Formatting.CameraModelSymbols =>
-                CameraModelFormatter.Format((string?)ReadField(MetadataFieldNames.CameraMake, path + ".camera.make"), (string)raw) ?? "",
+                CameraModelFormatter.Format((string?)ReadField(MetadataFieldNames.CameraMake, path + ".camera.make"),
+                    (string)raw) ?? "",
             _ => (string)raw,
         };
 
         private string Number(object raw, string format) => raw is IFormattable number
-            ? number.ToString(format, _culture) : throw Failure("metadata.formatter", "A numeric formatter requires a numeric value.");
+            ? number.ToString(format, _culture)
+            : throw Failure("metadata.formatter", "A numeric formatter requires a numeric value.");
 
         private string Shutter(decimal seconds, int precision, string path)
         {
@@ -181,10 +189,12 @@ public sealed partial class TemplateDefinitionEvaluator
             {
                 throw Failure(path, "The photo metadata could not be read: " + _metadata.ReadError);
             }
+
             if (value is double number && !double.IsFinite(number))
             {
                 throw Failure(path, "The source metadata value must be finite.");
             }
+
             return value;
         }
     }

@@ -23,8 +23,10 @@ public sealed class OutputExportTests
         Assert.Equal(NativeExportFileStatus.Success, status);
         Assert.Equal((uint)Marshal.SizeOf<NativeExportFileRequestRaw>(), nativeLayout.StructSize);
         Assert.Equal(OffsetOf(nameof(NativeExportFileRequestRaw.Orientation)), nativeLayout.OrientationOffset);
-        Assert.Equal(OffsetOf(nameof(NativeExportFileRequestRaw.RenderRequestJsonUtf8)), nativeLayout.RenderRequestJsonUtf8Offset);
-        Assert.Equal(OffsetOf(nameof(NativeExportFileRequestRaw.RenderRequestJsonSize)), nativeLayout.RenderRequestJsonSizeOffset);
+        Assert.Equal(OffsetOf(nameof(NativeExportFileRequestRaw.RenderRequestJsonUtf8)),
+            nativeLayout.RenderRequestJsonUtf8Offset);
+        Assert.Equal(OffsetOf(nameof(NativeExportFileRequestRaw.RenderRequestJsonSize)),
+            nativeLayout.RenderRequestJsonSizeOffset);
     }
 
     [Fact]
@@ -56,9 +58,9 @@ public sealed class OutputExportTests
             Assert.Equal(0, second.Failed);
             Assert.Equal(1, jpeg.Succeeded);
             Assert.Equal(0, jpeg.Failed);
-            var firstPath = Path.Combine(outputDirectory.FullName, "nikon_watermarked.png");
+            var firstPath  = Path.Combine(outputDirectory.FullName, "nikon_watermarked.png");
             var secondPath = Path.Combine(outputDirectory.FullName, "nikon_watermarked_01.png");
-            var jpegPath = Path.Combine(outputDirectory.FullName, "nikon_watermarked.jpg");
+            var jpegPath   = Path.Combine(outputDirectory.FullName, "nikon_watermarked.jpg");
             Assert.True(File.Exists(firstPath));
             Assert.True(File.Exists(secondPath));
             Assert.True(File.Exists(jpegPath));
@@ -106,7 +108,7 @@ public sealed class OutputExportTests
         editor.DestinationFolder = AppContext.BaseDirectory;
         editor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg)
             .SelectCommand.Execute(null);
-        editor.JpegQuality = 70;
+        editor.JpegQuality  = 70;
         editor.OutputSuffix = "_custom";
         editor.AppendSuffix = false;
 
@@ -132,48 +134,51 @@ public sealed class OutputExportTests
         var userProfile = Path.Combine(AppContext.BaseDirectory, "sample-user");
         Assert.Equal(
             Path.GetFullPath(Path.Combine(userProfile, "Pictures", "Parergon")),
-            DefaultOutputFolderProvider.ResolveDefaultFolder(picturesDirectory: string.Empty, userProfileDirectory: userProfile));
+            DefaultOutputFolderProvider.ResolveDefaultFolder(picturesDirectory: string.Empty,
+                userProfileDirectory: userProfile));
 
         Assert.Equal(
             string.Empty,
-            DefaultOutputFolderProvider.ResolveDefaultFolder(picturesDirectory: string.Empty, userProfileDirectory: string.Empty));
+            DefaultOutputFolderProvider.ResolveDefaultFolder(picturesDirectory: string.Empty,
+                userProfileDirectory: string.Empty));
     }
 
     [Fact]
-    public Task Export_creates_missing_folder_and_supports_custom_or_empty_suffix_safely() => AvaloniaTestRuntime.RunAsync(async () =>
-    {
-        using var serviceProvider = new ServiceCollection()
-            .AddWatermarkApplication()
-            .BuildServiceProvider();
-        var exportService = serviceProvider.GetRequiredService<IGalleryTemplateRenderService>();
-        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
-        var snapshot = serviceProvider.GetRequiredService<TemplateFileRenderService>().LoadSnapshot(templatePath);
-        var sourcePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
-        var root = Directory.CreateTempSubdirectory("ParergonExportNamingTests-");
-        var nonExistentFolder = Path.Combine(root.FullName, "Parergon");
-
-        try
+    public Task Export_creates_missing_folder_and_supports_custom_or_empty_suffix_safely() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
         {
-            GalleryPhotoRenderInput[] inputs = [new("photo", sourcePath, snapshot)];
-            var noSuffixFirst = await exportService.ExportAsync(inputs, nonExistentFolder, OutputFormatMode.Auto,
-                NativeRenderContract.DefaultJpegQuality, string.Empty, null, CancellationToken.None);
-            var noSuffixSecond = await exportService.ExportAsync(inputs, nonExistentFolder, OutputFormatMode.Auto,
-                NativeRenderContract.DefaultJpegQuality, string.Empty, null, CancellationToken.None);
-            var customSuffix = await exportService.ExportAsync(inputs, nonExistentFolder, OutputFormatMode.Auto,
-                NativeRenderContract.DefaultJpegQuality, "_parergon", null, CancellationToken.None);
+            using var serviceProvider = new ServiceCollection()
+                .AddWatermarkApplication()
+                .BuildServiceProvider();
+            var exportService = serviceProvider.GetRequiredService<IGalleryTemplateRenderService>();
+            var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "minimal", "template.json");
+            var snapshot = serviceProvider.GetRequiredService<TemplateFileRenderService>().LoadSnapshot(templatePath);
+            var sourcePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
+            var root = Directory.CreateTempSubdirectory("ParergonExportNamingTests-");
+            var nonExistentFolder = Path.Combine(root.FullName, "Parergon");
 
-            Assert.Equal(0, noSuffixFirst.Failed);
-            Assert.Equal(0, noSuffixSecond.Failed);
-            Assert.Equal(0, customSuffix.Failed);
-            Assert.True(File.Exists(Path.Combine(nonExistentFolder, "nikon.png")));
-            Assert.True(File.Exists(Path.Combine(nonExistentFolder, "nikon_01.png")));
-            Assert.True(File.Exists(Path.Combine(nonExistentFolder, "nikon_parergon.png")));
-        }
-        finally
-        {
-            root.Delete(recursive: true);
-        }
-    });
+            try
+            {
+                GalleryPhotoRenderInput[] inputs = [new("photo", sourcePath, snapshot)];
+                var noSuffixFirst = await exportService.ExportAsync(inputs, nonExistentFolder, OutputFormatMode.Auto,
+                    NativeRenderContract.DefaultJpegQuality, string.Empty, null, CancellationToken.None);
+                var noSuffixSecond = await exportService.ExportAsync(inputs, nonExistentFolder, OutputFormatMode.Auto,
+                    NativeRenderContract.DefaultJpegQuality, string.Empty, null, CancellationToken.None);
+                var customSuffix = await exportService.ExportAsync(inputs, nonExistentFolder, OutputFormatMode.Auto,
+                    NativeRenderContract.DefaultJpegQuality, "_parergon", null, CancellationToken.None);
+
+                Assert.Equal(0, noSuffixFirst.Failed);
+                Assert.Equal(0, noSuffixSecond.Failed);
+                Assert.Equal(0, customSuffix.Failed);
+                Assert.True(File.Exists(Path.Combine(nonExistentFolder, "nikon.png")));
+                Assert.True(File.Exists(Path.Combine(nonExistentFolder, "nikon_01.png")));
+                Assert.True(File.Exists(Path.Combine(nonExistentFolder, "nikon_parergon.png")));
+            }
+            finally
+            {
+                root.Delete(recursive: true);
+            }
+        });
 
     [Fact]
     public void Output_editor_validates_suffix_and_persists_defaults_via_configuration()
@@ -181,12 +186,12 @@ public sealed class OutputExportTests
         var tempRoot = Directory.CreateTempSubdirectory("OutputEditorDefaults-");
         try
         {
-            var settingsPath = Path.Combine(tempRoot.FullName, "settings.json");
+            var settingsPath  = Path.Combine(tempRoot.FullName, "settings.json");
             var systemDefault = Path.Combine(tempRoot.FullName, "Pictures", "Parergon");
-            var customFolder = Path.Combine(tempRoot.FullName, "CustomExport");
-            var config = new ApplicationConfigurationService(null, settingsPath);
-            var localization = new LocalizationService("en-US", preferencePath: null);
-            var editor = new OutputEditorViewModel(localization, config, systemDefault);
+            var customFolder  = Path.Combine(tempRoot.FullName, "CustomExport");
+            var config        = new ApplicationConfigurationService(null, settingsPath);
+            var localization  = new LocalizationService("en-US", preferencePath: null);
+            var editor        = new OutputEditorViewModel(localization, config, systemDefault);
 
             Assert.Equal(Path.GetFullPath(systemDefault), editor.DestinationFolder);
             Assert.True(editor.IsConfigured);
@@ -201,14 +206,15 @@ public sealed class OutputExportTests
             Assert.Equal("IMG_0001_frame.jpg", editor.FileNameExample);
             editor.DestinationFolder = customFolder;
             editor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg).SelectCommand.Execute(null);
-            editor.JpegQuality = 85;
+            editor.JpegQuality      = 85;
             editor.SkipExportDialog = true;
             Assert.True(editor.CanSaveAsDefault);
 
             editor.SaveAsDefaultCommand.Execute(null);
             Assert.False(editor.CanSaveAsDefault);
 
-            var reloaded = new OutputEditorViewModel(localization, new ApplicationConfigurationService(null, settingsPath), systemDefault);
+            var reloaded = new OutputEditorViewModel(localization,
+                new ApplicationConfigurationService(null, settingsPath), systemDefault);
             Assert.Equal(Path.GetFullPath(customFolder), reloaded.DestinationFolder);
             Assert.Equal(OutputFormatMode.Jpeg, reloaded.FormatMode);
             Assert.Equal(85, reloaded.JpegQuality);

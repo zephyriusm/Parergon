@@ -17,10 +17,10 @@ namespace Parergon.App.Services.Logos;
 /// </summary>
 public sealed class LogoRegistry
 {
-    private static readonly StringComparer IdComparer = StringComparer.Ordinal;
-    private readonly LogoRegistryOptions _options;
-    private readonly IReadOnlyDictionary<string, LogoResource> _resources;
-    private readonly IReadOnlyList<LogoResource> _orderedResources;
+    private static readonly StringComparer                            IdComparer = StringComparer.Ordinal;
+    private readonly        LogoRegistryOptions                       _options;
+    private readonly        IReadOnlyDictionary<string, LogoResource> _resources;
+    private readonly        IReadOnlyList<LogoResource>               _orderedResources;
 
     public LogoRegistry()
         : this(new LogoRegistryOptions(
@@ -35,14 +35,13 @@ public sealed class LogoRegistry
 
         _options = options with
         {
-            LogoDirectory = Path.GetFullPath(options.LogoDirectory),
-            ManifestPath = ResolveManifestPath(options),
+            LogoDirectory = Path.GetFullPath(options.LogoDirectory), ManifestPath = ResolveManifestPath(options),
         };
 
         var load = Load(_options);
-        _resources = load.Resources;
+        _resources        = load.Resources;
         _orderedResources = load.OrderedResources;
-        Warnings = load.Warnings;
+        Warnings          = load.Warnings;
     }
 
     public IReadOnlyList<LogoResource> Resources => _orderedResources;
@@ -64,9 +63,9 @@ public sealed class LogoRegistry
             return null;
         }
 
-        var normalized = cameraMake.Trim().ToUpperInvariant();
+        var     normalized  = cameraMake.Trim().ToUpperInvariant();
         string? bestBrandId = null;
-        var bestLength = 0;
+        var     bestLength  = 0;
         foreach (var resource in _orderedResources)
         {
             foreach (var pattern in resource.MakePatterns)
@@ -75,7 +74,7 @@ public sealed class LogoRegistry
                     && normalized.Contains(pattern, StringComparison.Ordinal))
                 {
                     bestBrandId = resource.BrandId;
-                    bestLength = pattern.Length;
+                    bestLength  = pattern.Length;
                 }
             }
         }
@@ -117,9 +116,9 @@ public sealed class LogoRegistry
             resource.IntrinsicSize)
         {
             PreserveColor = resource.ColorVariant?.IsAvailable == true,
-            SizingRule = resource.SizingRule,
-            BlackVariant = AvailableVariant(resource.BlackVariant),
-            WhiteVariant = AvailableVariant(resource.WhiteVariant),
+            SizingRule    = resource.SizingRule,
+            BlackVariant  = AvailableVariant(resource.BlackVariant),
+            WhiteVariant  = AvailableVariant(resource.WhiteVariant),
         };
     }
 
@@ -132,7 +131,7 @@ public sealed class LogoRegistry
     {
         var ordered = resources.ToArray();
         return ordered.FirstOrDefault(static resource => resource.ColorVariant?.IsAvailable == true)
-            ?? ordered.FirstOrDefault(static resource => resource.IsAvailable);
+               ?? ordered.FirstOrDefault(static resource => resource.IsAvailable);
     }
 
     private static string ResolveManifestPath(LogoRegistryOptions options)
@@ -144,8 +143,8 @@ public sealed class LogoRegistry
 
     private static LoadResult Load(LogoRegistryOptions options)
     {
-        var warnings = new List<LogoRegistryWarning>();
-        var resources = new Dictionary<string, LogoResource>(IdComparer);
+        var warnings     = new List<LogoRegistryWarning>();
+        var resources    = new Dictionary<string, LogoResource>(IdComparer);
         var manifestPath = options.ManifestPath!;
         if (!File.Exists(manifestPath))
         {
@@ -211,8 +210,8 @@ public sealed class LogoRegistry
         Dictionary<string, LogoResource> resources,
         List<LogoRegistryWarning> warnings)
     {
-        var ordered = new List<LogoResource>();
-        var brandIds = new HashSet<string>(IdComparer);
+        var ordered     = new List<LogoResource>();
+        var brandIds    = new HashSet<string>(IdComparer);
         var hasFallback = false;
         foreach (var brand in brands)
         {
@@ -228,7 +227,8 @@ public sealed class LogoRegistry
             if (!brandIds.Add(brandId))
             {
                 warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.DuplicateLogoId,
-                    $"Logo registry contains duplicate brand id '{brandId}'; the later brand is ignored.", options.ManifestPath));
+                    $"Logo registry contains duplicate brand id '{brandId}'; the later brand is ignored.",
+                    options.ManifestPath));
                 continue;
             }
 
@@ -236,18 +236,21 @@ public sealed class LogoRegistry
             if (isFallback && hasFallback)
             {
                 warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.MultipleFallbackLogos,
-                    $"Logo registry declares multiple fallback brands; '{brandId}' is treated as a regular brand.", options.ManifestPath));
+                    $"Logo registry declares multiple fallback brands; '{brandId}' is treated as a regular brand.",
+                    options.ManifestPath));
                 isFallback = false;
             }
 
-            var patterns = NormalizeMakePatterns(brand.MakePatterns);
+            var patterns       = NormalizeMakePatterns(brand.MakePatterns);
             var brandResources = new List<LogoResource>();
             foreach (var entry in brand.Logos)
             {
-                if (entry is null || !IsLogicalId(entry.Id) || string.IsNullOrWhiteSpace(entry.Name) || entry.Variants is null)
+                if (entry is null || !IsLogicalId(entry.Id) || string.IsNullOrWhiteSpace(entry.Name) ||
+                    entry.Variants is null)
                 {
                     warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry,
-                        $"Each logo in brand '{brandId}' requires a logical id, name, and variants.", options.ManifestPath));
+                        $"Each logo in brand '{brandId}' requires a logical id, name, and variants.",
+                        options.ManifestPath));
                     continue;
                 }
 
@@ -255,18 +258,21 @@ public sealed class LogoRegistry
                 if (resources.ContainsKey(assetId))
                 {
                     warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.DuplicateLogoId,
-                        $"Logo registry contains duplicate logo id '{assetId}'; the later entry is ignored.", options.ManifestPath));
+                        $"Logo registry contains duplicate logo id '{assetId}'; the later entry is ignored.",
+                        options.ManifestPath));
                     continue;
                 }
 
                 var color = LoadVariant(options.LogoDirectory, assetId, "color", entry.Variants.Color, warnings);
                 var black = LoadVariant(options.LogoDirectory, assetId, "black", entry.Variants.Black, warnings);
                 var white = LoadVariant(options.LogoDirectory, assetId, "white", entry.Variants.White, warnings);
-                var primary = AvailableVariant(color) ?? AvailableVariant(black) ?? AvailableVariant(white) ?? color ?? black ?? white;
+                var primary = AvailableVariant(color) ??
+                              AvailableVariant(black) ?? AvailableVariant(white) ?? color ?? black ?? white;
                 if (primary is null)
                 {
                     warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry,
-                        $"Logo '{assetId}' must declare at least one valid color, black, or white resource path.", options.ManifestPath));
+                        $"Logo '{assetId}' must declare at least one valid color, black, or white resource path.",
+                        options.ManifestPath));
                     continue;
                 }
 
@@ -275,9 +281,9 @@ public sealed class LogoRegistry
                 var resource = new LogoResource(assetId, primary.RelativePath, primary.AbsolutePath, primary.Format,
                     primary.IntrinsicSize, primary.IsAvailable, patterns, isFallback)
                 {
-                    BrandId = brandId,
-                    BrandName = brand.Name.Trim(),
-                    Name = entry.Name.Trim(),
+                    BrandId               = brandId,
+                    BrandName             = brand.Name.Trim(),
+                    Name                  = entry.Name.Trim(),
                     HasMultipleBrandLogos = brand.Logos.Count > 1,
                     SizingRule = primary.IntrinsicSize is { } intrinsicSize
                         ? LogoSizingRule.Select(intrinsicSize, sizingRules)
@@ -326,14 +332,14 @@ public sealed class LogoRegistry
         }
 
         var rules = new List<LogoSizingRule>(entries.Count);
-        var ids = new HashSet<string>(IdComparer);
+        var ids   = new HashSet<string>(IdComparer);
         foreach (var entry in entries)
         {
             if (entry is null || string.IsNullOrWhiteSpace(entry.Id)
-                || entry.MinAspectRatio is not { } minAspectRatio
-                || entry.WidthLogical is not > 0m || entry.HeightLogical is not > 0m
-                || !ids.Add(entry.Id.Trim())
-                || (rules.Count == 0 ? minAspectRatio != 0m : minAspectRatio <= rules[^1].MinAspectRatio))
+                              || entry.MinAspectRatio is not { } minAspectRatio
+                              || entry.WidthLogical is not > 0m || entry.HeightLogical is not > 0m
+                              || !ids.Add(entry.Id.Trim())
+                              || (rules.Count == 0 ? minAspectRatio != 0m : minAspectRatio <= rules[^1].MinAspectRatio))
             {
                 return false;
             }
@@ -364,7 +370,7 @@ public sealed class LogoRegistry
             return variant;
         }
 
-        var ratio = (double)size.WidthPx / (double)size.HeightPx;
+        var ratio        = (double)size.WidthPx / (double)size.HeightPx;
         var primaryRatio = (double)primarySize.WidthPx / (double)primarySize.HeightPx;
         if (Math.Abs(ratio - primaryRatio) <= 1e-6 * Math.Max(ratio, primaryRatio))
         {
@@ -374,10 +380,7 @@ public sealed class LogoRegistry
         warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry,
             $"Logo '{assetId}' {variantName} variant has a different aspect ratio from its primary resource; the variant is disabled.",
             variant.AbsolutePath));
-        return variant with
-        {
-            IsAvailable = false
-        };
+        return variant with { IsAvailable = false };
     }
 
     private static LogoVariantResource? LoadVariant(
@@ -404,14 +407,15 @@ public sealed class LogoRegistry
         }
 
         var normalizedDirectory = Path.GetFullPath(logoDirectory)
-            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            + Path.DirectorySeparatorChar;
+                                      .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                                  + Path.DirectorySeparatorChar;
         string absolutePath;
         try
         {
             absolutePath = Path.GetFullPath(Path.Combine(logoDirectory, relativePath));
         }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
+                                              or PathTooLongException)
         {
             warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry,
                 $"Logo '{assetId}' {variantName} variant has an invalid path: {exception.Message}", relativePath));
@@ -451,7 +455,8 @@ public sealed class LogoRegistry
             var intrinsicSize = ReadIntrinsicSize(absolutePath, format.Value);
             return new LogoVariantResource(relativePath, absolutePath, format.Value, intrinsicSize, true);
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or XmlException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or InvalidDataException or XmlException
+                                              or UnauthorizedAccessException)
         {
             warnings.Add(new LogoRegistryWarning(
                 LogoRegistryWarningCode.InvalidLogoEntry,
@@ -479,7 +484,7 @@ public sealed class LogoRegistry
             return Array.Empty<string>();
         }
 
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen       = new HashSet<string>(StringComparer.Ordinal);
         var normalized = new List<string>(patterns.Count);
         foreach (var pattern in patterns)
         {
@@ -506,7 +511,7 @@ public sealed class LogoRegistry
             LogoFormat.Png => string.Equals(extension, ".png", StringComparison.OrdinalIgnoreCase),
             LogoFormat.Svg => string.Equals(extension, ".svg", StringComparison.OrdinalIgnoreCase),
             LogoFormat.Jpeg => string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase),
+                               || string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase),
             _ => false,
         };
     }
@@ -539,21 +544,17 @@ public sealed class LogoRegistry
 
     private static LogoIntrinsicSize ReadSvgSize(string path)
     {
-        var settings = new XmlReaderSettings
-        {
-            DtdProcessing = DtdProcessing.Ignore,
-            XmlResolver = null,
-        };
-        using var stream = File.OpenRead(path);
-        using var reader = XmlReader.Create(stream, settings);
-        var document = XDocument.Load(reader, LoadOptions.None);
-        var root = document.Root;
+        var       settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null, };
+        using var stream   = File.OpenRead(path);
+        using var reader   = XmlReader.Create(stream, settings);
+        var       document = XDocument.Load(reader, LoadOptions.None);
+        var       root     = document.Root;
         if (root is null || !string.Equals(root.Name.LocalName, "svg", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException("SVG root element must be <svg>.");
         }
 
-        var width = TryParseSvgLength(root.Attribute("width")?.Value);
+        var width  = TryParseSvgLength(root.Attribute("width")?.Value);
         var height = TryParseSvgLength(root.Attribute("height")?.Value);
         if (width is > 0m && height is > 0m)
         {
@@ -575,7 +576,8 @@ public sealed class LogoRegistry
             || viewBoxWidth <= 0m
             || viewBoxHeight <= 0m)
         {
-            throw new InvalidDataException("SVG viewBox must contain four finite numeric values with positive width and height.");
+            throw new InvalidDataException(
+                "SVG viewBox must contain four finite numeric values with positive width and height.");
         }
 
         return new LogoIntrinsicSize(viewBoxWidth, viewBoxHeight);
@@ -588,8 +590,8 @@ public sealed class LogoRegistry
             return null;
         }
 
-        var trimmed = value.Trim();
-        var numerator = 1m;
+        var trimmed     = value.Trim();
+        var numerator   = 1m;
         var denominator = 1m;
         if (trimmed.Length >= 2)
         {
@@ -606,9 +608,9 @@ public sealed class LogoRegistry
             };
             if (unit is not null)
             {
-                numerator = unit.Value.Numerator;
+                numerator   = unit.Value.Numerator;
                 denominator = unit.Value.Denominator;
-                trimmed = trimmed[..^2].TrimEnd();
+                trimmed     = trimmed[..^2].TrimEnd();
             }
         }
 
@@ -627,10 +629,7 @@ public sealed class LogoRegistry
         }
     }
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true, };
 
     private sealed record LogoRegistryManifest(
         int Version,

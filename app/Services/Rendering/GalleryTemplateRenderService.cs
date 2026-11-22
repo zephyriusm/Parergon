@@ -11,17 +11,24 @@ using Parergon.App.Services.Templates.Documents;
 namespace Parergon.App.Services.Rendering;
 
 /// <summary>The materialized template and photo-level metadata captured for one photo.</summary>
-public sealed record GalleryPhotoRenderInput(string PhotoId, string SourcePath, TemplateSnapshot Snapshot,
-    ImageMetadataOverride? MetadataOverride = null, double? OutputPpi = null)
+public sealed record GalleryPhotoRenderInput(
+    string PhotoId,
+    string SourcePath,
+    TemplateSnapshot Snapshot,
+    ImageMetadataOverride? MetadataOverride = null,
+    double? OutputPpi = null)
 {
     // A viewport may borrow its already loaded source. Validation and export always read their own source.
     public LoadedImage? PreviewSource
     {
-        get; init;
+        get;
+        init;
     }
+
     public ImageFileVersion? PreviewSourceVersion
     {
-        get; init;
+        get;
+        init;
     }
 }
 
@@ -29,12 +36,19 @@ public sealed record GalleryPhotoValidationResult(ContainerNativePlan Plan, Load
 
 public interface IGalleryTemplateRenderService
 {
-    Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default);
-    Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280, CancellationToken cancellationToken = default);
+    Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input,
+        CancellationToken cancellationToken = default);
+
+    Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280,
+        CancellationToken cancellationToken = default);
+
     Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
-        OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default);
+        OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null,
+        CancellationToken cancellationToken = default);
+
     Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
-        OutputFormatMode formatMode, int jpegQuality, string? fileNameSuffix, IProgress<ExportProgress>? progress = null,
+        OutputFormatMode formatMode, int jpegQuality, string? fileNameSuffix,
+        IProgress<ExportProgress>? progress = null,
         CancellationToken cancellationToken = default) =>
         ExportAsync(inputs, destinationFolder, formatMode, jpegQuality, progress, cancellationToken);
 }
@@ -47,10 +61,13 @@ public sealed class GalleryTemplateRenderService(
     TemplateDocumentSerializer serializer,
     OutputPathPlanner pathPlanner) : IGalleryTemplateRenderService
 {
-    private readonly ImageService _images = images ?? throw new ArgumentNullException(nameof(images));
-    private readonly TemplatePreviewService _previews = previews ?? throw new ArgumentNullException(nameof(previews));
+    private readonly ImageService            _images   = images ?? throw new ArgumentNullException(nameof(images));
+    private readonly TemplatePreviewService  _previews = previews ?? throw new ArgumentNullException(nameof(previews));
     private readonly ContainerNativeRenderer _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
-    private readonly TemplateDocumentSerializer _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+
+    private readonly TemplateDocumentSerializer _serializer =
+        serializer ?? throw new ArgumentNullException(nameof(serializer));
+
     private readonly OutputPathPlanner _paths = pathPlanner ?? throw new ArgumentNullException(nameof(pathPlanner));
 
     public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input,
@@ -78,6 +95,7 @@ public sealed class GalleryTemplateRenderService(
                 bitmap.Dispose();
                 cancellationToken.ThrowIfCancellationRequested();
             }
+
             return new TemplatePreviewResult(bitmap, evaluated.Plan, evaluated.Source);
         }, cancellationToken);
     }
@@ -85,10 +103,12 @@ public sealed class GalleryTemplateRenderService(
     public Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
         OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null,
         CancellationToken cancellationToken = default) =>
-        ExportAsync(inputs, destinationFolder, formatMode, jpegQuality, OutputPathPlanner.DefaultFileNameSuffix, progress, cancellationToken);
+        ExportAsync(inputs, destinationFolder, formatMode, jpegQuality, OutputPathPlanner.DefaultFileNameSuffix,
+            progress, cancellationToken);
 
     public Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
-        OutputFormatMode formatMode, int jpegQuality, string? fileNameSuffix, IProgress<ExportProgress>? progress = null,
+        OutputFormatMode formatMode, int jpegQuality, string? fileNameSuffix,
+        IProgress<ExportProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inputs);
@@ -107,11 +127,14 @@ public sealed class GalleryTemplateRenderService(
         {
             throw new ArgumentException("The output file name suffix is invalid.", nameof(fileNameSuffix));
         }
+
         // Capture before scheduling: later selection, overrides, settings or list changes
         // cannot affect an in-flight export batch.
         var captured = inputs.Select(Capture).ToArray();
-        var folder = Path.GetFullPath(destinationFolder);
-        return Task.Run(() => Export(captured, folder, formatMode, jpegQuality, fileNameSuffix, progress, cancellationToken), CancellationToken.None);
+        var folder   = Path.GetFullPath(destinationFolder);
+        return Task.Run(
+            () => Export(captured, folder, formatMode, jpegQuality, fileNameSuffix, progress, cancellationToken),
+            CancellationToken.None);
     }
 
     private GalleryPhotoRenderInput Capture(GalleryPhotoRenderInput input)
@@ -123,23 +146,23 @@ public sealed class GalleryTemplateRenderService(
         {
             SourcePath = Path.GetFullPath(input.SourcePath),
             Snapshot = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(input.Snapshot)),
-            MetadataOverride = input.MetadataOverride is { } metadata ? metadata with
-            {
-            } : null,
+            MetadataOverride = input.MetadataOverride is { } metadata ? metadata with { } : null,
         };
     }
 
     private static LoadedImage? ReusablePreviewSource(GalleryPhotoRenderInput input)
     {
         if (input.PreviewSource is not { } source || input.PreviewSourceVersion is not { } version
-            || !string.Equals(source.SourcePath, input.SourcePath, StringComparison.OrdinalIgnoreCase))
+                                                  || !string.Equals(source.SourcePath, input.SourcePath,
+                                                      StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
         var file = new FileInfo(input.SourcePath);
         return file.Exists && file.Length == version.Length && file.LastWriteTimeUtc.Ticks == version.LastWriteUtcTicks
-            ? source : null;
+            ? source
+            : null;
     }
 
     private GalleryPhotoValidationResult Validate(GalleryPhotoRenderInput input, CancellationToken cancellationToken,
@@ -158,18 +181,21 @@ public sealed class GalleryTemplateRenderService(
         {
             throw new ContainerLayoutException("source.metadata", source.Metadata.ReadError);
         }
+
         var size = PreviewImageGeometry.GetOrientedPixelSize(source);
-        var plan = _previews.BuildPlan(input.Snapshot, source, new ContainerOutputContext(size, size, input.OutputPpi), cancellationToken);
+        var plan = _previews.BuildPlan(input.Snapshot, source, new ContainerOutputContext(size, size, input.OutputPpi),
+            cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return new GalleryPhotoValidationResult(plan, source);
     }
 
     private ExportResult Export(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
-        OutputFormatMode formatMode, int jpegQuality, string? fileNameSuffix, IProgress<ExportProgress>? progress, CancellationToken cancellationToken)
+        OutputFormatMode formatMode, int jpegQuality, string? fileNameSuffix, IProgress<ExportProgress>? progress,
+        CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(destinationFolder);
-        var failures = new List<ExportFailure>();
-        var reserved = OutputPathPlanner.CreateReservationSet();
+        var failures  = new List<ExportFailure>();
+        var reserved  = OutputPathPlanner.CreateReservationSet();
         var succeeded = 0;
         foreach (var input in inputs)
         {
@@ -181,23 +207,26 @@ public sealed class GalleryTemplateRenderService(
             try
             {
                 var evaluated = Validate(input, cancellationToken);
-                var format = ResolveFormat(formatMode, evaluated.Source.Format);
+                var format    = ResolveFormat(formatMode, evaluated.Source.Format);
                 while (true)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     var path = _paths.CreateAvailablePath(destinationFolder, input.SourcePath, evaluated.Source.Format,
                         format, formatMode, reserved, fileNameSuffix);
-                    var output = new NativeOutputImage(path, format, format == NativeImageFormat.Jpeg ? jpegQuality : null);
+                    var output = new NativeOutputImage(path, format,
+                        format == NativeImageFormat.Jpeg ? jpegQuality : null);
                     try
                     {
                         _renderer.Export(evaluated.Plan, evaluated.Source, output);
                         break;
                     }
-                    catch (NativeImageExportException exception) when (exception.Status == NativeExportFileStatus.OutputExists)
+                    catch (NativeImageExportException exception) when (exception.Status ==
+                                                                       NativeExportFileStatus.OutputExists)
                     {
                         // Another process claimed this name. Native did not overwrite it.
                     }
                 }
+
                 succeeded++;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -208,12 +237,15 @@ public sealed class GalleryTemplateRenderService(
             {
                 failures.Add(new ExportFailure(input.SourcePath, exception.GetBaseException().Message));
             }
+
             progress?.Report(new ExportProgress(succeeded + failures.Count, inputs.Count, succeeded, failures.Count,
                 Path.GetFileName(input.SourcePath)));
         }
+
         return Result(cancelled: false);
 
-        ExportResult Result(bool cancelled) => new(inputs.Count, succeeded, failures.Count, cancelled, failures.AsReadOnly());
+        ExportResult Result(bool cancelled) =>
+            new(inputs.Count, succeeded, failures.Count, cancelled, failures.AsReadOnly());
     }
 
     private static NativeImageFormat ResolveFormat(OutputFormatMode mode, ImageFileFormat source) => mode switch

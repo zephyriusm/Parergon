@@ -30,7 +30,7 @@ public sealed class UiRenderingOptions : AvaloniaObject
 
     private static void Apply(Visual visual)
     {
-        var isEnabled = GetIsEnabled(visual);
+        var isEnabled   = GetIsEnabled(visual);
         var hintingMode = GetUseNaturalText(visual) ? TextHintingMode.Light : TextHintingMode.Strong;
         TextOptions.SetTextRenderingMode(visual, isEnabled
             ? TextRenderingMode.Antialias

@@ -17,34 +17,46 @@ namespace Parergon.App.Views;
 public partial class StudioView
 {
     private const double MinimumHandlePixels = 8;
+
     private enum PreviewDragMode
     {
-        None, Pending, Handle, Node, Placement
+        None,
+        Pending,
+        Handle,
+        Node,
+        Placement
     }
 
-    private PreviewDragMode _previewDrag;
-    private Point _previewPressedAt;
-    private Point _previewPressedDu;
-    private string? _previewDragNode;
-    private string? _previewDragPlacement;
+    private PreviewDragMode      _previewDrag;
+    private Point                _previewPressedAt;
+    private Point                _previewPressedDu;
+    private string?              _previewDragNode;
+    private string?              _previewDragPlacement;
     private StudioPreviewHandle? _previewDragHandle;
-    private StudioPreviewDrop? _previewDrop;
+    private StudioPreviewDrop?   _previewDrop;
     private StudioPlacementDrop? _placementDrop;
-    private double? _handleValue;
+    private double?              _handleValue;
 
     private void InitializePreviewDrag()
     {
-        StudioPreviewArea.PointerPressed += OnPreviewPointerPressed;
-        StudioPreviewArea.PointerMoved += OnPreviewPointerMoved;
+        StudioPreviewArea.PointerPressed  += OnPreviewPointerPressed;
+        StudioPreviewArea.PointerMoved    += OnPreviewPointerMoved;
         StudioPreviewArea.PointerReleased += OnPreviewPointerReleased;
-        StudioPreviewArea.PointerCaptureLost += (_, _) => { if (_previewDrag != PreviewDragMode.None) { CancelPreviewDrag(); } };
+        StudioPreviewArea.PointerCaptureLost += (_, _) =>
+        {
+            if (_previewDrag != PreviewDragMode.None)
+            {
+                CancelPreviewDrag();
+            }
+        };
         StudioPreviewArea.KeyDown += OnPreviewKeyDown;
     }
 
     private void OnPreviewPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         // The finished photo is for looking only; objects are clicked and dragged in the info bar.
-        if (_workspace is not { CanEditInPreview: true } || !e.GetCurrentPoint(StudioPreviewArea).Properties.IsLeftButtonPressed)
+        if (_workspace is not { CanEditInPreview: true } ||
+            !e.GetCurrentPoint(StudioPreviewArea).Properties.IsLeftButtonPressed)
         {
             return;
         }
@@ -56,25 +68,28 @@ public partial class StudioView
         }
 
         StudioPreviewArea.Focus();
-        _previewPressedAt = point;
-        _previewPressedDu = du;
-        _previewDragHandle = HandleAt(point);
-        _previewDragNode = _workspace.NodeAtPreviewPoint(du.X, du.Y);
+        _previewPressedAt     = point;
+        _previewPressedDu     = du;
+        _previewDragHandle    = HandleAt(point);
+        _previewDragNode      = _workspace.NodeAtPreviewPoint(du.X, du.Y);
         // A whole bar is moved in the whole layout, not by dragging inside its own close-up.
         _previewDragPlacement = null;
-        _previewDrag = PreviewDragMode.Pending;
+        _previewDrag          = PreviewDragMode.Pending;
         e.Pointer.Capture(StudioPreviewArea);
     }
 
     private void OnPreviewPointerMoved(object? sender, PointerEventArgs e)
     {
         var point = e.GetPosition(StudioPreviewArea);
-        var du = PreviewPointToDu(point);
+        var du    = PreviewPointToDu(point);
         if (_previewDrag == PreviewDragMode.None)
         {
-            SetHoveredNode(du is { } hover && _workspace is { CanEditInPreview: true } ? _workspace.NodeAtPreviewPoint(hover.X, hover.Y) : null);
+            SetHoveredNode(du is { } hover && _workspace is { CanEditInPreview: true }
+                ? _workspace.NodeAtPreviewPoint(hover.X, hover.Y)
+                : null);
             return;
         }
+
         if (_workspace is null)
         {
             return;
@@ -82,7 +97,8 @@ public partial class StudioView
 
         if (_previewDrag == PreviewDragMode.Pending)
         {
-            if (Math.Abs(point.X - _previewPressedAt.X) < DragThreshold && Math.Abs(point.Y - _previewPressedAt.Y) < DragThreshold)
+            if (Math.Abs(point.X - _previewPressedAt.X) < DragThreshold &&
+                Math.Abs(point.Y - _previewPressedAt.Y) < DragThreshold)
             {
                 return;
             }
@@ -98,6 +114,7 @@ public partial class StudioView
 
             SetHoveredNode(null);
         }
+
         var current = du ?? UnclampedDu(point);
         if (current is null)
         {
@@ -118,7 +135,9 @@ public partial class StudioView
                 break;
             case PreviewDragMode.Node:
                 _previewDrop = du is { } inside
-                    ? _workspace.PlanPreviewDrop(_previewDragNode!, inside.X, inside.Y, (e.KeyModifiers & KeyModifiers.Alt) != 0) : null;
+                    ? _workspace.PlanPreviewDrop(_previewDragNode!, inside.X, inside.Y,
+                        (e.KeyModifiers & KeyModifiers.Alt) != 0)
+                    : null;
                 if (_previewDrop is not null)
                 {
                     label = _workspace.PreviewDropLabel(_previewDrop);
@@ -127,7 +146,8 @@ public partial class StudioView
                 MarkOutlineDrop(_previewDrop);
                 break;
             case PreviewDragMode.Placement:
-                _placementDrop = _workspace.PlanPlacementDrop(_previewDragPlacement!, dx, dy, current.Value.X, current.Value.Y);
+                _placementDrop =
+                    _workspace.PlanPlacementDrop(_previewDragPlacement!, dx, dy, current.Value.X, current.Value.Y);
                 if (_placementDrop is not null)
                 {
                     label = _workspace.PlacementDropLabel(_placementDrop);
@@ -135,6 +155,7 @@ public partial class StudioView
 
                 break;
         }
+
         DrawPreviewDrag(point, label);
         e.Handled = true;
     }
@@ -147,7 +168,8 @@ public partial class StudioView
         }
 
         var mode = _previewDrag;
-        var (node, drop, placementDrop, handle, value) = (_previewDragNode, _previewDrop, _placementDrop, _previewDragHandle, _handleValue);
+        var (node, drop, placementDrop, handle, value) = (_previewDragNode, _previewDrop, _placementDrop,
+            _previewDragHandle, _handleValue);
         e.Pointer.Capture(null);
         EndPreviewDrag();
         e.Handled = true;
@@ -186,6 +208,7 @@ public partial class StudioView
             e.Handled = true;
             return;
         }
+
         var step = (e.KeyModifiers & KeyModifiers.Shift) != 0 ? 10 : 1;
         var (dx, dy) = e.Key switch
         {
@@ -209,11 +232,11 @@ public partial class StudioView
 
     private void EndPreviewDrag()
     {
-        _previewDrag = PreviewDragMode.None;
-        _previewDrop = null;
-        _placementDrop = null;
+        _previewDrag       = PreviewDragMode.None;
+        _previewDrop       = null;
+        _placementDrop     = null;
         _previewDragHandle = null;
-        _handleValue = null;
+        _handleValue       = null;
         StudioPreviewDragLayer.Children.Clear();
         SetDropRow(null, null);
     }
@@ -226,6 +249,7 @@ public partial class StudioView
             SetDropRow(null, null);
             return;
         }
+
         var target = AllOutlineNodes(_workspace.RootNodes).FirstOrDefault(node => node.NodeId == drop.TargetNodeId);
         SetDropRow(target is null ? null : RowFor(target), drop.Kind switch
         {
@@ -248,14 +272,21 @@ public partial class StudioView
 
         var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
         var (scaleX, scaleY) = (image.Width / canvas.Width, image.Height / canvas.Height);
-        Rect View(DuRect rect) => new(image.X + (rect.X - canvas.X) * scaleX, image.Y + (rect.Y - canvas.Y) * scaleY, rect.Width * scaleX, rect.Height * scaleY);
+
+        Rect View(DuRect rect) => new(image.X + (rect.X - canvas.X) * scaleX, image.Y + (rect.Y - canvas.Y) * scaleY,
+            rect.Width * scaleX, rect.Height * scaleY);
+
         void Add(Rect rect, string style)
         {
-            var shape = new Rectangle { Width = Math.Max(rect.Width, 0), Height = Math.Max(rect.Height, 0), Classes = { style } };
+            var shape = new Rectangle
+            {
+                Width = Math.Max(rect.Width, 0), Height = Math.Max(rect.Height, 0), Classes = { style }
+            };
             Canvas.SetLeft(shape, rect.X);
             Canvas.SetTop(shape, rect.Y);
             StudioPreviewDragLayer.Children.Add(shape);
         }
+
         if (_previewDrag == PreviewDragMode.Node && _previewDragNode is { } node)
         {
             foreach (var region in _workspace.PreviewRegions(node))
@@ -269,7 +300,9 @@ public partial class StudioView
                 // A zero-thickness indicator is an insertion line.
                 if (drop.IsLine)
                 {
-                    rect = rect.Width < 1 ? new Rect(rect.X - 1.5, rect.Y, 3, rect.Height) : new Rect(rect.X, rect.Y - 1.5, rect.Width, 3);
+                    rect = rect.Width < 1
+                        ? new Rect(rect.X - 1.5, rect.Y, 3, rect.Height)
+                        : new Rect(rect.X, rect.Y - 1.5, rect.Width, 3);
                 }
 
                 Add(rect, drop.IsLine ? "drop-line" : "drop-area");
@@ -283,6 +316,7 @@ public partial class StudioView
         {
             Add(HandleViewRect(handle.Rect, image, canvas, scaleX, scaleY), "drop-area");
         }
+
         if (label is null)
         {
             return;
@@ -297,7 +331,8 @@ public partial class StudioView
     /// <summary>A handle in view pixels, at least <see cref="MinimumHandlePixels"/> thick so a zero gap can still be grabbed.</summary>
     private static Rect HandleViewRect(DuRect rect, Rect image, DuRect canvas, double scaleX, double scaleY)
     {
-        var view = new Rect(image.X + (rect.X - canvas.X) * scaleX, image.Y + (rect.Y - canvas.Y) * scaleY, rect.Width * scaleX, rect.Height * scaleY);
+        var view = new Rect(image.X + (rect.X - canvas.X) * scaleX, image.Y + (rect.Y - canvas.Y) * scaleY,
+            rect.Width * scaleX, rect.Height * scaleY);
         if (view.Width < MinimumHandlePixels)
         {
             view = new Rect(view.Center.X - MinimumHandlePixels / 2, view.Y, MinimumHandlePixels, view.Height);
@@ -334,6 +369,7 @@ public partial class StudioView
         }
 
         var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
-        return new Point(canvas.X + (point.X - image.X) * canvas.Width / image.Width, canvas.Y + (point.Y - image.Y) * canvas.Height / image.Height);
+        return new Point(canvas.X + (point.X - image.X) * canvas.Width / image.Width,
+            canvas.Y + (point.Y - image.Y) * canvas.Height / image.Height);
     }
 }

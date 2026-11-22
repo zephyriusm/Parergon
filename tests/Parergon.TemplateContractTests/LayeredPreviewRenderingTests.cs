@@ -33,12 +33,13 @@ public sealed class LayeredPreviewRenderingTests
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
-        var source = services.GetRequiredService<ImageService>().Open(Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png"));
-        using var proxy = V8PipelineTestFixtures.Proxy(source);
-        var plan = V8PipelineTestFixtures.Plan(services, source, name);
-        var expected = Render(services, plan, proxy, layers: false);
-        var cold = Render(services, plan, proxy, layers: true);
-        var warm = Render(services, plan, proxy, layers: true);
+        var source = services.GetRequiredService<ImageService>()
+            .Open(Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png"));
+        using var proxy    = V8PipelineTestFixtures.Proxy(source);
+        var       plan     = V8PipelineTestFixtures.Plan(services, source, name);
+        var       expected = Render(services, plan, proxy, layers: false);
+        var       cold     = Render(services, plan, proxy, layers: true);
+        var       warm     = Render(services, plan, proxy, layers: true);
         Assert.Equal(expected.Pixels, cold.Pixels);
         Assert.Equal(expected.Pixels, warm.Pixels);
         Assert.Null(expected.Layers);
@@ -49,15 +50,15 @@ public sealed class LayeredPreviewRenderingTests
 
         var edited = source.WithMetadata(new ImageMetadata
         {
-            CameraMake = "NIKON CORPORATION",
-            CameraModel = "NIKON Z fc",
-            Iso = 800,
+            CameraMake             = "NIKON CORPORATION",
+            CameraModel            = "NIKON Z fc",
+            Iso                    = 800,
             FocalLengthMillimeters = 50,
-            Aperture = 8,
-            ShutterSpeedSeconds = 0.008m,
+            Aperture               = 8,
+            ShutterSpeedSeconds    = 0.008m,
         });
-        var editedPlan = V8PipelineTestFixtures.Plan(services, edited, name);
-        var editedFull = Render(services, editedPlan, proxy, layers: false);
+        var editedPlan    = V8PipelineTestFixtures.Plan(services, edited, name);
+        var editedFull    = Render(services, editedPlan, proxy, layers: false);
         var editedLayered = Render(services, editedPlan, proxy, layers: true);
         Assert.Equal(editedFull.Pixels, editedLayered.Pixels);
         Assert.Equal("NIKON Z50_2", source.Metadata.CameraModel);
@@ -79,10 +80,10 @@ public sealed class LayeredPreviewRenderingTests
         {
             var panel = new Border
             {
-                Width = 16,
-                Height = 16,
+                Width      = 16,
+                Height     = 16,
                 Background = Brushes.Black,
-                Child = new Border { Background = new SolidColorBrush(Color.FromArgb(128, 255, 255, 255)) },
+                Child      = new Border { Background = new SolidColorBrush(Color.FromArgb(128, 255, 255, 255)) },
             };
             panel.Measure(new Size(16, 16));
             panel.Arrange(new Rect(0, 0, 16, 16));
@@ -104,24 +105,28 @@ public sealed class LayeredPreviewRenderingTests
     public void Layer_statistics_match_the_fixed_native_ABI()
     {
         Assert.Equal(32, Marshal.SizeOf<NativePreviewLayerStatisticsRaw>());
-        Assert.Equal(28, Marshal.OffsetOf<NativePreviewLayerStatisticsRaw>(nameof(NativePreviewLayerStatisticsRaw.BaseReused)).ToInt32());
+        Assert.Equal(28,
+            Marshal.OffsetOf<NativePreviewLayerStatisticsRaw>(nameof(NativePreviewLayerStatisticsRaw.BaseReused))
+                .ToInt32());
     }
 
     private static (byte[] Pixels, PreviewLayerTiming? Layers) Render(
         IServiceProvider services, ContainerNativePlan plan, ManagedNativePreviewProxy proxy, bool layers)
     {
-        var rendered = V8PipelineTestFixtures.Render(services, plan, proxy, layers);
-        using var bitmap = rendered.Bitmap;
-        var stats = rendered.Layers;
-        return (ReadPixels(bitmap), layers ? new PreviewLayerTiming(stats.BaseReused != 0, stats.CachedPixelBytes,
-            stats.CachedBases, stats.BaseRenderMicroseconds / 1000d, stats.ContentRenderMicroseconds / 1000d) : null);
+        var       rendered = V8PipelineTestFixtures.Render(services, plan, proxy, layers);
+        using var bitmap   = rendered.Bitmap;
+        var       stats    = rendered.Layers;
+        return (ReadPixels(bitmap), layers
+            ? new PreviewLayerTiming(stats.BaseReused != 0, stats.CachedPixelBytes,
+                stats.CachedBases, stats.BaseRenderMicroseconds / 1000d, stats.ContentRenderMicroseconds / 1000d)
+            : null);
     }
 
     private static byte[] ReadPixels(Bitmap bitmap)
     {
         var stride = bitmap.PixelSize.Width * 4;
         var pixels = new byte[stride * bitmap.PixelSize.Height];
-        var pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        var pin    = GCHandle.Alloc(pixels, GCHandleType.Pinned);
         try
         {
             bitmap.CopyPixels(new Avalonia.PixelRect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height),
@@ -138,12 +143,12 @@ public sealed class LayeredPreviewRenderingTests
     {
         public ImageMetadata Read(ImageMetadataReadRequest request) => new()
         {
-            CameraMake = "NIKON CORPORATION",
-            CameraModel = "NIKON Z50_2",
-            Iso = 100,
+            CameraMake             = "NIKON CORPORATION",
+            CameraModel            = "NIKON Z50_2",
+            Iso                    = 100,
             FocalLengthMillimeters = 35,
-            Aperture = 5.6,
-            ShutterSpeedSeconds = 0.004m,
+            Aperture               = 5.6,
+            ShutterSpeedSeconds    = 0.004m,
         };
     }
 }

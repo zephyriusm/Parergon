@@ -51,7 +51,7 @@ internal sealed class LegacyApplicationDataMigration(ApplicationDataPaths paths)
         }
 
         var directory = Path.GetDirectoryName(path)
-            ?? throw new InvalidOperationException("Application data path has no parent directory.");
+                        ?? throw new InvalidOperationException("Application data path has no parent directory.");
         Directory.CreateDirectory(directory);
         var temporaryPath = Path.Combine(directory, $".{Guid.NewGuid():N}.tmp");
         try

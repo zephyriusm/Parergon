@@ -12,25 +12,36 @@ namespace Parergon.App.ViewModels;
 /// </summary>
 public sealed partial class StudioWorkspaceViewModel
 {
-    private static readonly TemplateCategory[] TemplateCategoryOrder = [
-        TemplateCategory.Horizontal, TemplateCategory.Vertical, TemplateCategory.Overlay, TemplateCategory.Composite, TemplateCategory.Frame,
+    private static readonly TemplateCategory[] TemplateCategoryOrder =
+    [
+        TemplateCategory.Horizontal, TemplateCategory.Vertical, TemplateCategory.Overlay, TemplateCategory.Composite,
+        TemplateCategory.Frame,
     ];
-    private string _templateSearchText = "";
-    private GalleryTemplateFilterViewModel? _templateFilter;
+
+    private string                                         _templateSearchText = "";
+    private GalleryTemplateFilterViewModel?                _templateFilter;
     private IReadOnlyList<GalleryTemplateFilterViewModel>? _templateFilters;
-    private bool _templatesInitialized;
+    private bool                                           _templatesInitialized;
 
     private readonly Dictionary<StudioLibraryEntryViewModel, StudioTemplateCardViewModel> _templateCards = [];
 
     /// <summary>The user's templates, most recently edited first.</summary>
-    public ObservableCollection<StudioTemplateCardViewModel> MyTemplates { get; } = [];
+    public ObservableCollection<StudioTemplateCardViewModel> MyTemplates
+    {
+        get;
+    } = [];
+
     /// <summary>The bundled templates, in style-strip category order.</summary>
-    public ObservableCollection<StudioTemplateCardViewModel> BuiltInTemplates { get; } = [];
-    public bool HasMyTemplates => MyTemplates.Count != 0;
-    public bool HasBuiltInTemplates => BuiltInTemplates.Count != 0;
+    public ObservableCollection<StudioTemplateCardViewModel> BuiltInTemplates
+    {
+        get;
+    } = [];
+
+    public bool HasMyTemplates       => MyTemplates.Count != 0;
+    public bool HasBuiltInTemplates  => BuiltInTemplates.Count != 0;
     public bool HasNoTemplateMatches => !HasMyTemplates && !HasBuiltInTemplates && LibraryEntries.Count != 0;
-    public bool ShowsStartPage => !HasDraft;
-    public bool ShowsTemplateDrawer => HasDraft && IsLibraryExpanded;
+    public bool ShowsStartPage       => !HasDraft;
+    public bool ShowsTemplateDrawer  => HasDraft && IsLibraryExpanded;
 
     public IReadOnlyList<GalleryTemplateFilterViewModel> TemplateFilters
     {
@@ -38,11 +49,16 @@ public sealed partial class StudioWorkspaceViewModel
         {
             if (_templateFilters is null)
             {
-                _templateFilters = [new(null, _localization, SelectTemplateFilter),
-                    .. TemplateCategoryOrder.Select(category => new GalleryTemplateFilterViewModel(category, _localization, SelectTemplateFilter))];
-                _templateFilter = _templateFilters[0];
+                _templateFilters =
+                [
+                    new(null, _localization, SelectTemplateFilter),
+                    .. TemplateCategoryOrder.Select(category =>
+                        new GalleryTemplateFilterViewModel(category, _localization, SelectTemplateFilter))
+                ];
+                _templateFilter            = _templateFilters[0];
                 _templateFilter.IsSelected = true;
             }
+
             return _templateFilters;
         }
     }
@@ -60,24 +76,30 @@ public sealed partial class StudioWorkspaceViewModel
     }
 
     public IAsyncRelayCommand<StudioLibraryEntryViewModel?> OpenTemplateCommand => _openTemplateCommand ??=
-        new AsyncRelayCommand<StudioLibraryEntryViewModel?>(entry => OpenEntryAsync(entry, copy: false), CanUseTemplate);
+        new AsyncRelayCommand<StudioLibraryEntryViewModel?>(entry => OpenEntryAsync(entry, copy: false),
+            CanUseTemplate);
+
     public IAsyncRelayCommand<StudioLibraryEntryViewModel?> DeriveTemplateCommand => _deriveTemplateCommand ??=
         new AsyncRelayCommand<StudioLibraryEntryViewModel?>(entry => OpenEntryAsync(entry, copy: true), CanUseTemplate);
+
     public IAsyncRelayCommand<StudioLibraryEntryViewModel?> DuplicateTemplateCommand => _duplicateTemplateCommand ??=
         new AsyncRelayCommand<StudioLibraryEntryViewModel?>(DuplicateEntryAsync, CanUseTemplate);
+
     public RelayCommand<StudioLibraryEntryViewModel?> RenameTemplateCommand => _renameTemplateCommand ??=
         new RelayCommand<StudioLibraryEntryViewModel?>(entry => ManageEntry(entry, delete: false), CanManageTemplate);
+
     public RelayCommand<StudioLibraryEntryViewModel?> DeleteTemplateCommand => _deleteTemplateCommand ??=
         new RelayCommand<StudioLibraryEntryViewModel?>(entry => ManageEntry(entry, delete: true), CanManageTemplate);
+
     public RelayCommand ToggleTemplateDrawerCommand => _toggleTemplateDrawerCommand ??=
         new RelayCommand(() => IsLibraryExpanded = !IsLibraryExpanded, () => HasDraft);
 
     private IAsyncRelayCommand<StudioLibraryEntryViewModel?>? _openTemplateCommand;
     private IAsyncRelayCommand<StudioLibraryEntryViewModel?>? _deriveTemplateCommand;
     private IAsyncRelayCommand<StudioLibraryEntryViewModel?>? _duplicateTemplateCommand;
-    private RelayCommand<StudioLibraryEntryViewModel?>? _renameTemplateCommand;
-    private RelayCommand<StudioLibraryEntryViewModel?>? _deleteTemplateCommand;
-    private RelayCommand? _toggleTemplateDrawerCommand;
+    private RelayCommand<StudioLibraryEntryViewModel?>?       _renameTemplateCommand;
+    private RelayCommand<StudioLibraryEntryViewModel?>?       _deleteTemplateCommand;
+    private RelayCommand?                                     _toggleTemplateDrawerCommand;
 
     /// <summary>
     /// The draft a library template opens as. Built-in templates (and any template when <paramref name="copy"/>)
@@ -101,7 +123,7 @@ public sealed partial class StudioWorkspaceViewModel
                 return "";
             }
 
-            var draft = _activeDraft!;
+            var draft  = _activeDraft!;
             var origin = draft.Metadata.Origin ?? (draft.IsCopy ? draft.Source : null);
             if (origin?.TemplateId is not { } id || id == draft.SaveTarget?.TemplateId)
             {
@@ -114,10 +136,13 @@ public sealed partial class StudioWorkspaceViewModel
                 return "";
             }
 
-            var source = origin.ContentRevision is { } revision && !id.StartsWith("builtin.", StringComparison.Ordinal) ? name + " v" + revision.ToString(_localization.Culture) : name;
+            var source = origin.ContentRevision is { } revision && !id.StartsWith("builtin.", StringComparison.Ordinal)
+                ? name + " v" + revision.ToString(_localization.Culture)
+                : name;
             return string.Format(_localization.Culture, Text("Studio_BasedOn", "Based on {0}"), source);
         }
     }
+
     public bool HasBasedOn => BasedOnText.Length != 0;
 
     private void InitializeTemplates()
@@ -127,7 +152,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        _templatesInitialized = true;
+        _templatesInitialized            =  true;
         LibraryEntries.CollectionChanged += OnTemplateEntriesChanged;
         RefreshTemplateGrid();
     }
@@ -146,7 +171,7 @@ public sealed partial class StudioWorkspaceViewModel
             _templateFilter.IsSelected = false;
         }
 
-        _templateFilter = filter;
+        _templateFilter   = filter;
         filter.IsSelected = true;
         RefreshTemplateGrid();
     }
@@ -155,10 +180,14 @@ public sealed partial class StudioWorkspaceViewModel
     {
         _ = TemplateFilters;
         var terms = TemplateSearchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        bool Matches(StudioLibraryEntryViewModel entry) => (_templateFilter?.Category is not { } category || entry.Category == category)
+
+        bool Matches(StudioLibraryEntryViewModel entry) =>
+            (_templateFilter?.Category is not { } category || entry.Category == category)
             && terms.All(term => entry.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)
-                || entry.Description.Contains(term, StringComparison.CurrentCultureIgnoreCase)
-                || entry.Document.Tags.Any(tag => tag.Contains(term, StringComparison.CurrentCultureIgnoreCase)));
+                                 || entry.Description.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                                 || entry.Document.Tags.Any(tag =>
+                                     tag.Contains(term, StringComparison.CurrentCultureIgnoreCase)));
+
         foreach (var stale in _templateCards.Keys.Where(entry => !LibraryEntries.Contains(entry)).ToArray())
         {
             _templateCards.Remove(stale);
@@ -168,8 +197,8 @@ public sealed partial class StudioWorkspaceViewModel
         Replace(MyTemplates, visible.Where(entry => entry.IsUserTemplate)
             .OrderByDescending(entry => entry.UpdatedAt).ThenBy(entry => entry.Name, StringComparer.CurrentCulture));
         Replace(BuiltInTemplates, TemplateCategoryOrder.SelectMany(category => visible
-            .Where(entry => !entry.IsUserTemplate && entry.Category == category)
-            .OrderBy(entry => entry.Name, StringComparer.CurrentCulture))
+                .Where(entry => !entry.IsUserTemplate && entry.Category == category)
+                .OrderBy(entry => entry.Name, StringComparer.CurrentCulture))
             .Concat(visible.Where(entry => !entry.IsUserTemplate && !TemplateCategoryOrder.Contains(entry.Category))));
         OnPropertyChanged(nameof(HasMyTemplates));
         OnPropertyChanged(nameof(HasBuiltInTemplates));
@@ -177,7 +206,8 @@ public sealed partial class StudioWorkspaceViewModel
         OnPropertyChanged(nameof(BasedOnText));
         OnPropertyChanged(nameof(HasBasedOn));
 
-        void Replace(ObservableCollection<StudioTemplateCardViewModel> target, IEnumerable<StudioLibraryEntryViewModel> items)
+        void Replace(ObservableCollection<StudioTemplateCardViewModel> target,
+            IEnumerable<StudioLibraryEntryViewModel> items)
         {
             var desired = items.Select(Card).ToArray();
             if (target.SequenceEqual(desired))
@@ -204,7 +234,9 @@ public sealed partial class StudioWorkspaceViewModel
     }
 
     private bool CanUseTemplate(StudioLibraryEntryViewModel? entry) => entry is not null && CanChangeDraft;
-    private bool CanManageTemplate(StudioLibraryEntryViewModel? entry) => entry is { IsUserTemplate: true } && CanChangeDraft;
+
+    private bool CanManageTemplate(StudioLibraryEntryViewModel? entry) =>
+        entry is { IsUserTemplate: true } && CanChangeDraft;
 
     private async Task OpenEntryAsync(StudioLibraryEntryViewModel? entry, bool copy)
     {
@@ -223,7 +255,8 @@ public sealed partial class StudioWorkspaceViewModel
                 return;
             }
 
-            SelectedLibraryEntry = LibraryEntries.FirstOrDefault(item => item.TemplateId == document.TemplateId) ?? SelectedLibraryEntry;
+            SelectedLibraryEntry = LibraryEntries.FirstOrDefault(item => item.TemplateId == document.TemplateId) ??
+                                   SelectedLibraryEntry;
             var draft = CreateLibraryDraft(document, copy);
             RequestDraftChange(() => ReplaceDraft(draft));
         }
@@ -260,8 +293,8 @@ public sealed partial class StudioWorkspaceViewModel
                 Name = CopyName(document.Name),
                 Origin = new TemplateOrigin
                 {
-                    TemplateId = document.TemplateId,
-                    TemplateName = document.Name,
+                    TemplateId      = document.TemplateId,
+                    TemplateName    = document.Name,
                     ContentRevision = document.CurrentRevision.ContentRevision,
                 },
             };
@@ -281,7 +314,8 @@ public sealed partial class StudioWorkspaceViewModel
                 QueueThumbnail(written);
             }
 
-            SetNotification(string.Format(_localization.Culture, Text("Studio_Duplicated", "Copied to My templates as “{0}”."), written.Name));
+            SetNotification(string.Format(_localization.Culture,
+                Text("Studio_Duplicated", "Copied to My templates as “{0}”."), written.Name));
         }
         catch (OperationCanceledException) when (linked.IsCancellationRequested)
         {
@@ -307,12 +341,16 @@ public sealed partial class StudioWorkspaceViewModel
         BeginLibraryOperation(delete);
     }
 
-    private string CopyName(string name) => string.Format(_localization.Culture, Text("Studio_CopyName", "{0} copy"), name);
+    private string CopyName(string name) =>
+        string.Format(_localization.Culture, Text("Studio_CopyName", "{0} copy"), name);
 
     private void RefreshTemplateCommands()
     {
-        foreach (var command in new IRelayCommand?[] { _openTemplateCommand, _deriveTemplateCommand, _duplicateTemplateCommand,
-            _renameTemplateCommand, _deleteTemplateCommand, _toggleTemplateDrawerCommand })
+        foreach (var command in new IRelayCommand?[]
+                 {
+                     _openTemplateCommand, _deriveTemplateCommand, _duplicateTemplateCommand,
+                     _renameTemplateCommand, _deleteTemplateCommand, _toggleTemplateDrawerCommand
+                 })
         {
             command?.NotifyCanExecuteChanged();
         }
@@ -327,14 +365,14 @@ public sealed partial class StudioWorkspaceViewModel
 /// <summary>One template in the Studio grid; its menu acts on the entry through the workspace commands.</summary>
 public sealed class StudioTemplateCardViewModel : ViewModelBase
 {
-    private readonly StudioWorkspaceViewModel _workspace;
+    private readonly StudioWorkspaceViewModel                   _workspace;
     private readonly Services.Localization.ILocalizationService _localization;
 
     internal StudioTemplateCardViewModel(StudioLibraryEntryViewModel entry, StudioWorkspaceViewModel workspace,
         Services.Localization.ILocalizationService localization)
     {
-        Entry = entry;
-        _workspace = workspace;
+        Entry         = entry;
+        _workspace    = workspace;
         _localization = localization;
     }
 
@@ -342,11 +380,15 @@ public sealed class StudioTemplateCardViewModel : ViewModelBase
     {
         get;
     }
-    public bool IsUserTemplate => Entry.IsUserTemplate;
-    public string CategoryLabel => _localization.Get("Gallery_Filter" + Entry.Category, Entry.Category.ToString());
+
+    public bool   IsUserTemplate => Entry.IsUserTemplate;
+    public string CategoryLabel  => _localization.Get("Gallery_Filter" + Entry.Category, Entry.Category.ToString());
+
     /// <summary>The template this one was made from, if any.</summary>
     public string BasedOnLabel => Entry.Document.Origin is { TemplateName: { Length: > 0 } name }
-        ? string.Format(_localization.Culture, _localization.Get("Studio_BasedOn", "Based on {0}"), name) : "";
+        ? string.Format(_localization.Culture, _localization.Get("Studio_BasedOn", "Based on {0}"), name)
+        : "";
+
     public string DetailLabel => BasedOnLabel.Length != 0 ? CategoryLabel + " · " + BasedOnLabel : CategoryLabel;
     public IAsyncRelayCommand<StudioLibraryEntryViewModel?> OpenCommand => _workspace.OpenTemplateCommand;
     public IAsyncRelayCommand<StudioLibraryEntryViewModel?> DeriveCommand => _workspace.DeriveTemplateCommand;

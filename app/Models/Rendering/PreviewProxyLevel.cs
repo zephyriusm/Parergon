@@ -6,7 +6,7 @@ namespace Parergon.App.Models.Rendering;
 /// </summary>
 public enum PreviewProxyLevel
 {
-    Original = 0,
+    Original     = 0,
     LongEdge1024 = 1024,
     LongEdge1536 = 1536,
     LongEdge2048 = 2048,

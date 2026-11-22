@@ -21,16 +21,17 @@ public partial class LogoSizeEditor : UserControl
     public static readonly StyledProperty<string> AutoLabelProperty = AvaloniaProperty.Register<LogoSizeEditor, string>(
         nameof(AutoLabel), "Auto");
 
-    public static readonly RoutedEvent<RoutedEventArgs> ValueCommittedEvent = RoutedEvent.Register<LogoSizeEditor, RoutedEventArgs>(
-        nameof(ValueCommitted), RoutingStrategies.Bubble);
+    public static readonly RoutedEvent<RoutedEventArgs> ValueCommittedEvent =
+        RoutedEvent.Register<LogoSizeEditor, RoutedEventArgs>(
+            nameof(ValueCommitted), RoutingStrategies.Bubble);
 
     private readonly ListBox _presets;
-    private bool _updatingInput;
-    private bool _updatingPresets;
-    private bool _hasDraft;
-    private bool _committing;
-    private long _bindingGeneration;
-    private long _presetGeneration;
+    private          bool    _updatingInput;
+    private          bool    _updatingPresets;
+    private          bool    _hasDraft;
+    private          bool    _committing;
+    private          long    _bindingGeneration;
+    private          long    _presetGeneration;
 
     private Flyout PresetFlyout => (Flyout)LogoSizePresetButton.Flyout!;
 
@@ -39,7 +40,7 @@ public partial class LogoSizeEditor : UserControl
         InitializeComponent();
         _presets = (ListBox)PresetFlyout.Content!;
         ApplyAutoLabel();
-        _presets.SelectionChanged += OnPresetSelectionChanged;
+        _presets.SelectionChanged  += OnPresetSelectionChanged;
         _presets.ContainerPrepared += OnPresetContainerPrepared;
         PresetFlyout.Opening += (_, _) =>
         {
@@ -47,15 +48,16 @@ public partial class LogoSizeEditor : UserControl
             if (LogoSizeShell.Bounds.Width > 0)
             {
                 var width = Math.Max(88, Math.Round(LogoSizeShell.Bounds.Width) - 10);
-                _presets.Width = width;
+                _presets.Width    = width;
                 _presets.MinWidth = width;
             }
+
             ClearPresetSelection();
             UpdatePresetContainers();
         };
-        PresetFlyout.Closed += (_, _) => ClearPresetSelection();
+        PresetFlyout.Closed           += (_, _) => ClearPresetSelection();
         LogoSizeInput.PropertyChanged += OnInputPropertyChanged;
-        PropertyChanged += OnEditorPropertyChanged;
+        PropertyChanged               += OnEditorPropertyChanged;
         DataContextChanged += (_, _) =>
         {
             _bindingGeneration++;
@@ -101,6 +103,7 @@ public partial class LogoSizeEditor : UserControl
             CancelEdit();
             return false;
         }
+
         if (!_hasDraft)
         {
             return false;
@@ -112,12 +115,17 @@ public partial class LogoSizeEditor : UserControl
             LogoSizeShell.Classes.Set("invalid", true);
             return false;
         }
+
         _committing = true;
         try
         {
             SetCurrentValue(TextProperty, normalized);
         }
-        finally { _committing = false; }
+        finally
+        {
+            _committing = false;
+        }
+
         RestoreDraft();
         LogoSizeShell.Classes.Set("invalid", false);
         RaiseEvent(new RoutedEventArgs(ValueCommittedEvent));
@@ -132,7 +140,8 @@ public partial class LogoSizeEditor : UserControl
 
     private string EffectiveAutoLabel() => string.IsNullOrWhiteSpace(AutoLabel) ? "Auto" : AutoLabel.Trim();
 
-    private IReadOnlyList<string> BuildPresets() => [
+    private IReadOnlyList<string> BuildPresets() =>
+    [
         EffectiveAutoLabel(),
         .. LogoSizePolicy.Presets.Select(value => value.ToString(CultureInfo.InvariantCulture)),
     ];
@@ -152,6 +161,7 @@ public partial class LogoSizeEditor : UserControl
         {
             RestoreDraft();
         }
+
         if (PresetFlyout.IsOpen)
         {
             UpdatePresetContainers();
@@ -160,16 +170,20 @@ public partial class LogoSizeEditor : UserControl
 
     private void RestoreDraft()
     {
-        var display = FormatDisplayText(Text);
+        var display  = FormatDisplayText(Text);
         var showUnit = !IsAutomaticToken(Text);
         _updatingInput = true;
         try
         {
             LogoSizeInput.SetCurrentValue(TextBox.TextProperty, display);
         }
-        finally { _updatingInput = false; }
+        finally
+        {
+            _updatingInput = false;
+        }
+
         LogoSizeUnitLabel.IsVisible = showUnit;
-        _hasDraft = false;
+        _hasDraft                   = false;
     }
 
     private void OnInputPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -179,7 +193,7 @@ public partial class LogoSizeEditor : UserControl
             return;
         }
 
-        _hasDraft = !string.Equals(DraftText, FormatDisplayText(Text), StringComparison.Ordinal);
+        _hasDraft                   = !string.Equals(DraftText, FormatDisplayText(Text), StringComparison.Ordinal);
         LogoSizeUnitLabel.IsVisible = !IsAutomaticToken(DraftText);
         LogoSizeShell.Classes.Set("invalid", false);
     }
@@ -194,10 +208,12 @@ public partial class LogoSizeEditor : UserControl
                 UpdatePresetContainers();
             }
         }
+
         if (e.Property == AutoLabelProperty)
         {
             ApplyAutoLabel();
         }
+
         if ((e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty) && !IsEffectivelyEnabled)
         {
             CancelEdit();
@@ -213,8 +229,8 @@ public partial class LogoSizeEditor : UserControl
         }
 
         if (e.Source is Visual source && source.GetSelfAndVisualAncestors()
-            .TakeWhile(visual => !ReferenceEquals(visual, LogoSizeShell))
-            .Any(visual => visual is Button or TextBox))
+                .TakeWhile(visual => !ReferenceEquals(visual, LogoSizeShell))
+                .Any(visual => visual is Button or TextBox))
         {
             return;
         }
@@ -285,11 +301,15 @@ public partial class LogoSizeEditor : UserControl
         {
             _presets.SelectedItem = null;
         }
-        finally { _updatingPresets = false; }
+        finally
+        {
+            _updatingPresets = false;
+        }
     }
 
     private void OnPresetContainerPrepared(object? sender, ContainerPreparedEventArgs e) =>
-        e.Container.Classes.Set("current", string.Equals(e.Container.DataContext as string, CurrentPresetValue(), StringComparison.Ordinal));
+        e.Container.Classes.Set("current",
+            string.Equals(e.Container.DataContext as string, CurrentPresetValue(), StringComparison.Ordinal));
 
     private void UpdatePresetContainers()
     {
@@ -298,9 +318,11 @@ public partial class LogoSizeEditor : UserControl
         {
             if (_presets.ContainerFromIndex(i) is { } container)
             {
-                container.Classes.Set("current", string.Equals(_presets.Items[i] as string, current, StringComparison.Ordinal));
+                container.Classes.Set("current",
+                    string.Equals(_presets.Items[i] as string, current, StringComparison.Ordinal));
             }
         }
+
         if (current is not null && _presets.Items.Cast<string>().Contains(current, StringComparer.Ordinal))
         {
             _presets.ScrollIntoView(current);
@@ -309,6 +331,8 @@ public partial class LogoSizeEditor : UserControl
 
     private string? CurrentPresetValue() =>
         LogoSizePolicy.TryNormalize(Text, out var normalized, AutoLabel)
-            ? (string.Equals(normalized, LogoSizePolicy.AutoToken, StringComparison.Ordinal) ? EffectiveAutoLabel() : normalized)
+            ? (string.Equals(normalized, LogoSizePolicy.AutoToken, StringComparison.Ordinal)
+                ? EffectiveAutoLabel()
+                : normalized)
             : Text?.Trim();
 }

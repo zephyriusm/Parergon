@@ -25,10 +25,12 @@ public sealed class TemplatePreviewRegistryTests
     [InlineData("travel_journal")]
     public void Shipped_preview_loads_by_the_published_thumbnail_identity_at_card_resolution(string name)
     {
-        using var entry = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json")));
-        var id = entry.RootElement.GetProperty("thumbnailId").GetString()!;
-        var registry = new TemplatePreviewRegistry();
-        using var bitmap = registry.TryLoadFixedPreview(id, 384);
+        using var entry =
+            JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "templates", name,
+                "template.json")));
+        var       id       = entry.RootElement.GetProperty("thumbnailId").GetString()!;
+        var       registry = new TemplatePreviewRegistry();
+        using var bitmap   = registry.TryLoadFixedPreview(id, 384);
         Assert.NotNull(bitmap);
         Assert.Equal(384, Math.Max(bitmap.PixelSize.Width, bitmap.PixelSize.Height));
         Assert.NotNull(registry.TryGetSample(id));
@@ -49,10 +51,11 @@ public sealed class TemplatePreviewRegistryTests
     public void Fixed_cards_never_layout_text_and_each_bitmap_has_independent_ownership()
     {
         var measurement = new StubTextMeasurementService();
-        using var services = new ServiceCollection().AddWatermarkApplication().AddSingleton<ITextMeasurementService>(measurement).BuildServiceProvider();
-        var registry = services.GetRequiredService<TemplatePreviewRegistry>();
-        var first = registry.TryLoadFixedPreview("v8.classic-camera");
-        using var second = registry.TryLoadFixedPreview("v8.classic-camera");
+        using var services = new ServiceCollection().AddWatermarkApplication()
+            .AddSingleton<ITextMeasurementService>(measurement).BuildServiceProvider();
+        var       registry = services.GetRequiredService<TemplatePreviewRegistry>();
+        var       first    = registry.TryLoadFixedPreview("v8.classic-camera");
+        using var second   = registry.TryLoadFixedPreview("v8.classic-camera");
         Assert.NotNull(first);
         Assert.NotNull(second);
         Assert.NotSame(first, second);
@@ -95,7 +98,8 @@ public sealed class TemplatePreviewRegistryTests
     public void Corrupt_files_are_reported_once_without_triggering_a_fallback_renderer(bool signature)
     {
         var directory = CreateDirectory();
-        File.WriteAllBytes(Path.Combine(directory, "bad.png"), signature ? [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0] : [1, 2, 3]);
+        File.WriteAllBytes(Path.Combine(directory, "bad.png"),
+            signature ? [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0] : [1, 2, 3]);
         WriteManifest(directory, Entry("bad.png", 768, 600));
         var registry = CreateRegistry(directory);
         Assert.Null(registry.TryLoadFixedPreview("fixture.preview"));
@@ -107,11 +111,13 @@ public sealed class TemplatePreviewRegistryTests
     public void Dimensions_are_validated_and_duplicate_ids_keep_the_first_registration()
     {
         var directory = CreateDirectory();
-        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "v8", "classic_camera.png"), Path.Combine(directory, "card.png"));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "v8", "classic_camera.png"),
+            Path.Combine(directory, "card.png"));
         using var original = new Bitmap(Path.Combine(directory, "card.png"));
-        WriteManifest(directory, Entry("card.png", original.PixelSize.Width, original.PixelSize.Height), Entry("missing.png", 768, 600));
-        var registry = CreateRegistry(directory);
-        using var loaded = registry.TryLoadFixedPreview("fixture.preview");
+        WriteManifest(directory, Entry("card.png", original.PixelSize.Width, original.PixelSize.Height),
+            Entry("missing.png", 768, 600));
+        var       registry = CreateRegistry(directory);
+        using var loaded   = registry.TryLoadFixedPreview("fixture.preview");
         Assert.NotNull(loaded);
         Assert.Single(registry.Warnings);
         WriteManifest(directory, Entry("card.png", original.PixelSize.Width + 1, original.PixelSize.Height));
@@ -135,25 +141,35 @@ public sealed class TemplatePreviewRegistryTests
         Assert.NotEmpty(registry.Warnings);
     }
 
-    private static object Entry(string file, int width, int height) => new { id = "fixture.preview", file, size = new[] { width, height }, sampleId = "sample" };
-    private static TemplatePreviewRegistry CreateRegistry(string directory) => new(new TemplatePreviewRegistryOptions { DirectoryPath = directory });
+    private static object Entry(string file, int width, int height) => new
+    {
+        id = "fixture.preview", file, size = new[] { width, height }, sampleId = "sample"
+    };
+
+    private static TemplatePreviewRegistry CreateRegistry(string directory) =>
+        new(new TemplatePreviewRegistryOptions { DirectoryPath = directory });
+
     private static string CreateDirectory()
     {
         var directory = Directory.CreateTempSubdirectory("ParergonPreviewRegistry-").FullName;
-        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "sample.png"), Path.Combine(directory, "sample.png"));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "assets", "template-previews", "sample.png"),
+            Path.Combine(directory, "sample.png"));
         return directory;
     }
+
     private static void WriteManifest(string directory, params object[] previews)
     {
         using var sample = new Bitmap(Path.Combine(directory, "sample.png"));
-        var registration = new TemplatePreviewSampleRegistration("sample.png", null, sample.PixelSize.Width, sample.PixelSize.Height,
+        var registration = new TemplatePreviewSampleRegistration("sample.png", null, sample.PixelSize.Width,
+            sample.PixelSize.Height,
             sample.PixelSize.Width, sample.PixelSize.Height, new ImageMetadata { Orientation = 1 });
-        File.WriteAllText(Path.Combine(directory, "library-previews.json"), JsonSerializer.Serialize(new
-        {
-            version = 4,
-            samples = new Dictionary<string, TemplatePreviewSampleRegistration> { ["sample"] = registration },
-            previews
-        },
+        File.WriteAllText(Path.Combine(directory, "library-previews.json"), JsonSerializer.Serialize(
+            new
+            {
+                version = 4,
+                samples = new Dictionary<string, TemplatePreviewSampleRegistration> { ["sample"] = registration },
+                previews
+            },
             new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
     }
 }

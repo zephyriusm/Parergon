@@ -13,23 +13,23 @@ namespace Parergon.App.Services.Images;
 /// </summary>
 public sealed class ThumbnailScheduler : IDisposable
 {
-    private readonly object _sync = new();
-    private readonly ThumbnailCache _cache;
-    private readonly NativeThumbnailBitmapRenderer _renderer;
-    private readonly CancellationTokenSource _shutdown = new();
-    private readonly Dictionary<ThumbnailKey, Operation> _operations = [];
-    private readonly PriorityQueue<QueuedOperation, (int Priority, long Sequence)> _queue = new();
-    private readonly SemaphoreSlim _queueSignal = new(0);
-    private readonly Task[] _workers;
-    private long _sequence;
-    private bool _isDisposed;
+    private readonly object                                                        _sync = new();
+    private readonly ThumbnailCache                                                _cache;
+    private readonly NativeThumbnailBitmapRenderer                                 _renderer;
+    private readonly CancellationTokenSource                                       _shutdown    = new();
+    private readonly Dictionary<ThumbnailKey, Operation>                           _operations  = [];
+    private readonly PriorityQueue<QueuedOperation, (int Priority, long Sequence)> _queue       = new();
+    private readonly SemaphoreSlim                                                 _queueSignal = new(0);
+    private readonly Task[]                                                        _workers;
+    private          long                                                          _sequence;
+    private          bool                                                          _isDisposed;
 
     public ThumbnailScheduler(
         ThumbnailCache cache,
         NativeThumbnailBitmapRenderer renderer,
         ThumbnailSettings settings)
     {
-        _cache = cache ?? throw new ArgumentNullException(nameof(cache));
+        _cache    = cache ?? throw new ArgumentNullException(nameof(cache));
         _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
         ArgumentNullException.ThrowIfNull(settings);
         if (settings.ThumbnailWorkerCount <= 0)
@@ -90,7 +90,8 @@ public sealed class ThumbnailScheduler : IDisposable
         ArgumentNullException.ThrowIfNull(keysToKeep);
         lock (_sync)
         {
-            foreach (var operation in _operations.Values.Where(operation => !keysToKeep.Contains(operation.Request.Key)).ToArray())
+            foreach (var operation in _operations.Values.Where(operation => !keysToKeep.Contains(operation.Request.Key))
+                         .ToArray())
             {
                 operation.IsCancelled = true;
                 operation.Subscribers.Clear();
@@ -105,7 +106,9 @@ public sealed class ThumbnailScheduler : IDisposable
         lock (_sync)
         {
             foreach (var operation in _operations.Values
-                         .Where(operation => StringComparer.OrdinalIgnoreCase.Equals(operation.Request.Key.ImageIdentity, imageIdentity))
+                         .Where(operation =>
+                             StringComparer.OrdinalIgnoreCase.Equals(operation.Request.Key.ImageIdentity,
+                                 imageIdentity))
                          .ToArray())
             {
                 operation.IsCancelled = true;
@@ -130,6 +133,7 @@ public sealed class ThumbnailScheduler : IDisposable
                 operation.IsCancelled = true;
                 operation.Subscribers.Clear();
             }
+
             _operations.Clear();
         }
 
@@ -160,8 +164,8 @@ public sealed class ThumbnailScheduler : IDisposable
                     continue;
                 }
 
-                WriteableBitmap? bitmap = null;
-                Exception? failure = null;
+                WriteableBitmap? bitmap  = null;
+                Exception?       failure = null;
                 try
                 {
                     if (operation.IsCancelled)
@@ -181,7 +185,7 @@ public sealed class ThumbnailScheduler : IDisposable
                 }
 
                 List<Subscriber>? subscribers = null;
-                ThumbnailPriority retention = ThumbnailPriority.Remaining;
+                ThumbnailPriority retention   = ThumbnailPriority.Remaining;
                 lock (_sync)
                 {
                     if (_operations.TryGetValue(operation.Request.Key, out var current)
@@ -190,7 +194,7 @@ public sealed class ThumbnailScheduler : IDisposable
                     {
                         _operations.Remove(operation.Request.Key);
                         subscribers = [.. operation.Subscribers];
-                        retention = operation.Priority;
+                        retention   = operation.Priority;
                     }
                 }
 
@@ -208,7 +212,8 @@ public sealed class ThumbnailScheduler : IDisposable
 
                 if (bitmap is null)
                 {
-                    PublishFailure(subscribers, new InvalidOperationException("Thumbnail producer returned no bitmap."));
+                    PublishFailure(subscribers,
+                        new InvalidOperationException("Thumbnail producer returned no bitmap."));
                     continue;
                 }
 
@@ -267,13 +272,14 @@ public sealed class ThumbnailScheduler : IDisposable
             {
                 lease.Dispose();
             }
+
             return;
         }
 
         for (var index = 0; index < subscribers.Count; index++)
         {
             var subscriber = subscribers[index];
-            var lease = leases[index];
+            var lease      = leases[index];
             Dispatcher.UIThread.Post(() =>
             {
                 subscriber.Commit(lease);
@@ -301,28 +307,32 @@ public sealed class ThumbnailScheduler : IDisposable
     {
         public Operation(ThumbnailRequest request, ThumbnailPriority priority)
         {
-            Request = request;
+            Request  = request;
             Priority = priority;
         }
 
         public int Generation
         {
-            get; set;
+            get;
+            set;
         }
 
         public bool IsCancelled
         {
-            get; set;
+            get;
+            set;
         }
 
         public bool IsRunning
         {
-            get; set;
+            get;
+            set;
         }
 
         public ThumbnailPriority Priority
         {
-            get; set;
+            get;
+            set;
         }
 
         public ThumbnailRequest Request
@@ -330,7 +340,10 @@ public sealed class ThumbnailScheduler : IDisposable
             get;
         }
 
-        public List<Subscriber> Subscribers { get; } = [];
+        public List<Subscriber> Subscribers
+        {
+            get;
+        } = [];
     }
 
     private sealed record QueuedOperation(Operation Operation, int Generation);

@@ -14,12 +14,16 @@ internal abstract class Shape
 {
     public abstract JsonNode? Read(PNode node, string path, PositionedDocument document);
     public abstract JsonNode? Write(JsonNode? full, string path);
+
     /// <summary>The object form with nothing collapsed to a scalar; only object-like shapes have one.</summary>
     public virtual JsonObject WriteAsObject(JsonNode? full, string path) =>
         throw new InvalidOperationException(path + ": this value has no object form.");
+
     /// <summary>The property names this shape reads from an object it shares with its owner.</summary>
     public virtual IEnumerable<string> Claim(PNode host) => [];
+
     public virtual bool HasRequired => false;
+
     /// <summary>A short phrase for error messages, such as "a number".</summary>
     public abstract string Expected
     {
@@ -32,48 +36,65 @@ internal abstract class Shape
 internal sealed class LazyShape(Func<Shape> source) : Shape
 {
     private Shape? _shape;
-    private Shape Inner => _shape ??= source();
-    public Shape Target => Inner;
-    public override JsonNode? Read(PNode node, string path, PositionedDocument document) => Inner.Read(node, path, document);
+    private Shape  Inner  => _shape ??= source();
+    public  Shape  Target => Inner;
+
+    public override JsonNode? Read(PNode node, string path, PositionedDocument document) =>
+        Inner.Read(node, path, document);
+
     public override JsonNode? Write(JsonNode? full, string path) => Inner.Write(full, path);
     public override JsonObject WriteAsObject(JsonNode? full, string path) => Inner.WriteAsObject(full, path);
     public override IEnumerable<string> Claim(PNode host) => Inner.Claim(host);
-    public override bool HasRequired => Inner.HasRequired;
-    public override string Expected => Inner.Expected;
+    public override bool   HasRequired => Inner.HasRequired;
+    public override string Expected    => Inner.Expected;
 }
 
 internal sealed class NumberShape(bool integer = false) : Shape
 {
-    public bool Integer => integer;
+    public          bool   Integer  => integer;
     public override string Expected => integer ? "a whole number" : "a number";
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
     {
         if (node.Kind != PKind.Number || integer && node.Number != Math.Floor(node.Number))
         {
             throw document.Error(node.Offset, path, $"Expected {Expected}.");
         }
+
         return PositionedJson.Number(node.Number);
     }
+
     public override JsonNode? Write(JsonNode? full, string path) =>
-        PositionedJson.TryNumber(full, out var value) ? PositionedJson.Number(value) : throw Undeclared(path, "expected a number.");
+        PositionedJson.TryNumber(full, out var value)
+            ? PositionedJson.Number(value)
+            : throw Undeclared(path, "expected a number.");
 }
 
 internal sealed class ConstantShape(int value) : Shape
 {
-    public int Value => value;
+    public          int    Value    => value;
     public override string Expected => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document) =>
-        node.Kind == PKind.Number && node.Number == value ? JsonValue.Create(value)
+        node.Kind == PKind.Number && node.Number == value
+            ? JsonValue.Create(value)
             : throw document.Error(node.Offset, path, $"This reader only understands {value}.");
+
     public override JsonNode? Write(JsonNode? full, string path) =>
-        PositionedJson.TryNumber(full, out var number) && number == value ? JsonValue.Create(value) : throw Undeclared(path, $"expected {value}.");
+        PositionedJson.TryNumber(full, out var number) && number == value
+            ? JsonValue.Create(value)
+            : throw Undeclared(path, $"expected {value}.");
 }
 
 internal sealed class BoolShape : Shape
 {
     public override string Expected => "true or false";
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document) =>
-        node.Kind == PKind.Bool ? JsonValue.Create(node.Bool) : throw document.Error(node.Offset, path, "Expected true or false.");
+        node.Kind == PKind.Bool
+            ? JsonValue.Create(node.Bool)
+            : throw document.Error(node.Offset, path, "Expected true or false.");
+
     public override JsonNode? Write(JsonNode? full, string path) => full?.GetValueKind() switch
     {
         JsonValueKind.True => JsonValue.Create(true),
@@ -84,9 +105,10 @@ internal sealed class BoolShape : Shape
 
 internal sealed class StringShape(string expected = "text", string? pattern = null) : Shape
 {
-    private readonly Regex? _pattern = pattern is null ? null : new Regex(pattern, RegexOptions.CultureInvariant);
-    public string? Pattern => pattern;
-    public override string Expected => expected;
+    private readonly Regex?  _pattern = pattern is null ? null : new Regex(pattern, RegexOptions.CultureInvariant);
+    public           string? Pattern  => pattern;
+    public override  string  Expected => expected;
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
     {
         if (node.Kind != PKind.String)
@@ -98,16 +120,21 @@ internal sealed class StringShape(string expected = "text", string? pattern = nu
         {
             throw document.Error(node.Offset, path, $"\"{node.Text}\" is not {expected}.");
         }
+
         return JsonValue.Create(node.Text);
     }
+
     public override JsonNode? Write(JsonNode? full, string path) =>
-        full?.GetValueKind() == JsonValueKind.String ? JsonValue.Create(full.GetValue<string>()) : throw Undeclared(path, "expected a string.");
+        full?.GetValueKind() == JsonValueKind.String
+            ? JsonValue.Create(full.GetValue<string>())
+            : throw Undeclared(path, "expected a string.");
 }
 
 internal sealed class EnumShape(params string[] values) : Shape
 {
-    public IReadOnlyList<string> Values => values;
+    public          IReadOnlyList<string> Values => values;
     public override string Expected => "one of " + string.Join(", ", values.Select(value => "\"" + value + "\""));
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
     {
         if (node.Kind == PKind.String && Array.IndexOf(values, node.Text) >= 0)
@@ -118,9 +145,11 @@ internal sealed class EnumShape(params string[] values) : Shape
         var written = node.Kind == PKind.String ? "\"" + node.Text + "\" is not allowed here. " : "";
         throw document.Error(node.Offset, path, $"{written}Expected {Expected}.{ShapeText.Suggest(node.Text, values)}");
     }
+
     public override JsonNode? Write(JsonNode? full, string path) =>
         full?.GetValueKind() == JsonValueKind.String && Array.IndexOf(values, full.GetValue<string>()) >= 0
-            ? JsonValue.Create(full.GetValue<string>()) : throw Undeclared(path, "expected " + Expected + ".");
+            ? JsonValue.Create(full.GetValue<string>())
+            : throw Undeclared(path, "expected " + Expected + ".");
 }
 
 /// <summary>
@@ -129,8 +158,13 @@ internal sealed class EnumShape(params string[] values) : Shape
 /// </summary>
 internal sealed class WeightShape : Shape
 {
-    public static IReadOnlyList<string> Names { get; } = [.. FontWeightTiers.All.Select(FontWeightTiers.Name)];
+    public static IReadOnlyList<string> Names
+    {
+        get;
+    } = [.. FontWeightTiers.All.Select(FontWeightTiers.Name)];
+
     public override string Expected => "one of " + string.Join(", ", Names.Select(name => "\"" + name + "\""));
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
     {
         if (node.Kind == PKind.String && FontWeightTiers.TryParse(node.Text, out var tier))
@@ -142,18 +176,22 @@ internal sealed class WeightShape : Shape
         {
             return JsonValue.Create(FontWeightTiers.Snap((int)node.Number));
         }
+
         var written = node.Kind == PKind.String ? "\"" + node.Text + "\" is not a font weight. " : "";
         throw document.Error(node.Offset, path, $"{written}Expected {Expected}.{ShapeText.Suggest(node.Text, Names)}");
     }
+
     public override JsonNode? Write(JsonNode? full, string path) =>
         PositionedJson.TryNumber(full, out var value) && value is >= 1 and <= 1000
-            ? JsonValue.Create(FontWeightTiers.Name(FontWeightTiers.Of((int)value))) : throw Undeclared(path, "expected a font weight.");
+            ? JsonValue.Create(FontWeightTiers.Name(FontWeightTiers.Of((int)value)))
+            : throw Undeclared(path, "expected a font weight.");
 }
 
 internal sealed class ArrayShape(Shape item) : Shape
 {
-    public Shape Item => item;
+    public          Shape  Item     => item;
     public override string Expected => "a list";
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
     {
         if (node.Kind != PKind.Array)
@@ -169,6 +207,7 @@ internal sealed class ArrayShape(Shape item) : Shape
 
         return result;
     }
+
     public override JsonNode? Write(JsonNode? full, string path)
     {
         if (full is not JsonArray list)
@@ -189,8 +228,9 @@ internal sealed class ArrayShape(Shape item) : Shape
 /// <summary>A value whose JSON type decides how it is read, such as a number of du or a relative length object.</summary>
 internal sealed class ChoiceShape(params (PKind Kind, Shape Shape)[] choices) : Shape
 {
-    public IReadOnlyList<(PKind Kind, Shape Shape)> Choices => choices;
+    public          IReadOnlyList<(PKind Kind, Shape Shape)> Choices => choices;
     public override string Expected => string.Join(" or ", choices.Select(choice => choice.Shape.Expected));
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
     {
         foreach (var choice in choices)
@@ -203,6 +243,7 @@ internal sealed class ChoiceShape(params (PKind Kind, Shape Shape)[] choices) : 
 
         throw document.Error(node.Offset, path, $"Expected {Expected}.");
     }
+
     public override JsonNode? Write(JsonNode? full, string path)
     {
         var kind = full?.GetValueKind() switch
@@ -229,8 +270,9 @@ internal sealed class ChoiceShape(params (PKind Kind, Shape Shape)[] choices) : 
 /// <summary>A style value: either its own value or the object { "kind": "inherit" }.</summary>
 internal sealed class InheritOrShape(Shape value) : Shape
 {
-    public Shape Value => value;
+    public          Shape  Value    => value;
     public override string Expected => value.Expected + " or { \"kind\": \"inherit\" }";
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
     {
         if (node.Kind == PKind.Object && node.Find("kind") is { Kind: PKind.String, Text: "inherit" })
@@ -242,11 +284,15 @@ internal sealed class InheritOrShape(Shape value) : Shape
 
             return new JsonObject { ["mode"] = "inherit" };
         }
+
         return value.Read(node, path, document);
     }
+
     public override JsonNode? Write(JsonNode? full, string path) =>
-        full is JsonObject map && map.Count == 1 && map["mode"]?.GetValueKind() == JsonValueKind.String && map["mode"]!.GetValue<string>() == "inherit"
-            ? new JsonObject { ["kind"] = "inherit" } : value.Write(full, path);
+        full is JsonObject map && map.Count == 1 && map["mode"]?.GetValueKind() == JsonValueKind.String &&
+        map["mode"]!.GetValue<string>() == "inherit"
+            ? new JsonObject { ["kind"] = "inherit" }
+            : value.Write(full, path);
 }
 
 /// <summary>
@@ -255,9 +301,10 @@ internal sealed class InheritOrShape(Shape value) : Shape
 /// </summary>
 internal sealed class InsetsShape : Shape
 {
-    private static readonly string[] Sides = ["top", "right", "bottom", "left"];
-    private static readonly NumberShape Du = new();
-    public override string Expected => "a number, { x, y } or { top, right, bottom, left }";
+    private static readonly string[]    Sides = ["top", "right", "bottom", "left"];
+    private static readonly NumberShape Du    = new();
+    public override         string      Expected => "a number, { x, y } or { top, right, bottom, left }";
+
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
     {
         double top = 0, right = 0, bottom = 0, left = 0;
@@ -277,6 +324,7 @@ internal sealed class InsetsShape : Shape
                         ? $"\"{name}\" cannot be combined with x / y. Write either {{ x, y }} or the four sides."
                         : $"\"{name}\" is not a side. Use x and y, or top, right, bottom and left.");
                 }
+
                 Du.Read(value, path + "." + name, document);
                 switch (name)
                 {
@@ -305,15 +353,16 @@ internal sealed class InsetsShape : Shape
         {
             throw document.Error(node.Offset, path, $"Expected {Expected}.");
         }
+
         return Full(top, right, bottom, left);
     }
 
     public static JsonObject Full(double top, double right, double bottom, double left) => new()
     {
-        ["top"] = PositionedJson.Number(top),
-        ["right"] = PositionedJson.Number(right),
+        ["top"]    = PositionedJson.Number(top),
+        ["right"]  = PositionedJson.Number(right),
         ["bottom"] = PositionedJson.Number(bottom),
-        ["left"] = PositionedJson.Number(left),
+        ["left"]   = PositionedJson.Number(left),
     };
 
     public override JsonNode? Write(JsonNode? full, string path)
@@ -331,6 +380,7 @@ internal sealed class InsetsShape : Shape
                 throw Undeclared(path, "expected four numeric sides.");
             }
         }
+
         var (top, right, bottom, left) = (values[0], values[1], values[2], values[3]);
         if (top == right && top == bottom && top == left)
         {
@@ -359,56 +409,75 @@ internal sealed class Field
 {
     public required string Name
     {
-        get; init;
+        get;
+        init;
     }
+
     public required string FullName
     {
-        get; init;
+        get;
+        init;
     }
+
     public required Shape Shape
     {
-        get; init;
+        get;
+        init;
     }
+
     public bool Required
     {
-        get; init;
+        get;
+        init;
     }
+
     /// <summary>The value an absent property has. Writing omits a property that equals it.</summary>
     public JsonNode? Default
     {
-        get; init;
+        get;
+        init;
     }
+
     /// <summary>False when the default is only omitted on writing and an absent property stays absent on reading.</summary>
-    public bool FillDefault { get; init; } = true;
+    public bool FillDefault
+    {
+        get;
+        init;
+    } = true;
+
     /// <summary>The value's own properties are written directly in the owner instead of in a nested object.</summary>
     public bool Inline
     {
-        get; init;
+        get;
+        init;
     }
 }
 
 internal sealed class ObjectShape(string typeName) : Shape
 {
-    private readonly List<Field> _fields = [];
-    public string TypeName => typeName;
-    public IReadOnlyList<Field> Fields => _fields;
+    private readonly List<Field>          _fields = [];
+    public           string               TypeName => typeName;
+    public           IReadOnlyList<Field> Fields   => _fields;
+
     /// <summary>The one property that may be written alone as a bare value when every other property is default.</summary>
     public string? Primary
     {
-        get; private set;
+        get;
+        private set;
     }
 
-    public ObjectShape Add(string name, Shape shape, bool required = false, JsonNode? fallback = null, string? full = null,
+    public ObjectShape Add(string name, Shape shape, bool required = false, JsonNode? fallback = null,
+        string? full = null,
         bool inline = false, bool fill = true)
     {
         _fields.Add(new Field
         {
-            Name = name,
-            FullName = full ?? name,
-            Shape = shape,
-            Required = required,
-            Default = fallback,
-            Inline = inline,
+            Name        = name,
+            FullName    = full ?? name,
+            Shape       = shape,
+            Required    = required,
+            Default     = fallback,
+            Inline      = inline,
             FillDefault = fill,
         });
         return this;
@@ -421,13 +490,14 @@ internal sealed class ObjectShape(string typeName) : Shape
     }
 
     public override string Expected => Primary is null ? "an object" : PrimaryField.Shape.Expected + " or an object";
-    public override bool HasRequired => _fields.Any(item => item.Required);
-    public Field PrimaryField => _fields.Single(item => item.Name == Primary);
+    public override bool   HasRequired => _fields.Any(item => item.Required);
+    public          Field  PrimaryField => _fields.Single(item => item.Name == Primary);
 
     public override IEnumerable<string> Claim(PNode host) =>
         _fields.SelectMany(item => item.Inline ? item.Shape.Claim(host) : [item.Name]);
 
-    public override JsonNode? Read(PNode node, string path, PositionedDocument document) => ReadBody(node, path, document);
+    public override JsonNode? Read(PNode node, string path, PositionedDocument document) =>
+        ReadBody(node, path, document);
 
     public JsonObject ReadBody(PNode node, string path, PositionedDocument document)
     {
@@ -438,15 +508,18 @@ internal sealed class ObjectShape(string typeName) : Shape
 
         if (Primary is not null && node.Kind is PKind.String or PKind.Number or PKind.Bool)
         {
-            return ReadObject(new PNode { Kind = PKind.Object, Offset = node.Offset, Properties = [(Primary!, node, node.Offset)] }, path, document, bare: true);
+            return ReadObject(
+                new PNode { Kind = PKind.Object, Offset = node.Offset, Properties = [(Primary!, node, node.Offset)] },
+                path, document, bare: true);
         }
+
         throw document.Error(node.Offset, path, $"Expected {Expected}.");
     }
 
     private JsonObject ReadObject(PNode node, string path, PositionedDocument document, bool bare = false)
     {
         var result = new JsonObject();
-        var known = new HashSet<string>(StringComparer.Ordinal);
+        var known  = new HashSet<string>(StringComparer.Ordinal);
         foreach (var field in _fields)
         {
             if (field.Inline)
@@ -455,8 +528,8 @@ internal sealed class ObjectShape(string typeName) : Shape
                 known.UnionWith(claimed);
                 var part = new PNode
                 {
-                    Kind = PKind.Object,
-                    Offset = node.Offset,
+                    Kind       = PKind.Object,
+                    Offset     = node.Offset,
                     Properties = [.. node.Properties.Where(item => claimed.Contains(item.Name))],
                 };
                 if (part.Properties.Count == 0 && !field.Required)
@@ -468,9 +541,11 @@ internal sealed class ObjectShape(string typeName) : Shape
 
                     continue;
                 }
+
                 result[field.FullName] = field.Shape.Read(part, path, document);
                 continue;
             }
+
             known.Add(field.Name);
             var value = node.Find(field.Name);
             if (value is null)
@@ -487,6 +562,7 @@ internal sealed class ObjectShape(string typeName) : Shape
 
                 continue;
             }
+
             var valuePath = bare ? path : path + "." + field.Name;
             if (value.Kind == PKind.Null)
             {
@@ -495,13 +571,16 @@ internal sealed class ObjectShape(string typeName) : Shape
 
             result[field.FullName] = field.Shape.Read(value, valuePath, document);
         }
+
         foreach (var (name, _, offset) in node.Properties)
         {
             if (!known.Contains(name))
             {
-                throw document.Error(offset, path, $"\"{name}\" is not a property of {typeName}.{ShapeText.Suggest(name, known)}");
+                throw document.Error(offset, path,
+                    $"\"{name}\" is not a property of {typeName}.{ShapeText.Suggest(name, known)}");
             }
         }
+
         return result;
     }
 
@@ -513,6 +592,7 @@ internal sealed class ObjectShape(string typeName) : Shape
             result.Remove(Primary);
             return only;
         }
+
         return result;
     }
 
@@ -524,7 +604,7 @@ internal sealed class ObjectShape(string typeName) : Shape
         }
 
         var result = new JsonObject();
-        var used = new HashSet<string>(StringComparer.Ordinal);
+        var used   = new HashSet<string>(StringComparer.Ordinal);
         foreach (var field in _fields)
         {
             used.Add(field.FullName);
@@ -538,6 +618,7 @@ internal sealed class ObjectShape(string typeName) : Shape
 
                 continue;
             }
+
             if (!field.Required && field.Default is not null && PositionedJson.Same(value, field.Default))
             {
                 continue;
@@ -560,6 +641,7 @@ internal sealed class ObjectShape(string typeName) : Shape
                 result[field.Name] = field.Shape.Write(value, path + "." + field.Name);
             }
         }
+
         foreach (var (name, _) in map)
         {
             if (!used.Contains(name))
@@ -567,6 +649,7 @@ internal sealed class ObjectShape(string typeName) : Shape
                 throw Undeclared(path, $"\"{name}\" of {typeName} is not declared in the template file table.");
             }
         }
+
         return result;
     }
 }
@@ -575,26 +658,35 @@ internal sealed class Variant
 {
     public required string Name
     {
-        get; init;
+        get;
+        init;
     }
+
     /// <summary>The discriminator value in the serializer's form.</summary>
     public required string FullName
     {
-        get; init;
+        get;
+        init;
     }
+
     public required ObjectShape Body
     {
-        get; init;
+        get;
+        init;
     }
+
     /// <summary>Fixed properties the serializer's form carries for this variant, such as a stack's direction.</summary>
     public JsonObject? Constants
     {
-        get; init;
+        get;
+        init;
     }
+
     /// <summary>The serializer writes this variant as a bare string instead of an object.</summary>
     public bool FullIsString
     {
-        get; init;
+        get;
+        init;
     }
 }
 
@@ -604,14 +696,16 @@ internal sealed class Variant
 /// </summary>
 internal sealed class UnionShape(string typeName, string fullTag, string tag = "kind") : Shape
 {
-    private readonly List<Variant> _variants = [];
-    public string TypeName => typeName;
-    public string Tag => tag;
-    public IReadOnlyList<Variant> Variants => _variants;
+    private readonly List<Variant>          _variants = [];
+    public           string                 TypeName => typeName;
+    public           string                 Tag      => tag;
+    public           IReadOnlyList<Variant> Variants => _variants;
+
     /// <summary>The kind that may be written as its primary value alone.</summary>
     public Variant? Shorthand
     {
-        get; private set;
+        get;
+        private set;
     }
 
     public UnionShape Add(string name, ObjectShape? body = null, string? full = null, JsonObject? constants = null,
@@ -619,10 +713,10 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
     {
         var variant = new Variant
         {
-            Name = name,
-            FullName = full ?? name,
-            Body = body ?? new ObjectShape(typeName + " " + name),
-            Constants = constants,
+            Name         = name,
+            FullName     = full ?? name,
+            Body         = body ?? new ObjectShape(typeName + " " + name),
+            Constants    = constants,
             FullIsString = fullIsString,
         };
         _variants.Add(variant);
@@ -634,7 +728,9 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
         return this;
     }
 
-    private IEnumerable<string> BareNames => _variants.Where(variant => !variant.Body.HasRequired).Select(variant => variant.Name);
+    private IEnumerable<string> BareNames =>
+        _variants.Where(variant => !variant.Body.HasRequired).Select(variant => variant.Name);
+
     private string Kinds => string.Join(", ", _variants.Select(variant => "\"" + variant.Name + "\""));
 
     public override string Expected
@@ -663,10 +759,12 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
     public override IEnumerable<string> Claim(PNode host)
     {
         var names = new List<string> { tag };
-        if (host.Find(tag) is { Kind: PKind.String } kind && _variants.FirstOrDefault(variant => variant.Name == kind.Text) is { } chosen)
+        if (host.Find(tag) is { Kind: PKind.String } kind &&
+            _variants.FirstOrDefault(variant => variant.Name == kind.Text) is { } chosen)
         {
             names.AddRange(chosen.Body.Claim(host));
         }
+
         return names;
     }
 
@@ -680,20 +778,32 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
                 throw document.Error(node.Offset, path, $"\"{tag}\" is required for {typeName}. Use one of {Kinds}.");
             }
 
-            var chosen = kind.Kind == PKind.String ? _variants.FirstOrDefault(variant => variant.Name == kind.Text) : null;
+            var chosen = kind.Kind == PKind.String
+                ? _variants.FirstOrDefault(variant => variant.Name == kind.Text)
+                : null;
             if (chosen is null)
             {
                 var written = kind.Kind == PKind.String ? $"\"{kind.Text}\" is not a kind of {typeName}. " : "";
-                throw document.Error(kind.Offset, path + "." + tag, $"{written}Use one of {Kinds}.{ShapeText.Suggest(kind.Text, _variants.Select(variant => variant.Name))}");
+                throw document.Error(kind.Offset, path + "." + tag,
+                    $"{written}Use one of {Kinds}.{ShapeText.Suggest(kind.Text, _variants.Select(variant => variant.Name))}");
             }
-            var rest = new PNode { Kind = PKind.Object, Offset = node.Offset, Properties = [.. node.Properties.Where(item => item.Name != tag)] };
+
+            var rest = new PNode
+            {
+                Kind       = PKind.Object,
+                Offset     = node.Offset,
+                Properties = [.. node.Properties.Where(item => item.Name != tag)]
+            };
             return Full(chosen, chosen.Body.ReadBody(rest, path, document), node, path, document);
         }
-        if (node.Kind == PKind.String && _variants.FirstOrDefault(variant => variant.Name == node.Text && !variant.Body.HasRequired) is { } bare)
+
+        if (node.Kind == PKind.String &&
+            _variants.FirstOrDefault(variant => variant.Name == node.Text && !variant.Body.HasRequired) is { } bare)
         {
             var empty = new PNode { Kind = PKind.Object, Offset = node.Offset };
             return Full(bare, bare.Body.ReadBody(empty, path, document), node, path, document);
         }
+
         if (Shorthand is not null && node.Kind is PKind.String or PKind.Number or PKind.Bool)
         {
             try
@@ -705,6 +815,7 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
                 throw document.Error(node.Offset, path, $"Expected {Expected}.");
             }
         }
+
         throw document.Error(node.Offset, path, $"Expected {Expected}.");
     }
 
@@ -712,8 +823,11 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
     {
         if (variant.FullIsString)
         {
-            return body.Count == 0 ? JsonValue.Create(variant.FullName) : throw document.Error(node.Offset, path, $"\"{variant.Name}\" has no properties.");
+            return body.Count == 0
+                ? JsonValue.Create(variant.FullName)
+                : throw document.Error(node.Offset, path, $"\"{variant.Name}\" has no properties.");
         }
+
         var result = new JsonObject { [fullTag] = variant.FullName };
         if (variant.Constants is not null)
         {
@@ -728,6 +842,7 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
             body.Remove(name);
             result[name] = part;
         }
+
         return result;
     }
 
@@ -745,6 +860,7 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
             body.Remove(variant.Body.Primary!);
             return only;
         }
+
         return WithTag(variant, body);
     }
 
@@ -762,6 +878,7 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
             body.Remove(name);
             result[name] = part;
         }
+
         return result;
     }
 
@@ -771,17 +888,20 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
         {
             var text = full.GetValue<string>();
             var named = _variants.FirstOrDefault(variant => variant.FullIsString && variant.FullName == text)
-                ?? throw Undeclared(path, $"\"{text}\" is not a declared {typeName}.");
+                        ?? throw Undeclared(path, $"\"{text}\" is not a declared {typeName}.");
             return (named, new JsonObject());
         }
+
         if (full is not JsonObject map || map[fullTag]?.GetValueKind() != JsonValueKind.String)
         {
             throw Undeclared(path, $"{typeName} has no \"{fullTag}\".");
         }
+
         var kind = map[fullTag]!.GetValue<string>();
         var variant = _variants.FirstOrDefault(candidate => !candidate.FullIsString && candidate.FullName == kind
-                && (candidate.Constants is null || candidate.Constants.All(item => PositionedJson.Same(map[item.Key], item.Value))))
-            ?? throw Undeclared(path, $"\"{kind}\" is not a declared {typeName}.");
+                          && (candidate.Constants is null ||
+                              candidate.Constants.All(item => PositionedJson.Same(map[item.Key], item.Value))))
+                      ?? throw Undeclared(path, $"\"{kind}\" is not a declared {typeName}.");
         var rest = new JsonObject();
         foreach (var (name, value) in map)
         {
@@ -792,6 +912,7 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
 
             rest[name] = value?.DeepClone();
         }
+
         return (variant, variant.Body.WriteAsObject(rest, path));
     }
 }
@@ -806,14 +927,17 @@ internal static class ShapeText
             return "";
         }
 
-        var best = allowed.Select(candidate => (candidate, Distance: Distance(written, candidate))).OrderBy(item => item.Distance).FirstOrDefault();
-        return best.candidate is not null && best.Distance <= Math.Max(1, Math.Min(2, written.Length / 3)) ? $" Did you mean \"{best.candidate}\"?" : "";
+        var best = allowed.Select(candidate => (candidate, Distance: Distance(written, candidate)))
+            .OrderBy(item => item.Distance).FirstOrDefault();
+        return best.candidate is not null && best.Distance <= Math.Max(1, Math.Min(2, written.Length / 3))
+            ? $" Did you mean \"{best.candidate}\"?"
+            : "";
     }
 
     private static int Distance(string left, string right)
     {
         var previous = new int[right.Length + 1];
-        var current = new int[right.Length + 1];
+        var current  = new int[right.Length + 1];
         for (var column = 0; column <= right.Length; column++)
         {
             previous[column] = column;
@@ -825,10 +949,13 @@ internal static class ShapeText
             for (var column = 1; column <= right.Length; column++)
             {
                 var cost = char.ToLowerInvariant(left[row - 1]) == char.ToLowerInvariant(right[column - 1]) ? 0 : 1;
-                current[column] = Math.Min(Math.Min(current[column - 1] + 1, previous[column] + 1), previous[column - 1] + cost);
+                current[column] = Math.Min(Math.Min(current[column - 1] + 1, previous[column] + 1),
+                    previous[column - 1] + cost);
             }
+
             (previous, current) = (current, previous);
         }
+
         return previous[right.Length];
     }
 }

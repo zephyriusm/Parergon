@@ -15,22 +15,62 @@ public sealed record ContainerPaintDocument
 {
     public required ContainerLayoutDocument Layout
     {
-        get; init;
+        get;
+        init;
     }
-    public IReadOnlyDictionary<string, ContainerLeafPaint> Leaves { get; init; } = new Dictionary<string, ContainerLeafPaint>();
-    public IReadOnlyDictionary<string, ContainerDecoration> Decorations { get; init; } = new Dictionary<string, ContainerDecoration>();
-    public IReadOnlyDictionary<string, ArgbColor> SurfaceColors { get; init; } = new Dictionary<string, ArgbColor>();
-    public IReadOnlyDictionary<string, ArgbColor> SeparatorColors { get; init; } = new Dictionary<string, ArgbColor>();
-    public IReadOnlyDictionary<string, ContainerTextPaint> GlyphSeparators { get; init; } = new Dictionary<string, ContainerTextPaint>();
-    public IReadOnlyDictionary<CanvasSide, ArgbColor> FrameColors { get; init; } = new Dictionary<CanvasSide, ArgbColor>();
-    public ArgbColor CanvasColor { get; init; } = new(255, 255, 255, 255);
+
+    public IReadOnlyDictionary<string, ContainerLeafPaint> Leaves
+    {
+        get;
+        init;
+    } = new Dictionary<string, ContainerLeafPaint>();
+
+    public IReadOnlyDictionary<string, ContainerDecoration> Decorations
+    {
+        get;
+        init;
+    } = new Dictionary<string, ContainerDecoration>();
+
+    public IReadOnlyDictionary<string, ArgbColor> SurfaceColors
+    {
+        get;
+        init;
+    } = new Dictionary<string, ArgbColor>();
+
+    public IReadOnlyDictionary<string, ArgbColor> SeparatorColors
+    {
+        get;
+        init;
+    } = new Dictionary<string, ArgbColor>();
+
+    public IReadOnlyDictionary<string, ContainerTextPaint> GlyphSeparators
+    {
+        get;
+        init;
+    } = new Dictionary<string, ContainerTextPaint>();
+
+    public IReadOnlyDictionary<CanvasSide, ArgbColor> FrameColors
+    {
+        get;
+        init;
+    } = new Dictionary<CanvasSide, ArgbColor>();
+
+    public ArgbColor CanvasColor
+    {
+        get;
+        init;
+    } = new(255, 255, 255, 255);
+
     public NativeBackgroundPlan? Background
     {
-        get; init;
+        get;
+        init;
     }
+
     public double PhotoCornerRadiusDu
     {
-        get; init;
+        get;
+        init;
     }
 }
 
@@ -41,29 +81,40 @@ public sealed record ContainerTextPaint(string Text, string FontId, ContainerFon
 {
     public TextAlignment Alignment
     {
-        get; init;
+        get;
+        init;
     }
+
     public double? LineHeightMultiplier
     {
-        get; init;
+        get;
+        init;
     }
+
     public NativeFontFallbacks? FontFallbacks
     {
-        get; init;
+        get;
+        init;
     }
+
     public FontResource? ResolvedFont
     {
-        get; init;
+        get;
+        init;
     }
+
     /// <summary>The face is thickened because its family has no heavy face for the requested weight.</summary>
     public bool SyntheticBold
     {
-        get; init;
+        get;
+        init;
     }
+
     /// <summary>The face is slanted because its family has no italic face.</summary>
     public bool SyntheticItalic
     {
-        get; init;
+        get;
+        init;
     }
 }
 
@@ -71,22 +122,36 @@ public sealed record ContainerGraphicPaint(string AssetId, DuSize DesignSize) : 
 {
     public ResolvedLogo? ResolvedResource
     {
-        get; init;
+        get;
+        init;
     }
+
     public ArgbColor? TintColor
     {
-        get; init;
+        get;
+        init;
     }
-    public double Opacity { get; init; } = 1;
+
+    public double Opacity
+    {
+        get;
+        init;
+    } = 1;
 }
 
 public sealed record ContainerRectanglePaint(DuSize Size, ArgbColor Color) : ContainerLeafPaint
 {
     public double? StrokeWidthDu
     {
-        get; init;
+        get;
+        init;
     }
-    public bool HorizontalRule { get; init; } = true;
+
+    public bool HorizontalRule
+    {
+        get;
+        init;
+    } = true;
 }
 
 public sealed record ContainerDecoration(
@@ -100,5 +165,9 @@ public sealed record ContainerNativePlan(
     ContainerCompositionLayout Layout,
     NativeCompositionPlan Composition)
 {
-    public IReadOnlyDictionary<string, TemplateOccurrence> Occurrences { get; init; } = new Dictionary<string, TemplateOccurrence>();
+    public IReadOnlyDictionary<string, TemplateOccurrence> Occurrences
+    {
+        get;
+        init;
+    } = new Dictionary<string, TemplateOccurrence>();
 }

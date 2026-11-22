@@ -9,7 +9,7 @@ public sealed class StudioNodeViewModel
     private readonly ILocalizationService _localization;
 
     private readonly Func<DesignNode, string>? _name;
-    private readonly string? _rootName;
+    private readonly string?                   _rootName;
 
     /// <param name="name">Names an object the way Gallery does (“Logo”, “Model”); null keeps the kind-based name.</param>
     /// <param name="rootName">The info bar's name, such as “Bottom info bar”.</param>
@@ -17,17 +17,18 @@ public sealed class StudioNodeViewModel
         ILocalizationService localization, Func<DesignNode, string>? name = null, string? rootName = null)
     {
         _localization = localization;
-        _name = name;
-        _rootName = rootName;
-        Node = node;
-        InfoBarId = infoBarId;
-        ParentNodeId = parentNodeId;
-        Index = index;
+        _name         = name;
+        _rootName     = rootName;
+        Node          = node;
+        InfoBarId     = infoBarId;
+        ParentNodeId  = parentNodeId;
+        Index         = index;
         if (node is ContainerNode container)
         {
             for (var i = 0; i < container.Children.Length; i++)
             {
-                Children.Add(new StudioNodeViewModel(container.Children[i].Node, infoBarId, node.NodeId, i, localization, name));
+                Children.Add(new StudioNodeViewModel(container.Children[i].Node, infoBarId, node.NodeId, i,
+                    localization, name));
             }
         }
     }
@@ -36,21 +37,26 @@ public sealed class StudioNodeViewModel
     {
         get;
     }
+
     public string NodeId => Node.NodeId;
+
     public string InfoBarId
     {
         get;
     }
+
     public string? ParentNodeId
     {
         get;
     }
+
     public int Index
     {
         get;
     }
-    public bool IsRoot => ParentNodeId is null;
-    public bool IsCard => Node is ContainerNode { AsCard: true };
+
+    public bool IsRoot      => ParentNodeId is null;
+    public bool IsCard      => Node is ContainerNode { AsCard: true };
     public bool IsContainer => Node is ContainerNode;
 
     /// <summary>The outline's name: the info bar for a root, otherwise the name Gallery gives the object.</summary>
@@ -60,8 +66,9 @@ public sealed class StudioNodeViewModel
         {
             if (IsRoot)
             {
-                return !string.IsNullOrWhiteSpace(Node.DisplayName) ? Node.DisplayName
-                : _rootName ?? _localization.Get("Studio_InfoBar", "Info bar");
+                return !string.IsNullOrWhiteSpace(Node.DisplayName)
+                    ? Node.DisplayName
+                    : _rootName ?? _localization.Get("Studio_InfoBar", "Info bar");
             }
 
             if (_name is not null)
@@ -89,5 +96,9 @@ public sealed class StudioNodeViewModel
     }
 
     public string DisplayName => Name + " · " + KindLabel;
-    public ObservableCollection<StudioNodeViewModel> Children { get; } = [];
+
+    public ObservableCollection<StudioNodeViewModel> Children
+    {
+        get;
+    } = [];
 }

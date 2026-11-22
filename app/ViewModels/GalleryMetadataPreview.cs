@@ -16,7 +16,8 @@ internal static class GalleryMetadataPreview
     /// True adds the usual unit or symbol ("f/2.8", "70mm"); false returns the bare value, for
     /// template bindings that supply their own prefix, suffix or unit.
     /// </param>
-    public static string? Format(ImageMetadata? metadata, string field, CultureInfo? culture = null, bool decorated = true)
+    public static string? Format(ImageMetadata? metadata, string field, CultureInfo? culture = null,
+        bool decorated = true)
     {
         if (metadata is null)
         {
@@ -46,26 +47,39 @@ internal static class GalleryMetadataPreview
                     return Number(metadata.GpsAltitudeMeters, "0");
             }
         }
+
         return field switch
         {
             MetadataFieldNames.CameraMake => CameraMakeFormatter.FormatUppercase(metadata.CameraMake),
             MetadataFieldNames.CameraModel => Text(metadata.CameraModel),
             MetadataFieldNames.LensMake => Text(metadata.LensMake),
             MetadataFieldNames.LensModel => Text(metadata.LensModel),
-            MetadataFieldNames.ExposureFocalLength => Number(metadata.FocalLengthMillimeters, "0.#") is { } focal ? focal + "mm" : null,
-            MetadataFieldNames.ExposureFocalLength35mm => Number(metadata.FocalLength35Millimeters, "0.#") is { } focal35 ? focal35 + "mm" : null,
-            MetadataFieldNames.ExposureAperture => Number(metadata.Aperture, "0.#") is { } aperture ? "f/" + aperture : null,
+            MetadataFieldNames.ExposureFocalLength => Number(metadata.FocalLengthMillimeters, "0.#") is { } focal
+                ? focal + "mm"
+                : null,
+            MetadataFieldNames.ExposureFocalLength35mm => Number(metadata.FocalLength35Millimeters, "0.#") is
+                { } focal35
+                ? focal35 + "mm"
+                : null,
+            MetadataFieldNames.ExposureAperture => Number(metadata.Aperture, "0.#") is { } aperture
+                ? "f/" + aperture
+                : null,
             MetadataFieldNames.ExposureShutterSpeed => Shutter(metadata.ShutterSpeedSeconds, culture),
             MetadataFieldNames.ExposureIso => metadata.Iso is { } iso ? "ISO " + iso.ToString(culture) : null,
-            MetadataFieldNames.ExposureCompensation => Number(metadata.ExposureCompensation, "+0.#;-0.#;0") is { } ev ? ev + " EV" : null,
+            MetadataFieldNames.ExposureCompensation => Number(metadata.ExposureCompensation, "+0.#;-0.#;0") is { } ev
+                ? ev + " EV"
+                : null,
             MetadataFieldNames.CaptureDateTimeOriginal => metadata.DateTimeOriginal?.ToString(
                 GalleryTextFieldCatalog.CaptureDateTimeFormat, CultureInfo.InvariantCulture),
             GalleryTextFieldCatalog.GpsCoordinates => metadata.GpsLatitude is { } latitude && double.IsFinite(latitude)
                 && metadata.GpsLongitude is { } longitude && double.IsFinite(longitude)
-                    ? GpsCoordinatesFormatting.Format(latitude, longitude) : null,
+                    ? GpsCoordinatesFormatting.Format(latitude, longitude)
+                    : null,
             MetadataFieldNames.GpsLatitude => Number(metadata.GpsLatitude, "0.####"),
             MetadataFieldNames.GpsLongitude => Number(metadata.GpsLongitude, "0.####"),
-            MetadataFieldNames.GpsAltitude => Number(metadata.GpsAltitudeMeters, "0") is { } altitude ? altitude + "m" : null,
+            MetadataFieldNames.GpsAltitude => Number(metadata.GpsAltitudeMeters, "0") is { } altitude
+                ? altitude + "m"
+                : null,
             MetadataFieldNames.SoftwareName => Text(metadata.SoftwareName),
             MetadataFieldNames.AuthorArtist => Text(metadata.Artist),
             MetadataFieldNames.AuthorCopyright => Text(metadata.Copyright),
@@ -78,20 +92,24 @@ internal static class GalleryMetadataPreview
         string.Join(content.Separator, content.Segments.Select(segment => segment switch
         {
             LiteralSegment literal => literal.Value,
-            MetadataBinding binding => Format(metadata, GalleryTextFieldCatalog.SelectionField(binding), culture, decorated: false) is { } value
-                ? binding.Prefix + value + Unit(binding.Formatter) + binding.Suffix : "",
+            MetadataBinding binding => Format(metadata, GalleryTextFieldCatalog.SelectionField(binding), culture,
+                decorated: false) is { } value
+                ? binding.Prefix + value + Unit(binding.Formatter) + binding.Suffix
+                : "",
             _ => "",
         }).Where(value => value.Length != 0)).Trim();
 
-    private static string Unit(MetadataFormatter? formatter) => formatter is NumberFormatter number ? number.Unit switch
-    {
-        "mm" => "mm",
-        "s" => "s",
-        "ev" => " EV",
-        "m" => " m",
-        "degree" => "°",
-        _ => "",
-    } : "";
+    private static string Unit(MetadataFormatter? formatter) => formatter is NumberFormatter number
+        ? number.Unit switch
+        {
+            "mm" => "mm",
+            "s" => "s",
+            "ev" => " EV",
+            "m" => " m",
+            "degree" => "°",
+            _ => "",
+        }
+        : "";
 
     private static string? Shutter(decimal? seconds, CultureInfo culture) => seconds switch
     {

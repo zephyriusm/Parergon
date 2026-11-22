@@ -10,8 +10,8 @@ public partial class AboutWindow : Window
     public AboutWindow()
     {
         InitializeComponent();
-        DataContext = new AboutViewModel();
-        Opened += (_, _) => CloseButton.Focus();
+        DataContext =  new AboutViewModel();
+        Opened      += (_, _) => CloseButton.Focus();
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e)

@@ -5,8 +5,11 @@ using Parergon.App.Services.Templates.Documents;
 namespace Parergon.App.Services.Templates.Studio;
 
 /// <summary>Maps use node: and infoBar: prefixes because identity domains may share a spelling.</summary>
-public sealed record StudioCompositionEditResult(TemplateDefinition Definition,
-    string? SelectedNodeId, string? SelectedInfoBarId, ImmutableDictionary<string, string> IdMap);
+public sealed record StudioCompositionEditResult(
+    TemplateDefinition Definition,
+    string? SelectedNodeId,
+    string? SelectedInfoBarId,
+    ImmutableDictionary<string, string> IdMap);
 
 /// <summary>
 /// Builds complete composition candidates without publishing them or touching library files.
@@ -15,14 +18,15 @@ public sealed record StudioCompositionEditResult(TemplateDefinition Definition,
 /// </summary>
 public sealed class StudioCompositionEditor(TemplateDocumentSerializer serializer)
 {
-    private readonly TemplateDocumentSerializer _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+    private readonly TemplateDocumentSerializer _serializer =
+        serializer ?? throw new ArgumentNullException(nameof(serializer));
 
     public StudioCompositionEditResult DuplicateNode(TemplateDefinition definition,
         string nodeId, string parentId, int index, ChildLayout layout)
     {
         ArgumentNullException.ThrowIfNull(layout);
-        var source = Capture(definition);
-        var original = FindNode(source.Definition, nodeId);
+        var source      = Capture(definition);
+        var original    = FindNode(source.Definition, nodeId);
         var destination = FindNode(source.Definition, parentId);
         if (destination.Node is not ContainerNode parent)
         {
@@ -34,12 +38,10 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
             throw new ArgumentOutOfRangeException(nameof(index));
         }
 
-        var map = NodeMap(original.Node);
+        var map   = NodeMap(original.Node);
         var clone = CloneNode(original.Node, map);
-        var candidate = ReplaceNode(source.Definition, parentId, parent with
-        {
-            Children = parent.Children.Insert(index, new ChildSlot { Node = clone, Layout = layout }),
-        });
+        var candidate = ReplaceNode(source.Definition, parentId,
+            parent with { Children = parent.Children.Insert(index, new ChildSlot { Node = clone, Layout = layout }), });
         return Complete(candidate, clone.NodeId, destination.Bar.Id, ToMap(map));
     }
 
@@ -48,10 +50,12 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
         FrameSide? side = null)
     {
         var source = Capture(definition);
-        var id = NewId();
+        var id     = NewId();
         // A new bar runs along its edge: vertically on the left and right, horizontally elsewhere.
-        var root = NewRoot(side is FrameSide.Left or FrameSide.Right ? StackDirection.Vertical : StackDirection.Horizontal);
-        var background = new SolidBackground { Color = "#FFFFFFFF" };
+        var root = NewRoot(side is FrameSide.Left or FrameSide.Right
+            ? StackDirection.Vertical
+            : StackDirection.Horizontal);
+        var                background = new SolidBackground { Color = "#FFFFFFFF" };
         TemplateDefinition candidate;
         if (side is { } target)
         {
@@ -59,11 +63,11 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
             {
                 Frame = PlaceOnSide(source.Definition.Frame, target, new FrameInfoBar
                 {
-                    Id = id,
+                    Id         = id,
                     Background = background,
-                    Root = root,
-                    Thickness = new ContentAxisSize { Min = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
-                    Inset = new Insets { Top = 12, Right = 20, Bottom = 12, Left = 20 },
+                    Root       = root,
+                    Thickness  = new ContentAxisSize { Min = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
+                    Inset      = new Insets { Top          = 12, Right                   = 20, Bottom = 12, Left = 20 },
                 }),
             };
         }
@@ -73,13 +77,11 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
             {
                 Overlays = source.Definition.Overlays.Add(new OverlayInfoBar
                 {
-                    Id = id,
-                    Background = background,
-                    Root = root,
-                    Reference = new PhotoOverlayReference(),
+                    Id = id, Background = background, Root = root, Reference = new PhotoOverlayReference(),
                 }),
             };
         }
+
         return Complete(candidate, root.NodeId, id);
     }
 
@@ -88,31 +90,26 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
         string sourceId, FrameSide? targetSide = null)
     {
         var source = Capture(definition);
-        var bar = FindBar(source.Definition, sourceId);
+        var bar    = FindBar(source.Definition, sourceId);
         if ((bar is FrameInfoBar) != targetSide.HasValue)
         {
-            throw new InvalidOperationException("A frame copy requires an explicit target side; an overlay copy does not take a frame side.");
+            throw new InvalidOperationException(
+                "A frame copy requires an explicit target side; an overlay copy does not take a frame side.");
         }
-        var nodes = NodeMap(bar.Root);
+
+        var nodes   = NodeMap(bar.Root);
         var cloneId = NewId();
-        var root = CloneNode(bar.Root, nodes);
+        var root    = CloneNode(bar.Root, nodes);
         var candidate = bar switch
         {
             FrameInfoBar frame => source.Definition with
             {
-                Frame = PlaceOnSide(source.Definition.Frame, targetSide!.Value, frame with
-                {
-                    Id = cloneId,
-                    Root = root
-                }),
+                Frame = PlaceOnSide(source.Definition.Frame, targetSide!.Value,
+                    frame with { Id = cloneId, Root = root }),
             },
             OverlayInfoBar overlay => source.Definition with
             {
-                Overlays = source.Definition.Overlays.Add(overlay with
-                {
-                    Id = cloneId,
-                    Root = root
-                }),
+                Overlays = source.Definition.Overlays.Add(overlay with { Id = cloneId, Root = root }),
             },
             _ => throw new InvalidOperationException("The InfoBar kind is unsupported."),
         };
@@ -124,30 +121,30 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
     public StudioCompositionEditResult RemoveInfoBar(TemplateDefinition definition,
         string infoBarId, bool cascadeDependents = false)
     {
-        var source = Capture(definition);
-        var bar = FindBar(source.Definition, infoBarId);
-        var frame = source.Definition.Frame;
+        var source   = Capture(definition);
+        var bar      = FindBar(source.Definition, infoBarId);
+        var frame    = source.Definition.Frame;
         var overlays = source.Definition.Overlays;
         if (source.Definition.SideOf(infoBarId) is { } side)
         {
-            var dependents = overlays.Where(overlay => overlay.Reference is FrameSideOverlayReference reference && reference.Side == side).ToArray();
+            var dependents = overlays.Where(overlay =>
+                overlay.Reference is FrameSideOverlayReference reference && reference.Side == side).ToArray();
             if (dependents.Length != 0 && !cascadeDependents)
             {
-                throw new InvalidOperationException("This InfoBar is referenced by an overlay. Remove or redirect that overlay first, or explicitly include its removal.");
+                throw new InvalidOperationException(
+                    "This InfoBar is referenced by an overlay. Remove or redirect that overlay first, or explicitly include its removal.");
             }
+
             overlays = overlays.RemoveRange(dependents);
-            frame = frame.WithEdge(side, new NoFrameEdge());
+            frame    = frame.WithEdge(side, new NoFrameEdge());
         }
         else
         {
             overlays = overlays.Remove((OverlayInfoBar)bar);
         }
-        var candidate = source.Definition with
-        {
-            Frame = frame,
-            Overlays = overlays
-        };
-        var next = candidate.InfoBars.FirstOrDefault();
+
+        var candidate = source.Definition with { Frame = frame, Overlays = overlays };
+        var next      = candidate.InfoBars.FirstOrDefault();
         return Complete(candidate, next?.Root.NodeId, next?.Id);
     }
 
@@ -156,16 +153,19 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
         InfoBar replacement)
     {
         ArgumentNullException.ThrowIfNull(replacement);
-        var source = Capture(definition);
+        var source   = Capture(definition);
         var original = FindBar(definition, replacement.Id);
         if (original.GetType() != replacement.GetType())
         {
-            throw new InvalidOperationException("An InfoBar property edit cannot change whether it is a frame bar or an overlay.");
+            throw new InvalidOperationException(
+                "An InfoBar property edit cannot change whether it is a frame bar or an overlay.");
         }
+
         if (!ReferenceEquals(original.Root, replacement.Root))
         {
             throw new InvalidOperationException("Use a structure command to change the InfoBar content tree.");
         }
+
         var candidate = definition.ReplaceBar(original.Id, _ => replacement);
         return Complete(candidate, replacement.Root.NodeId, replacement.Id);
     }
@@ -185,26 +185,39 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
     {
         NodeId = NewId(),
         Layout = new StackLayout { Direction = direction, MainAlign = MainAlignment.Center },
-        Children = [new ChildSlot { Node = new TextNode {
-            NodeId = NewId(), Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Text" }] },
-        } }],
+        Children =
+        [
+            new ChildSlot
+            {
+                Node = new TextNode
+                {
+                    NodeId  = NewId(),
+                    Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Text" }] },
+                }
+            }
+        ],
     };
 
     private static string NewId() => Guid.NewGuid().ToString("N");
-    private static Dictionary<string, string> NodeMap(DesignNode node) => Flatten(node).ToDictionary(item => item.NodeId, _ => NewId(), StringComparer.Ordinal);
+
+    private static Dictionary<string, string> NodeMap(DesignNode node) =>
+        Flatten(node).ToDictionary(item => item.NodeId, _ => NewId(), StringComparer.Ordinal);
+
     private static ImmutableDictionary<string, string> ToMap(IReadOnlyDictionary<string, string> nodes) =>
         nodes.ToImmutableDictionary(pair => "node:" + pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
     private static DesignNode CloneNode(DesignNode node, IReadOnlyDictionary<string, string> nodes)
     {
-        var clone = node with
-        {
-            NodeId = nodes[node.NodeId]
-        };
-        return clone is ContainerNode container ? container with
-        {
-            Children = container.Children.Select(slot => slot with { Node = CloneNode(slot.Node, nodes) }).ToImmutableArray(),
-        } : clone;
+        var clone = node with { NodeId = nodes[node.NodeId] };
+        return clone is ContainerNode container
+            ? container with
+            {
+                Children = container.Children.Select(slot => slot with { Node = CloneNode(slot.Node, nodes) })
+                    .ToImmutableArray(),
+            }
+            : clone;
     }
+
     private static IEnumerable<DesignNode> Flatten(DesignNode node)
     {
         yield return node;
@@ -219,6 +232,7 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
             }
         }
     }
+
     private static (InfoBar Bar, DesignNode Node) FindNode(TemplateDefinition definition, string id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -230,10 +244,13 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
                 return (bar, node);
             }
         }
+
         throw new InvalidOperationException("The node is no longer in the design.");
     }
+
     private static InfoBar FindBar(TemplateDefinition definition, string id) =>
         definition.FindBar(id) ?? throw new InvalidOperationException("The InfoBar is no longer in the design.");
+
     private static TemplateDefinition ReplaceNode(TemplateDefinition definition, string id, DesignNode replacement)
     {
         DesignNode Rewrite(DesignNode node)
@@ -243,18 +260,24 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
                 return replacement;
             }
 
-            return node is ContainerNode container ? container with
-            {
-                Children = container.Children.Select(slot => slot with { Node = Rewrite(slot.Node) }).ToImmutableArray(),
-            } : node;
+            return node is ContainerNode container
+                ? container with
+                {
+                    Children = container.Children.Select(slot => slot with { Node = Rewrite(slot.Node) })
+                        .ToImmutableArray(),
+                }
+                : node;
         }
+
         return definition.MapBars(bar => bar with { Root = Rewrite(bar.Root) });
     }
+
     private static DesignFrame PlaceOnSide(DesignFrame frame, FrameSide side, FrameInfoBar bar)
     {
         if (frame.Edge(side) is InfoBarFrameEdge)
         {
-            throw new InvalidOperationException("The target side already has an InfoBar. Choose another side or remove it explicitly.");
+            throw new InvalidOperationException(
+                "The target side already has an InfoBar. Choose another side or remove it explicitly.");
         }
 
         return frame.WithEdge(side, new InfoBarFrameEdge { Bar = bar });

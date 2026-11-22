@@ -21,34 +21,24 @@ public sealed class GalleryCompositeCardTests
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         Assert.DoesNotContain("\"asCard\"", _serializer.SerializeSnapshot(_serializer.CreateSnapshot(source)));
 
-        var root = (ContainerNode)source.InfoBars[0].Root;
-        var marked = WithRoot(source, root with
-        {
-            AsCard = true
-        });
-        var json = _serializer.SerializeSnapshot(_serializer.CreateSnapshot(marked));
+        var root   = (ContainerNode)source.InfoBars[0].Root;
+        var marked = WithRoot(source, root with { AsCard = true });
+        var json   = _serializer.SerializeSnapshot(_serializer.CreateSnapshot(marked));
         Assert.Contains("\"asCard\": true", json);
         Assert.True(((ContainerNode)_serializer.DeserializeSnapshot(json).Definition.InfoBars[0].Root).AsCard);
 
         var inner = new ContainerNode
         {
-            NodeId = "inner-card",
-            AsCard = true,
-            Layout = new StackLayout { Direction = StackDirection.Vertical },
+            NodeId   = "inner-card",
+            AsCard   = true,
+            Layout   = new StackLayout { Direction = StackDirection.Vertical },
             Children = root.Children,
         };
-        var nested = WithRoot(source, root with
-        {
-            AsCard = true,
-            Children = [new ChildSlot { Node = inner }]
-        });
-        var error = Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(nested));
+        var nested = WithRoot(source, root with { AsCard = true, Children = [new ChildSlot { Node = inner }] });
+        var error  = Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(nested));
         Assert.Contains("asCard", error.Message);
         // The same inner card under an unmarked root is fine.
-        _serializer.CreateSnapshot(WithRoot(source, root with
-        {
-            Children = [new ChildSlot { Node = inner }]
-        }));
+        _serializer.CreateSnapshot(WithRoot(source, root with { Children = [new ChildSlot { Node = inner }] }));
     }
 
     [Fact]
@@ -59,7 +49,8 @@ public sealed class GalleryCompositeCardTests
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
-            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
+                entry.TemplateId == "builtin.classic-camera-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             // The model rows, the Logo, then the settings rows as one card each.
@@ -77,9 +68,10 @@ public sealed class GalleryCompositeCardTests
             var arrangement = Assert.Single(model.TrailingBlocks);
             Assert.Equal(GalleryEditorBlockKind.Arrangement, arrangement.Kind);
             Assert.Equal("排列", arrangement.Title);
-            Assert.Equal(["stack.direction", "stack.crossAlign", "stack.gap"], arrangement.Fields.Select(field => field.Field.Rule.Property));
+            Assert.Equal(["stack.direction", "stack.crossAlign", "stack.gap"],
+                arrangement.Fields.Select(field => field.Field.Rule.Property));
             var direction = arrangement.Fields[0];
-            var cross = arrangement.Fields[1];
+            var cross     = arrangement.Fields[1];
             Assert.Equal(["分行", "同一行"], direction.ChoiceOptions.Select(option => option.Label));
             Assert.Equal("Vertical", direction.ChoiceOptions.Single(option => option.IsSelected).Value);
             Assert.Equal(["靠左", "居中", "靠右"], cross.ChoiceOptions.Select(option => option.Label));
@@ -87,8 +79,11 @@ public sealed class GalleryCompositeCardTests
 
             model.IsExpanded = true;
             fixture.Arrange();
-            var view = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>().Single(item => ReferenceEquals(item.DataContext, model));
-            Assert.Equal(2, view.GetVisualDescendants().OfType<GalleryFieldEditorView>().Count(editor => editor.DataContext is GalleryFieldEditorViewModel { IsTextContent: true }));
+            var view = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>()
+                .Single(item => ReferenceEquals(item.DataContext, model));
+            Assert.Equal(2,
+                view.GetVisualDescendants().OfType<GalleryFieldEditorView>().Count(editor =>
+                    editor.DataContext is GalleryFieldEditorViewModel { IsTextContent: true }));
             fixture.Capture("cards-composite-merged");
 
             // Neither row declares a color of its own, so the shared color reaches both.
@@ -114,8 +109,11 @@ public sealed class GalleryCompositeCardTests
             Assert.False(model.Rows[0].IsExpanded);
             model.IsExpanded = true;
             fixture.Arrange();
-            view = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>().Single(item => ReferenceEquals(item.DataContext, model));
-            Assert.Equal(2, view.GetVisualDescendants().OfType<GalleryObjectCardView>().Count(item => item.DataContext is GalleryObjectCardViewModel { IsRow: true }));
+            view = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>()
+                .Single(item => ReferenceEquals(item.DataContext, model));
+            Assert.Equal(2,
+                view.GetVisualDescendants().OfType<GalleryObjectCardView>().Count(item =>
+                    item.DataContext is GalleryObjectCardViewModel { IsRow: true }));
             fixture.Capture("cards-composite-split");
 
             model.Rows[1].ContentField!.ToggleChipField(Parergon.App.Models.Images.MetadataFieldNames.LensMake);
@@ -142,7 +140,8 @@ public sealed class GalleryCompositeCardTests
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
-            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8"));
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
+                entry.TemplateId == "builtin.classic-camera-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             GalleryObjectCardViewModel Model() => gallery.ObjectCards.Single(card => card.Name == "型号");
             string[] Sizes() => [.. Model().Rows.Select(row => row.FontSizeText)];
@@ -191,11 +190,12 @@ public sealed class GalleryCompositeCardTests
             Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
 
             // The control is the same editor a single text uses, in the same place.
-            model = Model();
+            model            = Model();
             model.IsExpanded = true;
             fixture.Arrange();
-            var view = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>().Single(item => ReferenceEquals(item.DataContext, model));
-            var size = view.FindControl<FontSizeEditor>("GalleryCompactFontSize")!;
+            var view = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>()
+                .Single(item => ReferenceEquals(item.DataContext, model));
+            var size   = view.FindControl<FontSizeEditor>("GalleryCompactFontSize")!;
             var weight = view.FindControl<ComboBox>("GalleryWeightSelector")!;
             Assert.True(size.IsVisible && size.IsEnabled && weight.IsVisible);
             Assert.Equal("2", size.Text);
@@ -222,14 +222,16 @@ public sealed class GalleryCompositeCardTests
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
-            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.overlay-frame-v8"));
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
+                entry.TemplateId == "builtin.overlay-frame-v8"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             Assert.Equal(["相机型号", "参数", "放置区域"], gallery.ObjectCards.Select(card => card.Name));
             var settings = gallery.ObjectCards[1];
             Assert.Equal(["焦距", "光圈", "快门速度", "ISO"], settings.Rows.Select(row => row.Name));
             // Right-aligned rows, as before the lines moved into the card container.
-            var cross = settings.TrailingBlocks.Single().Fields.Single(field => field.Field.Rule.Property == "stack.crossAlign");
+            var cross = settings.TrailingBlocks.Single().Fields
+                .Single(field => field.Field.Rule.Property == "stack.crossAlign");
             Assert.Equal("End", cross.ChoiceOptions.Single(option => option.IsSelected).Value);
             settings.IsExpanded = true;
             fixture.Arrange();
@@ -238,9 +240,6 @@ public sealed class GalleryCompositeCardTests
 
     private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with
     {
-        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with
-        {
-            Root = root
-        }),
+        InfoBars = definition.InfoBars.SetItem(0, definition.InfoBars[0] with { Root = root }),
     };
 }

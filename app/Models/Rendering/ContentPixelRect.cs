@@ -16,12 +16,14 @@ public readonly record struct ContentPixelRect
 
         if (!double.IsFinite(width) || width <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(width), "Content rectangle width must be positive and finite.");
+            throw new ArgumentOutOfRangeException(nameof(width),
+                "Content rectangle width must be positive and finite.");
         }
 
         if (!double.IsFinite(height) || height <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(height), "Content rectangle height must be positive and finite.");
+            throw new ArgumentOutOfRangeException(nameof(height),
+                "Content rectangle height must be positive and finite.");
         }
 
         if (!double.IsFinite(x + width) || !double.IsFinite(y + height))
@@ -29,9 +31,9 @@ public readonly record struct ContentPixelRect
             throw new ArgumentOutOfRangeException(nameof(width), "Content rectangle bounds must be representable.");
         }
 
-        X = x;
-        Y = y;
-        Width = width;
+        X      = x;
+        Y      = y;
+        Width  = width;
         Height = height;
     }
 

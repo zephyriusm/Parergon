@@ -5,9 +5,14 @@ public sealed class TemplatePreviewRegistryOptions
 {
     public string DirectoryPath
     {
-        get; init;
+        get;
+        init;
     } = Path.Combine(
         AppContext.BaseDirectory, "assets", "template-previews");
 
-    public string ManifestFileName { get; init; } = "library-previews.json";
+    public string ManifestFileName
+    {
+        get;
+        init;
+    } = "library-previews.json";
 }

@@ -33,30 +33,48 @@ public sealed class ExifToolPortableMetadataTests
     [Fact]
     public void Application_services_fill_watermark_text_from_the_bundled_metadata_runtime()
     {
-        var path = WriteFixture("水印 #2 (原图).jpg", CreateJpegWithExifMetadata());
+        var       path     = WriteFixture("水印 #2 (原图).jpg", CreateJpegWithExifMetadata());
         using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
 
-        var image = services.GetRequiredService<ImageService>().Open(path);
+        var image    = services.GetRequiredService<ImageService>().Open(path);
         var snapshot = StudioTestFixtures.Document().CurrentRevision.Snapshot;
-        var bar = snapshot.Definition.InfoBars[0];
-        var root = (ContainerNode)bar.Root;
-        var slot = root.Children[0];
-        var node = (TextNode)slot.Node;
+        var bar      = snapshot.Definition.InfoBars[0];
+        var root     = (ContainerNode)bar.Root;
+        var slot     = root.Children[0];
+        var node     = (TextNode)slot.Node;
         var content = new DesignTextContent
         {
             Separator = " · ",
-            Segments = [
+            Segments =
+            [
                 new MetadataBinding { Field = "camera.make" },
                 new MetadataBinding { Field = "camera.model" },
-                new MetadataBinding { Field = "exposure.focalLength", Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" } },
-                new MetadataBinding { Field = "exposure.aperture", Formatter = new NumberFormatter { Format = "0.#" }, Prefix = "f/" },
-                new MetadataBinding { Field = "exposure.shutterSpeed", Formatter = new ShutterSpeedFormatter { Precision = 0 }, Suffix = "s" },
-                new MetadataBinding { Field = "exposure.iso", Formatter = new NumberFormatter { Format = "0" }, Prefix = "ISO" },
+                new MetadataBinding
+                {
+                    Field = "exposure.focalLength", Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" }
+                },
+                new MetadataBinding
+                {
+                    Field = "exposure.aperture", Formatter = new NumberFormatter { Format = "0.#" }, Prefix = "f/"
+                },
+                new MetadataBinding
+                {
+                    Field     = "exposure.shutterSpeed",
+                    Formatter = new ShutterSpeedFormatter { Precision = 0 },
+                    Suffix    = "s"
+                },
+                new MetadataBinding
+                {
+                    Field = "exposure.iso", Formatter = new NumberFormatter { Format = "0" }, Prefix = "ISO"
+                },
             ],
         };
         snapshot = services.GetRequiredService<TemplateDocumentSerializer>().CreateSnapshot(snapshot.Definition with
         {
-            InfoBars = [bar with { Root = root with { Children = [slot with { Node = node with { Content = content } }] } }],
+            InfoBars =
+            [
+                bar with { Root = root with { Children = [slot with { Node = node with { Content = content } }] } }
+            ],
         });
         var evaluated = services.GetRequiredService<TemplateDefinitionEvaluator>().Evaluate(snapshot, image.Metadata,
             new ContainerOutputContext(image.PixelSize, image.PixelSize));
@@ -97,7 +115,7 @@ public sealed class ExifToolPortableMetadataTests
     private static string WriteFixture(string fileName, byte[] data)
     {
         var directory = Directory.CreateTempSubdirectory("Parergon EXIF 回归 ");
-        var path = Path.Combine(directory.FullName, fileName);
+        var path      = Path.Combine(directory.FullName, fileName);
         File.WriteAllBytes(path, data);
         return path;
     }
@@ -159,19 +177,29 @@ public sealed class ExifToolPortableMetadataTests
     private static byte[] CreatePngWithXmpMetadata(bool compressed)
     {
         var xmp = Encoding.UTF8.GetBytes("""
-            <x:xmpmeta xmlns:x="adobe:ns:meta/">
-              <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-                <rdf:Description rdf:about=""
-                    xmlns:tiff="http://ns.adobe.com/tiff/1.0/"
-                    xmlns:exif="http://ns.adobe.com/exif/1.0/"
-                    tiff:Make="ACME" tiff:Model="ModelX"
-                    exif:FocalLength="50/1" exif:FNumber="28/10" exif:ExposureTime="1/125">
-                  <exif:ISOSpeedRatings><rdf:Seq><rdf:li>400</rdf:li></rdf:Seq></exif:ISOSpeedRatings>
-                </rdf:Description>
-              </rdf:RDF>
-            </x:xmpmeta>
-            """);
-        var png = new List<byte> { 137, 80, 78, 71, 13, 10, 26, 10 };
+                                         <x:xmpmeta xmlns:x="adobe:ns:meta/">
+                                           <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                                             <rdf:Description rdf:about=""
+                                                 xmlns:tiff="http://ns.adobe.com/tiff/1.0/"
+                                                 xmlns:exif="http://ns.adobe.com/exif/1.0/"
+                                                 tiff:Make="ACME" tiff:Model="ModelX"
+                                                 exif:FocalLength="50/1" exif:FNumber="28/10" exif:ExposureTime="1/125">
+                                               <exif:ISOSpeedRatings><rdf:Seq><rdf:li>400</rdf:li></rdf:Seq></exif:ISOSpeedRatings>
+                                             </rdf:Description>
+                                           </rdf:RDF>
+                                         </x:xmpmeta>
+                                         """);
+        var png = new List<byte>
+        {
+            137,
+            80,
+            78,
+            71,
+            13,
+            10,
+            26,
+            10
+        };
         AddPngChunk(png, "IHDR", [0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]);
         if (compressed)
         {
@@ -181,6 +209,7 @@ public sealed class ExifToolPortableMetadataTests
         {
             AddPngChunk(png, "iTXt", [.. "XML:com.adobe.xmp"u8, 0, 0, 0, 0, 0, .. xmp]);
         }
+
         AddPngChunk(png, "IDAT", Compress([0, 128, 128, 128]));
         AddPngChunk(png, "IEND", []);
         return png.ToArray();
@@ -193,6 +222,7 @@ public sealed class ExifToolPortableMetadataTests
         {
             stream.Write(data);
         }
+
         return output.ToArray();
     }
 
@@ -213,6 +243,7 @@ public sealed class ExifToolPortableMetadataTests
                 crc = (crc >> 1) ^ ((crc & 1) == 0 ? 0u : 0xedb88320u);
             }
         }
+
         BinaryPrimitives.WriteUInt32BigEndian(number, ~crc);
         png.AddRange(number.ToArray());
     }

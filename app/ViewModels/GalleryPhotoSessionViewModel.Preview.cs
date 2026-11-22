@@ -27,7 +27,7 @@ public sealed partial class GalleryPhotoSessionViewModel
 
         Dispatcher.UIThread.VerifyAccess();
         var previousBitmap = _previewBitmap;
-        _previewBitmap = previewBitmap;
+        _previewBitmap         = previewBitmap;
         PreviewCanvasPixelSize = previewBitmap is null ? default : _fullCanvasPixelSize;
         OnPropertyChanged(nameof(PreviewCanvasPixelSize));
         OnPropertyChanged(nameof(PreviewBitmap));
@@ -46,24 +46,27 @@ public sealed partial class GalleryPhotoSessionViewModel
 
     internal int CaptureDisplayLongEdge(LoadedImage source)
     {
-        if (_previewViewportInput is not { } viewport || _fullCanvasPixelSize.Width <= 0 || _fullCanvasPixelSize.Height <= 0)
+        if (_previewViewportInput is not { } viewport || _fullCanvasPixelSize.Width <= 0 ||
+            _fullCanvasPixelSize.Height <= 0)
         {
             return 1280;
         }
 
         var requirement = _previewResolutionEvaluator.Evaluate(new PreviewViewportState
-        {
-            Mode = viewport.Mode,
-            CustomZoom = viewport.CustomZoom,
-            OffsetX = viewport.OffsetX,
-            OffsetY = viewport.OffsetY,
-        }, viewport.LogicalSize, _fullCanvasPixelSize, PreviewImageGeometry.GetOrientedPixelSize(source), viewport.RenderScaling);
+            {
+                Mode       = viewport.Mode,
+                CustomZoom = viewport.CustomZoom,
+                OffsetX    = viewport.OffsetX,
+                OffsetY    = viewport.OffsetY,
+            }, viewport.LogicalSize, _fullCanvasPixelSize, PreviewImageGeometry.GetOrientedPixelSize(source),
+            viewport.RenderScaling);
         if (!requirement.IsValid)
         {
             return 1280;
         }
 
-        var required = Math.Min(Math.Max(requirement.RequiredCanvasWidth, requirement.RequiredCanvasHeight), Math.Max(_fullCanvasPixelSize.Width, _fullCanvasPixelSize.Height));
+        var required = Math.Min(Math.Max(requirement.RequiredCanvasWidth, requirement.RequiredCanvasHeight),
+            Math.Max(_fullCanvasPixelSize.Width, _fullCanvasPixelSize.Height));
         return Math.Clamp((int)Math.Ceiling(required / 512d) * 512, 1280, 8192);
     }
 
@@ -74,9 +77,12 @@ public sealed partial class GalleryPhotoSessionViewModel
             result.Bitmap.Dispose();
             return;
         }
-        _fullCanvasPixelSize = new PixelSize(result.Plan.Layout.CanvasPixelSize.Width, result.Plan.Layout.CanvasPixelSize.Height);
+
+        _fullCanvasPixelSize = new PixelSize(result.Plan.Layout.CanvasPixelSize.Width,
+            result.Plan.Layout.CanvasPixelSize.Height);
         SetPreviewBitmap(result.Bitmap);
-        SetStatus("Status_PreviewRendered", "Rendered {0}: {1} × {2} px.", templateName, result.Bitmap.PixelSize.Width, result.Bitmap.PixelSize.Height);
+        SetStatus("Status_PreviewRendered", "Rendered {0}: {1} × {2} px.", templateName, result.Bitmap.PixelSize.Width,
+            result.Bitmap.PixelSize.Height);
     }
 
     internal void ReportPreviewRequiresTemplate()
@@ -120,5 +126,4 @@ public sealed partial class GalleryPhotoSessionViewModel
         OnPropertyChanged(nameof(ExportDisabledReason));
         ExportSelectedCommand.NotifyCanExecuteChanged();
     }
-
 }

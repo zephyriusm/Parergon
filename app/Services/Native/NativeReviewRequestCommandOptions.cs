@@ -8,14 +8,15 @@ namespace Parergon.App.Services.Native;
 /// </summary>
 internal static class NativeReviewRequestCommandOptions
 {
-    public const string Usage = "Usage: Parergon native-review-request --input <input.jpg|input.png> --template <template.json> --output <new-output.jpg|new-output.png> --request <new-request.json> [--ppi <positive-number>]";
+    public const string Usage =
+        "Usage: Parergon native-review-request --input <input.jpg|input.png> --template <template.json> --output <new-output.jpg|new-output.png> --request <new-request.json> [--ppi <positive-number>]";
 
     public static bool IsCommand(IReadOnlyList<string> arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
         return arguments.Count > 0
-            && string.Equals(arguments[0], "native-review-request", StringComparison.OrdinalIgnoreCase);
+               && string.Equals(arguments[0], "native-review-request", StringComparison.OrdinalIgnoreCase);
     }
 
     public static NativeReviewRequestCommand Parse(IReadOnlyList<string> arguments)
@@ -28,11 +29,11 @@ internal static class NativeReviewRequestCommandOptions
                 nameof(arguments));
         }
 
-        string? inputPath = null;
+        string? inputPath    = null;
         string? templatePath = null;
-        string? outputPath = null;
-        string? requestPath = null;
-        string? ppiText = null;
+        string? outputPath   = null;
+        string? requestPath  = null;
+        string? ppiText      = null;
         for (var index = 1; index < arguments.Count; index++)
         {
             var option = arguments[index];
@@ -82,8 +83,10 @@ internal static class NativeReviewRequestCommandOptions
             {
                 throw new ArgumentException("Output PPI must be positive and finite.", nameof(arguments));
             }
+
             ppi = value;
         }
+
         return new NativeReviewRequestCommand(inputPath, templatePath, outputPath, requestPath) { OutputPpi = ppi };
     }
 

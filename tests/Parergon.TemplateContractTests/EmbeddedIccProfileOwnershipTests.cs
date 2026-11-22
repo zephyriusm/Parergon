@@ -9,8 +9,8 @@ public sealed class EmbeddedIccProfileOwnershipTests
     [Fact]
     public void Public_constructor_keeps_data_when_the_input_array_changes()
     {
-        byte[] source = [0, 1, 127, 255];
-        var profile = new EmbeddedIccProfile(source, "Display P3", "RGB ");
+        byte[] source  = [0, 1, 127, 255];
+        var    profile = new EmbeddedIccProfile(source, "Display P3", "RGB ");
 
         Array.Fill(source, (byte)42);
 
@@ -24,9 +24,9 @@ public sealed class EmbeddedIccProfileOwnershipTests
     [InlineData(2, 1)]
     public void Public_constructor_keeps_only_the_selected_span(int offset, int length)
     {
-        byte[] source = [201, 11, 22, 33, 202];
-        var expected = source.AsSpan(offset, length).ToArray();
-        var profile = new EmbeddedIccProfile(source.AsSpan(offset, length), null, null);
+        byte[] source   = [201, 11, 22, 33, 202];
+        var    expected = source.AsSpan(offset, length).ToArray();
+        var    profile  = new EmbeddedIccProfile(source.AsSpan(offset, length), null, null);
 
         Array.Fill(source, (byte)99);
 
@@ -38,7 +38,7 @@ public sealed class EmbeddedIccProfileOwnershipTests
     public void Public_constructor_captures_each_input_snapshot_independently()
     {
         byte[] source = [1, 2, 3];
-        var first = new EmbeddedIccProfile(source, null, null);
+        var    first  = new EmbeddedIccProfile(source, null, null);
         source[0] = 9;
         var second = new EmbeddedIccProfile(source, null, null);
         Array.Fill(source, (byte)0);
@@ -53,8 +53,8 @@ public sealed class EmbeddedIccProfileOwnershipTests
     [Fact]
     public void Public_constructor_does_not_share_the_input_array_storage()
     {
-        byte[] source = [201, 1, 2, 3, 202];
-        var profile = new EmbeddedIccProfile(source.AsSpan(1, 3), null, null);
+        byte[] source  = [201, 1, 2, 3, 202];
+        var    profile = new EmbeddedIccProfile(source.AsSpan(1, 3), null, null);
 
         Assert.True(MemoryMarshal.TryGetArray(profile.Data, out var storage));
         Assert.NotNull(storage.Array);

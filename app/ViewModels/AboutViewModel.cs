@@ -30,13 +30,22 @@ public sealed class AboutViewModel : ViewModelBase
 
     public string LicenseName => "GPL v3.0";
 
-    public Uri LicenseUri { get; } = new("https://www.gnu.org/licenses/gpl-3.0.html");
+    public Uri LicenseUri
+    {
+        get;
+    } = new("https://www.gnu.org/licenses/gpl-3.0.html");
 
     public string FeedbackEmail => "zephyriusm@gmail.com";
 
-    public Uri FeedbackUri { get; } = new("mailto:zephyriusm@gmail.com");
+    public Uri FeedbackUri
+    {
+        get;
+    } = new("mailto:zephyriusm@gmail.com");
 
-    public Uri ProjectRepositoryUri { get; } = new("https://github.com/zephyriusm/Parergon");
+    public Uri ProjectRepositoryUri
+    {
+        get;
+    } = new("https://github.com/zephyriusm/Parergon");
 
     public Uri ThirdPartyNoticesUri
     {

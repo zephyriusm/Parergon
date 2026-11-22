@@ -72,97 +72,94 @@ public sealed class SliderValueEditorTests
     }
 
     [Fact]
-    public Task Commit_updates_the_two_way_value_before_the_immediate_commit_event() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        var model = new NumericValue { Value = 42.75d };
-        var editor = new SliderValueEditor
+    public Task Commit_updates_the_two_way_value_before_the_immediate_commit_event() =>
+        AvaloniaTestRuntime.RunAsync(() =>
         {
-            DisplayText = "42.75%",
-            Minimum = 0d,
-            Maximum = 100d,
-        };
-        using var binding = editor.Bind(SliderValueEditor.ValueProperty, new Binding(nameof(NumericValue.Value))
-        {
-            Source = model,
-            Mode = BindingMode.TwoWay,
-        });
-        var commits = 0;
-        editor.ValueCommitted += (_, _) =>
-        {
-            commits++;
+            var model  = new NumericValue { Value            = 42.75d };
+            var editor = new SliderValueEditor { DisplayText = "42.75%", Minimum = 0d, Maximum = 100d, };
+            using var binding = editor.Bind(SliderValueEditor.ValueProperty,
+                new Binding(nameof(NumericValue.Value)) { Source = model, Mode = BindingMode.TwoWay, });
+            var commits = 0;
+            editor.ValueCommitted += (_, _) =>
+            {
+                commits++;
+                Assert.Equal(17d, model.Value);
+            };
+
+            Assert.True(editor.BeginEdit());
+            Assert.Equal("42.75", editor.DraftText);
+            editor.DraftText = "17.9";
+            Assert.True(editor.CommitEdit());
+
+            Assert.Equal(17d, editor.Value);
             Assert.Equal(17d, model.Value);
-        };
-
-        Assert.True(editor.BeginEdit());
-        Assert.Equal("42.75", editor.DraftText);
-        editor.DraftText = "17.9";
-        Assert.True(editor.CommitEdit());
-
-        Assert.Equal(17d, editor.Value);
-        Assert.Equal(17d, model.Value);
-        Assert.False(editor.IsEditing);
-        Assert.Equal(1, commits);
-        Assert.False(editor.CommitEdit());
-        Assert.Equal(1, commits);
-    });
+            Assert.False(editor.IsEditing);
+            Assert.Equal(1, commits);
+            Assert.False(editor.CommitEdit());
+            Assert.Equal(1, commits);
+        });
 
     [Fact]
-    public Task Cancel_preserves_the_latest_slider_value_without_submitting_a_draft() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        var editor = new SliderValueEditor { Value = 42d };
-        var commits = 0;
-        editor.ValueCommitted += (_, _) => commits++;
-        Assert.True(editor.BeginEdit());
-        editor.DraftText = "17.9";
-        editor.Value = 23d;
-        editor.CancelEdit();
+    public Task Cancel_preserves_the_latest_slider_value_without_submitting_a_draft() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var editor  = new SliderValueEditor { Value = 42d };
+            var commits = 0;
+            editor.ValueCommitted += (_, _) => commits++;
+            Assert.True(editor.BeginEdit());
+            editor.DraftText = "17.9";
+            editor.Value     = 23d;
+            editor.CancelEdit();
 
-        Assert.Equal(23d, editor.Value);
-        Assert.Equal("23", editor.DraftText);
-        Assert.False(editor.IsEditing);
-        Assert.Equal(0, commits);
-    });
-
-    [Fact]
-    public Task Invalid_paste_restores_the_current_edit_session_and_incomplete_commit_keeps_the_original_value() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        var editor = new SliderValueEditor { Value = 42d };
-        Assert.True(editor.BeginEdit());
-        editor.DraftText = "17";
-        editor.CancelEdit();
-        Assert.True(editor.BeginEdit());
-        editor.DraftText = "15%";
-        Assert.Equal("42", editor.DraftText);
-        editor.DraftText = ".";
-        Assert.False(editor.CommitEdit());
-
-        Assert.Equal(42d, editor.Value);
-        Assert.False(editor.IsEditing);
-    });
+            Assert.Equal(23d, editor.Value);
+            Assert.Equal("23", editor.DraftText);
+            Assert.False(editor.IsEditing);
+            Assert.Equal(0, commits);
+        });
 
     [Fact]
-    public Task Read_only_or_disabled_editors_do_not_accept_input_and_cancel_when_editability_changes() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        var editor = new SliderValueEditor { Value = 42d, IsReadOnly = true };
-        Assert.False(editor.BeginEdit());
-        editor.IsReadOnly = false;
-        editor.IsEnabled = false;
-        Assert.False(editor.BeginEdit());
-        editor.IsEnabled = true;
-        Assert.True(editor.BeginEdit());
-        editor.DraftText = "17";
-        editor.IsReadOnly = true;
+    public Task Invalid_paste_restores_the_current_edit_session_and_incomplete_commit_keeps_the_original_value() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var editor = new SliderValueEditor { Value = 42d };
+            Assert.True(editor.BeginEdit());
+            editor.DraftText = "17";
+            editor.CancelEdit();
+            Assert.True(editor.BeginEdit());
+            editor.DraftText = "15%";
+            Assert.Equal("42", editor.DraftText);
+            editor.DraftText = ".";
+            Assert.False(editor.CommitEdit());
 
-        Assert.False(editor.IsEditing);
-        Assert.Equal(42d, editor.Value);
-        Assert.False(editor.CommitEdit());
-    });
+            Assert.Equal(42d, editor.Value);
+            Assert.False(editor.IsEditing);
+        });
+
+    [Fact]
+    public Task Read_only_or_disabled_editors_do_not_accept_input_and_cancel_when_editability_changes() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var editor = new SliderValueEditor { Value = 42d, IsReadOnly = true };
+            Assert.False(editor.BeginEdit());
+            editor.IsReadOnly = false;
+            editor.IsEnabled  = false;
+            Assert.False(editor.BeginEdit());
+            editor.IsEnabled = true;
+            Assert.True(editor.BeginEdit());
+            editor.DraftText  = "17";
+            editor.IsReadOnly = true;
+
+            Assert.False(editor.IsEditing);
+            Assert.Equal(42d, editor.Value);
+            Assert.False(editor.CommitEdit());
+        });
 
     private sealed class NumericValue
     {
         public double Value
         {
-            get; set;
+            get;
+            set;
         }
     }
 }

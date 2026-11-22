@@ -15,10 +15,10 @@ public sealed class LoadedImage
         ImageMetadata metadata)
     {
         SourcePath = sourcePath;
-        Format = format;
-        PixelSize = pixelSize;
+        Format     = format;
+        PixelSize  = pixelSize;
         IccProfile = iccProfile;
-        Metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
+        Metadata   = metadata ?? throw new ArgumentNullException(nameof(metadata));
     }
 
     public ImageFileFormat Format
@@ -44,7 +44,8 @@ public sealed class LoadedImage
     /// <summary>Unrounded oriented source dimensions retained by preview proxies.</summary>
     public RasterImageSize? LayoutReferenceSize
     {
-        get; internal init;
+        get;
+        internal init;
     }
 
     public string SourcePath

@@ -32,21 +32,24 @@ public sealed partial class StudioWorkspaceViewModel
         try
         {
             var selectedId = SelectedLibraryEntry?.TemplateId;
-            var results = await _repository.LoadAllAsync(linked.Token);
+            var results    = await _repository.LoadAllAsync(linked.Token);
             if (_disposed)
             {
                 return;
             }
 
             var entries = results.Where(result => result.IsSuccess).Select(result => result.Document!)
-                .OrderBy(document => document.Name, StringComparer.Ordinal).ThenBy(document => document.TemplateId, StringComparer.Ordinal).ToArray();
+                .OrderBy(document => document.Name, StringComparer.Ordinal)
+                .ThenBy(document => document.TemplateId, StringComparer.Ordinal).ToArray();
             LibraryEntries.Clear();
             foreach (var entry in entries)
             {
                 LibraryEntries.Add(new StudioLibraryEntryViewModel(entry, _previews, _localization, _thumbnails));
             }
 
-            SelectedLibraryEntry = LibraryBrowser.VisibleEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ?? LibraryBrowser.VisibleEntries.FirstOrDefault();
+            SelectedLibraryEntry =
+                LibraryBrowser.VisibleEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ??
+                LibraryBrowser.VisibleEntries.FirstOrDefault();
             var failures = results.Where(result => !result.IsSuccess)
                 .Select(result => Path.GetFileName(result.Path) + ": " + result.Error?.Message).ToArray();
             SetError(failures.Length == 0 ? "" : FailureText(string.Join(Environment.NewLine, failures)));
@@ -111,11 +114,14 @@ public sealed partial class StudioWorkspaceViewModel
             BeginNaming(StudioSaveOperation.SaveAs);
             return Task.CompletedTask;
         }
-        if (draft.SaveTarget is null && (draft.UsesInitialGeneratedName || IsDefaultNewTemplateName(draft.Metadata.Name)))
+
+        if (draft.SaveTarget is null &&
+            (draft.UsesInitialGeneratedName || IsDefaultNewTemplateName(draft.Metadata.Name)))
         {
             BeginNaming(StudioSaveOperation.Save);
             return Task.CompletedTask;
         }
+
         return SaveCoreAsync(StudioSaveOperation.Save, null, cancellationToken);
     }
 
@@ -149,8 +155,9 @@ public sealed partial class StudioWorkspaceViewModel
             SetError(Text("Studio_InvalidName", "Enter a nonempty template name without control characters."));
             return;
         }
+
         var operation = _namingOperation;
-        var name = SaveName.Trim();
+        var name      = SaveName.Trim();
         _isNamingDialogOpen = false;
         ModalStateChanged();
         await SaveCoreAsync(operation, name, cancellationToken);
@@ -187,7 +194,8 @@ public sealed partial class StudioWorkspaceViewModel
                 if (ReferenceEquals(_activeDraft, draft))
                 {
                     SetNotification(operation == StudioSaveOperation.SaveCopy
-                        ? Text("Studio_CopySucceeded", "Template copy saved.") : Text("Studio_SaveSucceeded", "Template saved."));
+                        ? Text("Studio_CopySucceeded", "Template copy saved.")
+                        : Text("Studio_SaveSucceeded", "Template saved."));
                     _isNamingDialogOpen = false;
                     ModalStateChanged();
                     RefreshDraftState();
@@ -200,7 +208,8 @@ public sealed partial class StudioWorkspaceViewModel
         }
         catch (TemplateLibraryConflictException)
         {
-            SetError(Text("Studio_Conflict", "This template changed in the library. Your draft is preserved. Save as a new entry or reopen the latest version."));
+            SetError(Text("Studio_Conflict",
+                "This template changed in the library. Your draft is preserved. Save as a new entry or reopen the latest version."));
         }
         catch (Exception exception) when (IsUserOperationFailure(exception))
         {
@@ -213,7 +222,11 @@ public sealed partial class StudioWorkspaceViewModel
     }
 
     /// <summary>The thumbnail rendering started by the last save, for callers that wait on it.</summary>
-    public Task ThumbnailWork { get; private set; } = Task.CompletedTask;
+    public Task ThumbnailWork
+    {
+        get;
+        private set;
+    } = Task.CompletedTask;
 
     /// <summary>Each save of a user template re-renders its library thumbnail on the sample photo; failure keeps the old one.</summary>
     private void QueueThumbnail(TemplateLibraryDocument document)
@@ -232,7 +245,8 @@ public sealed partial class StudioWorkspaceViewModel
     {
         try
         {
-            var result = await previews.RenderWithMetadataAsync(document.CurrentRevision.Snapshot, sample.Path, sample.Metadata,
+            var result = await previews.RenderWithMetadataAsync(document.CurrentRevision.Snapshot, sample.Path,
+                sample.Metadata,
                 ThumbnailPpi, ThumbnailLongEdge, _lifetime.Token);
             using var bitmap = result.Bitmap;
             if (!_disposed)
@@ -246,12 +260,12 @@ public sealed partial class StudioWorkspaceViewModel
         }
     }
 
-    private const double ThumbnailPpi = 300;
-    private const int ThumbnailLongEdge = 480;
+    private const double ThumbnailPpi      = 300;
+    private const int    ThumbnailLongEdge = 480;
 
     private void UpsertEntry(TemplateLibraryDocument document)
     {
-        var old = LibraryEntries.FirstOrDefault(entry => entry.TemplateId == document.TemplateId);
+        var old           = LibraryEntries.FirstOrDefault(entry => entry.TemplateId == document.TemplateId);
         var selectWritten = SelectedLibraryEntry is null || SelectedLibraryEntry.TemplateId == document.TemplateId;
         if (old is not null)
         {
@@ -260,7 +274,8 @@ public sealed partial class StudioWorkspaceViewModel
 
         var entry = new StudioLibraryEntryViewModel(document, _previews, _localization, _thumbnails);
         var index = 0;
-        while (index < LibraryEntries.Count && StringComparer.Ordinal.Compare(LibraryEntries[index].Name, document.Name) <= 0)
+        while (index < LibraryEntries.Count &&
+               StringComparer.Ordinal.Compare(LibraryEntries[index].Name, document.Name) <= 0)
         {
             index++;
         }
@@ -272,7 +287,8 @@ public sealed partial class StudioWorkspaceViewModel
         }
     }
 
-    private static bool IsUserOperationFailure(Exception exception) => exception is IOException or UnauthorizedAccessException
+    private static bool IsUserOperationFailure(Exception exception) => exception is IOException
+        or UnauthorizedAccessException
         or System.Security.SecurityException or JsonException or ArgumentException or InvalidOperationException;
 
     private string FailureText(string message) => string.Format(_localization.Culture,
@@ -285,7 +301,9 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        SetError(exception is StudioInputException input ? Text(input.ResourceKey, input.Message) : FailureText(exception.Message));
+        SetError(exception is StudioInputException input
+            ? Text(input.ResourceKey, input.Message)
+            : FailureText(exception.Message));
         CaptureErrorLocation(exception, reveal);
         ValidationErrors.Clear();
         if (exception is JsonException json)

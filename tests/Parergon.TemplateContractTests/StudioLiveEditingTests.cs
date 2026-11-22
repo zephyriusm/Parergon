@@ -125,10 +125,10 @@ public sealed class StudioLiveEditingTests
     public void A_run_typed_back_to_its_start_leaves_nothing_to_undo()
     {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
-        var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+        var       draft     = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
         var original = Gap(draft);
-        var capture = draft.CaptureEdit();
+        var capture  = draft.CaptureEdit();
         draft.CommitEdit(capture, WithGap(capture.Definition, original + 5), capture.Metadata, mergeKey: "run");
         capture = draft.CaptureEdit();
         draft.CommitEdit(capture, WithGap(capture.Definition, original), capture.Metadata, mergeKey: "run");
@@ -146,11 +146,15 @@ public sealed class StudioLiveEditingTests
 
     private static TemplateDefinition WithGap(TemplateDefinition definition, double gap)
     {
-        var root = Assert.IsType<ContainerNode>(definition.InfoBars[0].Root);
+        var root  = Assert.IsType<ContainerNode>(definition.InfoBars[0].Root);
         var stack = Assert.IsType<StackLayout>(root.Layout);
         return definition with
         {
-            InfoBars = [definition.InfoBars[0] with { Root = root with { Layout = stack with { Gap = gap } } }, .. definition.InfoBars.Skip(1)],
+            InfoBars =
+            [
+                definition.InfoBars[0] with { Root = root with { Layout = stack with { Gap = gap } } },
+                .. definition.InfoBars.Skip(1)
+            ],
         };
     }
 }

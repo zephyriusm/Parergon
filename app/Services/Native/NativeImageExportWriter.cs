@@ -17,12 +17,12 @@ public sealed class NativeImageExportWriter
         ArgumentNullException.ThrowIfNull(request);
 
         var requestUtf8 = _serializer.SerializeUtf8(request);
-        var requestPin = GCHandle.Alloc(requestUtf8, GCHandleType.Pinned);
+        var requestPin  = GCHandle.Alloc(requestUtf8, GCHandleType.Pinned);
         try
         {
             var rawRequest = new NativeExportFileRequestRaw
             {
-                Orientation = NativeImageOrientationMapper.Map(orientation),
+                Orientation           = NativeImageOrientationMapper.Map(orientation),
                 RenderRequestJsonUtf8 = Marshal.UnsafeAddrOfPinnedArrayElement(requestUtf8, 0),
                 RenderRequestJsonSize = checked((ulong)requestUtf8.Length),
             };
@@ -44,7 +44,7 @@ public sealed class NativeImageExportException : Exception
     public NativeImageExportException(NativeExportFileStatus status, string outputPath)
         : base(CreateMessage(status, outputPath))
     {
-        Status = status;
+        Status     = status;
         OutputPath = outputPath;
     }
 

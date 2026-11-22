@@ -67,7 +67,8 @@ public static class ManagedNativePreviewFrameFactory
         in NativePreviewProxyRenderRequestRaw request,
         out NativePreviewLayerStatisticsRaw statistics)
     {
-        var status = NativePreviewFrameInterop.CreateLayeredPreviewFrameFromProxy(in request, out var raw, out statistics);
+        var status =
+            NativePreviewFrameInterop.CreateLayeredPreviewFrameFromProxy(in request, out var raw, out statistics);
         return CreateFromRaw(raw, status);
     }
 
@@ -84,11 +85,14 @@ public static class ManagedNativePreviewFrameFactory
                 var status = NativePreviewFrameInterop.CreateDiagnosticPreviewFrameV2FromProxy(
                     in request, useLayers ? 1U : 0U, out var raw, out statistics, NativePreviewDiagnosticsV2Raw.Size);
                 var frame = CreateFromRaw(raw, status);
-                if (statistics.Preview.StructSize != NativePreviewDiagnosticsV2Raw.Size || statistics.Preview.Version != 2)
+                if (statistics.Preview.StructSize != NativePreviewDiagnosticsV2Raw.Size ||
+                    statistics.Preview.Version != 2)
                 {
                     frame.Dispose();
-                    throw new InvalidOperationException("Native preview V2 diagnostics have an incompatible size or version.");
+                    throw new InvalidOperationException(
+                        "Native preview V2 diagnostics have an incompatible size or version.");
                 }
+
                 return frame;
             }
             catch (EntryPointNotFoundException)
@@ -98,6 +102,7 @@ public static class ManagedNativePreviewFrameFactory
                 Volatile.Write(ref _hasDiagnosticV2, 0);
             }
         }
+
         var legacyFrame = CreateDiagnosticPreviewFrameFromProxy(in request, useLayers, out var legacy);
         statistics = new NativePreviewDiagnosticsV2Raw { Preview = legacy };
         return legacyFrame;
@@ -115,6 +120,7 @@ public static class ManagedNativePreviewFrameFactory
             frame.Dispose();
             throw new InvalidOperationException("Native preview diagnostics have an incompatible size or version.");
         }
+
         return frame;
     }
 

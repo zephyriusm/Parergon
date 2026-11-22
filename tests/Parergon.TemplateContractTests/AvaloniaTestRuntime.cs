@@ -44,21 +44,18 @@ internal static class AvaloniaTestRuntime
 
     private sealed class Runtime
     {
-        private readonly CancellationTokenSource _stop = new();
-        private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly CancellationTokenSource _stop    = new();
+        private readonly TaskCompletionSource    _ready   = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource    _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Runtime()
         {
-            var thread = new Thread(Run)
-            {
-                IsBackground = true,
-                Name = "Avalonia contract test UI",
-            };
+            var thread = new Thread(Run) { IsBackground = true, Name = "Avalonia contract test UI", };
             if (OperatingSystem.IsWindows())
             {
                 thread.SetApartmentState(ApartmentState.STA);
             }
+
             thread.Start();
         }
 

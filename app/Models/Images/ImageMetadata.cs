@@ -13,37 +13,44 @@ public sealed class ImageMetadata
 
     public string? CameraMake
     {
-        get; init;
+        get;
+        init;
     }
 
     public string? CameraModel
     {
-        get; init;
+        get;
+        init;
     }
 
     public string? LensMake
     {
-        get; init;
+        get;
+        init;
     }
 
     public string? LensModel
     {
-        get; init;
+        get;
+        init;
     }
 
     public double? FocalLengthMillimeters
     {
-        get; init;
+        get;
+        init;
     }
 
     public double? FocalLength35Millimeters
     {
-        get; init;
+        get;
+        init;
     }
 
     public double? Aperture
     {
-        get; init;
+        get;
+        init;
     }
 
     /// <summary>
@@ -52,115 +59,144 @@ public sealed class ImageMetadata
     /// </summary>
     public decimal? ShutterSpeedSeconds
     {
-        get; init;
+        get;
+        init;
     }
 
     public int? Iso
     {
-        get; init;
+        get;
+        init;
     }
 
     public double? ExposureCompensation
     {
-        get; init;
+        get;
+        init;
     }
 
     public int? ExposureMode
     {
-        get; init;
+        get;
+        init;
     }
 
     public int? ExposureProgram
     {
-        get; init;
+        get;
+        init;
     }
 
     public int? MeteringMode
     {
-        get; init;
+        get;
+        init;
     }
 
     public int? Flash
     {
-        get; init;
+        get;
+        init;
     }
 
     public int? WhiteBalance
     {
-        get; init;
+        get;
+        init;
     }
 
     public int? ColorSpace
     {
-        get; init;
+        get;
+        init;
     }
 
     public DateTime? DateTimeOriginal
     {
-        get; init;
+        get;
+        init;
     }
 
     public string? OffsetTimeOriginal
     {
-        get; init;
+        get;
+        init;
     }
 
     public string? SubSecTimeOriginal
     {
-        get; init;
+        get;
+        init;
     }
 
     public double? GpsLatitude
     {
-        get; init;
+        get;
+        init;
     }
 
     public double? GpsLongitude
     {
-        get; init;
+        get;
+        init;
     }
 
     public double? GpsAltitudeMeters
     {
-        get; init;
+        get;
+        init;
     }
 
     public double? GpsDirectionDegrees
     {
-        get; init;
+        get;
+        init;
     }
 
     public int? Orientation
     {
-        get; init;
+        get;
+        init;
     }
 
     public string? SoftwareName
     {
-        get; init;
+        get;
+        init;
     }
 
     public string? Artist
     {
-        get; init;
+        get;
+        init;
     }
 
     public string? Copyright
     {
-        get; init;
+        get;
+        init;
     }
 
     /// <summary>
     /// Backend diagnostics only. MetadataField v2 never exposes these source
     /// keys directly to templates.
     /// </summary>
-    public IReadOnlyDictionary<string, string> RawTags { get; init; } = EmptyRawTags;
+    public IReadOnlyDictionary<string, string> RawTags
+    {
+        get;
+        init;
+    } = EmptyRawTags;
 
     /// <summary>Fatal backend failure; null fields cannot be treated as confirmed missing metadata.</summary>
     public string? ReadError
     {
-        get; init;
+        get;
+        init;
     }
 
-    public IReadOnlyList<string> Warnings { get; init; } = [];
+    public IReadOnlyList<string> Warnings
+    {
+        get;
+        init;
+    } = [];
 }

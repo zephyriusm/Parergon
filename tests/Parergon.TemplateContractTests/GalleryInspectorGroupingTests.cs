@@ -19,45 +19,46 @@ namespace Parergon.TemplateContractTests;
 public sealed class GalleryInspectorGroupingTests
 {
     [Fact]
-    public Task Revisiting_a_photo_preserves_the_original_pending_editors_in_object_cards() => AvaloniaTestRuntime.RunAsync(async () =>
-    {
-        using var fixture = new Fixture();
-        await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
-        var first = fixture.AddPhoto("first");
-        var second = fixture.AddPhoto("second");
-        fixture.Gallery.Session.SelectedImage = first;
-        var text = fixture.Gallery.Fields.Single(field => field.IsTextContent);
-        var font = fixture.Gallery.Fields.Single(field => field.IsFontSize);
-        var originalInstance = first.WatermarkInstance!;
-        var originalHash = originalInstance.Snapshot.ContentHash;
+    public Task Revisiting_a_photo_preserves_the_original_pending_editors_in_object_cards() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var fixture = new Fixture();
+            await fixture.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
+            var first  = fixture.AddPhoto("first");
+            var second = fixture.AddPhoto("second");
+            fixture.Gallery.Session.SelectedImage = first;
+            var text             = fixture.Gallery.Fields.Single(field => field.IsTextContent);
+            var font             = fixture.Gallery.Fields.Single(field => field.IsFontSize);
+            var originalInstance = first.WatermarkInstance!;
+            var originalHash     = originalInstance.Snapshot.ContentHash;
 
-        AssertExactProjection(fixture.Gallery);
-        text.LiteralText = "Uncommitted caption";
-        font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
-        font.FontSizeText = "unfinished";
-        Assert.True(fixture.Gallery.HasPendingInputs);
-        Assert.Throws<InvalidOperationException>(() => font.Capture());
+            AssertExactProjection(fixture.Gallery);
+            text.LiteralText  = "Uncommitted caption";
+            font.SelectedMode = font.ModeOptions.Single(option => option.Value == "explicit");
+            font.FontSizeText = "unfinished";
+            Assert.True(fixture.Gallery.HasPendingInputs);
+            Assert.Throws<InvalidOperationException>(() => font.Capture());
 
-        fixture.Gallery.OnPhotoChanged();
-        AssertExactProjection(fixture.Gallery);
-        Assert.Same(text, GroupedFields(fixture.Gallery).Single(field => field.IsTextContent));
-        Assert.Same(font, GroupedFields(fixture.Gallery).Single(field => field.IsFontSize));
+            fixture.Gallery.OnPhotoChanged();
+            AssertExactProjection(fixture.Gallery);
+            Assert.Same(text, GroupedFields(fixture.Gallery).Single(field => field.IsTextContent));
+            Assert.Same(font, GroupedFields(fixture.Gallery).Single(field => field.IsFontSize));
 
-        fixture.Gallery.Session.SelectedImage = second;
-        Assert.NotSame(text, fixture.Gallery.Fields.Single(field => field.IsTextContent));
-        fixture.Gallery.Session.SelectedImage = first;
+            fixture.Gallery.Session.SelectedImage = second;
+            Assert.NotSame(text, fixture.Gallery.Fields.Single(field => field.IsTextContent));
+            fixture.Gallery.Session.SelectedImage = first;
 
-        AssertExactProjection(fixture.Gallery);
-        Assert.Same(text, GroupedFields(fixture.Gallery).Single(field => field.IsTextContent));
-        Assert.Same(font, GroupedFields(fixture.Gallery).Single(field => field.IsFontSize));
-        Assert.Equal("Uncommitted caption", text.LiteralText);
-        Assert.Equal("unfinished", font.FontSizeText);
-        Assert.True(fixture.Gallery.HasPendingInputs);
-        Assert.Same(originalInstance, first.WatermarkInstance);
-        Assert.Equal(originalHash, originalInstance.Snapshot.ContentHash);
-        Assert.Equal(0, originalInstance.EditRevision);
-        Assert.Empty(originalInstance.Overrides);
-    });
+            AssertExactProjection(fixture.Gallery);
+            Assert.Same(text, GroupedFields(fixture.Gallery).Single(field => field.IsTextContent));
+            Assert.Same(font, GroupedFields(fixture.Gallery).Single(field => field.IsFontSize));
+            Assert.Equal("Uncommitted caption", text.LiteralText);
+            Assert.Equal("unfinished", font.FontSizeText);
+            Assert.True(fixture.Gallery.HasPendingInputs);
+            Assert.Same(originalInstance, first.WatermarkInstance);
+            Assert.Equal(originalHash, originalInstance.Snapshot.ContentHash);
+            Assert.Equal(0, originalInstance.EditRevision);
+            Assert.Empty(originalInstance.Overrides);
+        });
 
     private static GalleryFieldEditorViewModel[] GroupedFields(GalleryWorkspaceViewModel gallery) =>
         gallery.ObjectCards.SelectMany(card => card.Fields).ToArray();
@@ -74,26 +75,44 @@ public sealed class GalleryInspectorGroupingTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly ServiceProvider _services;
+        private readonly ServiceProvider         _services;
         private readonly TemplateLibraryDocument _document;
-        private readonly GalleryInstanceService _instances;
+        private readonly GalleryInstanceService  _instances;
 
         public Fixture()
         {
             var serializer = new TemplateDocumentSerializer();
-            var source = StudioTestFixtures.Document();
-            var snapshot = source.CurrentRevision.Snapshot;
+            var source     = StudioTestFixtures.Document();
+            var snapshot   = source.CurrentRevision.Snapshot;
             var capabilities = snapshot.Capabilities with
             {
-                Rules = [.. snapshot.Capabilities.Rules,
-                    new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = "camera-model" },
-                        Property = "node.enabled", Mode = CapabilityMode.Readonly },
-                    new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = "camera-root" },
-                        Property = "container.radius", Mode = CapabilityMode.Editable },
-                    new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = "camera-root" },
-                        Property = "container.padding", Mode = CapabilityMode.Editable },
-                    new CapabilityRule { Target = new TemplateCapabilityTarget(),
-                        Property = "formatting.locale", Mode = CapabilityMode.Hidden },
+                Rules =
+                [
+                    .. snapshot.Capabilities.Rules,
+                    new CapabilityRule
+                    {
+                        Target   = new NodeCapabilityTarget { NodeId = "camera-model" },
+                        Property = "node.enabled",
+                        Mode     = CapabilityMode.Readonly
+                    },
+                    new CapabilityRule
+                    {
+                        Target   = new NodeCapabilityTarget { NodeId = "camera-root" },
+                        Property = "container.radius",
+                        Mode     = CapabilityMode.Editable
+                    },
+                    new CapabilityRule
+                    {
+                        Target   = new NodeCapabilityTarget { NodeId = "camera-root" },
+                        Property = "container.padding",
+                        Mode     = CapabilityMode.Editable
+                    },
+                    new CapabilityRule
+                    {
+                        Target   = new TemplateCapabilityTarget(),
+                        Property = "formatting.locale",
+                        Mode     = CapabilityMode.Hidden
+                    },
                 ],
             };
             _document = source with
@@ -108,9 +127,8 @@ public sealed class GalleryInspectorGroupingTests
                 .AddSingleton<IGalleryTemplateRenderService>(new NoRenderService())
                 .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-
                 .BuildServiceProvider();
-            Gallery = _services.GetRequiredService<GalleryWorkspaceViewModel>();
+            Gallery    = _services.GetRequiredService<GalleryWorkspaceViewModel>();
             _instances = _services.GetRequiredService<GalleryInstanceService>();
         }
 
@@ -122,12 +140,10 @@ public sealed class GalleryInspectorGroupingTests
         public ImageItemViewModel AddPhoto(string name)
         {
             var size = new RasterImageSize(1000, 600);
-            var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"), name + ".jpg"));
+            var path = Path.GetFullPath(Path.Combine("build", "unavailable-test-photos", Guid.NewGuid().ToString("N"),
+                name + ".jpg"));
             var photo = new ImageItemViewModel(new ImageProbe(path, new ImageFileVersion(1, 1), path,
-                ImageFileFormat.Jpeg, size, size, 1), 192)
-            {
-                IsSelected = true
-            };
+                ImageFileFormat.Jpeg, size, size, 1), 192) { IsSelected = true };
             photo.WatermarkInstance = _instances.Apply(_document, photo.PhotoId);
             Gallery.Session.Images.Add(photo);
             return photo;
@@ -138,14 +154,18 @@ public sealed class GalleryInspectorGroupingTests
 
     private sealed class NoRenderService : IGalleryTemplateRenderService
     {
-        public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input, CancellationToken cancellationToken = default) =>
-            Task.FromException<GalleryPhotoValidationResult>(new InvalidOperationException("Inspector presentation must not validate or publish a candidate."));
+        public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input,
+            CancellationToken cancellationToken = default) =>
+            Task.FromException<GalleryPhotoValidationResult>(
+                new InvalidOperationException("Inspector presentation must not validate or publish a candidate."));
 
         public Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280,
-            CancellationToken cancellationToken = default) => Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
+            CancellationToken cancellationToken = default) =>
+            Task.FromCanceled<TemplatePreviewResult>(new CancellationToken(canceled: true));
 
         public Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
             OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null,
-            CancellationToken cancellationToken = default) => throw new InvalidOperationException("Inspector presentation must not export photos.");
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Inspector presentation must not export photos.");
     }
 }

@@ -17,27 +17,29 @@ public partial class LogoTintEditor : UserControl
         AvaloniaProperty.Register<LogoTintEditor, IReadOnlyList<StudioPropertyOption>?>(nameof(Options));
 
     public static readonly StyledProperty<StudioPropertyOption?> SelectedOptionProperty =
-        AvaloniaProperty.Register<LogoTintEditor, StudioPropertyOption?>(nameof(SelectedOption), defaultBindingMode: BindingMode.TwoWay);
+        AvaloniaProperty.Register<LogoTintEditor, StudioPropertyOption?>(nameof(SelectedOption),
+            defaultBindingMode: BindingMode.TwoWay);
 
     public static readonly StyledProperty<string> ColorTextProperty =
-        AvaloniaProperty.Register<LogoTintEditor, string>(nameof(ColorText), "#FF000000", defaultBindingMode: BindingMode.TwoWay);
+        AvaloniaProperty.Register<LogoTintEditor, string>(nameof(ColorText), "#FF000000",
+            defaultBindingMode: BindingMode.TwoWay);
 
     public static readonly StyledProperty<string> SolidValueProperty =
         AvaloniaProperty.Register<LogoTintEditor, string>(nameof(SolidValue), "solid");
 
     private readonly ListBox _modeList;
-    private bool _syncingColor;
-    private bool _updatingMode;
-    private long _bindingGeneration;
-    private long _modeGeneration;
+    private          bool    _syncingColor;
+    private          bool    _updatingMode;
+    private          long    _bindingGeneration;
+    private          long    _modeGeneration;
 
     private Flyout ModeFlyout => (Flyout)LogoTintModeButton.Flyout!;
 
     public LogoTintEditor()
     {
         InitializeComponent();
-        _modeList = (ListBox)ModeFlyout.Content!;
-        _modeList.SelectionChanged += OnModeSelectionChanged;
+        _modeList                   =  (ListBox)ModeFlyout.Content!;
+        _modeList.SelectionChanged  += OnModeSelectionChanged;
         _modeList.ContainerPrepared += OnModeContainerPrepared;
         ModeFlyout.Opening += (_, _) =>
         {
@@ -45,9 +47,10 @@ public partial class LogoTintEditor : UserControl
             if (LogoTintShell.Bounds.Width > 0)
             {
                 var width = Math.Max(88, Math.Round(LogoTintShell.Bounds.Width) - 10);
-                _modeList.Width = width;
+                _modeList.Width    = width;
                 _modeList.MinWidth = width;
             }
+
             ClearModeSelection();
             UpdateModeContainers();
         };
@@ -142,7 +145,8 @@ public partial class LogoTintEditor : UserControl
         {
             SyncColor();
         }
-        else if ((e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty) && !IsEffectivelyEnabled)
+        else if ((e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty) &&
+                 !IsEffectivelyEnabled)
         {
             ModeFlyout.Hide();
             SyncColor();
@@ -153,13 +157,14 @@ public partial class LogoTintEditor : UserControl
     {
         var solid = IsSolidMode;
         LogoTintColorPicker.IsVisible = solid;
-        LogoTintHexRow.IsVisible = solid;
-        LogoTintModeLabel.IsVisible = !solid;
-        LogoTintModeLabel.Text = SelectedOption?.Label ?? "";
+        LogoTintHexRow.IsVisible      = solid;
+        LogoTintModeLabel.IsVisible   = !solid;
+        LogoTintModeLabel.Text        = SelectedOption?.Label ?? "";
         if (!solid)
         {
             LogoTintShell.Classes.Set("invalid", false);
         }
+
         if (ModeFlyout.IsOpen)
         {
             UpdateModeContainers();
@@ -178,6 +183,7 @@ public partial class LogoTintEditor : UserControl
         {
             _syncingColor = false;
         }
+
         LogoTintShell.Classes.Set("invalid", false);
     }
 
@@ -204,6 +210,7 @@ public partial class LogoTintEditor : UserControl
         {
             ModeFlyout.ShowAt(LogoTintModeButton);
         }
+
         e.Handled = true;
     }
 
@@ -284,5 +291,5 @@ public partial class LogoTintEditor : UserControl
 
     private bool IsCurrentMode(StudioPropertyOption? option) =>
         option is not null && SelectedOption is not null
-        && string.Equals(option.Value, SelectedOption.Value, StringComparison.Ordinal);
+                           && string.Equals(option.Value, SelectedOption.Value, StringComparison.Ordinal);
 }

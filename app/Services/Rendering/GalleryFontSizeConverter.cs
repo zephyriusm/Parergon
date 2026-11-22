@@ -27,8 +27,10 @@ public static class GalleryFontSizeConverter
         var points = Math.ScaleB(fraction, sizeExponent + scaleExponent + 6 - ppiExponent);
         if (!double.IsFinite(points) || points <= 0)
         {
-            throw new ContainerLayoutException("fontSize", "Resolved font size must be positive, finite and representable in pt.");
+            throw new ContainerLayoutException("fontSize",
+                "Resolved font size must be positive, finite and representable in pt.");
         }
+
         return points;
     }
 
@@ -50,5 +52,7 @@ public static class GalleryFontSizeConverter
     }
 
     private static double RequirePpi(ContainerOutputContext context) => context.OutputPpi
-        ?? throw new ContainerLayoutException("fontSize", "Showing a font size in pt requires an explicit output PPI.");
+                                                                        ?? throw new ContainerLayoutException(
+                                                                            "fontSize",
+                                                                            "Showing a font size in pt requires an explicit output PPI.");
 }

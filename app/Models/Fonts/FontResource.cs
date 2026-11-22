@@ -17,13 +17,15 @@ public sealed record FontResource(
     /// <summary>Zero-based member of a font collection; zero for a single font.</summary>
     public int FaceIndex
     {
-        get; init;
+        get;
+        init;
     }
 
     /// <summary>One-based variable-font named instance; zero uses the default.</summary>
     public int NamedInstanceIndex
     {
-        get; init;
+        get;
+        init;
     }
 
     public int FreeTypeFaceIndex => FaceIndex | (NamedInstanceIndex << 16);

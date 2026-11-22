@@ -11,5 +11,8 @@ public readonly record struct PreviewViewportTransform(
     double OffsetX,
     double OffsetY)
 {
-    public static PreviewViewportTransform Invalid { get; } = new(false, 0d, 0d, 0d, 0d, 0d);
+    public static PreviewViewportTransform Invalid
+    {
+        get;
+    } = new(false, 0d, 0d, 0d, 0d, 0d);
 }

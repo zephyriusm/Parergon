@@ -23,21 +23,21 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
             throw new ArgumentOutOfRangeException(nameof(thumbnailLongEdge));
         }
 
-        Identity = probe.Identity;
-        Version = probe.Version;
-        SourcePath = probe.SourcePath;
-        Format = probe.Format;
-        EncodedPixelSize = probe.EncodedPixelSize;
+        Identity            = probe.Identity;
+        Version             = probe.Version;
+        SourcePath          = probe.SourcePath;
+        Format              = probe.Format;
+        EncodedPixelSize    = probe.EncodedPixelSize;
         NormalizedPixelSize = probe.NormalizedPixelSize;
-        Orientation = probe.Orientation;
+        Orientation         = probe.Orientation;
         ThumbnailKey = new ThumbnailKey(
             Identity,
             Version,
             thumbnailLongEdge,
             ThumbnailColorConfiguration.SourceIccToSrgb);
-        DisplayName = Path.GetFileName(SourcePath);
+        DisplayName   = Path.GetFileName(SourcePath);
         DirectoryPath = Path.GetDirectoryName(SourcePath) ?? string.Empty;
-        Metadata = new ImageMetadata { Orientation = Orientation };
+        Metadata      = new ImageMetadata { Orientation = Orientation };
     }
 
     public string DisplayName
@@ -50,11 +50,15 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
         get;
     }
 
-    public string PhotoId { get; } = Guid.NewGuid().ToString("N");
+    public string PhotoId
+    {
+        get;
+    } = Guid.NewGuid().ToString("N");
 
     public GalleryWatermarkInstance? WatermarkInstance
     {
-        get; internal set;
+        get;
+        internal set;
     }
 
     public RasterImageSize EncodedPixelSize
@@ -100,30 +104,38 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial ImageMetadata Metadata
     {
-        get; set;
+        get;
+        set;
     }
 
     [ObservableProperty]
     public partial bool IsSelected
     {
-        get; set;
+        get;
+        set;
     }
 
     /// <summary>Marks the photo shown in the preview, separately from the edit and export selection.</summary>
     [ObservableProperty]
     public partial bool IsCurrent
     {
-        get; set;
+        get;
+        set;
     }
 
     [ObservableProperty]
     public partial WriteableBitmap? ThumbnailBitmap
     {
-        get; set;
+        get;
+        set;
     }
 
     [ObservableProperty]
-    public partial ThumbnailState ThumbnailState { get; set; } = ThumbnailState.Placeholder;
+    public partial ThumbnailState ThumbnailState
+    {
+        get;
+        set;
+    } = ThumbnailState.Placeholder;
 
     public ThumbnailRequest CreateThumbnailRequest()
     {
@@ -136,7 +148,7 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
         var previousLease = _thumbnailLease;
         _thumbnailLease = lease;
         ThumbnailBitmap = lease.Bitmap;
-        ThumbnailState = ThumbnailState.Ready;
+        ThumbnailState  = ThumbnailState.Ready;
         previousLease?.Dispose();
     }
 
@@ -164,6 +176,7 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
         {
             ThumbnailState = ThumbnailState.Placeholder;
         }
+
         previousLease?.Dispose();
     }
 

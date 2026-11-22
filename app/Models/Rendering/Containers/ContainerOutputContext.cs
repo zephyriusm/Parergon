@@ -2,7 +2,8 @@ namespace Parergon.App.Models.Rendering.Containers;
 
 public enum ContainerFontSizeUnit
 {
-    Du, Pt
+    Du,
+    Pt
 }
 
 public readonly record struct ContainerFontSize(double Value, ContainerFontSizeUnit Unit);
@@ -24,6 +25,7 @@ public sealed class ContainerOutputContext
         {
             throw new ContainerLayoutException("outputContext.outputPpi", "Output PPI must be positive and finite.");
         }
+
         if (!CanRoundUniformScale(orientedSourceSize, targetPhotoSize))
         {
             throw new ContainerLayoutException("outputContext.targetPhotoSize",
@@ -31,10 +33,10 @@ public sealed class ContainerOutputContext
         }
 
         OrientedSourceSize = orientedSourceSize;
-        TargetPhotoSize = targetPhotoSize;
-        OutputPpi = outputPpi;
-        PixelsPerDu = Math.Max(targetPhotoSize.Width, targetPhotoSize.Height) / 1000d;
-        PhotoSizeDu = new DuSize(targetPhotoSize.Width / PixelsPerDu, targetPhotoSize.Height / PixelsPerDu);
+        TargetPhotoSize    = targetPhotoSize;
+        OutputPpi          = outputPpi;
+        PixelsPerDu        = Math.Max(targetPhotoSize.Width, targetPhotoSize.Height) / 1000d;
+        PhotoSizeDu        = new DuSize(targetPhotoSize.Width / PixelsPerDu, targetPhotoSize.Height / PixelsPerDu);
     }
 
     public RasterImageSize OrientedSourceSize
@@ -67,12 +69,15 @@ public sealed class ContainerOutputContext
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (!Enum.IsDefined(size.Unit) || !double.IsFinite(size.Value) || size.Value <= 0)
         {
-            throw new ContainerLayoutException(path, "Font size requires a positive finite value and a supported du/pt unit.");
+            throw new ContainerLayoutException(path,
+                "Font size requires a positive finite value and a supported du/pt unit.");
         }
+
         if (size.Unit == ContainerFontSizeUnit.Du)
         {
             return size.Value;
         }
+
         if (OutputPpi is not { } ppi)
         {
             throw new ContainerLayoutException(path, "A participating pt font size requires an explicit output PPI.");
@@ -80,16 +85,18 @@ public sealed class ContainerOutputContext
 
         // Normalize factors before multiplying so an intermediate product does
         // not overflow when the final pt * PPI / 72 / k remains representable.
-        var sizeExponent = Math.ILogB(size.Value);
-        var ppiExponent = Math.ILogB(ppi);
+        var sizeExponent  = Math.ILogB(size.Value);
+        var ppiExponent   = Math.ILogB(ppi);
         var scaleExponent = Math.ILogB(PixelsPerDu);
         var fraction = Math.ScaleB(size.Value, -sizeExponent) / 72d * Math.ScaleB(ppi, -ppiExponent)
-            / Math.ScaleB(PixelsPerDu, -scaleExponent);
+                       / Math.ScaleB(PixelsPerDu, -scaleExponent);
         var resolved = Math.ScaleB(fraction, sizeExponent + ppiExponent - scaleExponent);
         if (!double.IsFinite(resolved) || resolved <= 0)
         {
-            throw new ContainerLayoutException(path, "Resolved font size must be positive, finite and representable in du.");
+            throw new ContainerLayoutException(path,
+                "Resolved font size must be positive, finite and representable in du.");
         }
+
         return resolved;
     }
 
@@ -108,8 +115,8 @@ public sealed class ContainerOutputContext
         // [(target - 0.5) / source, (target + 0.5) / source). The two half-open
         // intervals must overlap. Cross products are exact and fit in Int64
         // for positive Int32 dimensions, even at the supported maximum.
-        var widthLower = (2L * target.Width - 1) * source.Height;
-        var widthUpper = (2L * target.Width + 1) * source.Height;
+        var widthLower  = (2L * target.Width - 1) * source.Height;
+        var widthUpper  = (2L * target.Width + 1) * source.Height;
         var heightLower = (2L * target.Height - 1) * source.Width;
         var heightUpper = (2L * target.Height + 1) * source.Width;
         return widthLower < heightUpper && heightLower < widthUpper;

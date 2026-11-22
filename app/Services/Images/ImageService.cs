@@ -58,7 +58,7 @@ public sealed class ImageService
         }
 
         var imageData = ReadImageData(stream, sourceName);
-        var format = DetectFormat(imageData.Span, sourceName);
+        var format    = DetectFormat(imageData.Span, sourceName);
         try
         {
             var pixelSize = ImageDimensionReader.Read(imageData.Span, format);
@@ -100,6 +100,7 @@ public sealed class ImageService
             {
                 return output.GetBuffer().AsMemory(0, checked((int)output.Length));
             }
+
             // Custom CopyTo overrides can retain the destination buffer, so isolate their snapshot.
             return output.ToArray();
         }

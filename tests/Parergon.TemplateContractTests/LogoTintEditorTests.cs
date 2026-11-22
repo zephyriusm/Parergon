@@ -21,7 +21,7 @@ public sealed class LogoTintEditorTests
         Assert.False(host.HexRow.IsVisible);
 
         var flyout = Assert.IsType<Flyout>(host.ModeButton.Flyout);
-        var list = Assert.IsType<ListBox>(flyout.Content);
+        var list   = Assert.IsType<ListBox>(flyout.Content);
         flyout.ShowAt(host.ModeButton);
         Assert.True(flyout.IsOpen);
         list.SelectedItem = host.Model.Options.Single(option => option.Value == "solid");
@@ -44,61 +44,63 @@ public sealed class LogoTintEditorTests
     });
 
     [Fact]
-    public Task Direct_hex_editing_and_inline_color_picker_sync_bidirectionally_and_validate() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        using var host = new EditorHost();
-        host.Model.SelectedOption = host.Model.Options.Single(option => option.Value == "solid");
+    public Task Direct_hex_editing_and_inline_color_picker_sync_bidirectionally_and_validate() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var host = new EditorHost();
+            host.Model.SelectedOption = host.Model.Options.Single(option => option.Value == "solid");
 
-        // 支持直接键入 6 位/3 位/8 位十六进制并规范化
-        host.HexInput.SetCurrentValue(TextBox.TextProperty, "123456");
-        var enter = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter };
-        host.HexInput.RaiseEvent(enter);
-        Assert.True(enter.Handled);
-        Assert.Equal("#FF123456", host.Model.ColorText);
-        Assert.Equal("123456", host.HexInput.Text);
-        Assert.Equal("#FF123456", host.ColorPicker.ColorText);
+            // 支持直接键入 6 位/3 位/8 位十六进制并规范化
+            host.HexInput.SetCurrentValue(TextBox.TextProperty, "123456");
+            var enter = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter };
+            host.HexInput.RaiseEvent(enter);
+            Assert.True(enter.Handled);
+            Assert.Equal("#FF123456", host.Model.ColorText);
+            Assert.Equal("123456", host.HexInput.Text);
+            Assert.Equal("#FF123456", host.ColorPicker.ColorText);
 
-        host.HexInput.SetCurrentValue(TextBox.TextProperty, "abc");
-        host.HexInput.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
-        Assert.Equal("#FFAABBCC", host.Model.ColorText);
-        Assert.Equal("AABBCC", host.HexInput.Text);
+            host.HexInput.SetCurrentValue(TextBox.TextProperty, "abc");
+            host.HexInput.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+            Assert.Equal("#FFAABBCC", host.Model.ColorText);
+            Assert.Equal("AABBCC", host.HexInput.Text);
 
-        host.HexInput.SetCurrentValue(TextBox.TextProperty, "#80112233");
-        host.HexInput.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
-        Assert.Equal("#80112233", host.Model.ColorText);
-        Assert.Equal("80112233", host.HexInput.Text);
+            host.HexInput.SetCurrentValue(TextBox.TextProperty, "#80112233");
+            host.HexInput.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+            Assert.Equal("#80112233", host.Model.ColorText);
+            Assert.Equal("80112233", host.HexInput.Text);
 
-        // Esc 撤销当前输入草稿并恢复原值
-        host.HexInput.SetCurrentValue(TextBox.TextProperty, "FFFFFF");
-        var escape = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape };
-        host.HexInput.RaiseEvent(escape);
-        Assert.True(escape.Handled);
-        Assert.Equal("#80112233", host.Model.ColorText);
-        Assert.Equal("80112233", host.HexInput.Text);
+            // Esc 撤销当前输入草稿并恢复原值
+            host.HexInput.SetCurrentValue(TextBox.TextProperty, "FFFFFF");
+            var escape = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape };
+            host.HexInput.RaiseEvent(escape);
+            Assert.True(escape.Handled);
+            Assert.Equal("#80112233", host.Model.ColorText);
+            Assert.Equal("80112233", host.HexInput.Text);
 
-        // 非法字符串不修改底层颜色，并标红提示
-        host.HexInput.SetCurrentValue(TextBox.TextProperty, "ZZZZZZ");
-        Assert.False(host.Editor.CommitHex());
-        Assert.Equal("#80112233", host.Model.ColorText);
-        Assert.Equal("80112233", host.HexInput.Text);
-        Assert.Contains("invalid", host.Shell.Classes);
+            // 非法字符串不修改底层颜色，并标红提示
+            host.HexInput.SetCurrentValue(TextBox.TextProperty, "ZZZZZZ");
+            Assert.False(host.Editor.CommitHex());
+            Assert.Equal("#80112233", host.Model.ColorText);
+            Assert.Equal("80112233", host.HexInput.Text);
+            Assert.Contains("invalid", host.Shell.Classes);
 
-        // 通过内嵌色块选择器修改颜色，反向同步输入框与绑定属性
-        host.ColorPicker.ColorFlyout.ShowAt(host.ColorPicker.FindControl<Button>("ColorPickerButton")!);
-        host.ColorPicker.HexInput.SetCurrentValue(TextBox.TextProperty, "#FF445566");
-        Assert.Equal("#FF445566", host.Model.ColorText);
-        Assert.Equal("445566", host.HexInput.Text);
-        Assert.DoesNotContain("invalid", host.Shell.Classes);
-    });
+            // 通过内嵌色块选择器修改颜色，反向同步输入框与绑定属性
+            host.ColorPicker.ColorFlyout.ShowAt(host.ColorPicker.FindControl<Button>("ColorPickerButton")!);
+            host.ColorPicker.HexInput.SetCurrentValue(TextBox.TextProperty, "#FF445566");
+            Assert.Equal("#FF445566", host.Model.ColorText);
+            Assert.Equal("445566", host.HexInput.Text);
+            Assert.DoesNotContain("invalid", host.Shell.Classes);
+        });
 
     private sealed class TintModel : ViewModelBase
     {
         private StudioPropertyOption _selectedOption;
-        private string _colorText = "#FF336699";
+        private string               _colorText = "#FF336699";
 
         public TintModel()
         {
-            Options = [
+            Options =
+            [
                 new("none", "Original colours"),
                 new("foreground", "Follow the text colour"),
                 new("solid", "One colour"),
@@ -110,19 +112,23 @@ public sealed class LogoTintEditorTests
         {
             get;
         }
+
         public StudioPropertyOption SelectedOption
         {
-            get => _selectedOption; set => SetProperty(ref _selectedOption, value);
+            get => _selectedOption;
+            set => SetProperty(ref _selectedOption, value);
         }
+
         public string ColorText
         {
-            get => _colorText; set => SetProperty(ref _colorText, value);
+            get => _colorText;
+            set => SetProperty(ref _colorText, value);
         }
     }
 
     private sealed class EditorHost : IDisposable
     {
-        private readonly Window _window;
+        private readonly Window      _window;
         private readonly IDisposable _selectedBinding;
         private readonly IDisposable _colorBinding;
 
@@ -130,9 +136,9 @@ public sealed class LogoTintEditorTests
         {
             Editor = new LogoTintEditor
             {
-                DataContext = Model,
-                Options = Model.Options,
-                Width = 160,
+                DataContext         = Model,
+                Options             = Model.Options,
+                Width               = 160,
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
             };
             _selectedBinding = Editor.Bind(LogoTintEditor.SelectedOptionProperty,
@@ -144,39 +150,49 @@ public sealed class LogoTintEditorTests
             _window.Arrange(new Rect(0, 0, 200, 80));
             _window.UpdateLayout();
 
-            Shell = Editor.FindControl<Border>("LogoTintShell")!;
+            Shell       = Editor.FindControl<Border>("LogoTintShell")!;
             ColorPicker = Editor.FindControl<BlockColorPicker>("LogoTintColorPicker")!;
-            ModeLabel = Editor.FindControl<TextBlock>("LogoTintModeLabel")!;
-            HexRow = Editor.FindControl<Grid>("LogoTintHexRow")!;
-            HexInput = Editor.FindControl<TextBox>("LogoTintHexInput")!;
-            ModeButton = Editor.FindControl<Button>("LogoTintModeButton")!;
+            ModeLabel   = Editor.FindControl<TextBlock>("LogoTintModeLabel")!;
+            HexRow      = Editor.FindControl<Grid>("LogoTintHexRow")!;
+            HexInput    = Editor.FindControl<TextBox>("LogoTintHexInput")!;
+            ModeButton  = Editor.FindControl<Button>("LogoTintModeButton")!;
         }
 
-        public TintModel Model { get; } = new();
+        public TintModel Model
+        {
+            get;
+        } = new();
+
         public LogoTintEditor Editor
         {
             get;
         }
+
         public Border Shell
         {
             get;
         }
+
         public BlockColorPicker ColorPicker
         {
             get;
         }
+
         public TextBlock ModeLabel
         {
             get;
         }
+
         public Grid HexRow
         {
             get;
         }
+
         public TextBox HexInput
         {
             get;
         }
+
         public Button ModeButton
         {
             get;

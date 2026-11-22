@@ -11,8 +11,8 @@ public sealed class FontRegistryTests
     [Fact]
     public void Registry_uses_fonts_json_as_the_only_identity_source()
     {
-        using var directory = new TemporaryFontDirectory();
-        var regularPath = directory.Add("PingFangSC-Regular.ttf");
+        using var directory   = new TemporaryFontDirectory();
+        var       regularPath = directory.Add("PingFangSC-Regular.ttf");
         directory.Add("unregistered-font.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily);
 
@@ -35,19 +35,19 @@ public sealed class FontRegistryTests
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFangSC-Regular.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", """
-            {
-              /* variants guide:
-               * "black": {"weight": 900, "file": "Example-Black.otf"}
-               */
-              "pingfang-sc": {
-                "name": "PingFang SC", // Family display name
-                "variants": {
-                  // This is the only registered face.
-                  "regular": { "weight": 400, "file": "PingFangSC-Regular.ttf" }
-                }
-              }
-            }
-            """);
+                                                            {
+                                                              /* variants guide:
+                                                               * "black": {"weight": 900, "file": "Example-Black.otf"}
+                                                               */
+                                                              "pingfang-sc": {
+                                                                "name": "PingFang SC", // Family display name
+                                                                "variants": {
+                                                                  // This is the only registered face.
+                                                                  "regular": { "weight": 400, "file": "PingFangSC-Regular.ttf" }
+                                                                }
+                                                              }
+                                                            }
+                                                            """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
@@ -58,19 +58,19 @@ public sealed class FontRegistryTests
     [Fact]
     public void Resolve_returns_the_exact_registered_font_id_and_final_path()
     {
-        using var directory = new TemporaryFontDirectory();
-        var mediumPath = directory.Add("PingFangSC-Medium.ttf");
+        using var directory  = new TemporaryFontDirectory();
+        var       mediumPath = directory.Add("PingFangSC-Medium.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", """
-            {
-              "pingfang-sc": {
-                "name": "PingFang SC",
-                "variants": {
-                  "regular": { "weight": 400, "file": "missing.ttf" },
-                  "medium": { "weight": 500, "file": "PingFangSC-Medium.ttf" }
-                }
-              }
-            }
-            """);
+                                                            {
+                                                              "pingfang-sc": {
+                                                                "name": "PingFang SC",
+                                                                "variants": {
+                                                                  "regular": { "weight": 400, "file": "missing.ttf" },
+                                                                  "medium": { "weight": 500, "file": "PingFangSC-Medium.ttf" }
+                                                                }
+                                                              }
+                                                            }
+                                                            """);
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         var resolution = registry.Resolve("font.pingfang-sc.medium");
@@ -86,8 +86,8 @@ public sealed class FontRegistryTests
     [Fact]
     public void Resolve_unknown_font_uses_configured_manifest_default_with_warning()
     {
-        using var directory = new TemporaryFontDirectory();
-        var regularPath = directory.Add("PingFangSC-Regular.ttf");
+        using var directory   = new TemporaryFontDirectory();
+        var       regularPath = directory.Add("PingFangSC-Regular.ttf");
         directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily);
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
@@ -115,20 +115,20 @@ public sealed class FontRegistryTests
     [Fact]
     public void Resolve_unavailable_default_uses_first_available_manifest_entry_in_order()
     {
-        using var directory = new TemporaryFontDirectory();
-        var fallbackPath = directory.Add("SourceHanSansSC-Regular.otf");
+        using var directory    = new TemporaryFontDirectory();
+        var       fallbackPath = directory.Add("SourceHanSansSC-Regular.otf");
         directory.WriteManifest("font.pingfang-sc.regular", """
-            {
-              "pingfang-sc": {
-                "name": "PingFang SC",
-                "variants": { "regular": { "weight": 400, "file": "missing.ttf" } }
-              },
-              "source-han-sans-sc": {
-                "name": "Source Han Sans SC",
-                "variants": { "regular": { "weight": 400, "file": "SourceHanSansSC-Regular.otf" } }
-              }
-            }
-            """);
+                                                            {
+                                                              "pingfang-sc": {
+                                                                "name": "PingFang SC",
+                                                                "variants": { "regular": { "weight": 400, "file": "missing.ttf" } }
+                                                              },
+                                                              "source-han-sans-sc": {
+                                                                "name": "Source Han Sans SC",
+                                                                "variants": { "regular": { "weight": 400, "file": "SourceHanSansSC-Regular.otf" } }
+                                                              }
+                                                            }
+                                                            """);
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         var resolution = registry.Resolve("font.missing");
@@ -146,13 +146,13 @@ public sealed class FontRegistryTests
     {
         using var directory = new TemporaryFontDirectory();
         directory.WriteManifest("font.pingfang-sc.regular", """
-            {
-              "pingfang-sc": {
-                "name": "PingFang SC",
-                "variants": { "regular": { "weight": 400, "file": "missing.ttf" } }
-              }
-            }
-            """);
+                                                            {
+                                                              "pingfang-sc": {
+                                                                "name": "PingFang SC",
+                                                                "variants": { "regular": { "weight": 400, "file": "missing.ttf" } }
+                                                              }
+                                                            }
+                                                            """);
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         var exception = Assert.Throws<FontResolutionException>(() => registry.Resolve("font.pingfang-sc.regular"));
@@ -165,21 +165,21 @@ public sealed class FontRegistryTests
     public void Registry_reports_duplicate_id_and_keeps_the_first_manifest_entry()
     {
         using var directory = new TemporaryFontDirectory();
-        var firstPath = directory.Add("First.ttf");
+        var       firstPath = directory.Add("First.ttf");
         directory.Add("Second.ttf");
         directory.WriteManifest("font.one.regular", """
-            {
-              "one": {
-                "name": "One",
-                "variants": {
-                  "regular": { "weight": 400, "file": "First.ttf" },
-                  "regular": { "weight": 400, "file": "Second.ttf" }
-                }
-              }
-            }
-            """);
+                                                    {
+                                                      "one": {
+                                                        "name": "One",
+                                                        "variants": {
+                                                          "regular": { "weight": 400, "file": "First.ttf" },
+                                                          "regular": { "weight": 400, "file": "Second.ttf" }
+                                                        }
+                                                      }
+                                                    }
+                                                    """);
 
-        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+        var registry   = new FontRegistry(new FontRegistryOptions(directory.Path));
         var resolution = registry.Resolve("font.one.regular");
 
         Assert.Single(registry.Resources);
@@ -216,19 +216,19 @@ public sealed class FontRegistryTests
         Directory.CreateDirectory(System.IO.Path.Combine(directory.Path, "Family"));
         var path = directory.Add("Family/font.otf.ttc");
         directory.WriteManifest("font.family.bold", """
-            {
-              "family": {
-                "name": "Family", "file": "Family/font.otf.ttc", "faceIndex": 2,
-                "variants": {
-                  "regular": { "weight": 400, "namedInstanceIndex": 4 },
-                  "bold": { "weight": 700, "namedInstanceIndex": 6 }
-                }
-              }
-            }
-            """);
+                                                    {
+                                                      "family": {
+                                                        "name": "Family", "file": "Family/font.otf.ttc", "faceIndex": 2,
+                                                        "variants": {
+                                                          "regular": { "weight": 400, "namedInstanceIndex": 4 },
+                                                          "bold": { "weight": 700, "namedInstanceIndex": 6 }
+                                                        }
+                                                      }
+                                                    }
+                                                    """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
-        var font = registry.ResolveRequired("font.family.bold");
+        var font     = registry.ResolveRequired("font.family.bold");
 
         Assert.Equal(System.IO.Path.GetFullPath(path), font.AbsolutePath);
         Assert.Equal(2, font.FaceIndex);
@@ -251,13 +251,13 @@ public sealed class FontRegistryTests
         using var directory = new TemporaryFontDirectory();
         directory.Add("font.ttf");
         directory.WriteManifest("font.family.regular", $$"""
-            {
-              "family": {
-                "name": "Family", "file": "font.ttf", "faceIndex": {{faceIndex}},
-                "variants": { "regular": { "weight": 400, "namedInstanceIndex": {{instanceIndex}} } }
-              }
-            }
-            """);
+                                                         {
+                                                           "family": {
+                                                             "name": "Family", "file": "font.ttf", "faceIndex": {{faceIndex}},
+                                                             "variants": { "regular": { "weight": 400, "namedInstanceIndex": {{instanceIndex}} } }
+                                                           }
+                                                         }
+                                                         """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
@@ -268,27 +268,29 @@ public sealed class FontRegistryTests
     [Fact]
     public void Registry_expands_native_italic_with_shared_weights_and_named_instances()
     {
-        using var directory = new TemporaryFontDirectory();
-        var uprightPath = directory.Add("Variable.ttf");
-        var italicPath = directory.Add("Variable-Italic.ttf");
+        using var directory   = new TemporaryFontDirectory();
+        var       uprightPath = directory.Add("Variable.ttf");
+        var       italicPath  = directory.Add("Variable-Italic.ttf");
         directory.WriteManifest("font.family.regular", """
-            {
-              "family": {
-                "name": "Family", "file": "Variable.ttf", "italicFile": "Variable-Italic.ttf",
-                "variants": {
-                  "regular": { "weight": 400, "namedInstanceIndex": 4 },
-                  "semibold": { "weight": 600, "namedInstanceIndex": 6 },
-                  "extra-bold": { "weight": 800, "namedInstanceIndex": 8 }
-                }
-              }
-            }
-            """);
+                                                       {
+                                                         "family": {
+                                                           "name": "Family", "file": "Variable.ttf", "italicFile": "Variable-Italic.ttf",
+                                                           "variants": {
+                                                             "regular": { "weight": 400, "namedInstanceIndex": 4 },
+                                                             "semibold": { "weight": 600, "namedInstanceIndex": 6 },
+                                                             "extra-bold": { "weight": 800, "namedInstanceIndex": 8 }
+                                                           }
+                                                         }
+                                                       }
+                                                       """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         Assert.Equal(
-            ["font.family.regular", "font.family.semibold", "font.family.extra-bold",
-                "font.family.italic", "font.family.semibold-italic", "font.family.extra-bold-italic"],
+            [
+                "font.family.regular", "font.family.semibold", "font.family.extra-bold",
+                "font.family.italic", "font.family.semibold-italic", "font.family.extra-bold-italic"
+            ],
             registry.Resources.Select(font => font.Id).ToArray());
         var italic = registry.ResolveRequired("font.family.italic");
         Assert.Equal(italicPath, italic.AbsolutePath);
@@ -311,28 +313,28 @@ public sealed class FontRegistryTests
         using var directory = new TemporaryFontDirectory();
         directory.Add("Family.ttc");
         directory.Add("Family-Italic.ttc");
-        var boldPath = directory.Add("Bold.otf");
+        var boldPath       = directory.Add("Bold.otf");
         var boldItalicPath = directory.Add("Bold-Italic.ttc");
         directory.WriteManifest("font.family.regular", """
-            {
-              "family": {
-                "name": "Family", "file": "Family.ttc", "faceIndex": 2,
-                "italicFile": "Family-Italic.ttc", "italicFaceIndex": 3,
-                "variants": {
-                  "regular": { "weight": 400, "namedInstanceIndex": 4 },
-                  "bold": {
-                    "weight": 700, "file": "Bold.otf", "faceIndex": 0,
-                    "style": "Strong", "displayName": "Custom bold label",
-                    "italicFile": "Bold-Italic.ttc", "italicFaceIndex": 1, "italicNamedInstanceIndex": 9
-                  }
-                }
-              }
-            }
-            """);
+                                                       {
+                                                         "family": {
+                                                           "name": "Family", "file": "Family.ttc", "faceIndex": 2,
+                                                           "italicFile": "Family-Italic.ttc", "italicFaceIndex": 3,
+                                                           "variants": {
+                                                             "regular": { "weight": 400, "namedInstanceIndex": 4 },
+                                                             "bold": {
+                                                               "weight": 700, "file": "Bold.otf", "faceIndex": 0,
+                                                               "style": "Strong", "displayName": "Custom bold label",
+                                                               "italicFile": "Bold-Italic.ttc", "italicFaceIndex": 1, "italicNamedInstanceIndex": 9
+                                                             }
+                                                           }
+                                                         }
+                                                       }
+                                                       """);
 
-        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
-        var bold = registry.ResolveRequired("font.family.bold");
-        var boldItalic = registry.ResolveRequired("font.family.bold-italic");
+        var registry      = new FontRegistry(new FontRegistryOptions(directory.Path));
+        var bold          = registry.ResolveRequired("font.family.bold");
+        var boldItalic    = registry.ResolveRequired("font.family.bold-italic");
         var regularItalic = registry.ResolveRequired("font.family.italic");
 
         Assert.Equal(boldPath, bold.AbsolutePath);
@@ -353,15 +355,15 @@ public sealed class FontRegistryTests
     public void Registry_does_not_expand_a_second_italic_from_an_explicit_italic_variant()
     {
         using var directory = new TemporaryFontDirectory();
-        var path = directory.Add("Italic.otf");
+        var       path      = directory.Add("Italic.otf");
         directory.WriteManifest("font.family.italic", """
-            {
-              "family": {
-                "name": "Family", "italicFile": "Italic.otf",
-                "variants": { "italic": { "weight": 400, "file": "Italic.otf" } }
-              }
-            }
-            """);
+                                                      {
+                                                        "family": {
+                                                          "name": "Family", "italicFile": "Italic.otf",
+                                                          "variants": { "italic": { "weight": 400, "file": "Italic.otf" } }
+                                                        }
+                                                      }
+                                                      """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
@@ -376,20 +378,20 @@ public sealed class FontRegistryTests
     public void Registry_reports_duplicate_family_keys_and_keeps_the_first_family()
     {
         using var directory = new TemporaryFontDirectory();
-        var firstPath = directory.Add("First.ttf");
+        var       firstPath = directory.Add("First.ttf");
         directory.Add("Second.ttf");
         directory.WriteManifest("font.family.regular", """
-            {
-              "family": {
-                "name": "First", "file": "First.ttf",
-                "variants": { "regular": { "weight": 400 } }
-              },
-              "family": {
-                "name": "Second", "file": "Second.ttf",
-                "variants": { "regular": { "weight": 400 } }
-              }
-            }
-            """);
+                                                       {
+                                                         "family": {
+                                                           "name": "First", "file": "First.ttf",
+                                                           "variants": { "regular": { "weight": 400 } }
+                                                         },
+                                                         "family": {
+                                                           "name": "Second", "file": "Second.ttf",
+                                                           "variants": { "regular": { "weight": 400 } }
+                                                         }
+                                                       }
+                                                       """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
@@ -410,16 +412,16 @@ public sealed class FontRegistryTests
         using var directory = new TemporaryFontDirectory();
         directory.Add("font.ttf");
         directory.WriteManifest("font.family.regular", $$"""
-            {
-              "family": {
-                "name": "Family", "file": "font.ttf",
-                "variants": {
-                  "bad": {{invalidVariant}},
-                  "regular": { "weight": 400 }
-                }
-              }
-            }
-            """);
+                                                         {
+                                                           "family": {
+                                                             "name": "Family", "file": "font.ttf",
+                                                             "variants": {
+                                                               "bad": {{invalidVariant}},
+                                                               "regular": { "weight": 400 }
+                                                             }
+                                                           }
+                                                         }
+                                                         """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
@@ -438,14 +440,14 @@ public sealed class FontRegistryTests
         using var directory = new TemporaryFontDirectory();
         directory.Add("font.ttf");
         directory.WriteManifest("font.family.regular", $$"""
-            {
-              "bad": {{invalidFamily}},
-              "family": {
-                "name": "Family", "file": "font.ttf",
-                "variants": { "regular": { "weight": 400 } }
-              }
-            }
-            """);
+                                                         {
+                                                           "bad": {{invalidFamily}},
+                                                           "family": {
+                                                             "name": "Family", "file": "font.ttf",
+                                                             "variants": { "regular": { "weight": 400 } }
+                                                           }
+                                                         }
+                                                         """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
@@ -464,13 +466,13 @@ public sealed class FontRegistryTests
         using var directory = new TemporaryFontDirectory();
         directory.Add("font.ttf");
         directory.WriteManifest("font.family.regular", $$"""
-            {
-              "{{familyKey}}": {
-                "name": "Family", "file": "font.ttf",
-                "variants": { "{{variantKey}}": { "weight": 400 } }
-              }
-            }
-            """);
+                                                         {
+                                                           "{{familyKey}}": {
+                                                             "name": "Family", "file": "font.ttf",
+                                                             "variants": { "{{variantKey}}": { "weight": 400 } }
+                                                           }
+                                                         }
+                                                         """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
@@ -485,17 +487,17 @@ public sealed class FontRegistryTests
     [InlineData("bad\0.ttf")]
     public void Registry_rejects_font_paths_outside_the_supported_asset_contract(string file)
     {
-        using var directory = new TemporaryFontDirectory();
-        var path = directory.Add("font.ttf");
-        var relativePath = file == "absolute" ? path : file;
+        using var directory    = new TemporaryFontDirectory();
+        var       path         = directory.Add("font.ttf");
+        var       relativePath = file == "absolute" ? path : file;
         directory.WriteManifest("font.family.regular", $$"""
-            {
-              "family": {
-                "name": "Family", "file": {{JsonSerializer.Serialize(relativePath)}},
-                "variants": { "regular": { "weight": 400 } }
-              }
-            }
-            """);
+                                                         {
+                                                           "family": {
+                                                             "name": "Family", "file": {{JsonSerializer.Serialize(relativePath)}},
+                                                             "variants": { "regular": { "weight": 400 } }
+                                                           }
+                                                         }
+                                                         """);
 
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
@@ -526,27 +528,30 @@ public sealed class FontRegistryTests
     [Fact]
     public void Glyph_fallback_queues_preserve_script_order_and_unavailable_registered_files()
     {
-        using var directory = new TemporaryFontDirectory();
-        var sourceHanPath = directory.Add("SourceHan.otf");
-        var montserratPath = directory.Add("Montserrat.ttf");
+        using var directory      = new TemporaryFontDirectory();
+        var       sourceHanPath  = directory.Add("SourceHan.otf");
+        var       montserratPath = directory.Add("Montserrat.ttf");
         directory.WriteManifest("font.montserrat.regular", FallbackFamilies, """
-            {
-              "chinese": ["source-han-sans-sc", "absent-family", "pingfang-sc", "source-han-serif-sc"],
-              "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "source-han-serif-sc"]
-            }
-            """);
+                                                                             {
+                                                                               "chinese": ["source-han-sans-sc", "absent-family", "pingfang-sc", "source-han-serif-sc"],
+                                                                               "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "source-han-serif-sc"]
+                                                                             }
+                                                                             """);
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(
             registry.ResolveRequired("font.montserrat.regular")));
 
         Assert.Equal(
-            [sourceHanPath, System.IO.Path.Combine(directory.Path, "PingFang.ttf"),
-                System.IO.Path.Combine(directory.Path, "Serif.otf")],
+            [
+                sourceHanPath, System.IO.Path.Combine(directory.Path, "PingFang.ttf"),
+                System.IO.Path.Combine(directory.Path, "Serif.otf")
+            ],
             queues.Chinese.Select(face => face.FontPath).ToArray());
         Assert.Equal(montserratPath, queues.Latin[0].FontPath);
         Assert.Equal(queues.Chinese, queues.Latin.Skip(1).ToArray());
-        Assert.Contains(registry.Warnings, warning => warning.Message.Contains("absent-family", StringComparison.Ordinal));
+        Assert.Contains(registry.Warnings,
+            warning => warning.Message.Contains("absent-family", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -555,33 +560,33 @@ public sealed class FontRegistryTests
         using var directory = new TemporaryFontDirectory();
         directory.Add("Primary.ttf");
         var nativeItalic = directory.Add("NativeItalic.ttf");
-        var chineseBold = directory.Add("ChineseBold.ttc");
+        var chineseBold  = directory.Add("ChineseBold.ttc");
         directory.WriteManifest("font.primary.semibold", """
-            {
-              "primary": {
-                "name": "Primary", "file": "Primary.ttf",
-                "variants": { "semibold": { "weight": 600 } }
-              },
-              "native": {
-                "name": "Native", "file": "Primary.ttf", "italicFile": "NativeItalic.ttf",
-                "variants": {
-                  "regular": { "weight": 400 },
-                  "semibold": { "weight": 600, "namedInstanceIndex": 6 },
-                  "bold": { "weight": 700, "namedInstanceIndex": 7 }
-                }
-              },
-              "chinese": {
-                "name": "Chinese",
-                "variants": { "bold": { "weight": 700, "file": "ChineseBold.ttc", "faceIndex": 2, "namedInstanceIndex": 6 } }
-              },
-              "regular-only": {
-                "name": "Regular Only", "file": "Primary.ttf",
-                "variants": { "regular": { "weight": 400 } }
-              }
-            }
-            """, """
-            { "chinese": ["chinese", "regular-only"], "latin": ["native"] }
-            """);
+                                                         {
+                                                           "primary": {
+                                                             "name": "Primary", "file": "Primary.ttf",
+                                                             "variants": { "semibold": { "weight": 600 } }
+                                                           },
+                                                           "native": {
+                                                             "name": "Native", "file": "Primary.ttf", "italicFile": "NativeItalic.ttf",
+                                                             "variants": {
+                                                               "regular": { "weight": 400 },
+                                                               "semibold": { "weight": 600, "namedInstanceIndex": 6 },
+                                                               "bold": { "weight": 700, "namedInstanceIndex": 7 }
+                                                             }
+                                                           },
+                                                           "chinese": {
+                                                             "name": "Chinese",
+                                                             "variants": { "bold": { "weight": 700, "file": "ChineseBold.ttc", "faceIndex": 2, "namedInstanceIndex": 6 } }
+                                                           },
+                                                           "regular-only": {
+                                                             "name": "Regular Only", "file": "Primary.ttf",
+                                                             "variants": { "regular": { "weight": 400 } }
+                                                           }
+                                                         }
+                                                         """, """
+                                                              { "chinese": ["chinese", "regular-only"], "latin": ["native"] }
+                                                              """);
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(
@@ -612,19 +617,19 @@ public sealed class FontRegistryTests
     public void Glyph_fallback_prefers_real_bold_with_synthetic_italic_over_regular_native_italic()
     {
         using var directory = new TemporaryFontDirectory();
-        var boldPath = directory.Add("Bold.ttf");
+        var       boldPath  = directory.Add("Bold.ttf");
         directory.Add("Italic.ttf");
         directory.WriteManifest("font.family.bold", """
-            {
-              "family": {
-                "name": "Family",
-                "variants": {
-                  "bold": { "weight": 700, "file": "Bold.ttf" },
-                  "italic": { "weight": 400, "file": "Italic.ttf" }
-                }
-              }
-            }
-            """, "{\"chinese\":[\"family\"],\"latin\":[\"family\"]}");
+                                                    {
+                                                      "family": {
+                                                        "name": "Family",
+                                                        "variants": {
+                                                          "bold": { "weight": 700, "file": "Bold.ttf" },
+                                                          "italic": { "weight": 400, "file": "Italic.ttf" }
+                                                        }
+                                                      }
+                                                    }
+                                                    """, "{\"chinese\":[\"family\"],\"latin\":[\"family\"]}");
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(
@@ -641,7 +646,8 @@ public sealed class FontRegistryTests
     [InlineData("Hello 世界", "Montserrat")]
     [InlineData("123", "Montserrat")]
     [InlineData("!", "Montserrat")]
-    public void Unknown_text_font_preserves_script_queues_with_an_unavailable_primary(string text, string expectedFamily)
+    public void Unknown_text_font_preserves_script_queues_with_an_unavailable_primary(string text,
+        string expectedFamily)
     {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFang.ttf");
@@ -653,7 +659,8 @@ public sealed class FontRegistryTests
         Assert.Equal("font.unknown.regular", resolution.Resource.Id);
         Assert.Equal(expectedFamily, resolution.Resource.Family);
         Assert.False(resolution.Resource.IsAvailable);
-        Assert.StartsWith(System.IO.Path.Combine(directory.Path, ".unregistered"), resolution.Resource.AbsolutePath, StringComparison.Ordinal);
+        Assert.StartsWith(System.IO.Path.Combine(directory.Path, ".unregistered"), resolution.Resource.AbsolutePath,
+            StringComparison.Ordinal);
         Assert.Single(resolution.Warnings);
     }
 
@@ -667,7 +674,7 @@ public sealed class FontRegistryTests
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         var primary = registry.ResolveForText("font.unknown.regular", "世界 Hello").Resource;
-        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(primary));
+        var queues  = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(primary));
 
         Assert.False(primary.IsAvailable);
         Assert.False(File.Exists(primary.AbsolutePath));
@@ -686,7 +693,7 @@ public sealed class FontRegistryTests
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         var primary = registry.ResolveForText("font.unknown.regular", "世界").Resource;
-        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(primary));
+        var queues  = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(primary));
 
         Assert.False(primary.IsAvailable);
         Assert.Empty(queues.Chinese);
@@ -720,7 +727,7 @@ public sealed class FontRegistryTests
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
         var primary = Assert.Single(registry.Resources);
-        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(primary));
+        var queues  = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(primary));
 
         Assert.Empty(queues.Chinese);
         Assert.Empty(queues.Latin);
@@ -737,49 +744,51 @@ public sealed class FontRegistryTests
             "{\"chinese\":[\"pingfang-sc\",\"pingfang-sc\"],\"latin\":[\"pingfang-sc\"]}");
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
-        var queues = Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(Assert.Single(registry.Resources)));
+        var queues =
+            Assert.IsType<NativeFontFallbacks>(registry.ResolveGlyphFallbacks(Assert.Single(registry.Resources)));
 
         Assert.Single(queues.Chinese);
         Assert.Single(queues.Latin);
-        Assert.Contains(registry.Warnings, warning => warning.Message.Contains("duplicate family key", StringComparison.Ordinal));
+        Assert.Contains(registry.Warnings,
+            warning => warning.Message.Contains("duplicate family key", StringComparison.Ordinal));
     }
 
     private const string FallbackQueueJson = """
-        {
-          "chinese": ["source-han-sans-sc", "pingfang-sc", "source-han-serif-sc"],
-          "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "source-han-serif-sc"]
-        }
-        """;
+                                             {
+                                               "chinese": ["source-han-sans-sc", "pingfang-sc", "source-han-serif-sc"],
+                                               "latin": ["montserrat", "source-han-sans-sc", "pingfang-sc", "source-han-serif-sc"]
+                                             }
+                                             """;
 
     private const string FallbackFamilies = """
-        {
-          "pingfang-sc": {
-            "name": "PingFang SC", "file": "PingFang.ttf",
-            "variants": { "regular": { "weight": 400 } }
-          },
-          "source-han-serif-sc": {
-            "name": "Source Han Serif SC", "file": "Serif.otf",
-            "variants": { "regular": { "weight": 400 } }
-          },
-          "source-han-sans-sc": {
-            "name": "Source Han Sans SC", "file": "SourceHan.otf",
-            "variants": { "regular": { "weight": 400 } }
-          },
-          "montserrat": {
-            "name": "Montserrat", "file": "Montserrat.ttf",
-            "variants": { "regular": { "weight": 400 } }
-          }
-        }
-        """;
+                                            {
+                                              "pingfang-sc": {
+                                                "name": "PingFang SC", "file": "PingFang.ttf",
+                                                "variants": { "regular": { "weight": 400 } }
+                                              },
+                                              "source-han-serif-sc": {
+                                                "name": "Source Han Serif SC", "file": "Serif.otf",
+                                                "variants": { "regular": { "weight": 400 } }
+                                              },
+                                              "source-han-sans-sc": {
+                                                "name": "Source Han Sans SC", "file": "SourceHan.otf",
+                                                "variants": { "regular": { "weight": 400 } }
+                                              },
+                                              "montserrat": {
+                                                "name": "Montserrat", "file": "Montserrat.ttf",
+                                                "variants": { "regular": { "weight": 400 } }
+                                              }
+                                            }
+                                            """;
 
     private const string PingFangRegularFamily = """
-        {
-          "pingfang-sc": {
-            "name": "PingFang SC",
-            "variants": { "regular": { "weight": 400, "file": "PingFangSC-Regular.ttf" } }
-          }
-        }
-        """;
+                                                 {
+                                                   "pingfang-sc": {
+                                                     "name": "PingFang SC",
+                                                     "variants": { "regular": { "weight": 400, "file": "PingFangSC-Regular.ttf" } }
+                                                   }
+                                                 }
+                                                 """;
 
     private sealed class TemporaryFontDirectory : IDisposable
     {

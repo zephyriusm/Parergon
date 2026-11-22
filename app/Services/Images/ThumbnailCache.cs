@@ -10,13 +10,13 @@ namespace Parergon.App.Services.Images;
 /// </summary>
 public sealed class ThumbnailCache : IDisposable
 {
-    private readonly object _sync = new();
-    private readonly long _maxBytes;
-    private readonly int _maxEntries;
+    private readonly object                          _sync = new();
+    private readonly long                            _maxBytes;
+    private readonly int                             _maxEntries;
     private readonly Dictionary<ThumbnailKey, Entry> _entries = [];
-    private long _accessSequence;
-    private long _cachedBytes;
-    private bool _isDisposed;
+    private          long                            _accessSequence;
+    private          long                            _cachedBytes;
+    private          bool                            _isDisposed;
 
     public ThumbnailCache(ThumbnailSettings settings)
     {
@@ -26,7 +26,7 @@ public sealed class ThumbnailCache : IDisposable
             throw new ArgumentOutOfRangeException(nameof(settings));
         }
 
-        _maxBytes = settings.CacheMaxBytes;
+        _maxBytes   = settings.CacheMaxBytes;
         _maxEntries = settings.CacheMaxEntries;
     }
 
@@ -133,7 +133,7 @@ public sealed class ThumbnailCache : IDisposable
             for (var index = 0; index < leases.Length; index++)
             {
                 entry.LeaseCount = checked(entry.LeaseCount + 1);
-                leases[index] = new ThumbnailLease(this, entry);
+                leases[index]    = new ThumbnailLease(this, entry);
             }
 
             Trim();
@@ -158,7 +158,8 @@ public sealed class ThumbnailCache : IDisposable
         lock (_sync)
         {
             foreach (var entry in _entries.Values
-                         .Where(entry => StringComparer.OrdinalIgnoreCase.Equals(entry.Key.ImageIdentity, imageIdentity))
+                         .Where(entry =>
+                             StringComparer.OrdinalIgnoreCase.Equals(entry.Key.ImageIdentity, imageIdentity))
                          .ToArray())
             {
                 RemoveFromCache(entry);
@@ -243,8 +244,8 @@ public sealed class ThumbnailCache : IDisposable
         }
 
         _entries.Remove(entry.Key);
-        entry.IsCached = false;
-        _cachedBytes -= entry.ByteCount;
+        entry.IsCached =  false;
+        _cachedBytes   -= entry.ByteCount;
         if (entry.LeaseCount == 0)
         {
             entry.Bitmap.Dispose();
@@ -280,8 +281,8 @@ public sealed class ThumbnailCache : IDisposable
             long byteCount,
             ThumbnailPriority retention)
         {
-            Key = key;
-            Bitmap = bitmap;
+            Key       = key;
+            Bitmap    = bitmap;
             ByteCount = byteCount;
             Retention = retention;
         }
@@ -296,7 +297,11 @@ public sealed class ThumbnailCache : IDisposable
             get;
         }
 
-        public bool IsCached { get; set; } = true;
+        public bool IsCached
+        {
+            get;
+            set;
+        } = true;
 
         public ThumbnailKey Key
         {
@@ -305,17 +310,20 @@ public sealed class ThumbnailCache : IDisposable
 
         public int LeaseCount
         {
-            get; set;
+            get;
+            set;
         }
 
         public long LastAccessSequence
         {
-            get; set;
+            get;
+            set;
         }
 
         public ThumbnailPriority Retention
         {
-            get; set;
+            get;
+            set;
         }
     }
 }

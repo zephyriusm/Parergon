@@ -152,10 +152,7 @@ public sealed class PreviewViewportTransformCalculatorTests
     {
         var state = new PreviewViewportState
         {
-            Mode = PreviewZoomMode.Fit,
-            CustomZoom = 2d,
-            OffsetX = -400d,
-            OffsetY = 300d,
+            Mode = PreviewZoomMode.Fit, CustomZoom = 2d, OffsetX = -400d, OffsetY = 300d,
         };
 
         _ = _calculator.Calculate(state, new Size(1000d, 1000d), new PixelSize(1920, 1080), 1.5d);
@@ -223,10 +220,7 @@ public sealed class PreviewViewportTransformCalculatorTests
         return _calculator.Calculate(
             new PreviewViewportState
             {
-                Mode = mode,
-                CustomZoom = customZoom,
-                OffsetX = offsetX,
-                OffsetY = offsetY,
+                Mode = mode, CustomZoom = customZoom, OffsetX = offsetX, OffsetY = offsetY,
             },
             viewportSize,
             bitmapSize,

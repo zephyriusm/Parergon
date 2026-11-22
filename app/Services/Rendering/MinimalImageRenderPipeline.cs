@@ -9,22 +9,22 @@ namespace Parergon.App.Services.Rendering;
 /// </summary>
 public sealed class MinimalImageRenderPipeline
 {
-    private readonly ImageService _imageService;
+    private readonly ImageService              _imageService;
     private readonly TemplateFileRenderService _templates;
 
     public MinimalImageRenderPipeline(ImageService imageService, TemplateFileRenderService templates)
     {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
-        _templates = templates ?? throw new ArgumentNullException(nameof(templates));
+        _templates    = templates ?? throw new ArgumentNullException(nameof(templates));
     }
 
     public MinimalRenderResult Render(MinimalRenderRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var inputPath = GetExistingInputPath(request.InputPath);
+        var inputPath    = GetExistingInputPath(request.InputPath);
         var templatePath = GetExistingTemplatePath(request.TemplatePath);
-        var outputPath = GetAvailableJpegOutputPath(request.OutputPath, inputPath);
+        var outputPath   = GetAvailableJpegOutputPath(request.OutputPath, inputPath);
         ValidateJpegQuality(request.JpegQuality);
         if (request.OutputPpi is { } ppi && (!double.IsFinite(ppi) || ppi <= 0))
         {
@@ -32,10 +32,11 @@ public sealed class MinimalImageRenderPipeline
         }
 
         var sourceImage = _imageService.Open(inputPath);
-        var plan = _templates.BuildPlan(templatePath, sourceImage, request.OutputPpi);
-        _templates.Export(plan, sourceImage, new NativeOutputImage(outputPath, NativeImageFormat.Jpeg, request.JpegQuality));
+        var plan        = _templates.BuildPlan(templatePath, sourceImage, request.OutputPpi);
+        _templates.Export(plan, sourceImage,
+            new NativeOutputImage(outputPath, NativeImageFormat.Jpeg, request.JpegQuality));
         var layout = plan.Composition.Layout;
-        var photo = layout.ImageBounds;
+        var photo  = layout.ImageBounds;
         return new MinimalRenderResult(inputPath, templatePath, outputPath, plan.OutputContext.OrientedSourceSize,
             layout.CanvasSize, new FrameThickness(photo.Y, layout.CanvasSize.Width - photo.X - photo.Width,
                 layout.CanvasSize.Height - photo.Y - photo.Height, photo.X));
@@ -80,7 +81,8 @@ public sealed class MinimalImageRenderPipeline
 
         if (string.Equals(fullOutputPath, inputPath, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("The output image path must be different from the input image path.", nameof(outputPath));
+            throw new ArgumentException("The output image path must be different from the input image path.",
+                nameof(outputPath));
         }
 
         var outputDirectory = Path.GetDirectoryName(fullOutputPath);

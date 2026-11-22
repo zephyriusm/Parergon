@@ -15,27 +15,30 @@ namespace Parergon.App.Views;
 /// </summary>
 public partial class StudioView
 {
-    private const double DragThreshold = 6;
-    private StudioNodeViewModel? _pressedNode;
-    private Point _pressedAt;
-    private bool _isDragging;
-    private Border? _dropRow;
-    private Border? _draggedRow;
-    private (string TargetId, StudioDropPosition Position)? _drop;
-    private string? _hoveredNodeId;
-    private StudioWorkspaceViewModel? _outlineWorkspace;
+    private const double                                          DragThreshold = 6;
+    private       StudioNodeViewModel?                            _pressedNode;
+    private       Point                                           _pressedAt;
+    private       bool                                            _isDragging;
+    private       Border?                                         _dropRow;
+    private       Border?                                         _draggedRow;
+    private       (string TargetId, StudioDropPosition Position)? _drop;
+    private       string?                                         _hoveredNodeId;
+    private       StudioWorkspaceViewModel?                       _outlineWorkspace;
 
     private void InitializeOutline()
     {
         StudioStructureTree.SelectionChanged += OnOutlineSelectionChanged;
-        StudioStructureTree.AddHandler(PointerPressedEvent, OnOutlinePointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
-        StudioStructureTree.AddHandler(PointerMovedEvent, OnOutlinePointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
-        StudioStructureTree.AddHandler(PointerReleasedEvent, OnOutlinePointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
+        StudioStructureTree.AddHandler(PointerPressedEvent, OnOutlinePointerPressed, RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        StudioStructureTree.AddHandler(PointerMovedEvent, OnOutlinePointerMoved, RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        StudioStructureTree.AddHandler(PointerReleasedEvent, OnOutlinePointerReleased, RoutingStrategies.Tunnel,
+            handledEventsToo: true);
         StudioStructureTree.AddHandler(PointerCaptureLostEvent, (_, _) => EndOutlineDrag(), RoutingStrategies.Direct);
         StudioStructureTree.KeyDown += OnOutlineKeyDown;
         InitializePreviewDrag();
         StudioPreviewArea.PointerExited += (_, _) => SetHoveredNode(null);
-        StudioPreviewArea.SizeChanged += (_, _) => UpdatePreviewHighlights();
+        StudioPreviewArea.SizeChanged   += (_, _) => UpdatePreviewHighlights();
     }
 
     private void BindOutline(StudioWorkspaceViewModel? workspace)
@@ -57,7 +60,8 @@ public partial class StudioView
 
     private void OnOutlineWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(StudioWorkspaceViewModel.PreviewPlan) or nameof(StudioWorkspaceViewModel.SelectedNode)
+        if (e.PropertyName is nameof(StudioWorkspaceViewModel.PreviewPlan)
+            or nameof(StudioWorkspaceViewModel.SelectedNode)
             or nameof(StudioWorkspaceViewModel.PreviewBitmap) or nameof(StudioWorkspaceViewModel.IsCanvasSelected)
             or nameof(StudioWorkspaceViewModel.PreviewViewport))
         {
@@ -94,12 +98,13 @@ public partial class StudioView
         _pressedNode = null;
         var properties = e.GetCurrentPoint(StudioStructureTree).Properties;
         if (properties.IsRightButtonPressed && RowAt(e.Source)?.DataContext is StudioNodeViewModel clicked
-            && StudioStructureTree.SelectedItems?.Contains(clicked) != true)
+                                            && StudioStructureTree.SelectedItems?.Contains(clicked) != true)
         {
             // The menu acts on what was right-clicked, unless it is already part of the selection.
             StudioStructureTree.SelectedItem = clicked;
             return;
         }
+
         if (!properties.IsLeftButtonPressed)
         {
             return;
@@ -108,7 +113,7 @@ public partial class StudioView
         if (RowAt(e.Source) is { DataContext: StudioNodeViewModel { IsRoot: false } node })
         {
             _pressedNode = node;
-            _pressedAt = e.GetPosition(StudioStructureTree);
+            _pressedAt   = e.GetPosition(StudioStructureTree);
         }
     }
 
@@ -133,6 +138,7 @@ public partial class StudioView
             _draggedRow?.Classes.Add("dragging");
             StudioStructureTree.Focus();
         }
+
         UpdateDropTarget(point);
         e.Handled = true;
     }
@@ -144,8 +150,9 @@ public partial class StudioView
             _pressedNode = null;
             return;
         }
+
         var source = _pressedNode;
-        var drop = _drop;
+        var drop   = _drop;
         e.Pointer.Capture(null);
         EndOutlineDrag();
         e.Handled = true;
@@ -165,13 +172,14 @@ public partial class StudioView
             return;
         }
 
-        var row = StudioStructureTree.GetInputElementsAt(point).OfType<Visual>().Select(RowAt).FirstOrDefault(found => found is not null);
+        var row = StudioStructureTree.GetInputElementsAt(point).OfType<Visual>().Select(RowAt)
+            .FirstOrDefault(found => found is not null);
         if (row?.DataContext is not StudioNodeViewModel target)
         {
             return;
         }
 
-        var local = StudioStructureTree.TranslatePoint(point, row) ?? default;
+        var local    = StudioStructureTree.TranslatePoint(point, row) ?? default;
         var fraction = row.Bounds.Height <= 0 ? 0.5 : local.Y / row.Bounds.Height;
         var candidates = fraction < 0.25 ? new[] { StudioDropPosition.Before, StudioDropPosition.Inside }
             : fraction > 0.75 ? [StudioDropPosition.After, StudioDropPosition.Inside]
@@ -214,16 +222,18 @@ public partial class StudioView
     {
         SetDropRow(null, null);
         _draggedRow?.Classes.Remove("dragging");
-        _draggedRow = null;
-        _isDragging = false;
+        _draggedRow  = null;
+        _isDragging  = false;
         _pressedNode = null;
-        _drop = null;
+        _drop        = null;
     }
 
     private static Border? RowAt(object? source) => source is Visual visual
-        ? (visual as Border is { } self && self.Classes.Contains("outline-row") ? self
+        ? (visual as Border is { } self && self.Classes.Contains("outline-row")
+            ? self
             : visual.GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault() is { } item
-                ? item.GetVisualDescendants().OfType<Border>().FirstOrDefault(border => border.Classes.Contains("outline-row")
+                ? item.GetVisualDescendants().OfType<Border>().FirstOrDefault(border =>
+                    border.Classes.Contains("outline-row")
                     && ReferenceEquals(border.DataContext, item.DataContext))
                 : null)
         : null;
@@ -259,8 +269,9 @@ public partial class StudioView
         }
 
         var scale = Math.Min(slot.Width / bitmap.Size.Width, slot.Height / bitmap.Size.Height);
-        var size = new Size(bitmap.Size.Width * scale, bitmap.Size.Height * scale);
-        return new Rect(slot.X + (slot.Width - size.Width) / 2, slot.Y + (slot.Height - size.Height) / 2, size.Width, size.Height);
+        var size  = new Size(bitmap.Size.Width * scale, bitmap.Size.Height * scale);
+        return new Rect(slot.X + (slot.Width - size.Width) / 2, slot.Y + (slot.Height - size.Height) / 2, size.Width,
+            size.Height);
     }
 
     private Point? PreviewPointToDu(Point point)
@@ -276,7 +287,8 @@ public partial class StudioView
             return null;
         }
 
-        return new Point(canvas.X + (point.X - image.X) * canvas.Width / image.Width, canvas.Y + (point.Y - image.Y) * canvas.Height / image.Height);
+        return new Point(canvas.X + (point.X - image.X) * canvas.Width / image.Width,
+            canvas.Y + (point.Y - image.Y) * canvas.Height / image.Height);
     }
 
     /// <summary>
@@ -287,7 +299,8 @@ public partial class StudioView
     {
         foreach (var guide in _workspace!.LayoutGuides())
         {
-            var rect = new Rect(image.X + (guide.Rect.X - canvas.X) * scaleX, image.Y + (guide.Rect.Y - canvas.Y) * scaleY,
+            var rect = new Rect(image.X + (guide.Rect.X - canvas.X) * scaleX,
+                image.Y + (guide.Rect.Y - canvas.Y) * scaleY,
                 guide.Rect.Width * scaleX, guide.Rect.Height * scaleY);
             var style = guide.Kind switch
             {
@@ -300,9 +313,15 @@ public partial class StudioView
             var thickness = guide.Kind == StudioLayoutGuideKind.AlignedGuide ? 2 : 1;
             if (guide.Kind is StudioLayoutGuideKind.Guide or StudioLayoutGuideKind.AlignedGuide)
             {
-                rect = rect.Width < 1 ? new Rect(rect.X - thickness / 2.0, rect.Y, thickness, rect.Height) : new Rect(rect.X, rect.Y - thickness / 2.0, rect.Width, thickness);
+                rect = rect.Width < 1
+                    ? new Rect(rect.X - thickness / 2.0, rect.Y, thickness, rect.Height)
+                    : new Rect(rect.X, rect.Y - thickness / 2.0, rect.Width, thickness);
             }
-            var shape = new Rectangle { Width = Math.Max(rect.Width, 0), Height = Math.Max(rect.Height, 0), Classes = { style } };
+
+            var shape = new Rectangle
+            {
+                Width = Math.Max(rect.Width, 0), Height = Math.Max(rect.Height, 0), Classes = { style }
+            };
             Canvas.SetLeft(shape, rect.X);
             Canvas.SetTop(shape, rect.Y);
             StudioPreviewHighlights.Children.Add(shape);
@@ -335,6 +354,7 @@ public partial class StudioView
 
         var scaleX = image.Width / canvas.Width;
         var scaleY = image.Height / canvas.Height;
+
         void Draw(string? nodeId, string style)
         {
             if (nodeId is null)
@@ -344,24 +364,29 @@ public partial class StudioView
 
             foreach (var region in _workspace.PreviewRegions(nodeId))
             {
-                var outline = new Rectangle { Width = region.Width * scaleX, Height = region.Height * scaleY, Classes = { style } };
+                var outline = new Rectangle
+                {
+                    Width = region.Width * scaleX, Height = region.Height * scaleY, Classes = { style }
+                };
                 Canvas.SetLeft(outline, image.X + (region.X - canvas.X) * scaleX);
                 Canvas.SetTop(outline, image.Y + (region.Y - canvas.Y) * scaleY);
                 StudioPreviewHighlights.Children.Add(outline);
             }
         }
+
         DrawLayoutGuides(image, canvas, scaleX, scaleY);
         var selected = _workspace.SelectedNode?.NodeId;
         Draw(selected, "preview-selected");
         // Spacing handles are for editing, which the finished photo is not for.
         foreach (var handle in _workspace.CanEditInPreview ? _workspace.PreviewHandles() : [])
         {
-            var rect = HandleViewRect(handle.Rect, image, canvas, scaleX, scaleY);
+            var rect   = HandleViewRect(handle.Rect, image, canvas, scaleX, scaleY);
             var marker = new Rectangle { Width = rect.Width, Height = rect.Height, Classes = { "preview-handle" } };
             Canvas.SetLeft(marker, rect.X);
             Canvas.SetTop(marker, rect.Y);
             StudioPreviewHighlights.Children.Add(marker);
         }
+
         if (_hoveredNodeId != selected)
         {
             Draw(_hoveredNodeId, "preview-hover");

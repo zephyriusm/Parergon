@@ -18,28 +18,29 @@ namespace Parergon.App.ViewModels;
 
 public sealed partial class GalleryPhotoSessionViewModel
 {
-    internal async Task RunExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, IGalleryTemplateRenderService renderer)
+    internal async Task RunExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs,
+        IGalleryTemplateRenderService renderer)
     {
         if (_isDisposed || IsExporting)
         {
             return;
         }
 
-        var folder = OutputEditor.DestinationFolder;
-        var format = OutputEditor.FormatMode;
+        var folder  = OutputEditor.DestinationFolder;
+        var format  = OutputEditor.FormatMode;
         var quality = OutputEditor.JpegQuality;
-        var suffix = OutputEditor.EffectiveFileNameSuffix;
+        var suffix  = OutputEditor.EffectiveFileNameSuffix;
         _lastExportFolder = folder;
         OnPropertyChanged(nameof(LastExportFolder));
         OnPropertyChanged(nameof(CanOpenExportFolder));
         using var cancellation = new CancellationTokenSource();
         _exportCancellation = cancellation;
         ClearExportResult();
-        IsCancellingExport = false;
-        ExportProgressValue = 0;
+        IsCancellingExport    = false;
+        ExportProgressValue   = 0;
         ExportProgressMaximum = inputs.Count;
-        ExportProgressText = $"0 / {inputs.Count}";
-        IsExporting = true;
+        ExportProgressText    = $"0 / {inputs.Count}";
+        IsExporting           = true;
         var progress = new Progress<ExportProgress>(value =>
         {
             if (_isDisposed || !ReferenceEquals(_exportCancellation, cancellation))
@@ -48,11 +49,12 @@ public sealed partial class GalleryPhotoSessionViewModel
             }
 
             ExportProgressValue = value.Completed;
-            ExportProgressText = $"{value.Completed} / {value.Total}";
+            ExportProgressText  = $"{value.Completed} / {value.Total}";
         });
         try
         {
-            var result = await renderer.ExportAsync(inputs, folder, format, quality, suffix, progress, cancellation.Token);
+            var result =
+                await renderer.ExportAsync(inputs, folder, format, quality, suffix, progress, cancellation.Token);
             if (_isDisposed)
             {
                 return;
@@ -61,7 +63,8 @@ public sealed partial class GalleryPhotoSessionViewModel
             if (result.Cancelled)
             {
                 SetExportResult("Status_ExportCancelledSummary", "Cancelled · {0} of {1} processed",
-                    "Status_ExportCancelled", "Export cancelled after {0} of {1} image(s).", result.Succeeded + result.Failed, result.Total);
+                    "Status_ExportCancelled", "Export cancelled after {0} of {1} image(s).",
+                    result.Succeeded + result.Failed, result.Total);
             }
             else if (result.Failed == 0)
             {
@@ -95,7 +98,7 @@ public sealed partial class GalleryPhotoSessionViewModel
             if (!_isDisposed)
             {
                 IsCancellingExport = false;
-                IsExporting = false;
+                IsExporting        = false;
             }
         }
     }

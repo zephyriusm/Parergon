@@ -65,7 +65,8 @@ public static partial class CameraModelFormatter
         }
     }
 
-    [GeneratedRegex(@"\A(?<prefix>NIKON\s+)?Z\s*(?:(?<number>[0-9]+)(?:_(?<generation>[0-9]+))?(?<suffix>[A-Za-z]*)|(?<retro>f)(?<retroSuffix>c)?)\z",
+    [GeneratedRegex(
+        @"\A(?<prefix>NIKON\s+)?Z\s*(?:(?<number>[0-9]+)(?:_(?<generation>[0-9]+))?(?<suffix>[A-Za-z]*)|(?<retro>f)(?<retroSuffix>c)?)\z",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex NikonZModelRegex();
 }

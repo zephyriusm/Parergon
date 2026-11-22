@@ -38,7 +38,8 @@ public sealed class LayeredPreviewPerformanceTests
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
         var renderer = services.GetRequiredService<IGalleryTemplateRenderService>();
-        var documents = (await services.GetRequiredService<Parergon.App.Services.Templates.Documents.ITemplateLibraryRepository>()
+        var documents =
+ (await services.GetRequiredService<Parergon.App.Services.Templates.Documents.ITemplateLibraryRepository>()
             .LoadAllAsync(TestContext.Current.CancellationToken)).Where(result => result.Document is not null)
             .Select(result => result.Document!).ToArray();
         Assert.NotEmpty(documents);
@@ -52,11 +53,13 @@ public sealed class LayeredPreviewPerformanceTests
         for (var round = 0; round < (coldOnly ? 1 : 6); round++) {
             foreach (var document in documents) {
                 var input = new GalleryPhotoRenderInput("measurement", path, document.CurrentRevision.Snapshot) {
-                    PreviewSource = source, PreviewSourceVersion = new ImageFileVersion(file.Length, file.LastWriteTimeUtc.Ticks),
+                    PreviewSource = source, PreviewSourceVersion =
+ new ImageFileVersion(file.Length, file.LastWriteTimeUtc.Ticks),
                 };
                 var cpuStarted = process.TotalProcessorTime;
                 var started = Stopwatch.GetTimestamp();
-                var preview = await renderer.PreviewAsync(input, cancellationToken: TestContext.Current.CancellationToken);
+                var preview =
+ await renderer.PreviewAsync(input, cancellationToken: TestContext.Current.CancellationToken);
                 using (preview.Bitmap) {
                     process.Refresh();
                     results.Add(new { Round = round, document.TemplateId,
@@ -86,7 +89,8 @@ public sealed class LayeredPreviewPerformanceTests
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
         var renderer = services.GetRequiredService<IGalleryTemplateRenderService>();
-        var documents = (await services.GetRequiredService<Parergon.App.Services.Templates.Documents.ITemplateLibraryRepository>()
+        var documents =
+ (await services.GetRequiredService<Parergon.App.Services.Templates.Documents.ITemplateLibraryRepository>()
             .LoadAllAsync(TestContext.Current.CancellationToken)).Where(result => result.Document is not null)
             .Select(result => result.Document!).Take(3).ToArray();
         Assert.NotEmpty(documents);
@@ -105,7 +109,8 @@ public sealed class LayeredPreviewPerformanceTests
                 if (pending.Count != 0) pending[^1].Cancellation.Cancel();
                 var cancellation = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
                 var input = new GalleryPhotoRenderInput("measurement", path, document.CurrentRevision.Snapshot) {
-                    PreviewSource = source, PreviewSourceVersion = new ImageFileVersion(file.Length, file.LastWriteTimeUtc.Ticks),
+                    PreviewSource = source, PreviewSourceVersion =
+ new ImageFileVersion(file.Length, file.LastWriteTimeUtc.Ticks),
                 };
                 pending.Add((cancellation, renderer.PreviewAsync(input, cancellationToken: cancellation.Token)));
                 await Task.Delay(120, timeout.Token);
@@ -120,13 +125,15 @@ public sealed class LayeredPreviewPerformanceTests
             Save("rapid-template-switch", new { Runtime = Environment.Version.ToString(),
                 MeasurementBoundary = "v8 preview producer cancellation, not the retired UI scheduler",
                 TemplateSequence = documents.Select(document => document.TemplateId).ToArray(),
-                Milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds, Completed = completed, Cancelled = cancelled,
+                Milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds, Completed = completed, Cancelled =
+ cancelled,
                 AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
                 RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")) });
         } finally {
             foreach (var request in pending) {
                 request.Cancellation.Cancel();
-                try { var preview = await request.Work; preview.Bitmap.Dispose(); } catch (OperationCanceledException) { }
+                try { var preview =
+ await request.Work; preview.Bitmap.Dispose(); } catch (OperationCanceledException) { }
                 request.Cancellation.Dispose();
             }
         }
@@ -152,7 +159,8 @@ public sealed class LayeredPreviewPerformanceTests
         using var process = Process.GetCurrentProcess();
         foreach (var name in new[] { "minimal", "classic_camera", "bury_frame", "card_frame", "impression_frame", "overlay_frame" }) {
             using var proxy = V8PipelineTestFixtures.Proxy(source);
-            var snapshot = templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"));
+            var snapshot =
+ templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"));
             var initial = V8PipelineTestFixtures.Plan(services, source, snapshot);
             var largerFont = serializer.CreateSnapshot(ChangeFontSize(snapshot.Definition));
             var rounded = serializer.CreateSnapshot(snapshot.Definition with {
@@ -213,7 +221,8 @@ public sealed class LayeredPreviewPerformanceTests
         }
         Save("render-edits", new {
             Runtime = Environment.Version.ToString(), Build = "Release",
-            MeasurementBoundary = "v8 physical-plan construction and full-size Native proxy frame; not the retired UI scheduler",
+            MeasurementBoundary =
+ "v8 physical-plan construction and full-size Native proxy frame; not the retired UI scheduler",
             ProxyLongEdge = Math.Max(source.PixelSize.Width, source.PixelSize.Height),
             SourceWidth = source.PixelSize.Width, SourceHeight = source.PixelSize.Height,
             AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
@@ -228,43 +237,45 @@ public sealed class LayeredPreviewPerformanceTests
     private static void Save(string name, object result)
     {
         var outputDirectory = Environment.GetEnvironmentVariable("PARERGON_PERFORMANCE_OUTPUT")
-            ?? Path.Combine(AppContext.BaseDirectory, "test-artifacts", $"layered-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
+                              ?? Path.Combine(AppContext.BaseDirectory, "test-artifacts",
+                                  $"layered-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
         Directory.CreateDirectory(outputDirectory);
         var outputPath = Path.Combine(outputDirectory, $"{name}-{Guid.NewGuid():N}.json");
-        File.WriteAllText(outputPath, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(outputPath,
+            JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine(outputPath);
     }
 
     private static TemplateDefinition ChangeFontSize(TemplateDefinition definition)
     {
         static StyleValue<DesignFontSize>? Size(StyleValue<DesignFontSize>? style) => style?.Value is { } size
-            ? style with
-            {
-                Value = size with
-                {
-                    Value = size.Value * 1.5
-                }
-            } : style;
-        static TextStyle? Style(TextStyle? style) => style is null ? null : style with
-        {
-            FontSize = Size(style.FontSize)
-        };
+            ? style with { Value = size with { Value = size.Value * 1.5 } }
+            : style;
+
+        static TextStyle? Style(TextStyle? style) =>
+            style is null ? null : style with { FontSize = Size(style.FontSize) };
+
         static DesignNode Node(DesignNode node)
         {
-            var styled = node with
-            {
-                TextStyle = Style(node.TextStyle)
-            };
-            return styled is ContainerNode container ? container with
-            {
-                Children = container.Children.Select(slot => slot with { Node = Node(slot.Node) }).ToImmutableArray(),
-            } : styled;
+            var styled = node with { TextStyle = Style(node.TextStyle) };
+            return styled is ContainerNode container
+                ? container with
+                {
+                    Children = container.Children.Select(slot => slot with { Node = Node(slot.Node) })
+                        .ToImmutableArray(),
+                }
+                : styled;
         }
+
         return definition with
         {
             RootTextStyle = Style(definition.RootTextStyle)!,
-            TextStyles = definition.TextStyles.Select(style => style with { FontSize = Size(style.FontSize) }).ToImmutableArray(),
-            InfoBars = definition.InfoBars.Select(bar => bar with { TextStyle = Style(bar.TextStyle), Root = (ContainerNode)Node(bar.Root) }).ToImmutableArray(),
+            TextStyles =
+            definition.TextStyles.Select(style => style with { FontSize = Size(style.FontSize) })
+                .ToImmutableArray(),
+            InfoBars = definition.InfoBars.Select(bar =>
+                    bar with { TextStyle = Style(bar.TextStyle), Root = (ContainerNode)Node(bar.Root) })
+                .ToImmutableArray(),
         };
     }
 
@@ -272,12 +283,12 @@ public sealed class LayeredPreviewPerformanceTests
     {
         public ImageMetadata Read(ImageMetadataReadRequest request) => new()
         {
-            CameraMake = "NIKON CORPORATION",
-            CameraModel = "NIKON Z50_2",
-            Iso = 100,
+            CameraMake             = "NIKON CORPORATION",
+            CameraModel            = "NIKON Z50_2",
+            Iso                    = 100,
             FocalLengthMillimeters = 35,
-            Aperture = 5.6,
-            ShutterSpeedSeconds = 0.004m,
+            Aperture               = 5.6,
+            ShutterSpeedSeconds    = 0.004m,
         };
     }
 }

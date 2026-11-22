@@ -10,18 +10,20 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable
     private readonly string _directory = Path.Combine(
         Path.GetTempPath(), "Parergon.MigrationTests", Guid.NewGuid().ToString("N"));
 
-    private ApplicationDataPaths Paths => new(_directory);
-    private CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+    private ApplicationDataPaths Paths             => new(_directory);
+    private CancellationToken    CancellationToken => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task Default_paths_without_legacy_data_are_read_without_creating_directories()
     {
-        var paths = Paths;
+        var paths   = Paths;
         var options = new TemplateLibraryStoreOptions { DirectoryPath = paths.TemplateLibraryDirectory };
 
         Assert.EndsWith(Path.Combine("Parergon", "template-library"), options.DirectoryPath);
         _ = new LocalizationService(paths);
-        Assert.Empty(await new TemplateLibraryRepository(new TemplateDocumentSerializer(), options).LoadAllAsync(CancellationToken));
+        Assert.Empty(
+            await new TemplateLibraryRepository(new TemplateDocumentSerializer(), options).LoadAllAsync(
+                CancellationToken));
 
         Assert.False(Directory.Exists(paths.RootDirectory));
         Assert.False(Directory.Exists(paths.LegacyRootDirectory));
@@ -95,12 +97,12 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable
     [InlineData("WatermarkTools")]
     public async Task Retired_template_directories_are_never_scanned_or_migrated(string applicationDirectory)
     {
-        var paths = Paths;
-        var retiredDirectory = Path.Combine(_directory, applicationDirectory, "user-templates");
-        var retiredPath = Path.Combine(retiredDirectory, "11111111111111111111111111111111.json");
-        const string retiredJson = "{\"schemaVersion\":1,\"name\":\"Retired template\"}";
+        var          paths            = Paths;
+        var          retiredDirectory = Path.Combine(_directory, applicationDirectory, "user-templates");
+        var          retiredPath      = Path.Combine(retiredDirectory, "11111111111111111111111111111111.json");
+        const string retiredJson      = "{\"schemaVersion\":1,\"name\":\"Retired template\"}";
         WriteText(retiredPath, retiredJson);
-        var original = File.ReadAllBytes(retiredPath);
+        var original   = File.ReadAllBytes(retiredPath);
         var repository = CreateRepository();
 
         // An exclusive lease makes any accidental scan fail instead of silently accepting old data.
@@ -120,10 +122,11 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable
     [Fact]
     public async Task New_library_reads_current_entries_while_both_retired_directories_remain_untouched()
     {
-        var paths = Paths;
+        var paths      = Paths;
         var serializer = new TemplateDocumentSerializer();
-        var document = StudioTestFixtures.Document();
-        WriteText(Path.Combine(paths.TemplateLibraryDirectory, document.TemplateId + ".json"), serializer.Serialize(document));
+        var document   = StudioTestFixtures.Document();
+        WriteText(Path.Combine(paths.TemplateLibraryDirectory, document.TemplateId + ".json"),
+            serializer.Serialize(document));
         var retiredPaths = new[] { paths.RootDirectory, paths.LegacyRootDirectory }
             .Select(directory => Path.Combine(directory, "user-templates", "11111111111111111111111111111111.json"))
             .ToArray();
@@ -133,7 +136,7 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable
         }
 
         var originalBytes = retiredPaths.Select(File.ReadAllBytes).ToArray();
-        var leases = new List<FileStream>();
+        var leases        = new List<FileStream>();
         try
         {
             foreach (var retiredPath in retiredPaths)
@@ -160,6 +163,7 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable
             Assert.Equal(originalBytes[index], File.ReadAllBytes(retiredPaths[index]));
             Assert.Single(Directory.GetFiles(Path.GetDirectoryName(retiredPaths[index])!));
         }
+
         Assert.Single(Directory.GetFiles(paths.TemplateLibraryDirectory));
         Assert.False(File.Exists(Path.Combine(paths.RootDirectory, ".legacy-templates-migrated-v1")));
     }
@@ -177,7 +181,8 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable
     }
 
     private TemplateLibraryRepository CreateRepository() =>
-        new(new TemplateDocumentSerializer(), new TemplateLibraryStoreOptions { DirectoryPath = Paths.TemplateLibraryDirectory });
+        new(new TemplateDocumentSerializer(),
+            new TemplateLibraryStoreOptions { DirectoryPath = Paths.TemplateLibraryDirectory });
 
     private static void WriteText(string path, string text)
     {
@@ -188,12 +193,14 @@ public sealed class LegacyApplicationDataMigrationTests : IDisposable
     public void Dispose()
     {
         var target = Path.GetFullPath(_directory);
-        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.MigrationTests")) + Path.DirectorySeparatorChar;
+        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.MigrationTests")) +
+                       Path.DirectorySeparatorChar;
         if (!target.StartsWith(testRoot, StringComparison.OrdinalIgnoreCase)
             || !Guid.TryParseExact(Path.GetFileName(target), "N", out _))
         {
             throw new InvalidOperationException("Refusing to remove a directory outside this test's isolated root.");
         }
+
         if (Directory.Exists(target))
         {
             Directory.Delete(target, recursive: true);

@@ -8,14 +8,15 @@ namespace Parergon.App.Services.Rendering;
 /// </summary>
 internal static class RenderCommandOptions
 {
-    public const string Usage = "Usage: Parergon render --input <input.jpg|input.png> --template <v8-template.json> --output <output.jpg> [--ppi <positive-number>]";
+    public const string Usage =
+        "Usage: Parergon render --input <input.jpg|input.png> --template <v8-template.json> --output <output.jpg> [--ppi <positive-number>]";
 
     public static bool IsRenderCommand(IReadOnlyList<string> arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
         return arguments.Count > 0
-            && string.Equals(arguments[0], "render", StringComparison.OrdinalIgnoreCase);
+               && string.Equals(arguments[0], "render", StringComparison.OrdinalIgnoreCase);
     }
 
     public static MinimalRenderRequest Parse(IReadOnlyList<string> arguments)
@@ -27,10 +28,10 @@ internal static class RenderCommandOptions
             throw new ArgumentException("The render command must begin with 'render'.", nameof(arguments));
         }
 
-        string? inputPath = null;
+        string? inputPath    = null;
         string? templatePath = null;
-        string? outputPath = null;
-        string? ppiText = null;
+        string? outputPath   = null;
+        string? ppiText      = null;
 
         for (var index = 1; index < arguments.Count; index++)
         {
@@ -77,8 +78,10 @@ internal static class RenderCommandOptions
             {
                 throw new ArgumentException("Output PPI must be positive and finite.", nameof(arguments));
             }
+
             ppi = value;
         }
+
         return new MinimalRenderRequest(inputPath, templatePath, outputPath) { OutputPpi = ppi };
     }
 

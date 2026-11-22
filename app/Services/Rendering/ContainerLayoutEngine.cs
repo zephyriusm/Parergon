@@ -42,16 +42,18 @@ public sealed class ContainerLayoutEngine
         {
             return new PreparedNode(node, DuSize.Zero, false, false, true, []);
         }
+
         if (node is LayoutLeaf leaf)
         {
             var value = measurer.Measure(leaf)
-                ?? throw new ContainerLayoutException(path, "Leaf measurement cannot be null.");
+                        ?? throw new ContainerLayoutException(path, "Leaf measurement cannot be null.");
             ValidateSize(value.NaturalSize, path + ".naturalSize", allowZero: true);
             var semantic = leaf.Kind == LayoutLeafKind.Content && value.HasContent;
             var participates = semantic || leaf.Kind != LayoutLeafKind.Content
-                || leaf.EmptyBehavior == LayoutEmptyBehavior.Keep;
+                                        || leaf.EmptyBehavior == LayoutEmptyBehavior.Keep;
             return new PreparedNode(node, value.NaturalSize, participates, semantic, !semantic, []);
         }
+
         var container = (LayoutContainer)node;
         var children = container.Children.Select((slot, index) => new PreparedChild(slot,
             Prepare(slot.Node, $"{path}.children[{index}].{slot.Node.Id}", measurer))).ToArray();
@@ -65,31 +67,31 @@ public sealed class ContainerLayoutEngine
     // is evaluated once; a back edge is diagnosed instead of seeking a fixed point.
     private sealed class AxisResolver
     {
-        private readonly PreparedNode _prepared;
-        private readonly DuSize _photo;
+        private readonly PreparedNode               _prepared;
+        private readonly DuSize                     _photo;
         private readonly Func<bool, AxisConstraint> _constraint;
-        private readonly string _path;
-        private readonly PreparedChild[] _children;
-        private readonly double[] _dimensions = new double[2];
-        private readonly EvaluationState[] _dimensionStates = new EvaluationState[2];
-        private readonly double[][] _tracks = [[], []];
-        private readonly EvaluationState[][] _trackStates = [[], []];
-        private readonly EvaluationState[] _trackAllocationStates = new EvaluationState[2];
-        private AxisResolver[]? _childResolvers;
-        private double[]? _mainSizes;
-        private EvaluationState _mainState;
+        private readonly string                     _path;
+        private readonly PreparedChild[]            _children;
+        private readonly double[]                   _dimensions            = new double[2];
+        private readonly EvaluationState[]          _dimensionStates       = new EvaluationState[2];
+        private readonly double[][]                 _tracks                = [[], []];
+        private readonly EvaluationState[][]        _trackStates           = [[], []];
+        private readonly EvaluationState[]          _trackAllocationStates = new EvaluationState[2];
+        private          AxisResolver[]?            _childResolvers;
+        private          double[]?                  _mainSizes;
+        private          EvaluationState            _mainState;
 
         public AxisResolver(PreparedNode prepared, DuSize photo, Func<bool, AxisConstraint> constraint, string path)
         {
-            _prepared = prepared;
-            _photo = photo;
+            _prepared   = prepared;
+            _photo      = photo;
             _constraint = constraint;
-            _path = path;
-            _children = prepared.Children.Where(child => child.Node.Participates).ToArray();
+            _path       = path;
+            _children   = prepared.Children.Where(child => child.Node.Participates).ToArray();
             if (prepared.Node is LayoutContainer { Kind: LayoutContainerKind.Grid } grid)
             {
-                _tracks[0] = new double[grid.Columns.Count];
-                _tracks[1] = new double[grid.Rows.Count];
+                _tracks[0]      = new double[grid.Columns.Count];
+                _tracks[1]      = new double[grid.Rows.Count];
                 _trackStates[0] = new EvaluationState[grid.Columns.Count];
                 _trackStates[1] = new EvaluationState[grid.Rows.Count];
             }
@@ -101,14 +103,16 @@ public sealed class ContainerLayoutEngine
             {
                 return NewMeasurement(_prepared, DuSize.Zero, [], [], [], []);
             }
+
             var size = new DuSize(Dimension(true), Dimension(false));
             if (_prepared.Node is LayoutLeaf)
             {
                 return NewMeasurement(_prepared, size, [], [], [], []);
             }
-            var container = (LayoutContainer)_prepared.Node;
-            double[] columns = container.Kind == LayoutContainerKind.Grid ? TrackSizes(true) : [];
-            double[] rows = container.Kind == LayoutContainerKind.Grid ? TrackSizes(false) : [];
+
+            var      container = (LayoutContainer)_prepared.Node;
+            double[] columns   = container.Kind == LayoutContainerKind.Grid ? TrackSizes(true) : [];
+            double[] rows      = container.Kind == LayoutContainerKind.Grid ? TrackSizes(false) : [];
             // Definite axes still validate all participating declarations and
             // natural sums; a finite assigned box cannot conceal an overflow.
             ValidateNonNegative(NaturalDimension(true), _path + ".naturalSize.width");
@@ -119,18 +123,19 @@ public sealed class ContainerLayoutEngine
                 if (_children[index].Node.Node.EmptyBehavior == LayoutEmptyBehavior.Keep && node.Participates
                     && (node.Size.Width > 0 || node.Size.Height > 0))
                 {
-                    node = node with
-                    {
-                        HasLayoutContent = true
-                    };
+                    node = node with { HasLayoutContent = true };
                 }
+
                 var slot = _children[index].Slot;
                 var path = $"{_path}.children[{index}].{slot.Node.Id}";
-                return new MeasuredLayoutChild(slot with
-                {
-                    Width = ResolveBounds(slot.Width, axis => ParentDimension(index, axis, path), path + ".width"),
-                    Height = ResolveBounds(slot.Height, axis => ParentDimension(index, axis, path), path + ".height"),
-                }, node);
+                return new MeasuredLayoutChild(
+                    slot with
+                    {
+                        Width = ResolveBounds(slot.Width, axis => ParentDimension(index, axis, path),
+                            path + ".width"),
+                        Height = ResolveBounds(slot.Height, axis => ParentDimension(index, axis, path),
+                            path + ".height"),
+                    }, node);
             }).ToArray();
             var captured = container with
             {
@@ -141,15 +146,13 @@ public sealed class ContainerLayoutEngine
                 Separator = container.Separator is { CrossLength: { } crossLength } separator
                     ? separator with
                     {
-                        CrossSize = ResolveLength(crossLength, axis => InnerDimension(axis, _path), _path + ".separator.length"),
+                        CrossSize = ResolveLength(crossLength, axis => InnerDimension(axis, _path),
+                            _path + ".separator.length"),
                         CrossLength = null
                     }
                     : container.Separator,
             };
-            return NewMeasurement(_prepared with
-            {
-                Node = captured
-            }, size, measured, columns, rows,
+            return NewMeasurement(_prepared with { Node = captured }, size, measured, columns, rows,
                 container.Kind == LayoutContainerKind.Stack ? StackGaps() : []);
         }
 
@@ -160,13 +163,15 @@ public sealed class ContainerLayoutEngine
             {
                 return _dimensions[axis];
             }
+
             if (_dimensionStates[axis] == EvaluationState.Evaluating)
             {
                 throw Dependency(requestPath ?? AxisPath(width));
             }
+
             _dimensionStates[axis] = EvaluationState.Evaluating;
             var constraint = _constraint(width);
-            var value = 0d;
+            var value      = 0d;
             if (_prepared.Participates)
             {
                 if (constraint.IsDefinite)
@@ -178,21 +183,24 @@ public sealed class ContainerLayoutEngine
                     var natural = _prepared.Node is LayoutLeaf leaf
                         ? leaf.IntrinsicAspectRatio is { } ratio
                             ? width ? Dimension(false) * ratio : Dimension(true) / ratio
-                            : width ? _prepared.NaturalSize.Width : _prepared.NaturalSize.Height
+                            : width
+                                ? _prepared.NaturalSize.Width
+                                : _prepared.NaturalSize.Height
                         : NaturalDimension(width);
                     ValidateNonNegative(natural, AxisPath(width) + ".natural");
                     value = Clamp(natural, constraint.Minimum, constraint.Maximum);
                 }
             }
+
             ValidateNonNegative(value, AxisPath(width));
-            _dimensions[axis] = value;
+            _dimensions[axis]      = value;
             _dimensionStates[axis] = EvaluationState.Complete;
             return value;
         }
 
         private double NaturalDimension(bool width)
         {
-            var container = (LayoutContainer)_prepared.Node;
+            var    container = (LayoutContainer)_prepared.Node;
             double natural;
             if (container.Kind == LayoutContainerKind.Grid)
             {
@@ -207,6 +215,7 @@ public sealed class ContainerLayoutEngine
             {
                 natural = Children().Length == 0 ? 0 : Children().Max(child => child.Dimension(width));
             }
+
             return natural + (width ? container.Padding.Horizontal : container.Padding.Vertical);
         }
 
@@ -217,21 +226,24 @@ public sealed class ContainerLayoutEngine
         private AxisConstraint ChildConstraint(int index, bool width)
         {
             var child = _children[index];
-            var path = $"{_path}.children[{index}].{child.Slot.Node.Id}.{(width ? "width" : "height")}";
+            var path  = $"{_path}.children[{index}].{child.Slot.Node.Id}.{(width ? "width" : "height")}";
             var size = ResolveBounds(width ? child.Slot.Width : child.Slot.Height,
                 axis => ParentDimension(index, axis, path), path);
             if (size.Mode == LayoutAxisSizeMode.Content)
             {
                 return AxisConstraint.Intrinsic(size.Minimum, size.Maximum);
             }
+
             if (size.Mode == LayoutAxisSizeMode.Fixed)
             {
                 return AxisConstraint.Definite(FixedValue(size, axis => ParentDimension(index, axis, path), path));
             }
+
             var container = (LayoutContainer)_prepared.Node;
             var value = container.Kind == LayoutContainerKind.Stack
-                && width == (container.Direction == LayoutStackDirection.Horizontal)
-                ? MainSizes()[index] : Clamp(ParentDimension(index, width, path), size.Minimum, size.Maximum);
+                        && width == (container.Direction == LayoutStackDirection.Horizontal)
+                ? MainSizes()[index]
+                : Clamp(ParentDimension(index, width, path), size.Minimum, size.Maximum);
             return AxisConstraint.Definite(value);
         }
 
@@ -246,7 +258,8 @@ public sealed class ContainerLayoutEngine
         private double InnerDimension(bool width, string path)
         {
             var container = (LayoutContainer)_prepared.Node;
-            return Math.Max(0, Dimension(width, path) - (width ? container.Padding.Horizontal : container.Padding.Vertical));
+            return Math.Max(0,
+                Dimension(width, path) - (width ? container.Padding.Horizontal : container.Padding.Vertical));
         }
 
         private double[] MainSizes()
@@ -255,15 +268,17 @@ public sealed class ContainerLayoutEngine
             {
                 return _mainSizes!;
             }
+
             if (_mainState == EvaluationState.Evaluating)
             {
                 throw Dependency(_path + ".stackAllocation");
             }
+
             _mainState = EvaluationState.Evaluating;
             var container = (LayoutContainer)_prepared.Node;
-            var width = container.Direction == LayoutStackDirection.Horizontal;
-            var sizes = new double[_children.Length];
-            var fills = new List<(int Index, LayoutAxisSize Size)>();
+            var width     = container.Direction == LayoutStackDirection.Horizontal;
+            var sizes     = new double[_children.Length];
+            var fills     = new List<(int Index, LayoutAxisSize Size)>();
             for (var index = 0; index < _children.Length; index++)
             {
                 var path = $"{_path}.children[{index}].{_children[index].Slot.Node.Id}";
@@ -279,12 +294,14 @@ public sealed class ContainerLayoutEngine
                     sizes[index] = Children()[index].Dimension(width);
                 }
             }
+
             if (fills.Count > 0)
             {
                 var first = _children[fills[0].Index].Slot.Node.Id;
                 AllocateFill(InnerDimension(width, $"{_path}.{first}.{(width ? "width" : "height")}"),
                     sizes, fills, StackGaps().Sum());
             }
+
             _mainSizes = sizes;
             _mainState = EvaluationState.Complete;
             return sizes;
@@ -294,8 +311,10 @@ public sealed class ContainerLayoutEngine
         {
             var container = (LayoutContainer)_prepared.Node;
             return Enumerable.Range(0, Math.Max(0, _children.Length - 1)).Select(index =>
-                IsSeparatorPair(_children[index].Node, _children[index + 1].Node) && container.Separator is { } separator
-                    ? Math.Max(container.Gap, separator.NaturalMainSize) : container.Gap).ToArray();
+                IsSeparatorPair(_children[index].Node, _children[index + 1].Node) &&
+                container.Separator is { } separator
+                    ? Math.Max(container.Gap, separator.NaturalMainSize)
+                    : container.Gap).ToArray();
         }
 
         private double[] TrackSizes(bool width)
@@ -305,6 +324,7 @@ public sealed class ContainerLayoutEngine
             {
                 _ = TrackSize(width, index);
             }
+
             return _tracks[axis];
         }
 
@@ -315,13 +335,15 @@ public sealed class ContainerLayoutEngine
             {
                 return _tracks[axis][index];
             }
+
             var path = $"{_path}.{(width ? "columns" : "rows")}[{index}].{(width ? "width" : "height")}";
             if (_trackStates[axis][index] == EvaluationState.Evaluating)
             {
                 throw Dependency(requestPath ?? path);
             }
+
             var container = (LayoutContainer)_prepared.Node;
-            var specs = width ? container.Columns : container.Rows;
+            var specs     = width ? container.Columns : container.Rows;
             _trackStates[axis][index] = EvaluationState.Evaluating;
             var spec = ResolveBounds(specs[index], reference => InnerDimension(reference, path), path);
             if (spec.Mode == LayoutAxisSizeMode.Fill)
@@ -329,6 +351,7 @@ public sealed class ContainerLayoutEngine
                 AllocateTracks(width);
                 return _tracks[axis][index];
             }
+
             _trackStates[axis][index] = EvaluationState.Evaluating;
             double value;
             if (spec.Mode == LayoutAxisSizeMode.Fixed)
@@ -345,10 +368,12 @@ public sealed class ContainerLayoutEngine
                         natural = Math.Max(natural, Children()[child].Dimension(width));
                     }
                 }
+
                 ValidateNonNegative(natural, path + ".natural");
                 value = Clamp(natural, spec.Minimum, spec.Maximum);
             }
-            _tracks[axis][index] = value;
+
+            _tracks[axis][index]      = value;
             _trackStates[axis][index] = EvaluationState.Complete;
             return value;
         }
@@ -360,16 +385,18 @@ public sealed class ContainerLayoutEngine
             {
                 return;
             }
+
             var path = _path + (width ? ".columns.allocation" : ".rows.allocation");
             if (_trackAllocationStates[axis] == EvaluationState.Evaluating)
             {
                 throw Dependency(path);
             }
+
             _trackAllocationStates[axis] = EvaluationState.Evaluating;
             var container = (LayoutContainer)_prepared.Node;
-            var specs = width ? container.Columns : container.Rows;
-            var values = _tracks[axis];
-            var fills = new List<(int Index, LayoutAxisSize Size)>();
+            var specs     = width ? container.Columns : container.Rows;
+            var values    = _tracks[axis];
+            var fills     = new List<(int Index, LayoutAxisSize Size)>();
             for (var index = 0; index < specs.Count; index++)
             {
                 var spec = ResolveBounds(specs[index], reference => InnerDimension(reference, path), path);
@@ -383,6 +410,7 @@ public sealed class ContainerLayoutEngine
                     values[index] = TrackSize(width, index);
                 }
             }
+
             var gapCount = Math.Max(0, Enumerable.Range(0, specs.Count).Count(index => IsPotentialTrack(values[index],
                 ResolveBounds(specs[index], reference => InnerDimension(reference, path), path))) - 1);
             AllocateFill(InnerDimension(width, path), values, fills, gapCount * GridGap(container, width));
@@ -390,17 +418,19 @@ public sealed class ContainerLayoutEngine
             {
                 _trackStates[axis][fill.Index] = EvaluationState.Complete;
             }
+
             _trackAllocationStates[axis] = EvaluationState.Complete;
         }
 
         private double FixedValue(LayoutAxisSize size, Func<bool, double> parent, string path)
         {
             var resolved = ResolveBounds(size, parent, path);
-            var value = ResolveLength(size.Length!, parent, path);
+            var value    = ResolveLength(size.Length!, parent, path);
             if (value < resolved.Minimum || value > resolved.Maximum)
             {
                 throw new ContainerLayoutException(path, "Fixed size must be finite and within its min/max range.");
             }
+
             return value;
         }
 
@@ -412,13 +442,8 @@ public sealed class ContainerLayoutEngine
             {
                 throw new ContainerLayoutException(path, "Resolved axis limits require 0 <= min <= max.");
             }
-            return size with
-            {
-                Minimum = minimum,
-                Maximum = maximum,
-                MinimumLength = null,
-                MaximumLength = null
-            };
+
+            return size with { Minimum = minimum, Maximum = maximum, MinimumLength = null, MaximumLength = null };
         }
 
         private double ResolveLength(LayoutLength length, Func<bool, double> parent, string path)
@@ -437,6 +462,7 @@ public sealed class ContainerLayoutEngine
             {
                 throw new ContainerLayoutException(path, "Resolved length must be finite and nonnegative.");
             }
+
             return value;
         }
 
@@ -448,8 +474,11 @@ public sealed class ContainerLayoutEngine
 
     private enum EvaluationState
     {
-        Unvisited, Evaluating, Complete
+        Unvisited,
+        Evaluating,
+        Complete
     }
+
     private static LayoutBox ArrangeNode(MeasuredLayoutNode node, DuRect bounds, DuRect inheritedClip)
     {
         ValidateRect(bounds, node.Node.Id + ".bounds");
@@ -460,9 +489,11 @@ public sealed class ContainerLayoutEngine
                 Participates = node.Participates,
             };
         }
+
         var content = bounds.Inset(container.Padding);
-        var descendantClip = container.Overflow == LayoutOverflow.Clip ? bounds.Intersect(inheritedClip) : inheritedClip;
-        var arranged = new List<LayoutBox>();
+        var descendantClip =
+            container.Overflow == LayoutOverflow.Clip ? bounds.Intersect(inheritedClip) : inheritedClip;
+        var arranged   = new List<LayoutBox>();
         var separators = new List<DuRect>();
         if (container.Kind == LayoutContainerKind.Stack)
         {
@@ -472,6 +503,7 @@ public sealed class ContainerLayoutEngine
         {
             ArrangeGrid(node, container, content, descendantClip, arranged);
         }
+
         return new LayoutBox(node.Node.Id, bounds, content, descendantClip,
             Array.AsReadOnly(arranged.ToArray()), Array.AsReadOnly(separators.ToArray()));
     }
@@ -480,26 +512,29 @@ public sealed class ContainerLayoutEngine
         MeasuredLayoutNode node, LayoutContainer container, DuRect content, DuRect clip,
         List<LayoutBox> arranged, List<DuRect> separators)
     {
-        var horizontal = container.Direction == LayoutStackDirection.Horizontal;
-        var available = horizontal ? content.Width : content.Height;
+        var horizontal     = container.Direction == LayoutStackDirection.Horizontal;
+        var available      = horizontal ? content.Width : content.Height;
         var crossAvailable = horizontal ? content.Height : content.Width;
-        var sizes = node.Children.Select(child => horizontal ? child.Node.Size.Width : child.Node.Size.Height).ToArray();
-        var fills = node.Children.Select((child, index) => (Index: index, Size: horizontal ? child.Slot.Width : child.Slot.Height))
+        var sizes = node.Children.Select(child => horizontal ? child.Node.Size.Width : child.Node.Size.Height)
+            .ToArray();
+        var fills = node.Children.Select((child, index) =>
+                (Index: index, Size: horizontal ? child.Slot.Width : child.Slot.Height))
             .Where(item => item.Size.Mode == LayoutAxisSizeMode.Fill).ToArray();
         AllocateFill(available, sizes, fills, node.Gaps.Sum());
         var cursor = AlignOffset(container.MainAlignment, available - sizes.Sum() - node.Gaps.Sum());
         for (var index = 0; index < node.Children.Count; index++)
         {
-            var child = node.Children[index];
+            var child     = node.Children[index];
             var crossSpec = horizontal ? child.Slot.Height : child.Slot.Width;
             var align = (horizontal ? child.Slot.VerticalAlignment : child.Slot.HorizontalAlignment)
-                ?? container.CrossAlignment;
+                        ?? container.CrossAlignment;
             var cross = horizontal ? child.Node.Size.Height : child.Node.Size.Width;
             if (crossSpec.Mode == LayoutAxisSizeMode.Fill
                 || (align == LayoutAlignment.Stretch && crossSpec.Mode != LayoutAxisSizeMode.Fixed))
             {
                 cross = Clamp(crossAvailable, crossSpec.Minimum, crossSpec.Maximum);
             }
+
             var crossOffset = AlignOffset(align, crossAvailable - cross);
             var bounds = horizontal
                 ? new DuRect(content.X + cursor, content.Y + crossOffset, sizes[index], cross)
@@ -510,16 +545,21 @@ public sealed class ContainerLayoutEngine
             {
                 continue;
             }
+
             if (container.Separator is { } separator
                 && !child.Node.IsSeparatorBarrier && child.Node.HasSemanticContent
-                && !node.Children[index + 1].Node.IsSeparatorBarrier && node.Children[index + 1].Node.HasSemanticContent)
+                && !node.Children[index + 1].Node.IsSeparatorBarrier &&
+                node.Children[index + 1].Node.HasSemanticContent)
             {
-                var mainOffset = cursor + (node.Gaps[index] - separator.NaturalMainSize) / 2;
+                var mainOffset     = cursor + (node.Gaps[index] - separator.NaturalMainSize) / 2;
                 var separatorCross = separator.CrossSize ?? crossAvailable;
                 separators.Add(horizontal
-                    ? new DuRect(content.X + mainOffset, content.Y + (crossAvailable - separatorCross) / 2, separator.NaturalMainSize, separatorCross)
-                    : new DuRect(content.X + (crossAvailable - separatorCross) / 2, content.Y + mainOffset, separatorCross, separator.NaturalMainSize));
+                    ? new DuRect(content.X + mainOffset, content.Y + (crossAvailable - separatorCross) / 2,
+                        separator.NaturalMainSize, separatorCross)
+                    : new DuRect(content.X + (crossAvailable - separatorCross) / 2, content.Y + mainOffset,
+                        separatorCross, separator.NaturalMainSize));
             }
+
             cursor += node.Gaps[index];
         }
     }
@@ -528,11 +568,11 @@ public sealed class ContainerLayoutEngine
         MeasuredLayoutNode node, LayoutContainer container, DuRect content, DuRect clip, List<LayoutBox> arranged)
     {
         var columns = node.ColumnSizes.ToArray();
-        var rows = node.RowSizes.ToArray();
+        var rows    = node.RowSizes.ToArray();
         AllocateTracks(columns, container.Columns, content.Width, GridGap(container, true));
         AllocateTracks(rows, container.Rows, content.Height, GridGap(container, false));
         var columnOffsets = TrackOffsets(columns, container.Columns, GridGap(container, true));
-        var rowOffsets = TrackOffsets(rows, container.Rows, GridGap(container, false));
+        var rowOffsets    = TrackOffsets(rows, container.Rows, GridGap(container, false));
         var horizontalOffset = AlignOffset(container.MainAlignment,
             content.Width - TrackExtent(columns, container.Columns, GridGap(container, true)));
         var verticalOffset = AlignOffset(container.CrossAlignment,
@@ -540,7 +580,8 @@ public sealed class ContainerLayoutEngine
         foreach (var child in node.Children)
         {
             var cell = new DuRect(content.X + horizontalOffset + columnOffsets[child.Slot.Column],
-                content.Y + verticalOffset + rowOffsets[child.Slot.Row], columns[child.Slot.Column], rows[child.Slot.Row]);
+                content.Y + verticalOffset + rowOffsets[child.Slot.Row], columns[child.Slot.Column],
+                rows[child.Slot.Row]);
             var horizontalAlign = child.Slot.HorizontalAlignment ?? LayoutAlignment.Start;
             var verticalAlign = child.Slot.VerticalAlignment ?? LayoutAlignment.Center;
             var width = ArrangeCellAxis(child.Node.Size.Width, child.Slot.Width, cell.Width, horizontalAlign);
@@ -554,7 +595,8 @@ public sealed class ContainerLayoutEngine
         {
             var fill = specs.Select((size, index) => (Index: index, Size: size))
                 .Where(item => item.Size.Mode == LayoutAxisSizeMode.Fill).ToArray();
-            var count = Math.Max(0, Enumerable.Range(0, sizes.Length).Count(index => IsPotentialTrack(sizes[index], specs[index])) - 1);
+            var count = Math.Max(0,
+                Enumerable.Range(0, sizes.Length).Count(index => IsPotentialTrack(sizes[index], specs[index])) - 1);
             AllocateFill(available, sizes, fill, count * gap);
         }
     }
@@ -562,9 +604,12 @@ public sealed class ContainerLayoutEngine
     private static double GridGap(LayoutContainer container, bool width) =>
         (width ? container.ColumnGap : container.RowGap) ?? container.Gap;
 
-    private static double ArrangeCellAxis(double measured, LayoutAxisSize spec, double available, LayoutAlignment alignment) =>
-        spec.Mode == LayoutAxisSizeMode.Fill || (alignment == LayoutAlignment.Stretch && spec.Mode != LayoutAxisSizeMode.Fixed)
-            ? Clamp(available, spec.Minimum, spec.Maximum) : measured;
+    private static double ArrangeCellAxis(double measured, LayoutAxisSize spec, double available,
+        LayoutAlignment alignment) =>
+        spec.Mode == LayoutAxisSizeMode.Fill ||
+        (alignment == LayoutAlignment.Stretch && spec.Mode != LayoutAxisSizeMode.Fixed)
+            ? Clamp(available, spec.Minimum, spec.Maximum)
+            : measured;
 
     private static void AllocateFill(
         double available, double[] sizes, IReadOnlyList<(int Index, LayoutAxisSize Size)> fill, double gapTotal)
@@ -573,29 +618,33 @@ public sealed class ContainerLayoutEngine
         {
             return;
         }
+
         foreach (var item in fill)
         {
             sizes[item.Index] = item.Size.Minimum;
         }
+
         var remaining = Math.Max(0, available - gapTotal - sizes.Sum());
-        var active = fill.Where(item => item.Size.Maximum > item.Size.Minimum).ToList();
+        var active    = fill.Where(item => item.Size.Maximum > item.Size.Minimum).ToList();
         while (remaining > 0 && active.Count > 0)
         {
             var maximumWeight = active.Max(item => item.Size.Weight);
-            var totalWeight = active.Sum(item => item.Size.Weight / maximumWeight);
+            var totalWeight   = active.Sum(item => item.Size.Weight / maximumWeight);
             var frozen = active.Where(item => remaining * (item.Size.Weight / maximumWeight) / totalWeight
-                >= item.Size.Maximum - sizes[item.Index]).ToArray();
+                                              >= item.Size.Maximum - sizes[item.Index]).ToArray();
             if (frozen.Length == 0)
             {
                 foreach (var item in active)
                 {
                     sizes[item.Index] += remaining * (item.Size.Weight / maximumWeight) / totalWeight;
                 }
+
                 break;
             }
+
             foreach (var item in frozen)
             {
-                remaining = Math.Max(0, remaining - (item.Size.Maximum - sizes[item.Index]));
+                remaining         = Math.Max(0, remaining - (item.Size.Maximum - sizes[item.Index]));
                 sizes[item.Index] = item.Size.Maximum;
                 active.Remove(item);
             }
@@ -604,8 +653,8 @@ public sealed class ContainerLayoutEngine
 
     private static double[] TrackOffsets(double[] sizes, IReadOnlyList<LayoutAxisSize> tracks, double gap)
     {
-        var offsets = new double[sizes.Length];
-        var cursor = 0d;
+        var offsets  = new double[sizes.Length];
+        var cursor   = 0d;
         var previous = false;
         for (var index = 0; index < sizes.Length; index++)
         {
@@ -614,10 +663,12 @@ public sealed class ContainerLayoutEngine
             {
                 cursor += gap;
             }
-            offsets[index] = cursor;
-            cursor += sizes[index];
-            previous |= active;
+
+            offsets[index] =  cursor;
+            cursor         += sizes[index];
+            previous       |= active;
         }
+
         return offsets;
     }
 
@@ -638,24 +689,30 @@ public sealed class ContainerLayoutEngine
         var hasOwnLayout = prepared.Node is LayoutLeaf
             ? size.Width > 0 || size.Height > 0
             : prepared.Node is LayoutContainer container
-                && (container.Padding.Horizontal > 0 || container.Padding.Vertical > 0
-                    || columns.Any(value => value > 0) || rows.Any(value => value > 0) || gaps.Any(value => value > 0));
-        var capturedNode = prepared.Node is LayoutContainer capturedContainer ? capturedContainer with
-        {
-            Children = Array.AsReadOnly(children.Select(child => child.Slot with { Node = child.Node.Node }).ToArray()),
-            Columns = Array.AsReadOnly(capturedContainer.Columns.ToArray()),
-            Rows = Array.AsReadOnly(capturedContainer.Rows.ToArray()),
-        } : prepared.Node;
+              && (container.Padding.Horizontal > 0 || container.Padding.Vertical > 0
+                                                   || columns.Any(value => value > 0) || rows.Any(value => value > 0) ||
+                                                   gaps.Any(value => value > 0));
+        var capturedNode = prepared.Node is LayoutContainer capturedContainer
+            ? capturedContainer with
+            {
+                Children =
+                Array.AsReadOnly(children.Select(child => child.Slot with { Node = child.Node.Node }).ToArray()),
+                Columns = Array.AsReadOnly(capturedContainer.Columns.ToArray()),
+                Rows = Array.AsReadOnly(capturedContainer.Rows.ToArray()),
+            }
+            : prepared.Node;
         return new MeasuredLayoutNode(capturedNode, size, prepared.Participates,
             prepared.Participates && (prepared.HasSemanticContent || hasOwnLayout
-                || children.Any(child => child.Node.HasLayoutContent)),
+                                                                  || children.Any(child =>
+                                                                      child.Node.HasLayoutContent)),
             prepared.HasSemanticContent, prepared.IsSeparatorBarrier,
             Array.AsReadOnly(children.ToArray()), Array.AsReadOnly(columns.ToArray()),
             Array.AsReadOnly(rows.ToArray()), Array.AsReadOnly(gaps.ToArray()));
     }
 
     private static bool IsSeparatorPair(PreparedNode first, PreparedNode second) =>
-        first.HasSemanticContent && second.HasSemanticContent && !first.IsSeparatorBarrier && !second.IsSeparatorBarrier;
+        first.HasSemanticContent && second.HasSemanticContent && !first.IsSeparatorBarrier &&
+        !second.IsSeparatorBarrier;
 
     private static double AlignOffset(LayoutAlignment alignment, double remaining) => alignment switch
     {
@@ -676,44 +733,57 @@ public sealed class ContainerLayoutEngine
         {
             throw new ContainerLayoutException(path, "A child node cannot be null.");
         }
+
         if (ancestors.Contains(node))
         {
             throw new ContainerLayoutException(path, "Container ownership contains a cycle.");
         }
+
         if (!owned.Add(node))
         {
             throw new ContainerLayoutException(path, "A node cannot be owned by more than one child slot.");
         }
+
         if (string.IsNullOrWhiteSpace(node.Id) || node.Id.Any(char.IsControl) || !ids.Add(node.Id))
         {
-            throw new ContainerLayoutException(path, "Node IDs must be non-empty, unique Ordinal identities without control characters.");
+            throw new ContainerLayoutException(path,
+                "Node IDs must be non-empty, unique Ordinal identities without control characters.");
         }
+
         if (!Enum.IsDefined(node.EmptyBehavior))
         {
             throw new ContainerLayoutException(path, "Unsupported empty behavior.");
         }
+
         if (node is LayoutLeaf leaf)
         {
             if (!Enum.IsDefined(leaf.Kind))
             {
                 throw new ContainerLayoutException(path, "Unsupported leaf kind.");
             }
+
             if (leaf.IntrinsicAspectRatio is { } ratio && (!double.IsFinite(ratio) || ratio <= 0))
             {
                 throw new ContainerLayoutException(path, "Graphic aspect ratio must be positive and finite.");
             }
+
             return;
         }
+
         if (node is not LayoutContainer container)
         {
             throw new ContainerLayoutException(path, "Unsupported layout node kind.");
         }
+
         if (!Enum.IsDefined(container.Kind) || !Enum.IsDefined(container.Direction)
-            || !Enum.IsDefined(container.MainAlignment) || container.MainAlignment == LayoutAlignment.Stretch
-            || !Enum.IsDefined(container.CrossAlignment) || !Enum.IsDefined(container.Overflow))
+                                            || !Enum.IsDefined(container.MainAlignment) ||
+                                            container.MainAlignment == LayoutAlignment.Stretch
+                                            || !Enum.IsDefined(container.CrossAlignment) ||
+                                            !Enum.IsDefined(container.Overflow))
         {
             throw new ContainerLayoutException(path, "Unsupported container layout or alignment.");
         }
+
         ValidateNonNegative(container.Gap, path + ".gap");
         if (container.RowGap is { } rowGap)
         {
@@ -739,32 +809,38 @@ public sealed class ContainerLayoutEngine
                 ValidateNonNegative(crossSize, path + ".separator.crossSize");
             }
         }
+
         if (container.Children is null || container.Rows is null || container.Columns is null)
         {
             throw new ContainerLayoutException(path, "Layout collections cannot be null.");
         }
+
         if (container.Kind == LayoutContainerKind.Grid && (container.Rows.Count == 0 || container.Columns.Count == 0))
         {
             throw new ContainerLayoutException(path, "Grid requires explicit non-empty rows and columns.");
         }
+
         for (var index = 0; index < container.Rows.Count; index++)
         {
             ValidateAxisSize(container.Rows[index], $"{path}.rows[{index}]");
         }
+
         for (var index = 0; index < container.Columns.Count; index++)
         {
             ValidateAxisSize(container.Columns[index], $"{path}.columns[{index}]");
         }
+
         var cells = new HashSet<(int Row, int Column)>();
         ancestors.Add(node);
         for (var index = 0; index < container.Children.Count; index++)
         {
-            var slot = container.Children[index];
+            var slot      = container.Children[index];
             var childPath = $"{path}.children[{index}]";
             if (slot is null)
             {
                 throw new ContainerLayoutException(childPath, "A child slot cannot be null.");
             }
+
             ValidateAxisSize(slot.Width, childPath + ".width");
             ValidateAxisSize(slot.Height, childPath + ".height");
             if ((slot.HorizontalAlignment is { } horizontal && !Enum.IsDefined(horizontal))
@@ -772,14 +848,19 @@ public sealed class ContainerLayoutEngine
             {
                 throw new ContainerLayoutException(childPath, "Unsupported child alignment.");
             }
+
             if (container.Kind == LayoutContainerKind.Grid
-                && (slot.Row < 0 || slot.Row >= container.Rows.Count || slot.Column < 0 || slot.Column >= container.Columns.Count
+                && (slot.Row < 0 || slot.Row >= container.Rows.Count || slot.Column < 0 ||
+                    slot.Column >= container.Columns.Count
                     || !cells.Add((slot.Row, slot.Column))))
             {
-                throw new ContainerLayoutException(childPath, "Grid child cells must be in range and have at most one child.");
+                throw new ContainerLayoutException(childPath,
+                    "Grid child cells must be in range and have at most one child.");
             }
+
             ValidateTree(slot.Node, childPath, ids, owned, ancestors);
         }
+
         ancestors.Remove(node);
     }
 
@@ -789,6 +870,7 @@ public sealed class ContainerLayoutEngine
         {
             throw new ContainerLayoutException(path, "An axis size requires a supported mode.");
         }
+
         if (size.MinimumLength is null)
         {
             ValidateNonNegative(size.Minimum, path + ".minimum");
@@ -805,22 +887,26 @@ public sealed class ContainerLayoutEngine
         }
 
         if (size.MaximumLength is null && (double.IsNaN(size.Maximum) || size.Maximum < 0
-            || size.MinimumLength is null && size.Maximum < size.Minimum))
+                                                                      || size.MinimumLength is null &&
+                                                                      size.Maximum < size.Minimum))
         {
             throw new ContainerLayoutException(path, "Axis maximum must be at least the minimum.");
         }
+
         if (size.Mode == LayoutAxisSizeMode.Fixed)
         {
             if (size.Length is not { } length || !Enum.IsDefined(length.Reference))
             {
                 throw new ContainerLayoutException(path, "A fixed axis requires a typed length.");
             }
+
             ValidateNonNegative(length.Value, path + ".length");
         }
         else if (size.Length is not null)
         {
             throw new ContainerLayoutException(path, "Only fixed axes carry a length.");
         }
+
         if (size.Mode == LayoutAxisSizeMode.Fill && (!double.IsFinite(size.Weight) || size.Weight <= 0))
         {
             throw new ContainerLayoutException(path, "Fill weight must be positive and finite.");
@@ -840,7 +926,8 @@ public sealed class ContainerLayoutEngine
     {
         ValidateNonNegative(constraint.Minimum, path + ".minimum");
         if (double.IsNaN(constraint.Maximum) || constraint.Maximum < constraint.Minimum
-            || constraint.IsDefinite && (!double.IsFinite(constraint.Maximum) || constraint.Minimum != constraint.Maximum))
+                                             || constraint.IsDefinite && (!double.IsFinite(constraint.Maximum) ||
+                                                                          constraint.Minimum != constraint.Maximum))
         {
             throw new ContainerLayoutException(path, "Invalid axis constraint.");
         }
@@ -860,7 +947,7 @@ public sealed class ContainerLayoutEngine
     {
         ValidateSize(new DuSize(rect.Width, rect.Height), path, allowZero: true);
         if (!double.IsFinite(rect.X) || !double.IsFinite(rect.Y)
-            || !double.IsFinite(rect.Right) || !double.IsFinite(rect.Bottom))
+                                     || !double.IsFinite(rect.Right) || !double.IsFinite(rect.Bottom))
         {
             throw new ContainerLayoutException(path, "Rectangle coordinates must be finite.");
         }
@@ -884,7 +971,13 @@ public sealed class ContainerLayoutEngine
         }
     }
 
-    private sealed record PreparedNode(LayoutNode Node, DuSize NaturalSize, bool Participates,
-        bool HasSemanticContent, bool IsSeparatorBarrier, IReadOnlyList<PreparedChild> Children);
+    private sealed record PreparedNode(
+        LayoutNode Node,
+        DuSize NaturalSize,
+        bool Participates,
+        bool HasSemanticContent,
+        bool IsSeparatorBarrier,
+        IReadOnlyList<PreparedChild> Children);
+
     private sealed record PreparedChild(LayoutChildSlot Slot, PreparedNode Node);
 }

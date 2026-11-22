@@ -60,7 +60,8 @@ public partial class GalleryObjectCardView : UserControl
     {
         if (sender is Grid row)
         {
-            GalleryTextColorField.Classes.Set("compact", (e.NewSize.Width - row.ColumnSpacing) / 2 < ColorHexMinimumWidth);
+            GalleryTextColorField.Classes.Set("compact",
+                (e.NewSize.Width - row.ColumnSpacing) / 2 < ColorHexMinimumWidth);
         }
     }
 
@@ -93,6 +94,7 @@ public partial class GalleryObjectCardView : UserControl
             RestoreColorHex();
             return;
         }
+
         var accepted = card.TrySetForegroundHex(text);
         GalleryTextColorField.Classes.Set("invalid", !accepted);
         if (accepted)

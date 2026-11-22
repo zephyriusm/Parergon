@@ -11,9 +11,20 @@ public sealed class GallerySeparatorOption(string glyph, string label, Separator
     private bool _isSelected;
 
     /// <summary>What the button shows; the space choice shows an open-box mark instead of nothing.</summary>
-    public string Glyph { get; } = glyph;
-    public string Label { get; } = label;
-    internal SeparatorSpec Value { get; } = value;
+    public string Glyph
+    {
+        get;
+    } = glyph;
+
+    public string Label
+    {
+        get;
+    } = label;
+
+    internal SeparatorSpec Value
+    {
+        get;
+    } = value;
 
     public bool IsSelected
     {
@@ -37,7 +48,7 @@ public sealed class GallerySeparatorOption(string glyph, string label, Separator
 /// </summary>
 public sealed partial class GalleryFieldEditorViewModel
 {
-    private SeparatorSpec? _separator;
+    private SeparatorSpec?                         _separator;
     private IReadOnlyList<GallerySeparatorOption>? _separatorOptions;
 
     public bool IsSeparatorPicker => Field.Rule.Property == "stack.separator";
@@ -62,7 +73,8 @@ public sealed partial class GalleryFieldEditorViewModel
 
     private SeparatorSpec? CurrentSeparator => _separator ?? (_original as GalleryValue<SeparatorSpec>)?.Value;
 
-    private GalleryOverrideValue SeparatorCandidate() => _separator is null ? _original : new GalleryValue<SeparatorSpec>(_separator);
+    private GalleryOverrideValue SeparatorCandidate() =>
+        _separator is null ? _original : new GalleryValue<SeparatorSpec>(_separator);
 
     private IReadOnlyList<GallerySeparatorOption> BuildSeparatorOptions()
     {
@@ -71,13 +83,21 @@ public sealed partial class GalleryFieldEditorViewModel
             return [];
         }
 
-        var options = new[] {
-            new GallerySeparatorOption("|", Text("Gallery_SeparatorBar", "Vertical bar"), new GlyphSeparator { Text = "|" }),
-            new GallerySeparatorOption("×", Text("Gallery_SeparatorCross", "Times"), new GlyphSeparator { Text = "×" }),
-            new GallerySeparatorOption("␣", Text("Gallery_SeparatorSpace", "Space"), new LineSeparator {
-                Width = 0, Length = new AbsoluteLength(0), Foreground = new SolidForeground { Color = "#00000000" },
-            }),
-            new GallerySeparatorOption("·", Text("Gallery_SeparatorDot", "Middle dot"), new GlyphSeparator { Text = "·" }),
+        var options = new[]
+        {
+            new GallerySeparatorOption("|", Text("Gallery_SeparatorBar", "Vertical bar"),
+                new GlyphSeparator { Text = "|" }),
+            new GallerySeparatorOption("×", Text("Gallery_SeparatorCross", "Times"),
+                new GlyphSeparator { Text = "×" }),
+            new GallerySeparatorOption("␣", Text("Gallery_SeparatorSpace", "Space"),
+                new LineSeparator
+                {
+                    Width      = 0,
+                    Length     = new AbsoluteLength(0),
+                    Foreground = new SolidForeground { Color = "#00000000" },
+                }),
+            new GallerySeparatorOption("·", Text("Gallery_SeparatorDot", "Middle dot"),
+                new GlyphSeparator { Text = "·" }),
         };
         var current = CurrentSeparator;
         foreach (var option in options)
@@ -102,10 +122,14 @@ public sealed partial class GalleryFieldEditorViewModel
         }
     }
 
-    private string SeparatorState() => _separator is null ? "" : JsonSerializer.Serialize(_separator, TemplateDocumentSerializer.Options);
+    private string SeparatorState() => _separator is null
+        ? ""
+        : JsonSerializer.Serialize(_separator, TemplateDocumentSerializer.Options);
 
     private void RestoreSeparatorState(string? state)
     {
-        _separator = string.IsNullOrEmpty(state) ? null : JsonSerializer.Deserialize<SeparatorSpec>(state, TemplateDocumentSerializer.Options);
+        _separator = string.IsNullOrEmpty(state)
+            ? null
+            : JsonSerializer.Deserialize<SeparatorSpec>(state, TemplateDocumentSerializer.Options);
     }
 }

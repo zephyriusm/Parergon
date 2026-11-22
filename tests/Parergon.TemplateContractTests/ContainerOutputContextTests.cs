@@ -12,7 +12,7 @@ public sealed class ContainerOutputContextTests
     public void Du_font_size_keeps_the_photo_relative_intent(int width, int height, double expectedPixels)
     {
         var context = Context(width, height);
-        var du = context.ResolveFontSizeDu(new ContainerFontSize(24, ContainerFontSizeUnit.Du));
+        var du      = context.ResolveFontSizeDu(new ContainerFontSize(24, ContainerFontSizeUnit.Du));
 
         Assert.Equal(24, du);
         Assert.Equal(expectedPixels, du * context.PixelsPerDu, 10);
@@ -25,7 +25,7 @@ public sealed class ContainerOutputContextTests
     public void Pt_font_size_keeps_one_hundred_pixels_at_three_hundred_ppi(int width, int height)
     {
         var context = Context(width, height, 300);
-        var du = context.ResolveFontSizeDu(new ContainerFontSize(24, ContainerFontSizeUnit.Pt));
+        var du      = context.ResolveFontSizeDu(new ContainerFontSize(24, ContainerFontSizeUnit.Pt));
 
         Assert.Equal(100, du * context.PixelsPerDu, 10);
         Assert.Equal(300, context.OutputPpi);
@@ -39,7 +39,8 @@ public sealed class ContainerOutputContextTests
         Assert.Equal(1.5, context.PixelsPerDu);
         Assert.Equal(1000, context.PhotoSizeDu.Width);
         Assert.Equal(2000d / 3, context.PhotoSizeDu.Height, 10);
-        Assert.Equal(50, context.ResolveFontSizeDu(new ContainerFontSize(24, ContainerFontSizeUnit.Pt)) * context.PixelsPerDu, 10);
+        Assert.Equal(50,
+            context.ResolveFontSizeDu(new ContainerFontSize(24, ContainerFontSizeUnit.Pt)) * context.PixelsPerDu, 10);
         Assert.Equal(new RasterImageSize(6000, 4000), context.OrientedSourceSize);
         Assert.Equal(new RasterImageSize(1500, 1000), context.TargetPhotoSize);
     }
@@ -92,7 +93,7 @@ public sealed class ContainerOutputContextTests
     public void One_uniform_scale_with_only_final_nearest_pixel_rounding_is_accepted(
         int sourceWidth, int sourceHeight, int targetWidth, int targetHeight)
     {
-        var target = new RasterImageSize(targetWidth, targetHeight);
+        var target  = new RasterImageSize(targetWidth, targetHeight);
         var context = new ContainerOutputContext(new RasterImageSize(sourceWidth, sourceHeight), target);
 
         Assert.Equal(target, context.TargetPhotoSize);

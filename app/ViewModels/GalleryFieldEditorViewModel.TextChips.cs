@@ -9,16 +9,17 @@ namespace Parergon.App.ViewModels;
 /// <summary>One piece of a text card's content: a photo field, or a short custom text the user types.</summary>
 public sealed class GalleryTextChip : ViewModelBase
 {
-    private readonly Action _changed;
-    private string _text;
-    private string? _detail;
+    private readonly Action  _changed;
+    private          string  _text;
+    private          string? _detail;
 
-    internal GalleryTextChip(DesignTextSegment segment, string label, string? detail, Func<bool> editable, Action changed)
+    internal GalleryTextChip(DesignTextSegment segment, string label, string? detail, Func<bool> editable,
+        Action changed)
     {
-        Segment = segment;
-        Label = label;
-        _detail = detail;
-        _text = (segment as LiteralSegment)?.Value ?? "";
+        Segment  = segment;
+        Label    = label;
+        _detail  = detail;
+        _text    = (segment as LiteralSegment)?.Value ?? "";
         Editable = editable;
         _changed = changed;
     }
@@ -28,12 +29,15 @@ public sealed class GalleryTextChip : ViewModelBase
     {
         get;
     }
+
     internal Func<bool> Editable
     {
         get;
     }
-    public bool IsLiteral => Segment is LiteralSegment;
+
+    public bool    IsLiteral => Segment is LiteralSegment;
     public string? Field => Segment is MetadataBinding binding ? GalleryTextFieldCatalog.SelectionField(binding) : null;
+
     public string Label
     {
         get;
@@ -68,10 +72,25 @@ public sealed class GalleryTextChip : ViewModelBase
 public sealed class GalleryTextFieldOption(string field, string label, string? detail) : ViewModelBase
 {
     private bool _isChecked;
-    public string Field { get; } = field;
-    public string Label { get; } = label;
-    public string? Detail { get; internal set; } = detail;
+
+    public string Field
+    {
+        get;
+    } = field;
+
+    public string Label
+    {
+        get;
+    } = label;
+
+    public string? Detail
+    {
+        get;
+        internal set;
+    } = detail;
+
     public bool HasDetail => !string.IsNullOrEmpty(Detail);
+
     public bool IsChecked
     {
         get => _isChecked;
@@ -83,9 +102,22 @@ public sealed class GalleryTextFieldOption(string field, string label, string? d
 public sealed class GalleryTextSeparatorOption(string glyph, string label, string value) : ViewModelBase
 {
     private bool _isSelected;
-    public string Glyph { get; } = glyph;
-    public string Label { get; } = label;
-    internal string Value { get; } = value;
+
+    public string Glyph
+    {
+        get;
+    } = glyph;
+
+    public string Label
+    {
+        get;
+    } = label;
+
+    internal string Value
+    {
+        get;
+    } = value;
+
     public bool IsSelected
     {
         get => _isSelected;
@@ -105,21 +137,25 @@ public sealed class GalleryTextSeparatorOption(string glyph, string label, strin
 /// </summary>
 public sealed partial class GalleryFieldEditorViewModel
 {
-    private readonly ObservableCollection<GalleryTextChip> _chips = [];
-    private string _textSeparator = "";
-    private IReadOnlyList<GalleryTextFieldOption>? _chipFieldOptions;
-    private IReadOnlyList<GalleryTextSeparatorOption>? _textSeparatorOptions;
+    private readonly ObservableCollection<GalleryTextChip>      _chips         = [];
+    private          string                                     _textSeparator = "";
+    private          IReadOnlyList<GalleryTextFieldOption>?     _chipFieldOptions;
+    private          IReadOnlyList<GalleryTextSeparatorOption>? _textSeparatorOptions;
 
-    public ObservableCollection<GalleryTextChip> TextChips => _chips;
-    public bool HasTextChips => _chips.Count != 0;
+    public ObservableCollection<GalleryTextChip> TextChips    => _chips;
+    public bool                                  HasTextChips => _chips.Count != 0;
+
     /// <summary>The separator only shows between two fields.</summary>
     public bool IsTextSeparatorActive => IsEditable && _chips.Count >= 2;
+
     /// <summary>A separator only means something between two fields, so a single field hides the row.</summary>
     public bool ShowTextSeparator => _chips.Count >= 2;
 
-    public IReadOnlyList<GalleryTextFieldOption> ChipFieldOptions => !IsTextContent ? [] : _chipFieldOptions ??= BuildChipFieldOptions();
+    public IReadOnlyList<GalleryTextFieldOption> ChipFieldOptions =>
+        !IsTextContent ? [] : _chipFieldOptions ??= BuildChipFieldOptions();
 
-    public IReadOnlyList<GalleryTextSeparatorOption> TextSeparatorOptions => !IsTextContent ? [] : _textSeparatorOptions ??= BuildTextSeparatorOptions();
+    public IReadOnlyList<GalleryTextSeparatorOption> TextSeparatorOptions =>
+        !IsTextContent ? [] : _textSeparatorOptions ??= BuildTextSeparatorOptions();
 
     public string TextSeparator
     {
@@ -206,12 +242,9 @@ public sealed partial class GalleryFieldEditorViewModel
     }
 
     /// <summary>The content the chips describe, without validation, for previews and buffers.</summary>
-    internal DesignTextContent? ChipContent => _textContent is null ? null
-        : _textContent with
-        {
-            Segments = [.. _chips.Select(chip => chip.ToSegment())],
-            Separator = _textSeparator
-        };
+    internal DesignTextContent? ChipContent => _textContent is null
+        ? null
+        : _textContent with { Segments = [.. _chips.Select(chip => chip.ToSegment())], Separator = _textSeparator };
 
     private void LoadChips(DesignTextContent? content)
     {
@@ -239,7 +272,8 @@ public sealed partial class GalleryFieldEditorViewModel
     {
         var options = GalleryTextFieldCatalog.SelectableFields
             .Select(field => new GalleryTextFieldOption(field, FieldLabel(field),
-                ShowsFieldExamples ? StudioTextFieldExamples.Format(field) : _metadataPreview?.Invoke(field))).ToArray();
+                ShowsFieldExamples ? StudioTextFieldExamples.Format(field) : _metadataPreview?.Invoke(field)))
+            .ToArray();
         foreach (var option in options)
         {
             option.IsChecked = _chips.Any(chip => chip.Field == option.Field);
@@ -250,7 +284,8 @@ public sealed partial class GalleryFieldEditorViewModel
 
     private IReadOnlyList<GalleryTextSeparatorOption> BuildTextSeparatorOptions()
     {
-        GalleryTextSeparatorOption[] options = [
+        GalleryTextSeparatorOption[] options =
+        [
             new("|", Text("Gallery_SeparatorBar", "Vertical bar"), " | "),
             new("×", Text("Gallery_SeparatorCross", "Times"), " × "),
             new("␣", Text("Gallery_SeparatorSpace", "Space"), "  "),
@@ -297,8 +332,12 @@ public sealed partial class GalleryFieldEditorViewModel
             option.IsChecked = _chips.Any(chip => chip.Field == option.Field);
         }
 
-        foreach (var name in new[] { nameof(HasTextChips), nameof(IsTextSeparatorActive), nameof(ShowTextSeparator), nameof(ContentSummary), nameof(LiteralText),
-            nameof(MetadataField), nameof(SelectedMetadata), nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText) })
+        foreach (var name in new[]
+                 {
+                     nameof(HasTextChips), nameof(IsTextSeparatorActive), nameof(ShowTextSeparator),
+                     nameof(ContentSummary), nameof(LiteralText), nameof(MetadataField), nameof(SelectedMetadata),
+                     nameof(IsLiteralText), nameof(IsMetadataText), nameof(IsComplexText)
+                 })
         {
             OnPropertyChanged(name);
         }
@@ -315,15 +354,19 @@ public sealed partial class GalleryFieldEditorViewModel
         if (field == GalleryTextFieldCatalog.GpsCoordinates)
         {
             return _textContent?.Segments.OfType<MetadataBinding>()
-                .FirstOrDefault(binding => GalleryTextFieldCatalog.SelectionField(binding) == field)
-                ?? new MetadataBinding { Field = MetadataFieldNames.GpsLatitude, Formatter = new GpsCoordinatesFormatter() };
+                       .FirstOrDefault(binding => GalleryTextFieldCatalog.SelectionField(binding) == field)
+                   ?? new MetadataBinding
+                   {
+                       Field = MetadataFieldNames.GpsLatitude, Formatter = new GpsCoordinatesFormatter()
+                   };
         }
-        var binding = _textContent?.Segments.OfType<MetadataBinding>().FirstOrDefault(binding => binding.Field == field) ?? CatalogBinding(field);
+
+        var binding =
+            _textContent?.Segments.OfType<MetadataBinding>().FirstOrDefault(binding => binding.Field == field) ??
+            CatalogBinding(field);
         return field == MetadataFieldNames.CaptureDateTimeOriginal
-            ? binding with
-            {
-                Formatter = CatalogBinding(field).Formatter
-            } : binding;
+            ? binding with { Formatter = CatalogBinding(field).Formatter }
+            : binding;
     }
 
     private static MetadataBinding CatalogBinding(string field)
@@ -331,24 +374,44 @@ public sealed partial class GalleryFieldEditorViewModel
         return field switch
         {
             MetadataFieldNames.ExposureFocalLength or MetadataFieldNames.ExposureFocalLength35mm
-                => new MetadataBinding { Field = field, Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" } },
-            MetadataFieldNames.ExposureAperture => new MetadataBinding { Field = field, Formatter = new NumberFormatter { Format = "0.#" }, Prefix = "f/" },
-            MetadataFieldNames.ExposureShutterSpeed => new MetadataBinding { Field = field, Formatter = new ShutterSpeedFormatter { Precision = 2 }, Suffix = "s" },
-            MetadataFieldNames.ExposureIso => new MetadataBinding { Field = field, Formatter = new NumberFormatter { Format = "0" }, Prefix = "ISO " },
-            MetadataFieldNames.ExposureCompensation => new MetadataBinding { Field = field, Formatter = new NumberFormatter { Format = "+0.#;-0.#;0", Unit = "ev" } },
+                => new MetadataBinding
+                {
+                    Field = field, Formatter = new NumberFormatter { Format = "0.#", Unit = "mm" }
+                },
+            MetadataFieldNames.ExposureAperture => new MetadataBinding
+            {
+                Field = field, Formatter = new NumberFormatter { Format = "0.#" }, Prefix = "f/"
+            },
+            MetadataFieldNames.ExposureShutterSpeed => new MetadataBinding
+            {
+                Field = field, Formatter = new ShutterSpeedFormatter { Precision = 2 }, Suffix = "s"
+            },
+            MetadataFieldNames.ExposureIso => new MetadataBinding
+            {
+                Field = field, Formatter = new NumberFormatter { Format = "0" }, Prefix = "ISO "
+            },
+            MetadataFieldNames.ExposureCompensation => new MetadataBinding
+            {
+                Field = field, Formatter = new NumberFormatter { Format = "+0.#;-0.#;0", Unit = "ev" }
+            },
             MetadataFieldNames.CaptureDateTimeOriginal => new MetadataBinding
             {
-                Field = field,
+                Field     = field,
                 Formatter = new DateTimeFormatter { Format = GalleryTextFieldCatalog.CaptureDateTimeFormat }
             },
-            MetadataFieldNames.GpsAltitude => new MetadataBinding { Field = field, Formatter = new NumberFormatter { Format = "0", Unit = "m" } },
+            MetadataFieldNames.GpsAltitude => new MetadataBinding
+            {
+                Field = field, Formatter = new NumberFormatter { Format = "0", Unit = "m" }
+            },
             _ => new MetadataBinding { Field = field },
         };
     }
 
     private DesignTextContent TextCandidate()
     {
-        var content = ChipContent ?? throw new InvalidOperationException(Text("Gallery_FieldUnsupported", "This field has no editor yet."));
+        var content = ChipContent ??
+                      throw new InvalidOperationException(Text("Gallery_FieldUnsupported",
+                          "This field has no editor yet."));
         if (content.Segments.Length == 0)
         {
             throw new InvalidOperationException(Text("Gallery_TextNeedsField", "Choose at least one field."));
@@ -358,15 +421,18 @@ public sealed partial class GalleryFieldEditorViewModel
         {
             throw new InvalidOperationException(Text("Gallery_InvalidMetadata", "Choose a supported metadata field."));
         }
+
         // Untouched chips hand back the declared content itself.
         return _textContent is { } original && Json(original) == Json(content) ? original : content;
-        static string Json(DesignTextContent value) => JsonSerializer.Serialize(value, TemplateDocumentSerializer.Options);
+
+        static string Json(DesignTextContent value) =>
+            JsonSerializer.Serialize(value, TemplateDocumentSerializer.Options);
     }
 
     // Single-value conveniences over the chips: a lone custom text or a lone field.
-    public bool IsLiteralText => IsTextContent && _chips is [{ IsLiteral: true }];
+    public bool IsLiteralText  => IsTextContent && _chips is [{ IsLiteral: true }];
     public bool IsMetadataText => IsTextContent && _chips is [{ IsLiteral: false }];
-    public bool IsComplexText => IsTextContent && !IsLiteralText && !IsMetadataText;
+    public bool IsComplexText  => IsTextContent && !IsLiteralText && !IsMetadataText;
 
     public string LiteralText
     {
@@ -383,6 +449,7 @@ public sealed partial class GalleryFieldEditorViewModel
                 chip.Text = value ?? "";
                 return;
             }
+
             _chips.Clear();
             _chips.Add(CreateChip(new LiteralSegment { Value = value ?? "" }));
             ChipsChanged();
@@ -402,20 +469,17 @@ public sealed partial class GalleryFieldEditorViewModel
             {
                 return;
             }
+
             // Only authored wording (a plain binding that is not just the field's default) carries over.
             var binding = value == GalleryTextFieldCatalog.GpsCoordinates
                 ? DefaultBinding(value)
-                : _chips is [{ Segment: MetadataBinding { Formatter: null } plain }] && plain != CatalogBinding(plain.Field)
-                ? plain with
-                {
-                    Field = value
-                } : DefaultBinding(value);
+                : _chips is [{ Segment: MetadataBinding { Formatter: null } plain }] &&
+                  plain != CatalogBinding(plain.Field)
+                    ? plain with { Field = value }
+                    : DefaultBinding(value);
             if (value == MetadataFieldNames.CaptureDateTimeOriginal)
             {
-                binding = binding with
-                {
-                    Formatter = CatalogBinding(value).Formatter
-                };
+                binding = binding with { Formatter = CatalogBinding(value).Formatter };
             }
 
             _chips.Clear();
@@ -426,9 +490,12 @@ public sealed partial class GalleryFieldEditorViewModel
 
     /// <summary>The chips as serialized content, for an owner that buffers it; empty when this is not text content.</summary>
     internal string ContentState => ChipState();
+
     internal void RestoreContentState(string state) => RestoreChipState(state);
 
-    private string ChipState() => ChipContent is { } content ? JsonSerializer.Serialize(content, TemplateDocumentSerializer.Options) : "";
+    private string ChipState() => ChipContent is { } content
+        ? JsonSerializer.Serialize(content, TemplateDocumentSerializer.Options)
+        : "";
 
     private void RestoreChipState(string? state)
     {
@@ -440,7 +507,11 @@ public sealed partial class GalleryFieldEditorViewModel
         LoadChips(JsonSerializer.Deserialize<DesignTextContent>(state, TemplateDocumentSerializer.Options));
         _chipFieldOptions = null;
         SyncTextSeparatorSelection();
-        foreach (var name in new[] { nameof(ChipFieldOptions), nameof(HasTextChips), nameof(IsTextSeparatorActive), nameof(ShowTextSeparator), nameof(ContentSummary) })
+        foreach (var name in new[]
+                 {
+                     nameof(ChipFieldOptions), nameof(HasTextChips), nameof(IsTextSeparatorActive),
+                     nameof(ShowTextSeparator), nameof(ContentSummary)
+                 })
         {
             OnPropertyChanged(name);
         }

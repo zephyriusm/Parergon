@@ -38,6 +38,7 @@ internal static class TemplateJsonGuard
         {
             throw new JsonException("Expected an object.");
         }
+
         foreach (var property in value.EnumerateObject())
         {
             if (!allowedProperties.Contains(property.Name, StringComparer.Ordinal))
@@ -73,6 +74,7 @@ internal static class TemplateJsonGuard
         {
             throw Error(path, "Explicit null is not a declaration; omit optional properties instead.");
         }
+
         if (value.ValueKind == JsonValueKind.Object)
         {
             var names = new HashSet<string>(StringComparer.Ordinal);
@@ -87,11 +89,13 @@ internal static class TemplateJsonGuard
                 {
                     throw Error(path, "Invalid Unicode property name.");
                 }
+
                 var propertyPath = path + "." + name;
                 if (!names.Add(name))
                 {
                     throw Error(propertyPath, "Duplicate property.");
                 }
+
                 ValidateTree(property.Value, propertyPath);
             }
         }
@@ -124,17 +128,20 @@ internal static class TemplateJsonGuard
             {
                 continue;
             }
+
             index++;
             if (token[index] != 'u')
             {
                 continue;
             }
+
             var code = Hex(token.Slice(index + 1, 4));
             index += 4;
             if (code is >= 0xdc00 and <= 0xdfff)
             {
                 throw Error("$", "Unpaired Unicode surrogate escape.");
             }
+
             if (code is >= 0xd800 and <= 0xdbff)
             {
                 if (index + 6 >= token.Length || token[index + 1] != '\\' || token[index + 2] != 'u'
@@ -142,6 +149,7 @@ internal static class TemplateJsonGuard
                 {
                     throw Error("$", "Unpaired Unicode surrogate escape.");
                 }
+
                 index += 6;
             }
         }
@@ -154,6 +162,7 @@ internal static class TemplateJsonGuard
         {
             value = value * 16 + (digit <= '9' ? digit - '0' : (digit | 32) - 'a' + 10);
         }
+
         return value;
     }
 }

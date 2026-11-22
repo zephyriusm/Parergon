@@ -8,7 +8,8 @@ public sealed partial class StudioWorkspaceViewModel
     private StudioDraft? _pendingPhotoEffectDraft;
 
     /// <summary>Accepts an isolated candidate without bypassing the current draft's discard guard.</summary>
-    public bool RequestOpenDraft(StudioDraft draft, string? samplePath = null, ImageMetadataOverride? metadataOverride = null, double? outputPpi = null)
+    public bool RequestOpenDraft(StudioDraft draft, string? samplePath = null,
+        ImageMetadataOverride? metadataOverride = null, double? outputPpi = null)
     {
         ArgumentNullException.ThrowIfNull(draft);
         if (draft.IsClosed)
@@ -26,6 +27,7 @@ public sealed partial class StudioWorkspaceViewModel
             draft.Close();
             return false;
         }
+
         var capturedPath = string.IsNullOrWhiteSpace(samplePath) ? null : Path.GetFullPath(samplePath);
         if (HasUnsavedChanges)
         {
@@ -41,7 +43,7 @@ public sealed partial class StudioWorkspaceViewModel
                 if (capturedPath is not null)
                 {
                     _previewPpi = outputPpi;
-                    _ = SetPreviewPhotoAsync(capturedPath, _lifetime.Token, metadataOverride);
+                    _           = SetPreviewPhotoAsync(capturedPath, _lifetime.Token, metadataOverride);
                 }
             }
             catch

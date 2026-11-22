@@ -87,10 +87,7 @@ public sealed class ManagedNativePreviewFrameTests
     public void Constructor_rejects_an_invalid_safe_handle()
     {
         using var handle = new SafePreviewFrameHandle(IntPtr.Zero);
-        var raw = new NativePreviewFrameRaw
-        {
-            FrameHandle = new IntPtr(1),
-        };
+        var       raw    = new NativePreviewFrameRaw { FrameHandle = new IntPtr(1), };
 
         Assert.Throws<ArgumentException>(() => new ManagedNativePreviewFrame(raw, handle));
     }

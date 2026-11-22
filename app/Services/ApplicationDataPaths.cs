@@ -12,7 +12,7 @@ internal sealed class ApplicationDataPaths
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(localApplicationDataDirectory);
         var directory = Path.GetFullPath(localApplicationDataDirectory);
-        RootDirectory = Path.Combine(directory, "Parergon");
+        RootDirectory       = Path.Combine(directory, "Parergon");
         LegacyRootDirectory = Path.Combine(directory, "WatermarkTools");
     }
 
@@ -20,15 +20,17 @@ internal sealed class ApplicationDataPaths
     {
         get;
     }
+
     internal string LegacyRootDirectory
     {
         get;
     }
-    internal string SettingsPath => Path.Combine(RootDirectory, "settings.json");
-    internal string LanguagePreferencePath => Path.Combine(RootDirectory, "ui-language.txt");
-    internal string ThemePreferencePath => Path.Combine(RootDirectory, "ui-theme.txt");
-    internal string TemplateExitPreferencePath => Path.Combine(RootDirectory, "template-exit-preference.json");
+
+    internal string SettingsPath                 => Path.Combine(RootDirectory, "settings.json");
+    internal string LanguagePreferencePath       => Path.Combine(RootDirectory, "ui-language.txt");
+    internal string ThemePreferencePath          => Path.Combine(RootDirectory, "ui-theme.txt");
+    internal string TemplateExitPreferencePath   => Path.Combine(RootDirectory, "template-exit-preference.json");
     internal string LegacyLanguagePreferencePath => Path.Combine(LegacyRootDirectory, "ui-language.txt");
-    internal string TemplateLibraryDirectory => Path.Combine(RootDirectory, "template-library");
-    internal string LanguageMigrationMarkerPath => Path.Combine(RootDirectory, ".legacy-language-migrated-v1");
+    internal string TemplateLibraryDirectory     => Path.Combine(RootDirectory, "template-library");
+    internal string LanguageMigrationMarkerPath  => Path.Combine(RootDirectory, ".legacy-language-migrated-v1");
 }

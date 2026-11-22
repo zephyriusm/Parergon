@@ -5,57 +5,57 @@ namespace Parergon.App.Models.Native;
 public enum NativePreviewPixelFormat : uint
 {
     Unknown = 0,
-    Bgra8 = 1,
+    Bgra8   = 1,
 }
 
 public enum NativePreviewAlphaMode : uint
 {
-    Unknown = 0,
+    Unknown       = 0,
     Premultiplied = 1,
 }
 
 public enum NativePreviewInputPixelFormat : uint
 {
     Unknown = 0,
-    Rgb8 = 1,
-    Rgba8 = 2,
-    Rgb16 = 3,
-    Rgba16 = 4,
+    Rgb8    = 1,
+    Rgba8   = 2,
+    Rgb16   = 3,
+    Rgba16  = 4,
 }
 
 public enum NativePreviewSourceImageFormat : uint
 {
     Unknown = 0,
-    Jpeg = 1,
-    Png = 2,
+    Jpeg    = 1,
+    Png     = 2,
 }
 
 public enum NativePreviewColorConfiguration : uint
 {
-    Unknown = 0,
+    Unknown         = 0,
     SourceIccToSrgb = 1,
 }
 
 public enum NativePreviewImageOrientation : uint
 {
-    Normal = 1,
-    FlipHorizontal = 2,
-    Rotate180 = 3,
-    FlipVertical = 4,
-    Transpose = 5,
-    Rotate90Clockwise = 6,
-    Transverse = 7,
+    Normal                   = 1,
+    FlipHorizontal           = 2,
+    Rotate180                = 3,
+    FlipVertical             = 4,
+    Transpose                = 5,
+    Rotate90Clockwise        = 6,
+    Transverse               = 7,
     Rotate90CounterClockwise = 8,
 }
 
 public enum NativePreviewFrameStatus
 {
-    Success = 0,
-    InvalidArgument = 1,
-    InvalidContract = 2,
-    Overflow = 3,
+    Success          = 0,
+    InvalidArgument  = 1,
+    InvalidContract  = 2,
+    Overflow         = 3,
     AllocationFailed = 4,
-    InternalError = 5,
+    InternalError    = 5,
 }
 
 /// <summary>
@@ -66,14 +66,14 @@ public enum NativePreviewFrameStatus
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
 public struct NativePreviewFrameRaw
 {
-    public uint Width;
-    public uint Height;
+    public uint                     Width;
+    public uint                     Height;
     public NativePreviewPixelFormat PixelFormat;
-    public NativePreviewAlphaMode AlphaMode;
-    public ulong RowStride;
-    public IntPtr Data;
-    public ulong DataSize;
-    public IntPtr FrameHandle;
+    public NativePreviewAlphaMode   AlphaMode;
+    public ulong                    RowStride;
+    public IntPtr                   Data;
+    public ulong                    DataSize;
+    public IntPtr                   FrameHandle;
 }
 
 /// <summary>
@@ -84,17 +84,17 @@ public struct NativePreviewFrameRaw
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
 public struct NativePreviewRenderRequestRaw
 {
-    public uint Width;
-    public uint Height;
-    public NativePreviewInputPixelFormat PixelFormat;
+    public uint                           Width;
+    public uint                           Height;
+    public NativePreviewInputPixelFormat  PixelFormat;
     public NativePreviewSourceImageFormat SourceImageFormat;
-    public ulong RowStride;
-    public IntPtr Data;
-    public ulong DataSize;
-    public IntPtr IccProfileData;
-    public ulong IccProfileSize;
-    public IntPtr CompositionJsonUtf8;
-    public ulong CompositionJsonSize;
+    public ulong                          RowStride;
+    public IntPtr                         Data;
+    public ulong                          DataSize;
+    public IntPtr                         IccProfileData;
+    public ulong                          IccProfileSize;
+    public IntPtr                         CompositionJsonUtf8;
+    public ulong                          CompositionJsonSize;
 }
 
 /// <summary>
@@ -106,10 +106,10 @@ public struct NativePreviewRenderRequestRaw
 public struct NativePreviewFileRenderRequestRaw
 {
     public NativePreviewSourceImageFormat SourceImageFormat;
-    public IntPtr SourcePathUtf8;
-    public ulong SourcePathSize;
-    public IntPtr CompositionJsonUtf8;
-    public ulong CompositionJsonSize;
+    public IntPtr                         SourcePathUtf8;
+    public ulong                          SourcePathSize;
+    public IntPtr                         CompositionJsonUtf8;
+    public ulong                          CompositionJsonSize;
 }
 
 /// <summary>
@@ -119,12 +119,12 @@ public struct NativePreviewFileRenderRequestRaw
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
 public struct NativePreviewProxyRequestRaw
 {
-    public NativePreviewSourceImageFormat SourceImageFormat;
-    public NativePreviewImageOrientation Orientation;
+    public NativePreviewSourceImageFormat  SourceImageFormat;
+    public NativePreviewImageOrientation   Orientation;
     public NativePreviewColorConfiguration ColorConfiguration;
-    public uint TargetLongEdge;
-    public IntPtr SourcePathUtf8;
-    public ulong SourcePathSize;
+    public uint                            TargetLongEdge;
+    public IntPtr                          SourcePathUtf8;
+    public ulong                           SourcePathSize;
 }
 
 /// <summary>
@@ -134,11 +134,11 @@ public struct NativePreviewProxyRequestRaw
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
 public struct NativePreviewProxyRaw
 {
-    public uint Width;
-    public uint Height;
-    public NativePreviewSourceImageFormat SourceImageFormat;
+    public uint                            Width;
+    public uint                            Height;
+    public NativePreviewSourceImageFormat  SourceImageFormat;
     public NativePreviewColorConfiguration ColorConfiguration;
-    public IntPtr ProxyHandle;
+    public IntPtr                          ProxyHandle;
 }
 
 /// <summary>
@@ -150,7 +150,7 @@ public struct NativePreviewProxyRenderRequestRaw
 {
     public IntPtr ProxyHandle;
     public IntPtr CompositionJsonUtf8;
-    public ulong CompositionJsonSize;
+    public ulong  CompositionJsonSize;
 }
 
 /// <summary>
@@ -161,12 +161,12 @@ public struct NativePreviewProxyRenderRequestRaw
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
 public struct NativeThumbnailRequestRaw
 {
-    public NativePreviewSourceImageFormat SourceImageFormat;
-    public NativePreviewImageOrientation Orientation;
+    public NativePreviewSourceImageFormat  SourceImageFormat;
+    public NativePreviewImageOrientation   Orientation;
     public NativePreviewColorConfiguration ColorConfiguration;
-    public uint TargetLongEdge;
-    public IntPtr SourcePathUtf8;
-    public ulong SourcePathSize;
+    public uint                            TargetLongEdge;
+    public IntPtr                          SourcePathUtf8;
+    public ulong                           SourcePathSize;
 }
 
 /// <summary>

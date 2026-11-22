@@ -6,22 +6,25 @@ namespace Parergon.App.ViewModels;
 public sealed partial class GalleryWorkspaceViewModel
 {
     public bool HasClosePendingInputs => Session.ImageData.IsEditing
-        || Session.Images.Any(photo =>
-        {
-            var active = photo.WatermarkInstance;
-            if (active is not null && HasCurrentPendingInputs(active))
-            {
-                return true;
-            }
+                                         || Session.Images.Any(photo =>
+                                         {
+                                             var active = photo.WatermarkInstance;
+                                             if (active is not null && HasCurrentPendingInputs(active))
+                                             {
+                                                 return true;
+                                             }
 
-            return _photoTemplates.Where(pair => pair.Key.Photo == photo.PhotoId).Select(pair => pair.Value)
-                .Any(instance => (active is null || ReferenceEquals(instance, active)
-                    || TemplateKey(photo, instance) != TemplateKey(photo, active)) && HasCurrentPendingInputs(instance));
-        });
+                                             return _photoTemplates.Where(pair => pair.Key.Photo == photo.PhotoId)
+                                                 .Select(pair => pair.Value)
+                                                 .Any(instance => (active is null || ReferenceEquals(instance, active)
+                                                                      || TemplateKey(photo, instance) !=
+                                                                      TemplateKey(photo, active)) &&
+                                                                  HasCurrentPendingInputs(instance));
+                                         });
 
     private bool HasCurrentPendingInputs(GalleryWatermarkInstance instance) =>
         _fieldEditors.TryGetValue(instance.InstanceId, out var cached) && cached.Revision == instance.EditRevision
-        && cached.Fields.Any(editor => editor.IsDirty);
+                                                                       && cached.Fields.Any(editor => editor.IsDirty);
 
     internal void ReportCloseBlocked() => SetError(Session.IsExporting
         ? Text("Gallery_CloseExporting", "Wait for export to finish, or cancel it before closing.")

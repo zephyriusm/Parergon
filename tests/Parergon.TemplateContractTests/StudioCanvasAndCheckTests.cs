@@ -18,31 +18,36 @@ public sealed class StudioCanvasAndCheckTests
     private static readonly TemplateDocumentSerializer Serializer = new();
 
     [Fact]
-    public Task The_overflow_check_finds_the_narrow_portrait_and_phone_lens_cases_and_fitting_resolves_them() => Run(async (services, workspace) =>
-    {
-        var check = services.GetRequiredService<StudioOverflowCheckService>();
-        var draft = workspace.ActiveDraft!;
-        var cases = check.Check(draft.WorkingDefinition, TestContext.Current.CancellationToken);
-        Assert.Equal(StudioOverflowCheckService.Ratios.Count * StudioOverflowCheckService.LensModels.Count, cases.Count);
-        // Landscape photos have room for every name; a usual zoom fits camera portraits too.
-        Assert.All(cases.Where(item => item.Ratio == "3:2"), item => Assert.True(item.Report.Fits, item.LensModel));
-        Assert.True(cases.Single(item => item.Ratio == "2:3" && item.LensModel.StartsWith("FE 24-70", StringComparison.Ordinal)).Report.Fits);
-        var phone = cases.Single(item => item.Ratio == "9:16" && item.LensModel.StartsWith("iPhone", StringComparison.Ordinal)).Report;
-        Assert.False(phone.Fits);
-        Assert.True(phone.OverflowDu > 0);
-        Assert.InRange(phone.TextScale, ContainerNativePlanBuilderScale.Minimum, 1);
-        // A long but plain name only needs shrinking.
-        var nikkor = cases.Single(item => item.Ratio == "9:16" && item.LensModel.StartsWith("NIKKOR", StringComparison.Ordinal)).Report;
-        Assert.False(nikkor.Fits);
-        Assert.False(nikkor.Truncated);
-        Assert.True(nikkor.TextScale < 1);
+    public Task The_overflow_check_finds_the_narrow_portrait_and_phone_lens_cases_and_fitting_resolves_them() =>
+        Run(async (services, workspace) =>
+        {
+            var check = services.GetRequiredService<StudioOverflowCheckService>();
+            var draft = workspace.ActiveDraft!;
+            var cases = check.Check(draft.WorkingDefinition, TestContext.Current.CancellationToken);
+            Assert.Equal(StudioOverflowCheckService.Ratios.Count * StudioOverflowCheckService.LensModels.Count,
+                cases.Count);
+            // Landscape photos have room for every name; a usual zoom fits camera portraits too.
+            Assert.All(cases.Where(item => item.Ratio == "3:2"), item => Assert.True(item.Report.Fits, item.LensModel));
+            Assert.True(cases.Single(item =>
+                item.Ratio == "2:3" && item.LensModel.StartsWith("FE 24-70", StringComparison.Ordinal)).Report.Fits);
+            var phone = cases.Single(item =>
+                item.Ratio == "9:16" && item.LensModel.StartsWith("iPhone", StringComparison.Ordinal)).Report;
+            Assert.False(phone.Fits);
+            Assert.True(phone.OverflowDu > 0);
+            Assert.InRange(phone.TextScale, ContainerNativePlanBuilderScale.Minimum, 1);
+            // A long but plain name only needs shrinking.
+            var nikkor = cases.Single(item =>
+                item.Ratio == "9:16" && item.LensModel.StartsWith("NIKKOR", StringComparison.Ordinal)).Report;
+            Assert.False(nikkor.Fits);
+            Assert.False(nikkor.Truncated);
+            Assert.True(nikkor.TextScale < 1);
 
-        workspace.SelectCanvasCommand.Execute(null);
-        await workspace.CheckOverflowCommand.ExecuteAsync(null);
-        Assert.Equal(StudioOverflowCheckService.LensModels.Count, workspace.OverflowRows.Count);
-        Assert.All(workspace.OverflowRows, row => Assert.Equal(4, row.Cells.Count));
-        Assert.Contains("需要在出图时调整", workspace.OverflowSummary);
-    });
+            workspace.SelectCanvasCommand.Execute(null);
+            await workspace.CheckOverflowCommand.ExecuteAsync(null);
+            Assert.Equal(StudioOverflowCheckService.LensModels.Count, workspace.OverflowRows.Count);
+            Assert.All(workspace.OverflowRows, row => Assert.Equal(4, row.Cells.Count));
+            Assert.Contains("需要在出图时调整", workspace.OverflowSummary);
+        });
 
     [Fact]
     public Task The_whole_layout_sets_the_info_bar_size_beside_the_borders() => Run(async (_, workspace) =>
@@ -56,28 +61,29 @@ public sealed class StudioCanvasAndCheckTests
         Assert.True(layout.IsInfoBar && layout.IsBarContent);
         Assert.Equal(("92", "180", "24", "16"), (layout.BarMin, layout.BarMax, layout.InsetX, layout.InsetY));
         Assert.Equal(["边框 24", "边框 24", "信息栏 · 92–180", "边框 24"],
-            new[] { layout.TopEdge, layout.RightEdge, layout.BottomEdge, layout.LeftEdge }.Select(edge => edge.Summary));
+            new[] { layout.TopEdge, layout.RightEdge, layout.BottomEdge, layout.LeftEdge }
+                .Select(edge => edge.Summary));
 
         layout.BarMax = "";
         layout.InsetX = "20";
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
-        var bar = Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Bottom).Bar;
+        var bar       = Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Bottom).Bar;
         var thickness = Assert.IsType<ContentAxisSize>(bar.Thickness);
         Assert.Equal((92d, null), (((AbsoluteLength)thickness.Min).Value, thickness.Max));
         Assert.Equal(new Insets { Left = 20, Right = 20, Top = 16, Bottom = 16 }, bar.Inset);
         Assert.True(workspace.IsCanvasSelected);
         Assert.Same(layout, workspace.LayoutPanel);
 
-        layout.BarMode = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
+        layout.BarMode  = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
         layout.BarValue = "120";
         await workspace.LiveApplyWork;
         Assert.Equal(120, ((AbsoluteLength)Assert.IsType<FixedAxisSize>(Bottom(workspace).Thickness).Value).Value);
 
         // A maximum below the minimum is refused at the field; the design keeps its value.
         layout.BarMode = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Content);
-        layout.BarMin = "100";
-        layout.BarMax = "50";
+        layout.BarMin  = "100";
+        layout.BarMax  = "50";
         await workspace.LiveApplyWork;
         Assert.True(workspace.HasError);
         Assert.IsType<FixedAxisSize>(Bottom(workspace).Thickness);
@@ -99,7 +105,7 @@ public sealed class StudioCanvasAndCheckTests
         layout.TopEdge.SelectCommand.Execute(null);
         Assert.True(layout.IsBorder && layout.SameBorders && layout.HasSeveralBorders);
         layout.BorderThickness = "30";
-        layout.BorderColor = "#000000";
+        layout.BorderColor     = "#000000";
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var frame = workspace.ActiveDraft!.WorkingDefinition.Frame;
@@ -109,7 +115,7 @@ public sealed class StudioCanvasAndCheckTests
             Assert.Equal((30d, "#FF000000"), (((AbsoluteLength)border.Thickness).Value, border.Color));
         }
 
-        layout = workspace.LayoutPanel!;
+        layout             = workspace.LayoutPanel!;
         layout.SameBorders = false;
         layout.RightEdge.SelectCommand.Execute(null);
         layout.BorderThickness = "10";
@@ -149,10 +155,11 @@ public sealed class StudioCanvasAndCheckTests
         Assert.Equal(["叠加信息栏 1", "叠加信息栏 2"], layout.Overlays.Select(row => row.Name));
 
         var row = layout.Overlays[1];
-        layout.OverlayAnchor = layout.AnchorOptions.Single(option => option.Value == nameof(OverlayAnchor.TopLeft));
+        layout.OverlayAnchor    = layout.AnchorOptions.Single(option => option.Value == nameof(OverlayAnchor.TopLeft));
         layout.OverlayReference = layout.ReferenceOptions.Single(option => option.Value == nameof(FrameSide.Bottom));
-        layout.OverlayOffsetX = "8";
-        layout.OverlayWidthMode = layout.OverlayWidthModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
+        layout.OverlayOffsetX   = "8";
+        layout.OverlayWidthMode =
+            layout.OverlayWidthModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
         layout.OverlayWidth = "200";
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
@@ -193,7 +200,8 @@ public sealed class StudioCanvasAndCheckTests
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var definition = workspace.ActiveDraft!.WorkingDefinition;
-        Assert.Equal((1d, WidthExpansionSide.Right), (definition.Canvas.MinimumAspectRatio, definition.Canvas.WidthExpansionSide));
+        Assert.Equal((1d, WidthExpansionSide.Right),
+            (definition.Canvas.MinimumAspectRatio, definition.Canvas.WidthExpansionSide));
         Assert.Null(Assert.IsType<ContentAxisSize>(((InfoBarFrameEdge)definition.Frame.Right).Bar.Thickness).Max);
         Assert.True(layout.IsWidenSquare && !layout.CanEditBarMax);
 
@@ -205,11 +213,12 @@ public sealed class StudioCanvasAndCheckTests
         Assert.Equal("3:4", layout.WidenRatio);
 
         // A fixed thickness cannot widen; the design keeps its value.
-        layout.BarMode = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
+        layout.BarMode  = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
         layout.BarValue = "100";
         await workspace.LiveApplyWork;
         Assert.True(workspace.HasError);
-        Assert.IsType<ContentAxisSize>(((InfoBarFrameEdge)workspace.ActiveDraft.WorkingDefinition.Frame.Right).Bar.Thickness);
+        Assert.IsType<ContentAxisSize>(((InfoBarFrameEdge)workspace.ActiveDraft.WorkingDefinition.Frame.Right).Bar
+            .Thickness);
         layout.BarMode = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Content);
         layout.WidenNoneCommand.Execute(null);
         await workspace.LiveApplyWork;
@@ -243,52 +252,54 @@ public sealed class StudioCanvasAndCheckTests
         Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Bottom).Bar;
 
     [Fact]
-    public Task The_gallery_view_builds_the_same_cards_as_gallery_and_trials_never_change_the_template() => Run(async (_, workspace) =>
-    {
-        Assert.True(workspace.CanShowGalleryView);
-        workspace.IsGalleryView = true;
-        var trial = Assert.IsType<StudioGalleryTrialViewModel>(workspace.GalleryTrial);
-        var cards = trial.Groups.SelectMany(group => group.Cards).ToArray();
-        Assert.Equal(3, cards.Length);
-        Assert.False(trial.HasTrialEdits);
-        Assert.Null(trial.TrialSnapshot);
-        var before = workspace.ActiveDraft!.WorkingDefinition;
-
-        trial.ResetAll();
-        Assert.Same(before, workspace.ActiveDraft.WorkingDefinition);
-        // A template edit starts the trial over.
-        workspace.SelectedNode = Assert.Single(workspace.RootNodes);
-        workspace.NodeEditor!.StackGap = "30";
-        await workspace.LiveApplyWork;
-        Assert.NotSame(trial, workspace.GalleryTrial);
-        workspace.IsGalleryView = false;
-        Assert.Null(workspace.GalleryTrial);
-    });
-
-    private static Task Run(Func<ServiceProvider, StudioWorkspaceViewModel, Task> test) => AvaloniaTestRuntime.RunAsync(async () =>
-    {
-        var store = Path.Combine(Path.GetTempPath(), "parergon-canvas-" + Guid.NewGuid().ToString("N"));
-        var localization = new LocalizationService("zh-CN", preferencePath: null);
-        using var services = new ServiceCollection().AddWatermarkApplication()
-            .AddSingleton<ILocalizationService>(localization)
-            .AddSingleton(new ApplicationConfigurationService(null, null))
-            .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = store })
-            .BuildServiceProvider();
-        try
+    public Task The_gallery_view_builds_the_same_cards_as_gallery_and_trials_never_change_the_template() =>
+        Run(async (_, workspace) =>
         {
-            var workspace = services.GetRequiredService<StudioWorkspaceViewModel>();
-            workspace.LiveApplyDelay = TimeSpan.FromMilliseconds(1);
-            workspace.OpenDraft(StudioDraft.FromLibrary(Classic()));
-            await test(services, workspace);
-        }
-        finally
+            Assert.True(workspace.CanShowGalleryView);
+            workspace.IsGalleryView = true;
+            var trial = Assert.IsType<StudioGalleryTrialViewModel>(workspace.GalleryTrial);
+            var cards = trial.Groups.SelectMany(group => group.Cards).ToArray();
+            Assert.Equal(3, cards.Length);
+            Assert.False(trial.HasTrialEdits);
+            Assert.Null(trial.TrialSnapshot);
+            var before = workspace.ActiveDraft!.WorkingDefinition;
+
+            trial.ResetAll();
+            Assert.Same(before, workspace.ActiveDraft.WorkingDefinition);
+            // A template edit starts the trial over.
+            workspace.SelectedNode         = Assert.Single(workspace.RootNodes);
+            workspace.NodeEditor!.StackGap = "30";
+            await workspace.LiveApplyWork;
+            Assert.NotSame(trial, workspace.GalleryTrial);
+            workspace.IsGalleryView = false;
+            Assert.Null(workspace.GalleryTrial);
+        });
+
+    private static Task Run(Func<ServiceProvider, StudioWorkspaceViewModel, Task> test) =>
+        AvaloniaTestRuntime.RunAsync(async () =>
         {
-            if (Directory.Exists(store))
+            var store        = Path.Combine(Path.GetTempPath(), "parergon-canvas-" + Guid.NewGuid().ToString("N"));
+            var localization = new LocalizationService("zh-CN", preferencePath: null);
+            using var services = new ServiceCollection().AddWatermarkApplication()
+                .AddSingleton<ILocalizationService>(localization)
+                .AddSingleton(new ApplicationConfigurationService(null, null))
+                .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = store })
+                .BuildServiceProvider();
+            try
             {
-                Directory.Delete(store, recursive: true);
+                var workspace = services.GetRequiredService<StudioWorkspaceViewModel>();
+                workspace.LiveApplyDelay = TimeSpan.FromMilliseconds(1);
+                workspace.OpenDraft(StudioDraft.FromLibrary(Classic()));
+                await test(services, workspace);
             }
-        }
-    });
+            finally
+            {
+                if (Directory.Exists(store))
+                {
+                    Directory.Delete(store, recursive: true);
+                }
+            }
+        });
 
     private static TemplateLibraryDocument Classic()
     {
@@ -296,13 +307,7 @@ public sealed class StudioCanvasAndCheckTests
         var snapshot = Serializer.CreateSnapshot(
             Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
-        return document with
-        {
-            CurrentRevision = document.CurrentRevision with
-            {
-                Snapshot = snapshot
-            }
-        };
+        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
     }
 
     private static class ContainerNativePlanBuilderScale

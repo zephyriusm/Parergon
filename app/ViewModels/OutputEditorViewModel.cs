@@ -12,20 +12,20 @@ namespace Parergon.App.ViewModels;
 
 public sealed class OutputEditorViewModel : ViewModelBase
 {
-    private readonly ILocalizationService _localizationService;
+    private readonly ILocalizationService             _localizationService;
     private readonly ApplicationConfigurationService? _configurationService;
-    private readonly string _systemDefaultFolder;
-    private readonly Action<string>? _reportConfigurationError;
-    private ExportConfiguration _fallbackDefaults;
-    private string _destinationFolder;
-    private OutputFormatMode _formatMode;
-    private int _jpegQuality;
-    private bool _appendSuffix;
-    private string _outputSuffix;
-    private bool _skipExportDialog;
-    private int _selectedCount;
-    private int _selectedJpegCount;
-    private int _selectedPngCount;
+    private readonly string                           _systemDefaultFolder;
+    private readonly Action<string>?                  _reportConfigurationError;
+    private          ExportConfiguration              _fallbackDefaults;
+    private          string                           _destinationFolder;
+    private          OutputFormatMode                 _formatMode;
+    private          int                              _jpegQuality;
+    private          bool                             _appendSuffix;
+    private          string                           _outputSuffix;
+    private          bool                             _skipExportDialog;
+    private          int                              _selectedCount;
+    private          int                              _selectedJpegCount;
+    private          int                              _selectedPngCount;
 
     public OutputEditorViewModel(ILocalizationService localizationService)
         : this(localizationService, null, null, null)
@@ -38,7 +38,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
         string? systemDefaultFolder = null,
         Action<string>? reportConfigurationError = null)
     {
-        _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
+        _localizationService  = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
         _configurationService = configurationService;
         _systemDefaultFolder = string.IsNullOrWhiteSpace(systemDefaultFolder)
             ? DefaultOutputFolderProvider.GetDefaultFolder()
@@ -46,24 +46,24 @@ public sealed class OutputEditorViewModel : ViewModelBase
         _reportConfigurationError = reportConfigurationError;
 
         var initialDefaults = _configurationService?.Configuration.Export ?? new ExportConfiguration();
-        _fallbackDefaults = initialDefaults;
+        _fallbackDefaults  = initialDefaults;
         _destinationFolder = ResolveDefaultFolder(initialDefaults);
-        _formatMode = initialDefaults.DefaultFormatMode;
-        _jpegQuality = Math.Clamp(initialDefaults.DefaultJpegQuality, 0, 100);
-        _appendSuffix = initialDefaults.AppendSuffix;
-        _outputSuffix = initialDefaults.OutputSuffix;
-        _skipExportDialog = initialDefaults.SkipExportDialog;
+        _formatMode        = initialDefaults.DefaultFormatMode;
+        _jpegQuality       = Math.Clamp(initialDefaults.DefaultJpegQuality, 0, 100);
+        _appendSuffix      = initialDefaults.AppendSuffix;
+        _outputSuffix      = initialDefaults.OutputSuffix;
+        _skipExportDialog  = initialDefaults.SkipExportDialog;
 
         FormatOptions = new ObservableCollection<OutputFormatOptionViewModel>([
             new(OutputFormatMode.Auto, _formatMode == OutputFormatMode.Auto, SelectFormat, _localizationService),
             new(OutputFormatMode.Jpeg, _formatMode == OutputFormatMode.Jpeg, SelectFormat, _localizationService),
             new(OutputFormatMode.Png, _formatMode == OutputFormatMode.Png, SelectFormat, _localizationService),
         ]);
-        ResetCommand = new RelayCommand(Reset, () => CanReset);
-        ResetJpegQualityCommand = new RelayCommand(() => JpegQuality = ActiveDefaults.DefaultJpegQuality);
+        ResetCommand                = new RelayCommand(Reset, () => CanReset);
+        ResetJpegQualityCommand     = new RelayCommand(() => JpegQuality = ActiveDefaults.DefaultJpegQuality);
         RestoreDefaultFolderCommand = new RelayCommand(RestoreDefaultFolder, () => CanRestoreDefaultFolder);
-        ResetSuffixCommand = new RelayCommand(ResetSuffix, () => CanResetSuffix);
-        SaveAsDefaultCommand = new RelayCommand(SaveAsDefault, () => CanSaveAsDefault);
+        ResetSuffixCommand          = new RelayCommand(ResetSuffix, () => CanResetSuffix);
+        SaveAsDefaultCommand        = new RelayCommand(SaveAsDefault, () => CanSaveAsDefault);
     }
 
     public string DestinationFolder
@@ -108,9 +108,10 @@ public sealed class OutputEditorViewModel : ViewModelBase
     public bool IsConfigured => IsDestinationValid;
 
     public bool IsUsingDefaultFolder => !string.IsNullOrWhiteSpace(DefaultDestinationFolder)
-        && string.Equals(DestinationFolder, DefaultDestinationFolder, FolderComparison);
+                                        && string.Equals(DestinationFolder, DefaultDestinationFolder, FolderComparison);
 
-    public bool CanRestoreDefaultFolder => !IsUsingDefaultFolder && !string.IsNullOrWhiteSpace(DefaultDestinationFolder);
+    public bool CanRestoreDefaultFolder =>
+        !IsUsingDefaultFolder && !string.IsNullOrWhiteSpace(DefaultDestinationFolder);
 
     public string DestinationFolderHint
     {
@@ -192,7 +193,8 @@ public sealed class OutputEditorViewModel : ViewModelBase
     public bool HasSuffixError => SuffixError.Length > 0;
 
     public bool CanResetSuffix => AppendSuffix
-        && !string.Equals(OutputSuffix, OutputPathPlanner.DefaultFileNameSuffix, StringComparison.Ordinal);
+                                  && !string.Equals(OutputSuffix, OutputPathPlanner.DefaultFileNameSuffix,
+                                      StringComparison.Ordinal);
 
     public bool SkipExportDialog
     {
@@ -206,10 +208,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
 
             if (_configurationService is null)
             {
-                _fallbackDefaults = _fallbackDefaults with
-                {
-                    SkipExportDialog = value
-                };
+                _fallbackDefaults = _fallbackDefaults with { SkipExportDialog = value };
                 return;
             }
 
@@ -217,7 +216,8 @@ public sealed class OutputEditorViewModel : ViewModelBase
             {
                 _configurationService.SetSkipExportDialog(value);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                                                  or SecurityException)
             {
                 _skipExportDialog = _configurationService.Configuration.Export.SkipExportDialog;
                 OnPropertyChanged();
@@ -232,10 +232,10 @@ public sealed class OutputEditorViewModel : ViewModelBase
         {
             var defaults = ActiveDefaults;
             return string.Equals(DestinationFolder, ResolveDefaultFolder(defaults), FolderComparison)
-                && FormatMode == defaults.DefaultFormatMode
-                && JpegQuality == Math.Clamp(defaults.DefaultJpegQuality, 0, 100)
-                && AppendSuffix == defaults.AppendSuffix
-                && string.Equals(OutputSuffix, defaults.OutputSuffix, StringComparison.Ordinal);
+                   && FormatMode == defaults.DefaultFormatMode
+                   && JpegQuality == Math.Clamp(defaults.DefaultJpegQuality, 0, 100)
+                   && AppendSuffix == defaults.AppendSuffix
+                   && string.Equals(OutputSuffix, defaults.OutputSuffix, StringComparison.Ordinal);
         }
     }
 
@@ -253,6 +253,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
             {
                 return _localizationService.Get("Status_ChooseOutputFolder", "Choose a valid output folder");
             }
+
             return string.Format(
                 _localizationService.Culture,
                 _localizationService.Get("Output_ExportSummary", "{0} · {1}"),
@@ -270,7 +271,8 @@ public sealed class OutputEditorViewModel : ViewModelBase
                 return _localizationService.Get("Status_ChooseOutputFolder", "Choose a valid output folder");
             }
 
-            var details = new List<string> {
+            var details = new List<string>
+            {
                 $"{_localizationService.Get("Output_Folder", "Output folder")}: {DestinationFolder}",
                 $"{_localizationService.Get("Output_Format", "File format")}: {FormatBatchSummary}",
             };
@@ -278,6 +280,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
             {
                 details.Add($"{_localizationService.Get("Output_JpegQuality", "JPEG quality")}: {JpegQualityDisplay}");
             }
+
             details.Add(FileNameExampleDisplay);
             details.Add(_localizationService.Get(
                 "Output_NamingDescription",
@@ -376,7 +379,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
         : FormatBatchSummary;
 
     public bool IsJpegQualityVisible => FormatMode == OutputFormatMode.Jpeg
-        || (FormatMode == OutputFormatMode.Auto && _selectedJpegCount > 0);
+                                        || (FormatMode == OutputFormatMode.Auto && _selectedJpegCount > 0);
 
     public int JpegQuality
     {
@@ -409,6 +412,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
         {
             option.RefreshLocalization();
         }
+
         NotifyAllOutputStates();
         OnPropertyChanged(nameof(FormatDescription));
         OnPropertyChanged(nameof(JpegQualityDescription));
@@ -445,9 +449,9 @@ public sealed class OutputEditorViewModel : ViewModelBase
             return;
         }
 
-        _selectedCount = selectedCount;
+        _selectedCount     = selectedCount;
         _selectedJpegCount = selectedJpegCount;
-        _selectedPngCount = selectedPngCount;
+        _selectedPngCount  = selectedPngCount;
         NotifyComputedProperties();
     }
 
@@ -477,7 +481,8 @@ public sealed class OutputEditorViewModel : ViewModelBase
         {
             return Path.GetFullPath(value.Trim());
         }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
+                                              or PathTooLongException)
         {
             return value.Trim();
         }
@@ -491,10 +496,12 @@ public sealed class OutputEditorViewModel : ViewModelBase
             {
                 return "JPEG";
             }
+
             if (FormatMode == OutputFormatMode.Png)
             {
                 return "PNG";
             }
+
             if (_selectedJpegCount > 0 && _selectedPngCount > 0)
             {
                 return string.Format(
@@ -503,6 +510,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
                     _selectedJpegCount,
                     _selectedPngCount);
             }
+
             if (_selectedJpegCount > 0)
             {
                 return string.Format(
@@ -510,6 +518,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
                     _localizationService.Get("Output_AutoJpegSummary", "Auto · {0} JPEG"),
                     _selectedJpegCount);
             }
+
             if (_selectedPngCount > 0)
             {
                 return string.Format(
@@ -574,6 +583,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
         {
             option.SetSelected(option.Value == formatMode);
         }
+
         OnPropertyChanged(nameof(FormatMode));
         OnPropertyChanged(nameof(FormatDescription));
         NotifyAllOutputStates();
@@ -636,7 +646,7 @@ public sealed class OutputEditorViewModel : ViewModelBase
         var defaults = ActiveDefaults;
         DestinationFolder = ResolveDefaultFolder(defaults);
         SelectFormat(defaults.DefaultFormatMode);
-        JpegQuality = defaults.DefaultJpegQuality;
+        JpegQuality  = defaults.DefaultJpegQuality;
         AppendSuffix = defaults.AppendSuffix;
         OutputSuffix = defaults.OutputSuffix;
     }

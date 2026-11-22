@@ -41,10 +41,7 @@ internal static class Program
     {
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .With(new FontManagerOptions
-            {
-                DefaultFamilyName = UiFontFamilyName,
-            })
+            .With(new FontManagerOptions { DefaultFamilyName = UiFontFamilyName, })
             .LogToTrace();
     }
 
@@ -52,7 +49,7 @@ internal static class Program
     {
         // Command rendering uses real Skia codecs without creating a desktop window.
         AppBuilder.Configure<Application>()
-            .With(new FontManagerOptions { DefaultFamilyName = UiFontFamilyName })
+            .With(new FontManagerOptions { DefaultFamilyName                      = UiFontFamilyName })
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             .UseSkia()
             .LogToTrace()
@@ -72,13 +69,15 @@ internal static class Program
             {
                 registrations.AddSingleton(new ExifToolProcess(exifToolPath));
             }
+
             using var services = registrations.BuildServiceProvider();
-            var result = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);
+            var       result   = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);
             Console.WriteLine($"Generated {result.Previews.Count} template previews: '{result.ManifestPath}'.");
             foreach (var warning in result.Warnings)
             {
                 Console.Error.WriteLine($"Template preview warning: {warning}");
             }
+
             return 0;
         }
         catch (ArgumentException exception)
@@ -107,7 +106,7 @@ internal static class Program
                 .BuildServiceProvider();
 
             var renderPipeline = serviceProvider.GetRequiredService<MinimalImageRenderPipeline>();
-            var result = renderPipeline.Render(request);
+            var result         = renderPipeline.Render(request);
 
             Console.WriteLine(
                 $"Rendered '{result.InputPath}' with '{result.TemplatePath}' to '{result.OutputPath}' ({result.OutputImageSize.Width} × {result.OutputImageSize.Height} px).");
@@ -136,7 +135,7 @@ internal static class Program
                 .AddWatermarkApplication()
                 .BuildServiceProvider();
             var generator = serviceProvider.GetRequiredService<NativeReviewRequestService>();
-            var result = generator.Generate(command);
+            var result    = generator.Generate(command);
 
             Console.WriteLine(
                 $"Generated Native review request '{result.RequestPath}' for '{result.InputPath}'.");
@@ -145,6 +144,7 @@ internal static class Program
             {
                 Console.Error.WriteLine($"Review request warning: {warning}");
             }
+
             return 0;
         }
         catch (ArgumentException exception)

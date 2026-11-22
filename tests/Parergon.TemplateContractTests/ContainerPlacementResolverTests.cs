@@ -14,7 +14,8 @@ public sealed class ContainerPlacementResolverTests
         var document = new ContainerLayoutDocument
         {
             InfoBars = [new LayoutInfoBar("bar", Root())],
-            Placements = [
+            Placements =
+            [
                 new FrameContainerPlacement("top", "bar", LayoutAxisSize.Fixed(10)),
                 new FrameContainerPlacement("right", "bar", LayoutAxisSize.Fixed(20)),
                 new FrameContainerPlacement("bottom", "bar", LayoutAxisSize.Fixed(30)),
@@ -22,10 +23,10 @@ public sealed class ContainerPlacementResolverTests
             ],
             Frame = new ContainerFrame
             {
-                Top = ContainerFrameEdge.InfoBar("top"),
-                Right = ContainerFrameEdge.InfoBar("right"),
+                Top    = ContainerFrameEdge.InfoBar("top"),
+                Right  = ContainerFrameEdge.InfoBar("right"),
                 Bottom = ContainerFrameEdge.InfoBar("bottom"),
-                Left = ContainerFrameEdge.InfoBar("left"),
+                Left   = ContainerFrameEdge.InfoBar("left"),
             },
         };
 
@@ -53,7 +54,7 @@ public sealed class ContainerPlacementResolverTests
             Inset = new DuInsets(5, 7, 5, 11),
         };
         var layout = Resolve(FrameDocument(placement, CanvasSide.Top));
-        var top = Assert.Single(layout.Placements);
+        var top    = Assert.Single(layout.Placements);
 
         Assert.Equal(new DuRect(0, 0, 1000, 38), top.Bounds);
         Assert.Equal(new DuRect(5, 7, 990, 20), top.Root.Bounds);
@@ -71,9 +72,13 @@ public sealed class ContainerPlacementResolverTests
         var root = new LayoutContainer("root")
         {
             Direction = LayoutStackDirection.Vertical,
-            Children = [new LayoutChildSlot(new LayoutLeaf("dependent")) {
-                Width = LayoutAxisSize.Fixed(40), Height = normal,
-            }],
+            Children =
+            [
+                new LayoutChildSlot(new LayoutLeaf("dependent"))
+                {
+                    Width = LayoutAxisSize.Fixed(40), Height = normal,
+                }
+            ],
         };
         var document = FrameDocument(
             new FrameContainerPlacement("top", "bar", LayoutAxisSize.Content(max: 100)), CanvasSide.Top, root);
@@ -96,14 +101,9 @@ public sealed class ContainerPlacementResolverTests
     public void Overlay_nine_anchors_align_the_final_outer_box_then_add_signed_offsets(
         OverlayAnchor anchor, double x, double y)
     {
-        var overlay = FixedOverlay() with
-        {
-            Anchor = anchor,
-            OffsetX = 7,
-            OffsetY = -11
-        };
-        var layout = Resolve(OverlayDocument(overlay));
-        var placed = Assert.Single(layout.Placements);
+        var overlay = FixedOverlay() with { Anchor = anchor, OffsetX = 7, OffsetY = -11 };
+        var layout  = Resolve(OverlayDocument(overlay));
+        var placed  = Assert.Single(layout.Placements);
 
         Assert.Equal(new DuRect(x + 7, y - 11, 100, 50), placed.Bounds);
         Assert.Equal(new DuRect(0, 0, 1000, 500), layout.Canvas);
@@ -120,11 +120,8 @@ public sealed class ContainerPlacementResolverTests
             Anchor = OverlayAnchor.TopLeft,
             Reference = canvasReference ? LayoutOverlayReference.Canvas : LayoutOverlayReference.Photo,
         };
-        var document = OverlayDocument(overlay) with
-        {
-            Frame = BorderFrame()
-        };
-        var layout = Resolve(document);
+        var document = OverlayDocument(overlay) with { Frame = BorderFrame() };
+        var layout   = Resolve(document);
 
         Assert.Equal(new DuRect(40, 20, 1000, 500), layout.Photo);
         Assert.Equal(new DuRect(canvasReference ? 0 : 40, canvasReference ? 0 : 20, 100, 50),
@@ -136,21 +133,14 @@ public sealed class ContainerPlacementResolverTests
     [InlineData(LayoutOverlayClip.Reference)]
     public void Overlay_clip_policy_is_independent_of_its_photo_positioning_reference(LayoutOverlayClip clip)
     {
-        var overlay = FixedOverlay() with
-        {
-            Anchor = OverlayAnchor.TopLeft,
-            OffsetX = -15,
-            Clip = clip
-        };
-        var layout = Resolve(OverlayDocument(overlay) with
-        {
-            Frame = BorderFrame()
-        });
-        var placed = Assert.Single(layout.Placements);
+        var overlay = FixedOverlay() with { Anchor = OverlayAnchor.TopLeft, OffsetX = -15, Clip = clip };
+        var layout  = Resolve(OverlayDocument(overlay) with { Frame = BorderFrame() });
+        var placed  = Assert.Single(layout.Placements);
 
         Assert.Equal(new DuRect(25, 20, 100, 50), placed.Bounds);
         Assert.Equal(clip == LayoutOverlayClip.Reference
-            ? new DuRect(40, 20, 85, 50) : new DuRect(25, 20, 100, 50), placed.Clip);
+            ? new DuRect(40, 20, 85, 50)
+            : new DuRect(25, 20, 100, 50), placed.Clip);
     }
 
     [Fact]
@@ -159,17 +149,18 @@ public sealed class ContainerPlacementResolverTests
         var document = new ContainerLayoutDocument
         {
             InfoBars = [new LayoutInfoBar("frame-bar", Root("frame-root")), new LayoutInfoBar("bar", Root())],
-            Placements = [
+            Placements =
+            [
                 new FrameContainerPlacement("bottom", "frame-bar", LayoutAxisSize.Fixed(40)),
-                FixedOverlay() with {
-                    Height = LayoutAxisSize.Fixed(20),
-                    Reference = LayoutOverlayReference.FramePlacement("bottom"),
+                FixedOverlay() with
+                {
+                    Height = LayoutAxisSize.Fixed(20), Reference = LayoutOverlayReference.FramePlacement("bottom"),
                 },
             ],
             Frame = new ContainerFrame
             {
-                Top = ContainerFrameEdge.Border(new LayoutLength(20)),
-                Left = ContainerFrameEdge.Border(new LayoutLength(30)),
+                Top    = ContainerFrameEdge.Border(new LayoutLength(20)),
+                Left   = ContainerFrameEdge.Border(new LayoutLength(30)),
                 Bottom = ContainerFrameEdge.InfoBar("bottom"),
             },
         };
@@ -202,10 +193,8 @@ public sealed class ContainerPlacementResolverTests
     [InlineData("overlay")]
     public void Overlay_frame_reference_must_name_an_existing_structural_placement(string target)
     {
-        var document = OverlayDocument(FixedOverlay() with
-        {
-            Reference = LayoutOverlayReference.FramePlacement(target)
-        });
+        var document =
+            OverlayDocument(FixedOverlay() with { Reference = LayoutOverlayReference.FramePlacement(target) });
 
         AssertPathFailure(document);
     }
@@ -219,8 +208,10 @@ public sealed class ContainerPlacementResolverTests
         var document = new ContainerLayoutDocument
         {
             InfoBars = [new LayoutInfoBar("empty-bar", empty), new LayoutInfoBar("bar", Root())],
-            Placements = [
-                new FrameContainerPlacement("bottom", "empty-bar", LayoutAxisSize.Fixed(collapse ? 40 : 0)) {
+            Placements =
+            [
+                new FrameContainerPlacement("bottom", "empty-bar", LayoutAxisSize.Fixed(collapse ? 40 : 0))
+                {
                     EmptyBehavior = collapse ? LayoutEmptyBehavior.Collapse : LayoutEmptyBehavior.Keep,
                 },
                 FixedOverlay() with { Reference = LayoutOverlayReference.FramePlacement("bottom") },
@@ -239,11 +230,12 @@ public sealed class ContainerPlacementResolverTests
         var placement = new FrameContainerPlacement("frame", "bar", LayoutAxisSize.Fixed(20));
         var document = FrameDocument(placement, CanvasSide.Top) with
         {
-            Frame = owners == 0 ? new ContainerFrame() : new ContainerFrame
-            {
-                Top = ContainerFrameEdge.InfoBar("frame"),
-                Bottom = ContainerFrameEdge.InfoBar("frame"),
-            },
+            Frame = owners == 0
+                ? new ContainerFrame()
+                : new ContainerFrame
+                {
+                    Top = ContainerFrameEdge.InfoBar("frame"), Bottom = ContainerFrameEdge.InfoBar("frame"),
+                },
         };
 
         AssertPathFailure(document);
@@ -266,19 +258,19 @@ public sealed class ContainerPlacementResolverTests
         var document = new ContainerLayoutDocument
         {
             InfoBars = [new LayoutInfoBar("bar", Root())],
-            Placements = [
+            Placements =
+            [
                 new FrameContainerPlacement("top", "bar", LayoutAxisSize.Fixed(20)),
                 new FrameContainerPlacement("left", "bar", LayoutAxisSize.Fixed(60)),
             ],
             Frame = new ContainerFrame
             {
-                Top = ContainerFrameEdge.InfoBar("top"),
-                Left = ContainerFrameEdge.InfoBar("left"),
+                Top = ContainerFrameEdge.InfoBar("top"), Left = ContainerFrameEdge.InfoBar("left"),
             },
         };
         var layout = Resolve(document);
-        var top = Placement(layout, "top");
-        var left = Placement(layout, "left");
+        var top    = Placement(layout, "top");
+        var left   = Placement(layout, "left");
 
         Assert.Equal(top.InfoBarId, left.InfoBarId);
         Assert.NotSame(top.Root, left.Root);
@@ -292,7 +284,7 @@ public sealed class ContainerPlacementResolverTests
     {
         var measurer = new CountingMeasurer();
         var document = new ContainerLayoutDocument { InfoBars = [new LayoutInfoBar("unused", Root())] };
-        var layout = Resolve(document, measurer: measurer);
+        var layout   = Resolve(document, measurer: measurer);
 
         Assert.Empty(layout.Placements);
         Assert.Equal(new DuRect(0, 0, 1000, 500), layout.Canvas);
@@ -318,8 +310,7 @@ public sealed class ContainerPlacementResolverTests
     {
         var layout = Resolve(OverlayDocument(FixedOverlay() with
         {
-            Width = LayoutAxisSize.Fixed(0),
-            Height = LayoutAxisSize.Fixed(0),
+            Width = LayoutAxisSize.Fixed(0), Height = LayoutAxisSize.Fixed(0),
         }));
         var placed = Assert.Single(layout.Placements);
 
@@ -335,7 +326,7 @@ public sealed class ContainerPlacementResolverTests
         {
             Frame = new ContainerFrame
             {
-                Left = ContainerFrameEdge.Border(new LayoutLength(0.25)),
+                Left  = ContainerFrameEdge.Border(new LayoutLength(0.25)),
                 Right = ContainerFrameEdge.Border(new LayoutLength(0.25)),
             },
         };
@@ -362,7 +353,8 @@ public sealed class ContainerPlacementResolverTests
     [InlineData(true)]
     public void Frame_thickness_cannot_depend_on_parent_or_fill(bool fill)
     {
-        var thickness = fill ? LayoutAxisSize.Fill()
+        var thickness = fill
+            ? LayoutAxisSize.Fill()
             : LayoutAxisSize.Fixed(new LayoutLength(0.1, LayoutLengthReference.ParentWidth));
         AssertPathFailure(FrameDocument(new FrameContainerPlacement("top", "bar", thickness), CanvasSide.Top));
     }
@@ -383,24 +375,15 @@ public sealed class ContainerPlacementResolverTests
     [InlineData("invalid\nidentity")]
     public void Invalid_placement_identity_reports_a_path(string id)
     {
-        AssertPathFailure(OverlayDocument(FixedOverlay() with
-        {
-            Id = id
-        }));
+        AssertPathFailure(OverlayDocument(FixedOverlay() with { Id = id }));
     }
 
     [Fact]
     public void Duplicate_placement_identity_and_unknown_info_bar_are_rejected()
     {
         var overlay = FixedOverlay();
-        AssertPathFailure(OverlayDocument(overlay) with
-        {
-            Placements = [overlay, overlay]
-        });
-        AssertPathFailure(OverlayDocument(overlay with
-        {
-            InfoBarId = "missing"
-        }));
+        AssertPathFailure(OverlayDocument(overlay) with { Placements = [overlay, overlay] });
+        AssertPathFailure(OverlayDocument(overlay with { InfoBarId = "missing" }));
     }
 
     [Theory]
@@ -409,7 +392,7 @@ public sealed class ContainerPlacementResolverTests
     [InlineData("cycle")]
     public void Node_ids_and_tree_ownership_are_validated_across_the_whole_document(string defect)
     {
-        var root = Root();
+        var                          root = Root();
         IReadOnlyList<LayoutInfoBar> bars;
         if (defect == "duplicate-id")
         {
@@ -418,14 +401,16 @@ public sealed class ContainerPlacementResolverTests
         else if (defect == "shared-node")
         {
             var leaf = new LayoutLeaf("shared");
-            bars = [new LayoutInfoBar("bar", new LayoutContainer("root") {
-                Children = [new LayoutChildSlot(leaf), new LayoutChildSlot(leaf)],
-            })];
+            bars =
+            [
+                new LayoutInfoBar("bar",
+                    new LayoutContainer("root") { Children = [new LayoutChildSlot(leaf), new LayoutChildSlot(leaf)], })
+            ];
         }
         else
         {
             var children = new List<LayoutChildSlot>();
-            var cyclic = new LayoutContainer("cycle") { Children = children };
+            var cyclic   = new LayoutContainer("cycle") { Children = children };
             children.Add(new LayoutChildSlot(cyclic));
             bars = [new LayoutInfoBar("bar", cyclic)];
         }
@@ -435,45 +420,47 @@ public sealed class ContainerPlacementResolverTests
 
     private static LayoutContainer Root(string id = "root") => new(id)
     {
-        Children = [new LayoutChildSlot(new LayoutLeaf(id + "-leaf")) {
-            Width = LayoutAxisSize.Fixed(40), Height = LayoutAxisSize.Fixed(20),
-        }],
+        Children =
+        [
+            new LayoutChildSlot(new LayoutLeaf(id + "-leaf"))
+            {
+                Width = LayoutAxisSize.Fixed(40), Height = LayoutAxisSize.Fixed(20),
+            }
+        ],
     };
 
     private static OverlayContainerPlacement FixedOverlay() => new("overlay", "bar")
     {
-        Width = LayoutAxisSize.Fixed(100),
-        Height = LayoutAxisSize.Fixed(50),
+        Width = LayoutAxisSize.Fixed(100), Height = LayoutAxisSize.Fixed(50),
     };
 
     private static ContainerFrame BorderFrame() => new()
     {
-        Top = ContainerFrameEdge.Border(new LayoutLength(20)),
-        Right = ContainerFrameEdge.Border(new LayoutLength(40)),
+        Top    = ContainerFrameEdge.Border(new LayoutLength(20)),
+        Right  = ContainerFrameEdge.Border(new LayoutLength(40)),
         Bottom = ContainerFrameEdge.Border(new LayoutLength(20)),
-        Left = ContainerFrameEdge.Border(new LayoutLength(40)),
+        Left   = ContainerFrameEdge.Border(new LayoutLength(40)),
     };
 
     private static ContainerLayoutDocument OverlayDocument(OverlayContainerPlacement overlay) => new()
     {
-        InfoBars = [new LayoutInfoBar("bar", Root())],
-        Placements = [overlay],
+        InfoBars = [new LayoutInfoBar("bar", Root())], Placements = [overlay],
     };
 
     private static ContainerLayoutDocument FrameDocument(
         FrameContainerPlacement placement, CanvasSide side, LayoutContainer? root = null) => new()
+    {
+        InfoBars   = [new LayoutInfoBar("bar", root ?? Root())],
+        Placements = [placement],
+        Frame = side switch
         {
-            InfoBars = [new LayoutInfoBar("bar", root ?? Root())],
-            Placements = [placement],
-            Frame = side switch
-            {
-                CanvasSide.Top => new ContainerFrame { Top = ContainerFrameEdge.InfoBar(placement.Id) },
-                CanvasSide.Right => new ContainerFrame { Right = ContainerFrameEdge.InfoBar(placement.Id) },
-                CanvasSide.Bottom => new ContainerFrame { Bottom = ContainerFrameEdge.InfoBar(placement.Id) },
-                CanvasSide.Left => new ContainerFrame { Left = ContainerFrameEdge.InfoBar(placement.Id) },
-                _ => throw new ArgumentOutOfRangeException(nameof(side)),
-            },
-        };
+            CanvasSide.Top => new ContainerFrame { Top       = ContainerFrameEdge.InfoBar(placement.Id) },
+            CanvasSide.Right => new ContainerFrame { Right   = ContainerFrameEdge.InfoBar(placement.Id) },
+            CanvasSide.Bottom => new ContainerFrame { Bottom = ContainerFrameEdge.InfoBar(placement.Id) },
+            CanvasSide.Left => new ContainerFrame { Left     = ContainerFrameEdge.InfoBar(placement.Id) },
+            _ => throw new ArgumentOutOfRangeException(nameof(side)),
+        },
+    };
 
     private static ContainerCompositionLayout Resolve(ContainerLayoutDocument document,
         RasterImageSize? photoPixels = null, ILayoutLeafMeasurer? measurer = null) =>
@@ -493,7 +480,8 @@ public sealed class ContainerPlacementResolverTests
     {
         public int Calls
         {
-            get; private set;
+            get;
+            private set;
         }
 
         public LayoutLeafMeasurement Measure(LayoutLeaf leaf)

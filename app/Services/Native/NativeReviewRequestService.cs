@@ -11,26 +11,26 @@ namespace Parergon.App.Services.Native;
 /// </summary>
 public sealed class NativeReviewRequestService
 {
-    private readonly ImageService _imageService;
+    private readonly ImageService                   _imageService;
     private readonly NativeRenderContractSerializer _contractSerializer;
-    private readonly TemplateFileRenderService _templates;
+    private readonly TemplateFileRenderService      _templates;
 
     public NativeReviewRequestService(ImageService imageService,
         NativeRenderContractSerializer contractSerializer, TemplateFileRenderService templates)
     {
-        _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
+        _imageService       = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _contractSerializer = contractSerializer ?? throw new ArgumentNullException(nameof(contractSerializer));
-        _templates = templates ?? throw new ArgumentNullException(nameof(templates));
+        _templates          = templates ?? throw new ArgumentNullException(nameof(templates));
     }
 
     public NativeReviewRequestGenerationResult Generate(NativeReviewRequestCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var inputPath = GetExistingFilePath(command.InputPath, "input image");
+        var inputPath    = GetExistingFilePath(command.InputPath, "input image");
         var templatePath = GetExistingFilePath(command.TemplatePath, "template");
-        var outputPath = GetAvailableOutputPath(command.OutputPath, inputPath);
-        var requestPath = GetAvailableRequestPath(command.RequestPath);
+        var outputPath   = GetAvailableOutputPath(command.OutputPath, inputPath);
+        var requestPath  = GetAvailableRequestPath(command.RequestPath);
         if (command.OutputPpi is { } ppi && (!double.IsFinite(ppi) || ppi <= 0))
         {
             throw new ArgumentOutOfRangeException(nameof(command), "Output PPI must be positive and finite.");
@@ -45,9 +45,10 @@ public sealed class NativeReviewRequestService
             throw new NotSupportedException(
                 "The standalone native review tool cannot apply EXIF orientation. Use the render command to export oriented v8 photos.");
         }
-        var plan = _templates.BuildPlan(templatePath, sourceImage, command.OutputPpi);
+
+        var plan          = _templates.BuildPlan(templatePath, sourceImage, command.OutputPpi);
         var renderRequest = _templates.CreateExportRequest(plan, sourceImage, output);
-        var json = _contractSerializer.SerializeUtf8(renderRequest);
+        var json          = _contractSerializer.SerializeUtf8(renderRequest);
         var temporaryPath = Path.Combine(Path.GetDirectoryName(requestPath)!, $".{Guid.NewGuid():N}.tmp");
         try
         {
@@ -56,6 +57,7 @@ public sealed class NativeReviewRequestService
                 stream.Write(json);
                 stream.Flush(flushToDisk: true);
             }
+
             File.Move(temporaryPath, requestPath, overwrite: false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -110,7 +112,8 @@ public sealed class NativeReviewRequestService
 
         if (string.Equals(fullPath, inputPath, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("The native review output must differ from its input image.", nameof(outputPath));
+            throw new ArgumentException("The native review output must differ from its input image.",
+                nameof(outputPath));
         }
 
         EnsureNewFilePath(fullPath, "output image");
@@ -156,6 +159,6 @@ public sealed class NativeReviewRequestService
     {
         var extension = Path.GetExtension(path);
         return string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase);
+               || string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase);
     }
 }

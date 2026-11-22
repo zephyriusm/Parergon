@@ -11,14 +11,15 @@ namespace Parergon.App.ViewModels;
 public sealed partial class StudioWorkspaceViewModel
 {
     private readonly Services.Templates.Gallery.GalleryInstanceService? _galleryInstances;
-    private readonly Services.Logos.LogoRegistry? _logos;
-    private readonly Services.Fonts.IFontFallbackHintService? _fontHints;
-    private bool _isGalleryView;
-    private StudioGalleryTrialViewModel? _galleryTrial;
-    private TemplateDefinition? _trialDefinition;
-    private RelayCommand? _resetGalleryTrialCommand;
+    private readonly Services.Logos.LogoRegistry?                       _logos;
+    private readonly Services.Fonts.IFontFallbackHintService?           _fontHints;
+    private          bool                                               _isGalleryView;
+    private          StudioGalleryTrialViewModel?                       _galleryTrial;
+    private          TemplateDefinition?                                _trialDefinition;
+    private          RelayCommand?                                      _resetGalleryTrialCommand;
 
     public bool CanShowGalleryView => _galleryInstances is not null;
+
     public bool IsGalleryView
     {
         get => _isGalleryView;
@@ -33,8 +34,11 @@ public sealed partial class StudioWorkspaceViewModel
             RefreshGalleryTrial(force: true);
         }
     }
+
     public StudioGalleryTrialViewModel? GalleryTrial => _galleryTrial;
-    public RelayCommand ResetGalleryTrialCommand => _resetGalleryTrialCommand ??= new RelayCommand(() => _galleryTrial?.ResetAll());
+
+    public RelayCommand ResetGalleryTrialCommand =>
+        _resetGalleryTrialCommand ??= new RelayCommand(() => _galleryTrial?.ResetAll());
 
     /// <summary>Starts the trial over whenever the template changes (or the view opens); closes it when the view does.</summary>
     private void RefreshGalleryTrial(bool force = false)
@@ -47,22 +51,25 @@ public sealed partial class StudioWorkspaceViewModel
 
         var hadTrial = _galleryTrial?.HasTrialEdits == true;
         _galleryTrial?.Dispose();
-        _galleryTrial = null;
+        _galleryTrial    = null;
         _trialDefinition = definition;
         if (_isGalleryView && HasDraft && _galleryInstances is not null && !HasPendingInputs)
         {
             try
             {
                 var metadata = _previewMetadataOverride?.ApplyTo(new ImageMetadata());
-                _galleryTrial = new StudioGalleryTrialViewModel(_galleryInstances, _activeDraft!, _localization, _logos, _fonts, _fontHints,
+                _galleryTrial = new StudioGalleryTrialViewModel(_galleryInstances, _activeDraft!, _localization, _logos,
+                    _fonts, _fontHints,
                     metadata, () => QueuePreview());
             }
-            catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or System.Text.Json.JsonException)
+            catch (Exception exception) when (exception is InvalidOperationException or ArgumentException
+                                                  or System.Text.Json.JsonException)
             {
                 // An incomplete design has no Gallery view yet; the picture still shows the error.
                 _trialDefinition = null;
             }
         }
+
         OnPropertyChanged(nameof(GalleryTrial));
         if (hadTrial)
         {
@@ -72,6 +79,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     /// <summary>The design the preview draws: the trial in the Gallery view, otherwise the draft.</summary>
     private TemplateDefinition PreviewDesign(Models.Templates.Studio.StudioDraft draft) =>
-        _isGalleryView && _galleryTrial?.TrialSnapshot is { } trial ? trial.Definition
+        _isGalleryView && _galleryTrial?.TrialSnapshot is { } trial
+            ? trial.Definition
             : draft.WorkingDefinition;
 }

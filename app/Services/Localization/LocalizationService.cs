@@ -15,6 +15,7 @@ public sealed class LocalizationService : ILocalizationService
     public const string ChineseCultureName = "zh-CN";
 
     private const string ResourceBaseName = "Parergon.App.Services.Localization.Strings";
+
     private static readonly ResourceManager ResourceManager = new(
         ResourceBaseName,
         typeof(LocalizationService).Assembly);
@@ -46,7 +47,7 @@ public sealed class LocalizationService : ILocalizationService
 
     private LocalizationService(LocalizationOptions options)
     {
-        Culture = CultureInfo.GetCultureInfo(options.CultureName);
+        Culture         = CultureInfo.GetCultureInfo(options.CultureName);
         _preferencePath = options.PreferencePath;
     }
 
@@ -56,7 +57,8 @@ public sealed class LocalizationService : ILocalizationService
 
     public CultureInfo Culture
     {
-        get; private set;
+        get;
+        private set;
     }
 
     public bool IsChinese => Culture.Name == ChineseCultureName;
@@ -108,10 +110,10 @@ public sealed class LocalizationService : ILocalizationService
     private static LocalizationOptions CreateDefaultOptions(ApplicationDataPaths paths)
     {
         var legacyCultureName = new LegacyApplicationDataMigration(paths).MigrateLanguagePreference();
-        var preferencePath = paths.LanguagePreferencePath;
+        var preferencePath    = paths.LanguagePreferencePath;
         var cultureName = TryReadPreference(preferencePath)
-            ?? legacyCultureName
-            ?? NormalizeCultureName(CultureInfo.CurrentUICulture.Name);
+                          ?? legacyCultureName
+                          ?? NormalizeCultureName(CultureInfo.CurrentUICulture.Name);
         return new LocalizationOptions(cultureName, preferencePath);
     }
 
@@ -151,7 +153,7 @@ public sealed class LocalizationService : ILocalizationService
 
     private void ApplyCulture()
     {
-        CultureInfo.CurrentUICulture = Culture;
+        CultureInfo.CurrentUICulture              = Culture;
         CultureInfo.DefaultThreadCurrentUICulture = Culture;
     }
 
@@ -171,7 +173,7 @@ public sealed class LocalizationService : ILocalizationService
         // one change for every live tree instead of one per string, and none at all when
         // the language is already applied.
         var merged = application.Resources.MergedDictionaries;
-        var index = -1;
+        var index  = -1;
         for (var i = 0; i < merged.Count; i++)
         {
             if (merged[i] is LocalizedStrings)
@@ -180,6 +182,7 @@ public sealed class LocalizationService : ILocalizationService
                 break;
             }
         }
+
         if (index >= 0 && ((LocalizedStrings)merged[index]).Culture.Name == Culture.Name)
         {
             return;
@@ -204,6 +207,7 @@ public sealed class LocalizationService : ILocalizationService
                 strings[key] = Get(key);
             }
         }
+
         if (index >= 0)
         {
             merged[index] = strings;
@@ -217,7 +221,10 @@ public sealed class LocalizationService : ILocalizationService
     /// <summary>The interface strings of one language, as one merged resource dictionary.</summary>
     private sealed class LocalizedStrings(CultureInfo culture) : Avalonia.Controls.ResourceDictionary
     {
-        public CultureInfo Culture { get; } = culture;
+        public CultureInfo Culture
+        {
+            get;
+        } = culture;
     }
 
     private void SavePreference()

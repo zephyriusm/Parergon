@@ -40,12 +40,12 @@ public sealed class LogoSizingRuleRegistryTests
         int width, string expectedRuleId)
     {
         var registry = CreateRegistry("""
-            [
-              { "id": "compact", "minAspectRatio": 0, "widthLogical": 75, "heightLogical": 75 },
-              { "id": "wide", "minAspectRatio": 1.9, "widthLogical": 160, "heightLogical": 40 },
-              { "id": "ultrawide", "minAspectRatio": 8, "widthLogical": 240, "heightLogical": 40 }
-            ]
-            """, width, 100);
+                                      [
+                                        { "id": "compact", "minAspectRatio": 0, "widthLogical": 75, "heightLogical": 75 },
+                                        { "id": "wide", "minAspectRatio": 1.9, "widthLogical": 160, "heightLogical": 40 },
+                                        { "id": "ultrawide", "minAspectRatio": 8, "widthLogical": 240, "heightLogical": 40 }
+                                      ]
+                                      """, width, 100);
 
         var resolved = registry.ResolveRequired("shape.test");
 
@@ -62,11 +62,11 @@ public sealed class LogoSizingRuleRegistryTests
     public void Primary_design_keeps_one_rule_when_color_variants_have_different_intrinsic_sizes()
     {
         var registry = CreateRegistry("""
-            [
-              { "id": "compact", "minAspectRatio": 0, "widthLogical": 60, "heightLogical": 60 },
-              { "id": "wide", "minAspectRatio": 1.9, "widthLogical": 180, "heightLogical": 35 }
-            ]
-            """, 190, 100);
+                                      [
+                                        { "id": "compact", "minAspectRatio": 0, "widthLogical": 60, "heightLogical": 60 },
+                                        { "id": "wide", "minAspectRatio": 1.9, "widthLogical": 180, "heightLogical": 35 }
+                                      ]
+                                      """, 190, 100);
 
         var resolved = registry.ResolveRequired("shape.test");
 
@@ -92,24 +92,24 @@ public sealed class LogoSizingRuleRegistryTests
     [InlineData("[{\"id\":\"compact\",\"minAspectRatio\":0,\"heightLogical\":75}]")]
     [InlineData("[{\"id\":\"compact\",\"minAspectRatio\":0,\"widthLogical\":75}]")]
     [InlineData("""
-        [
-          { "id": "compact", "minAspectRatio": 0, "widthLogical": 75, "heightLogical": 75 },
-          { "id": "compact", "minAspectRatio": 1.9, "widthLogical": 160, "heightLogical": 40 }
-        ]
-        """)]
+                [
+                  { "id": "compact", "minAspectRatio": 0, "widthLogical": 75, "heightLogical": 75 },
+                  { "id": "compact", "minAspectRatio": 1.9, "widthLogical": 160, "heightLogical": 40 }
+                ]
+                """)]
     [InlineData("""
-        [
-          { "id": "compact", "minAspectRatio": 0, "widthLogical": 75, "heightLogical": 75 },
-          { "id": "wide", "minAspectRatio": 0, "widthLogical": 160, "heightLogical": 40 }
-        ]
-        """)]
+                [
+                  { "id": "compact", "minAspectRatio": 0, "widthLogical": 75, "heightLogical": 75 },
+                  { "id": "wide", "minAspectRatio": 0, "widthLogical": 160, "heightLogical": 40 }
+                ]
+                """)]
     [InlineData("""
-        [
-          { "id": "compact", "minAspectRatio": 0, "widthLogical": 75, "heightLogical": 75 },
-          { "id": "wide", "minAspectRatio": 3, "widthLogical": 160, "heightLogical": 40 },
-          { "id": "ultrawide", "minAspectRatio": 2, "widthLogical": 240, "heightLogical": 40 }
-        ]
-        """)]
+                [
+                  { "id": "compact", "minAspectRatio": 0, "widthLogical": 75, "heightLogical": 75 },
+                  { "id": "wide", "minAspectRatio": 3, "widthLogical": 160, "heightLogical": 40 },
+                  { "id": "ultrawide", "minAspectRatio": 2, "widthLogical": 240, "heightLogical": 40 }
+                ]
+                """)]
     public void Invalid_sizing_configuration_rejects_the_entire_brand_manifest(string sizingRules)
     {
         var registry = CreateRegistry(sizingRules, 500, 100);
@@ -122,16 +122,16 @@ public sealed class LogoSizingRuleRegistryTests
     {
         var sizingProperty = sizingRules is null ? string.Empty : $"\"sizingRules\": {sizingRules},";
         var directory = CreateManifestDirectory($$"""
-            {
-              "version": 3,
-              {{sizingProperty}}
-              "brands": [{ "id": "brand.test", "name": "Test",
-                "logos": [{ "id": "shape.test", "name": "Test",
-                  "variants": { "black": "black.svg", "white": "white.svg" }
-                }]
-              }]
-            }
-            """, width, height);
+                                                  {
+                                                    "version": 3,
+                                                    {{sizingProperty}}
+                                                    "brands": [{ "id": "brand.test", "name": "Test",
+                                                      "logos": [{ "id": "shape.test", "name": "Test",
+                                                        "variants": { "black": "black.svg", "white": "white.svg" }
+                                                      }]
+                                                    }]
+                                                  }
+                                                  """, width, height);
         return new LogoRegistry(new LogoRegistryOptions(directory));
     }
 

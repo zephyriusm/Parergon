@@ -21,8 +21,8 @@ public sealed class GalleryEmptyStateTests
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture(culture, width, height);
             await fixture.Workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
             fixture.Arrange();
-            var view = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
-            var import = Find<Button>(view, "GalleryEmptyImportButton");
+            var view     = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+            var import   = Find<Button>(view, "GalleryEmptyImportButton");
             var dropZone = Find<Button>(view, "GalleryPhotoDropZone");
             Assert.True(import.IsVisible);
             Assert.True(dropZone.IsVisible);
@@ -30,7 +30,8 @@ public sealed class GalleryEmptyStateTests
             Assert.False(Find<Border>(view, "GalleryDropOverlay").IsVisible);
             Assert.True(DragDrop.GetAllowDrop(Find<Grid>(view, "GalleryDropTarget")));
             Assert.All(new Control[] { import, dropZone }, control =>
-                Assert.Contains(control.GetVisualDescendants().OfType<Rectangle>(), shape => shape.Classes.Contains("drop-zone-outline")));
+                Assert.Contains(control.GetVisualDescendants().OfType<Rectangle>(),
+                    shape => shape.Classes.Contains("drop-zone-outline")));
             fixture.Capture("gallery-empty");
 
             // The overlay is what a drag over the window shows.
@@ -55,7 +56,7 @@ public sealed class GalleryEmptyStateTests
 
                 File.WriteAllText(System.IO.Path.Combine(nested.FullName, "deep.png"), "");
                 var loose = System.IO.Path.Combine(directory.FullName, "loose.jpeg");
-                var text = System.IO.Path.Combine(directory.FullName, "readme.md");
+                var text  = System.IO.Path.Combine(directory.FullName, "readme.md");
                 File.WriteAllText(loose, "");
                 File.WriteAllText(text, "");
 
@@ -63,7 +64,7 @@ public sealed class GalleryEmptyStateTests
                 Assert.Equal(["a.png", "b.JPG", "loose.jpeg"], paths.Select(System.IO.Path.GetFileName));
 
                 using var fixture = new GalleryWorkspaceLayoutTests.Fixture("en-US", 980, 620);
-                var session = fixture.Workspace.Gallery.Session;
+                var       session = fixture.Workspace.Gallery.Session;
                 await session.ImportDroppedPathsAsync([text]);
                 Assert.Empty(session.Images);
                 Assert.Equal("Only JPEG and PNG photos can be imported.", session.StatusMessage);
@@ -82,10 +83,10 @@ public sealed class GalleryEmptyStateTests
         AvaloniaTestRuntime.RunAsync(() =>
         {
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("en-US", 980, 620);
-            var view = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
-            var controls = new Control[] {
-                Find<Button>(view, "GalleryExportButton"),
-                Find<Button>(view, "GalleryEmptyImportButton"),
+            var       view    = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+            var controls = new Control[]
+            {
+                Find<Button>(view, "GalleryExportButton"), Find<Button>(view, "GalleryEmptyImportButton"),
                 Find<TabControl>(view, "GalleryInspectorTabs").GetVisualDescendants().OfType<TabItem>().First(),
             };
             Assert.All(controls, control => Assert.NotNull(control.FocusAdorner));
@@ -99,15 +100,17 @@ public sealed class GalleryEmptyStateTests
             using var fixture = new GalleryWorkspaceLayoutTests.Fixture("en-US", 980, 620);
             await fixture.Workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
             fixture.Arrange();
-            var view = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+            var view   = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
             var scroll = Find<ScrollViewer>(view, "GalleryStyleStripScroll");
             Assert.True(scroll.Extent.Width > scroll.Viewport.Width, "The style strip should overflow at 980px.");
 
-            static PointerWheelEventArgs Wheel(Control source, Vector delta) => new(source, new Pointer(1, PointerType.Mouse, true),
+            static PointerWheelEventArgs Wheel(Control source, Vector delta) => new(source,
+                new Pointer(1, PointerType.Mouse, true),
                 TopLevel.GetTopLevel(source)!, default, 0, new PointerPointProperties(), KeyModifiers.None, delta)
             {
                 RoutedEvent = InputElement.PointerWheelChangedEvent,
             };
+
             var card = scroll.GetVisualDescendants().OfType<Button>().First();
             card.RaiseEvent(Wheel(card, new Vector(0, -1)));
             Assert.Equal(GalleryStyleStripView.WheelStep, scroll.Offset.X, 3);

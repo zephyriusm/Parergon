@@ -10,24 +10,37 @@ namespace Parergon.App.ViewModels;
 
 /// <summary>One InfoBar offered in the composition panel, named by where it sits.</summary>
 public sealed record StudioPlacementOption(string InfoBarId, string DisplayName);
+
 public sealed record StudioContainerOption(string NodeId, string DisplayName);
 
 public sealed partial class StudioWorkspaceViewModel
 {
     private readonly StudioCompositionEditor _compositionEditor;
-    private StudioPlacementOption? _selectedPlacement;
-    private StudioContainerOption? _moveDestination;
-    private FrameSide _targetFrameSide = FrameSide.Right;
-    private string _destinationIndex = "0";
-    private string _destinationRow = "0";
-    private string _destinationColumn = "0";
-    private string _gridColumnCount = "2";
-    private IAsyncRelayCommand? _applyToGalleryCommand;
-    private bool _isRefreshingComposition;
+    private          StudioPlacementOption?  _selectedPlacement;
+    private          StudioContainerOption?  _moveDestination;
+    private          FrameSide               _targetFrameSide   = FrameSide.Right;
+    private          string                  _destinationIndex  = "0";
+    private          string                  _destinationRow    = "0";
+    private          string                  _destinationColumn = "0";
+    private          string                  _gridColumnCount   = "2";
+    private          IAsyncRelayCommand?     _applyToGalleryCommand;
+    private          bool                    _isRefreshingComposition;
 
-    public ObservableCollection<StudioPlacementOption> PlacementOptions { get; } = [];
-    public ObservableCollection<StudioContainerOption> ContainerOptions { get; } = [];
-    public IReadOnlyList<FrameSide> FrameSides { get; } = Enum.GetValues<FrameSide>();
+    public ObservableCollection<StudioPlacementOption> PlacementOptions
+    {
+        get;
+    } = [];
+
+    public ObservableCollection<StudioContainerOption> ContainerOptions
+    {
+        get;
+    } = [];
+
+    public IReadOnlyList<FrameSide> FrameSides
+    {
+        get;
+    } = Enum.GetValues<FrameSide>();
+
     public FrameSide TargetFrameSide
     {
         get => _targetFrameSide;
@@ -39,6 +52,7 @@ public sealed partial class StudioWorkspaceViewModel
             }
         }
     }
+
     public StudioPlacementOption? SelectedPlacement
     {
         get => _selectedPlacement;
@@ -59,12 +73,14 @@ public sealed partial class StudioWorkspaceViewModel
                 OnPropertyChanged();
                 return;
             }
+
             SettleInputs();
             _selectedPlacement = value;
             var root = RootNodes.FirstOrDefault(node => node.InfoBarId == value?.InfoBarId);
             SetSelectedNode(root);
         }
     }
+
     public StudioContainerOption? MoveDestination
     {
         get => _moveDestination;
@@ -77,31 +93,45 @@ public sealed partial class StudioWorkspaceViewModel
 
             if (SetProperty(ref _moveDestination, value))
             {
-                var target = Flatten(RootNodes).FirstOrDefault(node => node.NodeId == value?.NodeId)?.Node as ContainerNode;
+                var target =
+                    Flatten(RootNodes).FirstOrDefault(node => node.NodeId == value?.NodeId)?.Node as ContainerNode;
                 DestinationIndex = (target?.Children.Length ?? 0).ToString(CultureInfo.InvariantCulture);
                 OnPropertyChanged(nameof(IsDestinationGrid));
                 RefreshCompositionCommands();
             }
         }
     }
+
     public bool IsDestinationGrid => Flatten(RootNodes).Any(node => node.NodeId == MoveDestination?.NodeId
-        && node.Node is ContainerNode { Layout: GridLayout });
+                                                                    && node.Node is ContainerNode
+                                                                    {
+                                                                        Layout: GridLayout
+                                                                    });
+
     public string DestinationIndex
     {
-        get => _destinationIndex; set => SetProperty(ref _destinationIndex, value);
+        get => _destinationIndex;
+        set => SetProperty(ref _destinationIndex, value);
     }
+
     public string DestinationRow
     {
-        get => _destinationRow; set => SetProperty(ref _destinationRow, value);
+        get => _destinationRow;
+        set => SetProperty(ref _destinationRow, value);
     }
+
     public string DestinationColumn
     {
-        get => _destinationColumn; set => SetProperty(ref _destinationColumn, value);
+        get => _destinationColumn;
+        set => SetProperty(ref _destinationColumn, value);
     }
+
     public string GridColumnCount
     {
-        get => _gridColumnCount; set => SetProperty(ref _gridColumnCount, value);
+        get => _gridColumnCount;
+        set => SetProperty(ref _gridColumnCount, value);
     }
+
     public IAsyncRelayCommand? ApplyToGalleryCommand
     {
         get => _applyToGalleryCommand;
@@ -112,34 +142,42 @@ public sealed partial class StudioWorkspaceViewModel
     {
         get;
     }
+
     public RelayCommand AddOverlayPlacementCommand
     {
         get;
     }
+
     public RelayCommand DuplicatePlacementCommand
     {
         get;
     }
+
     public RelayCommand RemovePlacementCommand
     {
         get;
     }
+
     public RelayCommand RemovePlacementWithDependentsCommand
     {
         get;
     }
+
     public RelayCommand DuplicateNodeCommand
     {
         get;
     }
+
     public RelayCommand MoveToContainerCommand
     {
         get;
     }
+
     public RelayCommand ConvertToStackCommand
     {
         get;
     }
+
     public RelayCommand ConvertToGridCommand
     {
         get;
@@ -151,11 +189,15 @@ public sealed partial class StudioWorkspaceViewModel
         try
         {
             var definition = HasDraft ? _activeDraft!.WorkingDefinition : null;
-            var placements = definition is null ? [] : definition.InfoBars.Select(bar =>
-            {
-                var kind = definition.SideOf(bar.Id) is { } side ? side.ToString() : Text("Studio_Overlay", "Overlay");
-                return new StudioPlacementOption(bar.Id, kind + " · " + bar.Id[..Math.Min(8, bar.Id.Length)]);
-            }).ToArray();
+            var placements = definition is null
+                ? []
+                : definition.InfoBars.Select(bar =>
+                {
+                    var kind = definition.SideOf(bar.Id) is { } side
+                        ? side.ToString()
+                        : Text("Studio_Overlay", "Overlay");
+                    return new StudioPlacementOption(bar.Id, kind + " · " + bar.Id[..Math.Min(8, bar.Id.Length)]);
+                }).ToArray();
             SynchronizeOptions(PlacementOptions, placements, option => option.InfoBarId);
             _selectedPlacement = PlacementOptions.FirstOrDefault(option => option.InfoBarId == node?.InfoBarId);
             var containers = Flatten(RootNodes).Where(item => item.Node is ContainerNode)
@@ -163,10 +205,13 @@ public sealed partial class StudioWorkspaceViewModel
                     item.DisplayName + " · " + item.NodeId[..Math.Min(8, item.NodeId.Length)])).ToArray();
             SynchronizeOptions(ContainerOptions, containers, option => option.NodeId);
             _moveDestination = ContainerOptions.FirstOrDefault(option => option.NodeId == node?.ParentNodeId)
-                ?? ContainerOptions.FirstOrDefault(option => option.NodeId != node?.NodeId);
+                               ?? ContainerOptions.FirstOrDefault(option => option.NodeId != node?.NodeId);
             _destinationIndex = Math.Max(0, node?.Index ?? 0).ToString(CultureInfo.InvariantCulture);
-            foreach (var property in new[] { nameof(PlacementOptions), nameof(SelectedPlacement), nameof(ContainerOptions),
-                nameof(MoveDestination), nameof(DestinationIndex), nameof(IsDestinationGrid) })
+            foreach (var property in new[]
+                     {
+                         nameof(PlacementOptions), nameof(SelectedPlacement), nameof(ContainerOptions),
+                         nameof(MoveDestination), nameof(DestinationIndex), nameof(IsDestinationGrid)
+                     })
             {
                 OnPropertyChanged(property);
             }
@@ -177,7 +222,8 @@ public sealed partial class StudioWorkspaceViewModel
         }
     }
 
-    private static void SynchronizeOptions<T>(ObservableCollection<T> current, IReadOnlyList<T> desired, Func<T, string> identity)
+    private static void SynchronizeOptions<T>(ObservableCollection<T> current, IReadOnlyList<T> desired,
+        Func<T, string> identity)
     {
         for (var index = 0; index < desired.Count; index++)
         {
@@ -200,6 +246,7 @@ public sealed partial class StudioWorkspaceViewModel
                 }
             }
         }
+
         while (current.Count > desired.Count)
         {
             current.RemoveAt(current.Count - 1);
@@ -214,7 +261,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        var draft = _activeDraft!;
+        var draft   = _activeDraft!;
         var capture = draft.CaptureEdit(SelectedNode?.NodeId, SelectedPlacement?.InfoBarId);
         try
         {
@@ -240,9 +287,12 @@ public sealed partial class StudioWorkspaceViewModel
         _selectedPlacement = bar is null ? null : new(bar.Id, "");
     }
 
-    private bool IsFrameSideAvailable => HasDraft && _activeDraft!.WorkingDefinition.Frame.Edge(TargetFrameSide) is not InfoBarFrameEdge;
+    private bool IsFrameSideAvailable =>
+        HasDraft && _activeDraft!.WorkingDefinition.Frame.Edge(TargetFrameSide) is not InfoBarFrameEdge;
+
     private bool CanCopyPlacement => CanStructureEdit && SelectedPlacement is not null
-        && (_activeDraft!.WorkingDefinition.FindBar(SelectedPlacement.InfoBarId) is OverlayInfoBar || IsFrameSideAvailable);
+                                                      && (_activeDraft!.WorkingDefinition.FindBar(SelectedPlacement
+                                                          .InfoBarId) is OverlayInfoBar || IsFrameSideAvailable);
 
     private void AddPlacement(bool overlay) => RunCompositionEdit(() => _compositionEditor.AddInfoBar(
         _activeDraft!.WorkingDefinition, overlay ? null : TargetFrameSide));
@@ -250,7 +300,7 @@ public sealed partial class StudioWorkspaceViewModel
     private void CopyPlacement() => RunCompositionEdit(() =>
     {
         var draft = _activeDraft!;
-        var bar = draft.WorkingDefinition.FindBar(SelectedPlacement!.InfoBarId)!;
+        var bar   = draft.WorkingDefinition.FindBar(SelectedPlacement!.InfoBarId)!;
         return _compositionEditor.DuplicateInfoBar(draft.WorkingDefinition,
             bar.Id, bar is FrameInfoBar ? TargetFrameSide : null);
     });
@@ -277,6 +327,7 @@ public sealed partial class StudioWorkspaceViewModel
                 return _compositionEditor.DuplicateNode(draft.WorkingDefinition,
                     node.NodeId, MoveDestination.NodeId, index, layout);
             }
+
             var result = _structureEditor.MoveNode(draft.WorkingDefinition,
                 node.NodeId, MoveDestination.NodeId, index, layout);
             var bar = result.Definition.InfoBars.First(item => ContainsNode(item.Root, node.NodeId));
@@ -300,30 +351,42 @@ public sealed partial class StudioWorkspaceViewModel
                 throw new StudioInputException("Studio_InvalidGridColumns", "Choose between 1 and 64 Grid columns.");
             }
 
-            ContainerLayoutSpec layout = grid ? new GridLayout
-            {
-                Columns = Enumerable.Range(0, columns).Select(_ => (AxisSize)new FillAxisSize()).ToImmutableArray(),
-                Rows = Enumerable.Range(0, Math.Max(1, (container.Children.Length + columns - 1) / columns))
-                            .Select(_ => (AxisSize)new ContentAxisSize()).ToImmutableArray(),
-            } : new StackLayout { Direction = StackDirection.Horizontal };
+            ContainerLayoutSpec layout = grid
+                ? new GridLayout
+                {
+                    Columns = Enumerable.Range(0, columns).Select(_ => (AxisSize)new FillAxisSize()).ToImmutableArray(),
+                    Rows = Enumerable.Range(0, Math.Max(1, (container.Children.Length + columns - 1) / columns))
+                        .Select(_ => (AxisSize)new ContentAxisSize()).ToImmutableArray(),
+                }
+                : new StackLayout { Direction = StackDirection.Horizontal };
             var slots = container.Children.Select((child, index) => (child.Node.NodeId,
-                Layout: grid ? new ChildLayout { Row = index / columns, Column = index % columns } : new ChildLayout()))
+                    Layout: grid
+                        ? new ChildLayout { Row = index / columns, Column = index % columns }
+                        : new ChildLayout()))
                 .ToDictionary(item => item.NodeId, item => item.Layout, StringComparer.Ordinal);
             return _structureEditor.ConvertLayout(capture.Definition, container.NodeId, layout, slots);
         });
     }
 
-    private static int ParseIndex(string text) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value >= 0
-        ? value : throw new StudioInputException("Studio_InvalidIndex", "Enter a nonnegative whole number for the index or cell.");
+    private static int ParseIndex(string text) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value >= 0
+            ? value
+            : throw new StudioInputException("Studio_InvalidIndex",
+                "Enter a nonnegative whole number for the index or cell.");
 
     private static bool ContainsNode(DesignNode node, string id) => node.NodeId == id
-        || node is ContainerNode container && container.Children.Any(child => ContainsNode(child.Node, id));
+                                                                    || node is ContainerNode container &&
+                                                                    container.Children.Any(child =>
+                                                                        ContainsNode(child.Node, id));
 
     private void RefreshCompositionCommands()
     {
-        foreach (var command in new[] { AddFramePlacementCommand, AddOverlayPlacementCommand, DuplicatePlacementCommand,
-            RemovePlacementCommand, RemovePlacementWithDependentsCommand,
-            DuplicateNodeCommand, MoveToContainerCommand, ConvertToStackCommand, ConvertToGridCommand })
+        foreach (var command in new[]
+                 {
+                     AddFramePlacementCommand, AddOverlayPlacementCommand, DuplicatePlacementCommand,
+                     RemovePlacementCommand, RemovePlacementWithDependentsCommand, DuplicateNodeCommand,
+                     MoveToContainerCommand, ConvertToStackCommand, ConvertToGridCommand
+                 })
         {
             command.NotifyCanExecuteChanged();
         }

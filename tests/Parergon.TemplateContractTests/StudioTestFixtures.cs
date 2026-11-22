@@ -9,16 +9,19 @@ internal static class StudioTestFixtures
     /// <summary>An empty overlay InfoBar on the photo, with node IDs derived from its own ID.</summary>
     public static OverlayInfoBar Overlay(string id = "overlay") => new()
     {
-        Id = id,
+        Id         = id,
         Background = new SolidBackground { Color = "#FFFFFFFF" },
-        Reference = new PhotoOverlayReference(),
-        Root = new ContainerNode { NodeId = id + "-root", Layout = new StackLayout { Direction = StackDirection.Horizontal } },
+        Reference  = new PhotoOverlayReference(),
+        Root = new ContainerNode
+        {
+            NodeId = id + "-root", Layout = new StackLayout { Direction = StackDirection.Horizontal }
+        },
     };
 
     /// <summary>The fixture's frame InfoBar moved to the given side, or removed when no side is given.</summary>
     public static TemplateDefinition OnSide(TemplateDefinition definition, FrameSide? side)
     {
-        var bar = definition.FrameBars().Single();
+        var bar   = definition.FrameBars().Single();
         var empty = new NoFrameEdge();
         var frame = new DesignFrame { Top = empty, Right = empty, Bottom = empty, Left = empty };
         return definition with
@@ -37,16 +40,16 @@ internal static class StudioTestFixtures
         var id = builtIn ? "classic_camera" : "58748a06a4844e30a73e70a990d816d1";
         return new TemplateLibraryDocument
         {
-            SchemaVersion = 2,
-            TemplateId = id,
-            Name = "Camera",
-            Description = "Description",
-            Source = builtIn ? TemplateSourceKind.BuiltIn : TemplateSourceKind.User,
-            ThumbnailId = "preview.classic",
+            SchemaVersion   = 2,
+            TemplateId      = id,
+            Name            = "Camera",
+            Description     = "Description",
+            Source          = builtIn ? TemplateSourceKind.BuiltIn : TemplateSourceKind.User,
+            ThumbnailId     = "preview.classic",
             CurrentRevision = new TemplateRevision { TemplateId = id, ContentRevision = 3, Snapshot = snapshot },
-            EntryVersion = 7,
-            CreatedAt = new DateTimeOffset(2026, 10, 27, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 10, 27, 1, 0, 0, TimeSpan.Zero),
+            EntryVersion    = 7,
+            CreatedAt       = new DateTimeOffset(2026, 10, 27, 0, 0, 0, TimeSpan.Zero),
+            UpdatedAt       = new DateTimeOffset(2026, 10, 27, 1, 0, 0, TimeSpan.Zero),
         };
     }
 }
@@ -54,48 +57,74 @@ internal static class StudioTestFixtures
 internal sealed class ControlledStudioRepository : ITemplateLibraryRepository
 {
     private readonly TemplateDocumentSerializer _serializer = new();
-    private int _calls;
+    private          int                        _calls;
 
     public ControlledStudioRepository(TemplateLibraryDocument initial) => Latest = initial;
 
     public TemplateLibraryDocument Latest
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public bool PauseWrites
     {
-        get; init;
+        get;
+        init;
     }
+
     public bool ConflictOnDelete
     {
-        get; init;
+        get;
+        init;
     }
+
     public Exception? Failure
     {
-        get; init;
+        get;
+        init;
     }
+
     public Action? AfterCommit
     {
-        get; init;
+        get;
+        init;
     }
+
     public int Calls => _calls;
-    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Started
+    {
+        get;
+    } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Release
+    {
+        get;
+    } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public TemplateEntryMetadata? CapturedMetadata
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public TemplateSnapshot? CapturedSnapshot
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public string? DeletedTemplateId
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public long? DeletedExpectedVersion
     {
-        get; private set;
+        get;
+        private set;
     }
 
     public Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(CancellationToken cancellationToken = default) =>
@@ -127,7 +156,8 @@ internal sealed class ControlledStudioRepository : ITemplateLibraryRepository
         {
             throw new TemplateLibraryConflictException(templateId, expectedEntryVersion, Latest);
         }
-        DeletedTemplateId = templateId;
+
+        DeletedTemplateId      = templateId;
         DeletedExpectedVersion = expectedEntryVersion;
         return Task.CompletedTask;
     }
@@ -154,28 +184,31 @@ internal sealed class ControlledStudioRepository : ITemplateLibraryRepository
         {
             throw new TemplateLibraryConflictException(id, expected!.Value, Latest);
         }
+
         var templateId = id ?? Guid.NewGuid().ToString("N");
         var document = new TemplateLibraryDocument
         {
             SchemaVersion = 2,
-            TemplateId = templateId,
-            Name = metadata.Name,
-            Description = metadata.Description,
-            Tags = metadata.Tags,
-            Category = metadata.Category,
-            Source = TemplateSourceKind.User,
-            ThumbnailId = metadata.ThumbnailId,
-            Origin = metadata.Origin,
+            TemplateId    = templateId,
+            Name          = metadata.Name,
+            Description   = metadata.Description,
+            Tags          = metadata.Tags,
+            Category      = metadata.Category,
+            Source        = TemplateSourceKind.User,
+            ThumbnailId   = metadata.ThumbnailId,
+            Origin        = metadata.Origin,
             CurrentRevision = new TemplateRevision
             {
                 TemplateId = templateId,
-                ContentRevision = id is null ? 1 : Latest.CurrentRevision.ContentRevision
-                    + (snapshot.ContentHash == Latest.CurrentRevision.Snapshot.ContentHash ? 0 : 1),
+                ContentRevision = id is null
+                    ? 1
+                    : Latest.CurrentRevision.ContentRevision
+                      + (snapshot.ContentHash == Latest.CurrentRevision.Snapshot.ContentHash ? 0 : 1),
                 Snapshot = snapshot,
             },
             EntryVersion = id is null ? 1 : Latest.EntryVersion + 1,
-            CreatedAt = id is null ? Latest.CreatedAt.AddDays(1) : Latest.CreatedAt,
-            UpdatedAt = Latest.UpdatedAt.AddDays(1),
+            CreatedAt    = id is null ? Latest.CreatedAt.AddDays(1) : Latest.CreatedAt,
+            UpdatedAt    = Latest.UpdatedAt.AddDays(1),
         };
         Latest = _serializer.Deserialize(_serializer.Serialize(document));
         AfterCommit?.Invoke();

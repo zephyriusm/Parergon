@@ -13,7 +13,10 @@ public partial class ExportSettingsFormView : UserControl
     }
 
     /// <summary>Keeps RadioButton groups isolated when this form is mounted in both the inspector and modal.</summary>
-    public string FormatGroupName { get; } = $"OutputFormat_{Guid.NewGuid():N}";
+    public string FormatGroupName
+    {
+        get;
+    } = $"OutputFormat_{Guid.NewGuid():N}";
 
     private async void OnChooseOutputFolderClick(object? sender, RoutedEventArgs e)
     {
@@ -38,8 +41,8 @@ public partial class ExportSettingsFormView : UserControl
 
         var folders = await storageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = viewModel.FolderPickerTitle,
-            AllowMultiple = false,
+            Title                  = viewModel.FolderPickerTitle,
+            AllowMultiple          = false,
             SuggestedStartLocation = suggestedStartLocation,
         });
         if (folders.Count == 0 || string.IsNullOrWhiteSpace(folders[0].Path.LocalPath))

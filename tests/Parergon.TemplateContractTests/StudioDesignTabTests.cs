@@ -23,7 +23,9 @@ namespace Parergon.TemplateContractTests;
 public sealed class StudioDesignTabTests
 {
     private static readonly TemplateDocumentSerializer Serializer = new();
-    private static readonly string[] TextFieldExamples = [
+
+    private static readonly string[] TextFieldExamples =
+    [
         "SONY", "ILCE-6700", "SIGMA", "18-50mm F2.8 DC DN", "50mm", "75mm", "f/2.8", "1/250s", "ISO 400",
         "2026-11-17 14:30:45", "30.5728° N, 104.0668° E", "Chang He",
     ];
@@ -33,8 +35,8 @@ public sealed class StudioDesignTabTests
     {
         using var workspace = Open();
         Select(workspace, "exposure");
-        var editor = workspace.ContentEditor!;
-        var draft = workspace.ActiveDraft!;
+        var editor     = workspace.ContentEditor!;
+        var draft      = workspace.ActiveDraft!;
         var definition = Serializer.SerializeDefinition(draft.WorkingDefinition);
         Assert.True(editor.ShowsFieldExamples);
         Assert.Equal(TextFieldExamples, editor.ChipFieldOptions.Select(option => option.Detail));
@@ -42,7 +44,14 @@ public sealed class StudioDesignTabTests
         Assert.All(editor.TextChips, chip => Assert.Null(chip.Detail));
 
         await workspace.SetPreviewPhotoAsync("different-camera.jpg", TestContext.Current.CancellationToken,
-            new ImageMetadataOverride { HasCamera = true, CameraMake = "NIKON", CameraModel = "Z8", HasIso = true, Iso = 6400 });
+            new ImageMetadataOverride
+            {
+                HasCamera   = true,
+                CameraMake  = "NIKON",
+                CameraModel = "Z8",
+                HasIso      = true,
+                Iso         = 6400
+            });
         await workspace.SetPreviewPhotoAsync("another-camera.jpg", TestContext.Current.CancellationToken,
             new ImageMetadataOverride { HasCamera = true, CameraMake = "Canon", CameraModel = "EOS R5" });
         Assert.Same(editor, workspace.ContentEditor);
@@ -81,61 +90,74 @@ public sealed class StudioDesignTabTests
     }
 
     [Fact]
-    public Task Example_menu_labels_are_only_shown_in_studio_while_gallery_keeps_live_photo_values() => AvaloniaTestRuntime.RunAsync(async () =>
-    {
-        new LocalizationService("zh-CN", preferencePath: null).Initialize();
-        using var workspace = Open();
-        Select(workspace, "camera-model");
-        await WithFieldMenuAsync(workspace.ContentEditor!, panel =>
+    public Task Example_menu_labels_are_only_shown_in_studio_while_gallery_keeps_live_photo_values() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
         {
-            var hint = panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryFieldExamplesHint");
-            Assert.True(hint.IsVisible);
-            Assert.Equal("示例数据", hint.Text);
-            var example = panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryCustomTextExample");
-            Assert.True(example.IsVisible);
-            Assert.Equal("我的摄影作品", example.Text);
-            // Expand only the review image's scroll viewport so every entry can be inspected at the real menu width.
-            panel.GetLogicalDescendants().OfType<ScrollViewer>().Single().MaxHeight = double.PositiveInfinity;
-            panel.Measure(Size.Infinity);
-            panel.Arrange(new Rect(panel.DesiredSize));
-            var repository = new DirectoryInfo(AppContext.BaseDirectory);
-            while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "Parergon.slnx")))
+            new LocalizationService("zh-CN", preferencePath: null).Initialize();
+            using var workspace = Open();
+            Select(workspace, "camera-model");
+            await WithFieldMenuAsync(workspace.ContentEditor!, panel =>
             {
-                repository = repository.Parent;
-            }
+                var hint = panel.GetLogicalDescendants().OfType<TextBlock>()
+                    .Single(text => text.Name == "GalleryFieldExamplesHint");
+                Assert.True(hint.IsVisible);
+                Assert.Equal("示例数据", hint.Text);
+                var example = panel.GetLogicalDescendants().OfType<TextBlock>()
+                    .Single(text => text.Name == "GalleryCustomTextExample");
+                Assert.True(example.IsVisible);
+                Assert.Equal("我的摄影作品", example.Text);
+                // Expand only the review image's scroll viewport so every entry can be inspected at the real menu width.
+                panel.GetLogicalDescendants().OfType<ScrollViewer>().Single().MaxHeight = double.PositiveInfinity;
+                panel.Measure(Size.Infinity);
+                panel.Arrange(new Rect(panel.DesiredSize));
+                var repository = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "Parergon.slnx")))
+                {
+                    repository = repository.Parent;
+                }
 
-            Assert.NotNull(repository);
-            var directory = Path.Combine(repository.FullName, "build", "photo-panel-review-20261117");
-            Directory.CreateDirectory(directory);
-            using var bitmap = new RenderTargetBitmap(new PixelSize((int)Math.Ceiling(panel.Bounds.Width), (int)Math.Ceiling(panel.Bounds.Height)));
-            bitmap.Render(panel);
-            bitmap.Save(Path.Combine(directory, "studio-field-examples.png"), PngBitmapEncoderOptions.Default);
+                Assert.NotNull(repository);
+                var directory = Path.Combine(repository.FullName, "build", "photo-panel-review-20261117");
+                Directory.CreateDirectory(directory);
+                using var bitmap = new RenderTargetBitmap(new PixelSize((int)Math.Ceiling(panel.Bounds.Width),
+                    (int)Math.Ceiling(panel.Bounds.Height)));
+                bitmap.Render(panel);
+                bitmap.Save(Path.Combine(directory, "studio-field-examples.png"), PngBitmapEncoderOptions.Default);
+            });
+
+            var rule = new CapabilityRule
+            {
+                Target = new TemplateCapabilityTarget(), Property = "text.content", Mode = CapabilityMode.Editable
+            };
+            var gallery = new GalleryFieldEditorViewModel(new(rule.Target, rule),
+                new GalleryValue<DesignTextContent>(new()
+                {
+                    Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }],
+                }), _ => Task.CompletedTask, _ => Task.CompletedTask,
+                new LocalizationService("zh-CN", preferencePath: null));
+            var metadata = new ImageMetadata { CameraMake = "NIKON", CameraModel = "Z8" };
+            gallery.MetadataPreview = field => GalleryMetadataPreview.Format(metadata, field);
+            Assert.False(gallery.ShowsFieldExamples);
+            Assert.Null(gallery.CustomTextExample);
+            Assert.Equal("Z8",
+                gallery.ChipFieldOptions.Single(option => option.Field == MetadataFieldNames.CameraModel).Detail);
+            Assert.Equal("Z8", Assert.Single(gallery.TextChips).Detail);
+            await WithFieldMenuAsync(gallery, panel =>
+            {
+                Assert.False(panel.GetLogicalDescendants().OfType<TextBlock>()
+                    .Single(text => text.Name == "GalleryFieldExamplesHint").IsVisible);
+                Assert.False(panel.GetLogicalDescendants().OfType<TextBlock>()
+                    .Single(text => text.Name == "GalleryCustomTextExample").IsVisible);
+            });
+
+            metadata                = new ImageMetadata { CameraMake = "Canon", CameraModel = "EOS R5" };
+            gallery.MetadataPreview = field => GalleryMetadataPreview.Format(metadata, field);
+            Assert.Equal("EOS R5",
+                gallery.ChipFieldOptions.Single(option => option.Field == MetadataFieldNames.CameraModel).Detail);
+            Assert.Equal("EOS R5", Assert.Single(gallery.TextChips).Detail);
+            Assert.False(gallery.IsDirty);
+            Assert.Equal(0, gallery.InputRevision);
         });
-
-        var rule = new CapabilityRule { Target = new TemplateCapabilityTarget(), Property = "text.content", Mode = CapabilityMode.Editable };
-        var gallery = new GalleryFieldEditorViewModel(new(rule.Target, rule), new GalleryValue<DesignTextContent>(new()
-        {
-            Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }],
-        }), _ => Task.CompletedTask, _ => Task.CompletedTask, new LocalizationService("zh-CN", preferencePath: null));
-        var metadata = new ImageMetadata { CameraMake = "NIKON", CameraModel = "Z8" };
-        gallery.MetadataPreview = field => GalleryMetadataPreview.Format(metadata, field);
-        Assert.False(gallery.ShowsFieldExamples);
-        Assert.Null(gallery.CustomTextExample);
-        Assert.Equal("Z8", gallery.ChipFieldOptions.Single(option => option.Field == MetadataFieldNames.CameraModel).Detail);
-        Assert.Equal("Z8", Assert.Single(gallery.TextChips).Detail);
-        await WithFieldMenuAsync(gallery, panel =>
-        {
-            Assert.False(panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryFieldExamplesHint").IsVisible);
-            Assert.False(panel.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Name == "GalleryCustomTextExample").IsVisible);
-        });
-
-        metadata = new ImageMetadata { CameraMake = "Canon", CameraModel = "EOS R5" };
-        gallery.MetadataPreview = field => GalleryMetadataPreview.Format(metadata, field);
-        Assert.Equal("EOS R5", gallery.ChipFieldOptions.Single(option => option.Field == MetadataFieldNames.CameraModel).Detail);
-        Assert.Equal("EOS R5", Assert.Single(gallery.TextChips).Detail);
-        Assert.False(gallery.IsDirty);
-        Assert.Equal(0, gallery.InputRevision);
-    });
 
     [Fact]
     public async Task Text_style_shows_the_values_in_use_and_writes_only_what_changed()
@@ -146,14 +168,15 @@ public sealed class StudioDesignTabTests
         // The text sets nothing itself: it shows the template's font and colour and its shared style's size.
         Assert.Null(Node(workspace, "camera-model").TextStyle);
         Assert.Equal(("montserrat", 400, false, "26", "#FF111111", "Left", ""),
-            (style.Family!.Value, style.WeightValue, style.IsItalic, style.FontSize, style.Color, style.Align!.Value, style.LineHeight));
+            (style.Family!.Value, style.WeightValue, style.IsItalic, style.FontSize, style.Color, style.Align!.Value,
+                style.LineHeight));
         Assert.False(style.ResetCommand.CanExecute("size"));
         // The text is as wide as its line, so alignment could not show: it is not offered, and italic takes its place.
         Assert.Equal((false, 0), (style.ShowsAlignment, style.ItalicColumn));
 
         style.FontSize = "30";
-        style.Color = "#ff0000";
-        style.Weight = style.WeightOptions.Single(option => option.Value == "bold");
+        style.Color    = "#ff0000";
+        style.Weight   = style.WeightOptions.Single(option => option.Value == "bold");
         style.AlignCenterCommand.Execute(null);
         style.LineHeight = "1.4";
         await workspace.LiveApplyWork;
@@ -189,27 +212,36 @@ public sealed class StudioDesignTabTests
         Assert.True(workspace.HasError);
         Assert.Null(Node(workspace, "camera-model").TextStyle!.FontSize);
         style.FontSize = "26";
-        style.Color = "red";
+        style.Color    = "red";
         await workspace.LiveApplyWork;
         Assert.True(workspace.HasError);
-        Assert.Equal("#FFFF0000", Assert.IsType<SolidForeground>(Node(workspace, "camera-model").TextStyle!.Foreground!.Value).Color);
+        Assert.Equal("#FFFF0000",
+            Assert.IsType<SolidForeground>(Node(workspace, "camera-model").TextStyle!.Foreground!.Value).Color);
     }
 
     [Fact]
     public void The_weight_list_follows_the_font_and_a_missing_weight_or_italic_is_never_refused()
     {
         static Parergon.App.Models.Fonts.FontResource Face(string family, int weight, string style = "normal") =>
-            new("font." + family + "." + weight + style, family, family, style, weight, family + ".ttf", family + ".ttf", true);
-        var faces = new[] {
+            new("font." + family + "." + weight + style, family, family, style, weight, family + ".ttf",
+                family + ".ttf", true);
+
+        var faces = new[]
+        {
             Face("sans", 300), Face("sans", 400), Face("sans", 600), Face("sans", 700), Face("sans", 400, "italic"),
             Face("hand", 400), Face("demi", 400), Face("demi", 600), Face("math", 400),
         };
         var parent = new StudioTextStyleEditorViewModel.Resolved("sans", 400, FontSlant.Normal, ["math"], 16,
             new SolidForeground { Color = "#FF000000" }, TextAlignment.Left, null);
-        var text = new TextNode { NodeId = "t", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "x" }] } };
+        var text = new TextNode
+        {
+            NodeId = "t", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "x" }] }
+        };
         string? buffered = null;
-        var families = new[] { "sans", "hand", "demi" }.Select(family => new StudioPropertyOption(family, family)).ToArray();
-        var editor = new StudioTextStyleEditorViewModel(text, parent, null, families, faces, (_, value, _) => buffered = value, null,
+        var families = new[] { "sans", "hand", "demi" }.Select(family => new StudioPropertyOption(family, family))
+            .ToArray();
+        var editor = new StudioTextStyleEditorViewModel(text, parent, null, families, faces,
+            (_, value, _) => buffered = value, null,
             new LocalizationService("zh-CN", preferencePath: null));
 
         // A font with every tier lists all four, by name.
@@ -285,14 +317,16 @@ public sealed class StudioDesignTabTests
     [Fact]
     public void A_colour_field_takes_short_long_and_translucent_values_and_shows_opaque_ones_in_six_digits()
     {
-        Assert.False(Parergon.App.Views.ColorField.TryNormalize("12345", out _) || Parergon.App.Views.ColorField.TryNormalize("GGGGGG", out _)
-            || Parergon.App.Views.ColorField.TryNormalize("", out _));
+        Assert.False(Parergon.App.Views.ColorField.TryNormalize("12345", out _) ||
+                     Parergon.App.Views.ColorField.TryNormalize("GGGGGG", out _)
+                     || Parergon.App.Views.ColorField.TryNormalize("", out _));
         Assert.True(Parergon.App.Views.ColorField.TryNormalize("#0a0", out var shortForm));
         Assert.True(Parergon.App.Views.ColorField.TryNormalize("111111", out var opaque));
         Assert.True(Parergon.App.Views.ColorField.TryNormalize("80ff0000", out var translucent));
         Assert.Equal(("#FF00AA00", "#FF111111", "#80FF0000"), (shortForm, opaque, translucent));
         Assert.Equal(("00AA00", "111111", "80FF0000", ""), (Parergon.App.Views.ColorField.Shorten(shortForm),
-            Parergon.App.Views.ColorField.Shorten(opaque), Parergon.App.Views.ColorField.Shorten(translucent), Parergon.App.Views.ColorField.Shorten("")));
+            Parergon.App.Views.ColorField.Shorten(opaque), Parergon.App.Views.ColorField.Shorten(translucent),
+            Parergon.App.Views.ColorField.Shorten("")));
     }
 
     [Fact]
@@ -301,7 +335,7 @@ public sealed class StudioDesignTabTests
         using var workspace = Open();
         Select(workspace, "metadata-group");
         var editor = workspace.NodeEditor!;
-        editor.MainAlign = editor.MainAlignOptions.Single(option => option.Value == nameof(MainAlignment.End));
+        editor.MainAlign  = editor.MainAlignOptions.Single(option => option.Value == nameof(MainAlignment.End));
         editor.CrossAlign = editor.CrossAlignOptions.Single(option => option.Value == nameof(CrossAlignment.Start));
         await workspace.LiveApplyWork;
         var stack = Assert.IsType<StackLayout>(((ContainerNode)Node(workspace, "metadata-group")).Layout);
@@ -322,15 +356,18 @@ public sealed class StudioDesignTabTests
         workspace.NodeEditor!.AlignHorizontalCommand.Execute("Stretch");
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
-        Assert.Equal((StackDirection.Horizontal, MainAlignment.End, CrossAlignment.Stretch), (Stack().Direction, Stack().MainAlign, Stack().CrossAlign));
+        Assert.Equal((StackDirection.Horizontal, MainAlignment.End, CrossAlignment.Stretch),
+            (Stack().Direction, Stack().MainAlign, Stack().CrossAlign));
         var editor = workspace.NodeEditor!;
-        Assert.True(editor.IsAlignRight && editor.IsStretchHeight && editor.CanStretchHeight && !editor.CanStretchWidth);
+        Assert.True(editor.IsAlignRight && editor.IsStretchHeight && editor.CanStretchHeight &&
+                    !editor.CanStretchWidth);
 
         // Turning the stack keeps the objects on the right; a stretched height has no counterpart and becomes the top.
         editor.StackDirection = StackDirection.Vertical;
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
-        Assert.Equal((StackDirection.Vertical, MainAlignment.Start, CrossAlignment.End), (Stack().Direction, Stack().MainAlign, Stack().CrossAlign));
+        Assert.Equal((StackDirection.Vertical, MainAlignment.Start, CrossAlignment.End),
+            (Stack().Direction, Stack().MainAlign, Stack().CrossAlign));
         editor = workspace.NodeEditor!;
         Assert.True(editor.IsAlignRight && editor.IsAlignTop && editor.CanStretchWidth && !editor.CanStretchHeight);
 
@@ -414,21 +451,23 @@ public sealed class StudioDesignTabTests
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var brand = (ContainerNode)Node(workspace, "camera-brand");
-        var line = Assert.IsType<LineSeparator>(Assert.IsType<StackLayout>(brand.Layout).Separator);
+        var line  = Assert.IsType<LineSeparator>(Assert.IsType<StackLayout>(brand.Layout).Separator);
         Assert.Equal(2, line.Width);
         Assert.Equal(new Insets { Left = 8, Right = 8, Top = 4, Bottom = 4 }, brand.Padding);
         Assert.Equal("#FF202020", Assert.IsType<SolidBackground>(brand.Background).Color);
         Assert.Equal((1.5, "#FF000000"), (brand.Border!.Width, brand.Border.Color));
         Assert.Equal((6d, OverflowMode.Visible), (brand.Radius, brand.Overflow));
 
-        workspace.ObjectPanel!.Separator = panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.None);
+        workspace.ObjectPanel!.Separator =
+            panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.None);
         workspace.ObjectPanel.BorderWidth = "";
         await workspace.LiveApplyWork;
         brand = (ContainerNode)Node(workspace, "camera-brand");
         Assert.Null(((StackLayout)brand.Layout).Separator);
         Assert.Null(brand.Border);
 
-        workspace.ObjectPanel.Separator = panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Glyph);
+        workspace.ObjectPanel.Separator =
+            panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Glyph);
         workspace.ObjectPanel.SeparatorText = " ";
         await workspace.LiveApplyWork;
         Assert.True(workspace.HasError);
@@ -471,9 +510,11 @@ public sealed class StudioDesignTabTests
         var bar = workspace.ActiveDraft!.WorkingDefinition.FindBar("classic-info")!;
         Assert.Equal("#FF101010", Assert.IsType<SolidBackground>(bar.Background).Color);
 
-        workspace.ObjectPanel!.BarBackground = panel.BarBackgroundOptions.Single(option => option.Value == StudioObjectPanelViewModel.Blurred);
+        workspace.ObjectPanel!.BarBackground =
+            panel.BarBackgroundOptions.Single(option => option.Value == StudioObjectPanelViewModel.Blurred);
         await workspace.LiveApplyWork;
-        Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft.WorkingDefinition.FindBar("classic-info")!.Background);
+        Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft.WorkingDefinition.FindBar("classic-info")!
+            .Background);
 
         // The size is changed in the whole layout, beside the frame.
         workspace.EditInWholeLayoutCommand.Execute(null);
@@ -493,11 +534,11 @@ public sealed class StudioDesignTabTests
         Assert.Equal("Logo · Logo", workspace.InspectorTitle);
         Assert.Equal(("auto", "52", "100"), (panel.Source!.Value, panel.LogoSize, panel.Opacity));
 
-        panel.Source = panel.SourceOptions.Single(option => option.Value == "none");
-        panel.LogoSize = "64";
-        panel.Tint = panel.TintOptions.Single(option => option.Value == "solid");
+        panel.Source    = panel.SourceOptions.Single(option => option.Value == "none");
+        panel.LogoSize  = "64";
+        panel.Tint      = panel.TintOptions.Single(option => option.Value == "solid");
         panel.TintColor = "#336699";
-        panel.Opacity = "50";
+        panel.Opacity   = "50";
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var logo = (LogoNode)Node(workspace, "camera-logo");
@@ -514,13 +555,15 @@ public sealed class StudioDesignTabTests
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         Assert.Equal("240", panel.LogoSize);
-        Assert.Equal(240, ((AbsoluteLength)((FixedAxisSize)((LogoNode)Node(workspace, "camera-logo")).Size!.Height).Value).Value);
+        Assert.Equal(240,
+            ((AbsoluteLength)((FixedAxisSize)((LogoNode)Node(workspace, "camera-logo")).Size!.Height).Value).Value);
 
         panel.LogoSize = "4";
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         Assert.Equal("16", panel.LogoSize);
-        Assert.Equal(16, ((AbsoluteLength)((FixedAxisSize)((LogoNode)Node(workspace, "camera-logo")).Size!.Height).Value).Value);
+        Assert.Equal(16,
+            ((AbsoluteLength)((FixedAxisSize)((LogoNode)Node(workspace, "camera-logo")).Size!.Height).Value).Value);
 
         // Switching to Auto clears explicit Size so the template stores automatic sizing.
         panel.LogoSize = "auto";
@@ -531,7 +574,7 @@ public sealed class StudioDesignTabTests
 
         // Newly added Logos start on Auto.
         workspace.AddLogoCommand.Execute(null);
-        var addedId = workspace.SelectedNode!.NodeId;
+        var addedId    = workspace.SelectedNode!.NodeId;
         var addedPanel = workspace.ObjectPanel!;
         Assert.Equal("auto", addedPanel.LogoSize);
         Assert.True(LogoSizePolicy.IsAutomatic(((LogoNode)Node(workspace, addedId)).Size));
@@ -549,13 +592,13 @@ public sealed class StudioDesignTabTests
         using var workspace = Open();
         Select(workspace, "camera-model");
         workspace.AddRuleCommand.Execute(null);
-        var id = workspace.SelectedNode!.NodeId;
+        var id    = workspace.SelectedNode!.NodeId;
         var panel = workspace.ObjectPanel!;
         Assert.True(panel.IsRule && panel.IsHorizontalRule);
         Assert.Equal(("48", "1"), (panel.Length, panel.Thickness));
 
         panel.SetVerticalRuleCommand.Execute(null);
-        panel.Length = "56";
+        panel.Length    = "56";
         panel.Thickness = "2";
         panel.LineColor = "#CCCCCC";
         await workspace.LiveApplyWork;
@@ -607,10 +650,11 @@ public sealed class StudioDesignTabTests
         Assert.True(panel.HasSizeUnderMore);
         Assert.True(workspace.HasTextStyle);
         Assert.Equal("型号 · 卡片", workspace.InspectorTitle);
-        Assert.Equal((StudioObjectPanelViewModel.Fill, StudioObjectPanelViewModel.Content), (panel.WidthMode!.Value, panel.HeightMode!.Value));
+        Assert.Equal((StudioObjectPanelViewModel.Fill, StudioObjectPanelViewModel.Content),
+            (panel.WidthMode!.Value, panel.HeightMode!.Value));
 
         panel.WidthMode = panel.WidthOptions.Single(option => option.Value == StudioObjectPanelViewModel.Fixed);
-        panel.Width = "320";
+        panel.Width     = "320";
         panel.WhenEmpty = panel.EmptyOptions.Single(option => option.Value == nameof(EmptyBehavior.Keep));
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
@@ -623,19 +667,24 @@ public sealed class StudioDesignTabTests
     [Fact]
     public void A_size_the_panel_cannot_express_is_shown_as_file_defined_and_left_alone()
     {
-        var relative = new NodeSize { Width = new ContentAxisSize { Min = new RelativeLength(0.1, LengthReference.PhotoWidth) } };
+        var relative = new NodeSize
+        {
+            Width = new ContentAxisSize { Min = new RelativeLength(0.1, LengthReference.PhotoWidth) }
+        };
         var node = new TextNode
         {
-            NodeId = "text",
-            Size = relative,
+            NodeId  = "text",
+            Size    = relative,
             Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "A" }] },
         };
-        var panel = new StudioObjectPanelViewModel(node, [], (_, _, _) => { }, null, new LocalizationService("zh-CN", preferencePath: null));
+        var panel = new StudioObjectPanelViewModel(node, [], (_, _, _) =>
+        {
+        }, null, new LocalizationService("zh-CN", preferencePath: null));
         Assert.Equal(StudioObjectPanelViewModel.Custom, panel.WidthMode!.Value);
         Assert.Equal("在模板文件中定义", panel.WidthMode.Label);
         Assert.DoesNotContain(panel.HeightOptions, option => option.Value == StudioObjectPanelViewModel.Custom);
 
-        panel.WhenEmpty = panel.EmptyOptions.Single(option => option.Value == nameof(EmptyBehavior.Keep));
+        panel.WhenEmpty  = panel.EmptyOptions.Single(option => option.Value == nameof(EmptyBehavior.Keep));
         panel.HeightMode = panel.HeightOptions.Single(option => option.Value == StudioObjectPanelViewModel.Fill);
         var changed = panel.BuildCandidate(node);
         Assert.Equal(EmptyBehavior.Keep, changed.EmptyBehavior);
@@ -647,7 +696,8 @@ public sealed class StudioDesignTabTests
     {
         var repository = new ControlledStudioRepository(Classic());
         var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
-            new StudioDraftFactory(Serializer, new ApplicationConfigurationService(null, null)), new StudioStructureEditor(Serializer),
+            new StudioDraftFactory(Serializer, new ApplicationConfigurationService(null, null)),
+            new StudioStructureEditor(Serializer),
             Serializer, new LocalizationService("zh-CN", preferencePath: null))
         {
             LiveApplyDelay = TimeSpan.FromMilliseconds(1)
@@ -658,9 +708,9 @@ public sealed class StudioDesignTabTests
 
     private static async Task WithFieldMenuAsync(GalleryFieldEditorViewModel editor, Action<Border> check)
     {
-        var view = new GalleryFieldEditorView { DataContext = editor };
+        var view   = new GalleryFieldEditorView { DataContext = editor };
         var flyout = Assert.IsType<Flyout>(view.FindControl<Button>("GalleryTextChipAdd")!.Flyout);
-        var panel = Assert.IsType<Border>(flyout.Content);
+        var panel  = Assert.IsType<Border>(flyout.Content);
         // Host the actual flyout content without opening a native popup for this binding and render test.
         flyout.Content = null;
         var window = new Window { Content = panel, DataContext = editor };
@@ -669,13 +719,15 @@ public sealed class StudioDesignTabTests
             window.Measure(new Size(420, 900));
             window.Arrange(new Rect(0, 0, 420, 900));
             window.UpdateLayout();
-            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+            }, DispatcherPriority.Background);
             check(panel);
         }
         finally
         {
-            window.Content = null;
-            flyout.Content = panel;
+            window.Content   = null;
+            flyout.Content   = panel;
             view.DataContext = null;
             window.Close();
         }
@@ -687,13 +739,7 @@ public sealed class StudioDesignTabTests
         var snapshot = Serializer.CreateSnapshot(
             Serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json"))));
         var document = StudioTestFixtures.Document();
-        return document with
-        {
-            CurrentRevision = document.CurrentRevision with
-            {
-                Snapshot = snapshot
-            }
-        };
+        return document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
     }
 
     private static IEnumerable<StudioNodeViewModel> All(IEnumerable<StudioNodeViewModel> nodes) =>
@@ -702,7 +748,8 @@ public sealed class StudioDesignTabTests
     private static void Select(StudioWorkspaceViewModel workspace, string id) =>
         workspace.SelectedNode = All(workspace.RootNodes).Single(node => node.NodeId == id);
 
-    private static DesignNode Node(StudioWorkspaceViewModel workspace, string id) => All(workspace.RootNodes).Single(node => node.NodeId == id).Node;
+    private static DesignNode Node(StudioWorkspaceViewModel workspace, string id) =>
+        All(workspace.RootNodes).Single(node => node.NodeId == id).Node;
 
     private static IEnumerable<StudioPropertyEditorViewModel> Descendants(StudioPropertyEditorViewModel editor) =>
         new[] { editor }.Concat(editor.Children.SelectMany(Descendants));

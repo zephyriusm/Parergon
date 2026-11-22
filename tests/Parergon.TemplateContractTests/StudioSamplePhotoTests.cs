@@ -21,7 +21,7 @@ public sealed class StudioSamplePhotoTests
         await File.WriteAllBytesAsync(path, [0], TestContext.Current.CancellationToken);
         try
         {
-            var previews = new RecordingPreviews();
+            var       previews  = new RecordingPreviews();
             using var workspace = Create(previews, new StudioSamplePhoto { Path = path });
             workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
             await workspace.PreviewWork;
@@ -57,7 +57,8 @@ public sealed class StudioSamplePhotoTests
     public void Without_a_sample_file_the_preview_waits_for_a_chosen_photo()
     {
         var previews = new RecordingPreviews();
-        using var workspace = Create(previews, new StudioSamplePhoto { Path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".png") });
+        using var workspace = Create(previews,
+            new StudioSamplePhoto { Path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".png") });
         workspace.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
         Assert.Equal("", workspace.PreviewPhotoPath);
         Assert.Equal(0, previews.Calls);
@@ -77,18 +78,24 @@ public sealed class StudioSamplePhotoTests
     {
         public int Calls
         {
-            get; private set;
-        }
-        public TemplateSnapshot? Snapshot
-        {
-            get; private set;
-        }
-        public ImageMetadataOverride? Metadata
-        {
-            get; private set;
+            get;
+            private set;
         }
 
-        public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
+        public TemplateSnapshot? Snapshot
+        {
+            get;
+            private set;
+        }
+
+        public ImageMetadataOverride? Metadata
+        {
+            get;
+            private set;
+        }
+
+        public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath,
+            double? outputPpi = null,
             int previewLongEdge = 1280, CancellationToken cancellationToken = default) => Record(snapshot, null);
 
         public Task<TemplatePreviewResult> RenderWithMetadataAsync(TemplateSnapshot snapshot, string photoPath,

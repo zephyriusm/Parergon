@@ -101,9 +101,9 @@ public sealed class CameraModelFormatterTests
     {
         var metadata = new ImageMetadata
         {
-            CameraMake = "NIKON CORPORATION",
+            CameraMake  = "NIKON CORPORATION",
             CameraModel = "NIKON Z50_2",
-            RawTags = new Dictionary<string, string> { ["IFD0:Model"] = "NIKON Z50_2" },
+            RawTags     = new Dictionary<string, string> { ["IFD0:Model"] = "NIKON Z50_2" },
         };
 
         var formatted = CameraModelFormatter.Format(metadata.CameraMake, metadata.CameraModel);

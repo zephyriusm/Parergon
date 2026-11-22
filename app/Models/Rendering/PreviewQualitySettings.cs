@@ -20,15 +20,39 @@ public sealed class PreviewQualitySettings
         PreviewProxyLevel.Original,
     ];
 
-    public double OversamplingFactor { get; init; } = 1.25d;
+    public double OversamplingFactor
+    {
+        get;
+        init;
+    } = 1.25d;
 
-    public double UpgradeHysteresisFactor { get; init; } = 1.10d;
+    public double UpgradeHysteresisFactor
+    {
+        get;
+        init;
+    } = 1.10d;
 
-    public double DowngradeHysteresisFactor { get; init; } = 0.70d;
+    public double DowngradeHysteresisFactor
+    {
+        get;
+        init;
+    } = 0.70d;
 
-    public TimeSpan DowngradeDelay { get; init; } = TimeSpan.FromMilliseconds(250);
+    public TimeSpan DowngradeDelay
+    {
+        get;
+        init;
+    } = TimeSpan.FromMilliseconds(250);
 
-    public TimeSpan TemplateDebounce { get; init; } = TimeSpan.FromMilliseconds(75);
+    public TimeSpan TemplateDebounce
+    {
+        get;
+        init;
+    } = TimeSpan.FromMilliseconds(75);
 
-    public IReadOnlyList<PreviewProxyLevel> Levels { get; init; } = DefaultLevels;
+    public IReadOnlyList<PreviewProxyLevel> Levels
+    {
+        get;
+        init;
+    } = DefaultLevels;
 }

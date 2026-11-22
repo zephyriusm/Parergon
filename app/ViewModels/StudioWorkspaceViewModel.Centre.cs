@@ -15,23 +15,35 @@ public sealed partial class StudioWorkspaceViewModel
 {
     /// <summary>Blank space shown around an info bar, as a share of its shorter side, so its edges can be seen.</summary>
     private const double ViewportMargin = 0.08;
-    private const double MinimumViewportMargin = 6;
-    private bool _showFinished;
-    private RelayCommand? _showInfoBarViewCommand;
-    private RelayCommand? _showFinishedViewCommand;
-    private (WriteableBitmap Bitmap, DuRect Viewport, IImage Image)? _croppedPreview;
+
+    private const double                                                   MinimumViewportMargin = 6;
+    private       bool                                                     _showFinished;
+    private       RelayCommand?                                            _showInfoBarViewCommand;
+    private       RelayCommand?                                            _showFinishedViewCommand;
+    private       (WriteableBitmap Bitmap, DuRect Viewport, IImage Image)? _croppedPreview;
 
     /// <summary>The info bar shown in the “Info bar” state: the one holding the selected object.</summary>
     public string? FocusedInfoBarId => IsCanvasSelected ? null : SelectedNode?.InfoBarId;
+
     public bool IsFinishedView => _showFinished || FocusedInfoBarId is null;
-    public bool IsInfoBarView => !IsFinishedView;
+    public bool IsInfoBarView  => !IsFinishedView;
+
     /// <summary>Clicking and dragging in the preview edit the design only in the “Info bar” state.</summary>
     public bool CanEditInPreview => IsInfoBarView && HasDraft && CanStructureEdit;
+
     /// <summary>Gallery's cards for this template sit beside the finished photo.</summary>
     public bool CanShowGalleryPanel => CanShowGalleryView && IsFinishedView && HasDraft;
+
     public bool ShowsGalleryPanel => IsGalleryView && CanShowGalleryPanel;
-    public RelayCommand ShowInfoBarViewCommand => _showInfoBarViewCommand ??= new RelayCommand(ShowInfoBarView, () => HasDraft && RootNodes.Count != 0);
-    public RelayCommand ShowFinishedViewCommand => _showFinishedViewCommand ??= new RelayCommand(() => { _showFinished = true; RefreshCentre(); }, () => HasDraft);
+
+    public RelayCommand ShowInfoBarViewCommand => _showInfoBarViewCommand ??=
+        new RelayCommand(ShowInfoBarView, () => HasDraft && RootNodes.Count != 0);
+
+    public RelayCommand ShowFinishedViewCommand => _showFinishedViewCommand ??= new RelayCommand(() =>
+    {
+        _showFinished = true;
+        RefreshCentre();
+    }, () => HasDraft);
 
     /// <summary>The part of the canvas shown, in canvas du: the whole canvas, or the focused info bar with a little room around it.</summary>
     public DuRect? PreviewViewport
@@ -44,7 +56,8 @@ public sealed partial class StudioWorkspaceViewModel
             }
 
             var canvas = plan.Layout.Canvas;
-            if (IsFinishedView || plan.Layout.Placements.FirstOrDefault(item => item.Id == FocusedInfoBarId) is not { } placement)
+            if (IsFinishedView || plan.Layout.Placements.FirstOrDefault(item => item.Id == FocusedInfoBarId) is not
+                    { } placement)
             {
                 return canvas;
             }
@@ -56,9 +69,9 @@ public sealed partial class StudioWorkspaceViewModel
             }
 
             var margin = Math.Max(MinimumViewportMargin, Math.Min(bounds.Width, bounds.Height) * ViewportMargin);
-            var left = Math.Max(canvas.X, bounds.X - margin);
-            var top = Math.Max(canvas.Y, bounds.Y - margin);
-            var right = Math.Min(canvas.Right, bounds.Right + margin);
+            var left   = Math.Max(canvas.X, bounds.X - margin);
+            var top    = Math.Max(canvas.Y, bounds.Y - margin);
+            var right  = Math.Min(canvas.Right, bounds.Right + margin);
             var bottom = Math.Min(canvas.Bottom, bounds.Bottom + margin);
             return new DuRect(left, top, right - left, bottom - top);
         }
@@ -86,12 +99,12 @@ public sealed partial class StudioWorkspaceViewModel
             }
 
             var (scaleX, scaleY) = (bitmap.PixelSize.Width / canvas.Width, bitmap.PixelSize.Height / canvas.Height);
-            var x = (int)Math.Floor((viewport.X - canvas.X) * scaleX);
-            var y = (int)Math.Floor((viewport.Y - canvas.Y) * scaleY);
-            var width = Math.Clamp((int)Math.Ceiling(viewport.Width * scaleX), 1, bitmap.PixelSize.Width - x);
-            var height = Math.Clamp((int)Math.Ceiling(viewport.Height * scaleY), 1, bitmap.PixelSize.Height - y);
+            var    x      = (int)Math.Floor((viewport.X - canvas.X) * scaleX);
+            var    y      = (int)Math.Floor((viewport.Y - canvas.Y) * scaleY);
+            var    width  = Math.Clamp((int)Math.Ceiling(viewport.Width * scaleX), 1, bitmap.PixelSize.Width - x);
+            var    height = Math.Clamp((int)Math.Ceiling(viewport.Height * scaleY), 1, bitmap.PixelSize.Height - y);
             // A cropped bitmap disposes its source with itself, so it is never disposed here; the source is owned by the preview.
-            IImage image = new CroppedBitmap(bitmap, new PixelRect(x, y, width, height));
+            IImage image  = new CroppedBitmap(bitmap, new PixelRect(x, y, width, height));
             _croppedPreview = (bitmap, viewport, image);
             return image;
         }
@@ -127,8 +140,12 @@ public sealed partial class StudioWorkspaceViewModel
             IsGalleryView = false;
         }
 
-        foreach (var name in new[] { nameof(FocusedInfoBarId), nameof(IsFinishedView), nameof(IsInfoBarView), nameof(CanEditInPreview),
-            nameof(PreviewViewport), nameof(PreviewImage), nameof(CanShowGalleryPanel), nameof(ShowsGalleryPanel) })
+        foreach (var name in new[]
+                 {
+                     nameof(FocusedInfoBarId), nameof(IsFinishedView), nameof(IsInfoBarView),
+                     nameof(CanEditInPreview), nameof(PreviewViewport), nameof(PreviewImage),
+                     nameof(CanShowGalleryPanel), nameof(ShowsGalleryPanel)
+                 })
         {
             OnPropertyChanged(name);
         }

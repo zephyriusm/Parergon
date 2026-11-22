@@ -18,27 +18,31 @@ public partial class FontSizeEditor : UserControl
 {
     public static readonly StyledProperty<string> TextProperty = AvaloniaProperty.Register<FontSizeEditor, string>(
         nameof(Text), "", defaultBindingMode: BindingMode.TwoWay);
+
     /// <summary>The unit shown and typed. The binding behind Text supplies and receives values in this unit.</summary>
-    public static readonly StyledProperty<FontSizeUnit> UnitProperty = AvaloniaProperty.Register<FontSizeEditor, FontSizeUnit>(
-        nameof(Unit), FontSizeUnit.Du);
-    public static readonly RoutedEvent<RoutedEventArgs> ValueCommittedEvent = RoutedEvent.Register<FontSizeEditor, RoutedEventArgs>(
-        nameof(ValueCommitted), RoutingStrategies.Bubble);
+    public static readonly StyledProperty<FontSizeUnit> UnitProperty =
+        AvaloniaProperty.Register<FontSizeEditor, FontSizeUnit>(
+            nameof(Unit), FontSizeUnit.Du);
+
+    public static readonly RoutedEvent<RoutedEventArgs> ValueCommittedEvent =
+        RoutedEvent.Register<FontSizeEditor, RoutedEventArgs>(
+            nameof(ValueCommitted), RoutingStrategies.Bubble);
 
     private readonly ListBox _presets;
-    private bool _updatingInput;
-    private bool _updatingPresets;
-    private bool _hasDraft;
-    private bool _committing;
-    private long _bindingGeneration;
-    private long _presetGeneration;
-    private Flyout PresetFlyout => (Flyout)FontSizePresetButton.Flyout!;
+    private          bool    _updatingInput;
+    private          bool    _updatingPresets;
+    private          bool    _hasDraft;
+    private          bool    _committing;
+    private          long    _bindingGeneration;
+    private          long    _presetGeneration;
+    private          Flyout  PresetFlyout => (Flyout)FontSizePresetButton.Flyout!;
 
     public FontSizeEditor()
     {
         InitializeComponent();
         _presets = (ListBox)PresetFlyout.Content!;
         ApplyUnit();
-        _presets.SelectionChanged += OnPresetSelectionChanged;
+        _presets.SelectionChanged  += OnPresetSelectionChanged;
         _presets.ContainerPrepared += OnPresetContainerPrepared;
         PresetFlyout.Opening += (_, _) =>
         {
@@ -46,15 +50,16 @@ public partial class FontSizeEditor : UserControl
             if (FontSizeShell.Bounds.Width > 0)
             {
                 var width = Math.Max(88, Math.Round(FontSizeShell.Bounds.Width) - 10);
-                _presets.Width = width;
+                _presets.Width    = width;
                 _presets.MinWidth = width;
             }
+
             ClearPresetSelection();
             UpdatePresetContainers();
         };
-        PresetFlyout.Closed += (_, _) => ClearPresetSelection();
+        PresetFlyout.Closed           += (_, _) => ClearPresetSelection();
         FontSizeInput.PropertyChanged += OnInputPropertyChanged;
-        PropertyChanged += OnEditorPropertyChanged;
+        PropertyChanged               += OnEditorPropertyChanged;
         DataContextChanged += (_, _) =>
         {
             _bindingGeneration++;
@@ -80,12 +85,12 @@ public partial class FontSizeEditor : UserControl
     {
         var compact = width is > 0 and < 84;
         FontSizeGrid.ColumnDefinitions[3].Width = new GridLength(compact ? 16 : 28);
-        FontSizePresetButton.Width = compact ? 16 : 28;
-        FontSizePresetButton.MinWidth = compact ? 16 : 28;
-        FontSizeChevronIcon.Width = compact ? 12 : 16;
-        FontSizeChevronIcon.Height = compact ? 12 : 16;
-        FontSizeInput.Padding = new Thickness(compact ? 4 : 8, 0, 0, 0);
-        FontSizeUnitLabel.Margin = new Thickness(compact ? 1 : 2, 0, compact ? 3 : 6, 0);
+        FontSizePresetButton.Width              = compact ? 16 : 28;
+        FontSizePresetButton.MinWidth           = compact ? 16 : 28;
+        FontSizeChevronIcon.Width               = compact ? 12 : 16;
+        FontSizeChevronIcon.Height              = compact ? 12 : 16;
+        FontSizeInput.Padding                   = new Thickness(compact ? 4 : 8, 0, 0, 0);
+        FontSizeUnitLabel.Margin                = new Thickness(compact ? 1 : 2, 0, compact ? 3 : 6, 0);
     }
 
     public string Text
@@ -102,7 +107,7 @@ public partial class FontSizeEditor : UserControl
 
     private void ApplyUnit()
     {
-        _presets.ItemsSource = FontSizeDisplay.Presets(Unit);
+        _presets.ItemsSource   = FontSizeDisplay.Presets(Unit);
         FontSizeUnitLabel.Text = FontSizeDisplay.Label(Unit);
         AutomationProperties.SetHelpText(this, FontSizeDisplay.Label(Unit));
     }
@@ -126,6 +131,7 @@ public partial class FontSizeEditor : UserControl
             CancelEdit();
             return false;
         }
+
         if (!_hasDraft)
         {
             return false;
@@ -137,12 +143,17 @@ public partial class FontSizeEditor : UserControl
             FontSizeShell.Classes.Set("invalid", true);
             return false;
         }
+
         _committing = true;
         try
         {
             SetCurrentValue(TextProperty, normalized);
         }
-        finally { _committing = false; }
+        finally
+        {
+            _committing = false;
+        }
+
         RestoreDraft();
         FontSizeShell.Classes.Set("invalid", false);
         RaiseEvent(new RoutedEventArgs(ValueCommittedEvent));
@@ -162,7 +173,11 @@ public partial class FontSizeEditor : UserControl
         {
             FontSizeInput.SetCurrentValue(TextBox.TextProperty, Text ?? "");
         }
-        finally { _updatingInput = false; }
+        finally
+        {
+            _updatingInput = false;
+        }
+
         _hasDraft = false;
     }
 
@@ -187,12 +202,14 @@ public partial class FontSizeEditor : UserControl
                 UpdatePresetContainers();
             }
         }
+
         if (e.Property == UnitProperty)
         {
             CancelEdit();
             PresetFlyout.Hide();
             ApplyUnit();
         }
+
         if ((e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty) && !IsEffectivelyEnabled)
         {
             CancelEdit();
@@ -208,8 +225,8 @@ public partial class FontSizeEditor : UserControl
         }
 
         if (e.Source is Visual source && source.GetSelfAndVisualAncestors()
-            .TakeWhile(visual => !ReferenceEquals(visual, FontSizeShell))
-            .Any(visual => visual is Button or TextBox))
+                .TakeWhile(visual => !ReferenceEquals(visual, FontSizeShell))
+                .Any(visual => visual is Button or TextBox))
         {
             return;
         }
@@ -280,11 +297,15 @@ public partial class FontSizeEditor : UserControl
         {
             _presets.SelectedItem = null;
         }
-        finally { _updatingPresets = false; }
+        finally
+        {
+            _updatingPresets = false;
+        }
     }
 
     private void OnPresetContainerPrepared(object? sender, ContainerPreparedEventArgs e) =>
-        e.Container.Classes.Set("current", string.Equals(e.Container.DataContext as string, CurrentPresetValue(), StringComparison.Ordinal));
+        e.Container.Classes.Set("current",
+            string.Equals(e.Container.DataContext as string, CurrentPresetValue(), StringComparison.Ordinal));
 
     private void UpdatePresetContainers()
     {
@@ -293,9 +314,11 @@ public partial class FontSizeEditor : UserControl
         {
             if (_presets.ContainerFromIndex(i) is { } container)
             {
-                container.Classes.Set("current", string.Equals(_presets.Items[i] as string, current, StringComparison.Ordinal));
+                container.Classes.Set("current",
+                    string.Equals(_presets.Items[i] as string, current, StringComparison.Ordinal));
             }
         }
+
         if (current is not null && _presets.Items.Cast<string>().Contains(current, StringComparer.Ordinal))
         {
             _presets.ScrollIntoView(current);

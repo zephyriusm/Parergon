@@ -67,9 +67,9 @@ public sealed class PreviewQualitySelectionTests
     {
         var selector = new PreviewLevelSelector(new PreviewQualitySettings());
 
-        var remainsAt1024 = selector.Select(Requirement(1100), 5000, PreviewProxyLevel.LongEdge1024);
-        var upgradesTo1536 = selector.Select(Requirement(1127), 5000, PreviewProxyLevel.LongEdge1024);
-        var remainsAt1536 = selector.Select(Requirement(800), 5000, PreviewProxyLevel.LongEdge1536);
+        var remainsAt1024    = selector.Select(Requirement(1100), 5000, PreviewProxyLevel.LongEdge1024);
+        var upgradesTo1536   = selector.Select(Requirement(1127), 5000, PreviewProxyLevel.LongEdge1024);
+        var remainsAt1536    = selector.Select(Requirement(800), 5000, PreviewProxyLevel.LongEdge1536);
         var downgradesTo1024 = selector.Select(Requirement(716), 5000, PreviewProxyLevel.LongEdge1536);
 
         Assert.Equal(PreviewProxyLevel.LongEdge1024, remainsAt1024);

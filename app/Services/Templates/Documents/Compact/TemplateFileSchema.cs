@@ -22,8 +22,11 @@ internal static class TemplateFileSchema
         {
             Take(header.Properties, properties, name);
             // The header is all or nothing: any of its properties requires the ones a header must have.
-            dependencies[name] = new JsonArray([.. header.Required.Where(required => required != name).Select(required => (JsonNode)required)]);
+            dependencies[name] = new JsonArray([
+                .. header.Required.Where(required => required != name).Select(required => (JsonNode)required)
+            ]);
         }
+
         foreach (var (name, _) in root.Properties.ToArray())
         {
             Take(root.Properties, properties, name);
@@ -31,15 +34,15 @@ internal static class TemplateFileSchema
 
         var document = new JsonObject
         {
-            ["$schema"] = Dialect,
-            ["title"] = "Parergon template",
-            ["description"] = "Generated from the template file table. Do not edit by hand.",
-            ["type"] = "object",
-            ["properties"] = properties,
-            ["required"] = new JsonArray([.. root.Required.Select(name => (JsonNode)name)]),
-            ["dependencies"] = dependencies,
+            ["$schema"]              = Dialect,
+            ["title"]                = "Parergon template",
+            ["description"]          = "Generated from the template file table. Do not edit by hand.",
+            ["type"]                 = "object",
+            ["properties"]           = properties,
+            ["required"]             = new JsonArray([.. root.Required.Select(name => (JsonNode)name)]),
+            ["dependencies"]         = dependencies,
             ["additionalProperties"] = false,
-            ["definitions"] = context.Definitions(),
+            ["definitions"]          = context.Definitions(),
         };
         return PositionedJson.Format(document, 120);
     }
@@ -54,7 +57,7 @@ internal static class TemplateFileSchema
     private sealed class Context
     {
         private readonly SortedDictionary<string, JsonNode?> _definitions = new(StringComparer.Ordinal);
-        private readonly Dictionary<Shape, string> _names = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<Shape, string>           _names       = new(ReferenceEqualityComparer.Instance);
 
         public JsonNode Define(Shape shape, string typeName, Func<JsonNode> build)
         {
@@ -70,6 +73,7 @@ internal static class TemplateFileSchema
                 _definitions[name] = null;
                 _definitions[name] = build();
             }
+
             return new JsonObject { ["$ref"] = "#/definitions/" + name };
         }
 
@@ -77,8 +81,10 @@ internal static class TemplateFileSchema
 
         private static string Slug(string typeName)
         {
-            var words = typeName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(word => word is not ("a" or "an" or "the")).ToArray();
-            return string.Concat(words.Select((word, index) => index == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..]));
+            var words = typeName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Where(word => word is not ("a" or "an" or "the")).ToArray();
+            return string.Concat(words.Select((word, index) =>
+                index == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..]));
         }
     }
 
@@ -109,7 +115,10 @@ internal static class TemplateFileSchema
             case WeightShape:
                 // The names are what a file should use; a number is what files written before the tiers hold.
                 return AnyOf([
-                    new JsonObject { ["enum"] = new JsonArray([.. WeightShape.Names.Select(value => (JsonNode)value)]) },
+                    new JsonObject
+                    {
+                        ["enum"] = new JsonArray([.. WeightShape.Names.Select(value => (JsonNode)value)])
+                    },
                     new JsonObject { ["type"] = "integer" },
                 ]);
             case ArrayShape list:
@@ -117,11 +126,19 @@ internal static class TemplateFileSchema
             case ChoiceShape choice:
                 return AnyOf(choice.Choices.Select(item => Schema(item.Shape, context)));
             case InheritOrShape inherit:
-                return AnyOf([Schema(inherit.Value, context), Closed(new Flat(new JsonObject { ["kind"] = new JsonObject { ["const"] = "inherit" } }, ["kind"]))]);
+                return AnyOf([
+                    Schema(inherit.Value, context),
+                    Closed(new Flat(new JsonObject { ["kind"] = new JsonObject { ["const"] = "inherit" } }, ["kind"]))
+                ]);
             case InsetsShape:
+
                 JsonObject Sides(params string[] names) => Closed(new Flat(
-                    new JsonObject(names.Select(name => KeyValuePair.Create(name, (JsonNode?)new JsonObject { ["type"] = "number" }))), []));
-                return AnyOf([new JsonObject { ["type"] = "number" }, Sides("x", "y"), Sides("top", "right", "bottom", "left")]);
+                    new JsonObject(names.Select(name =>
+                        KeyValuePair.Create(name, (JsonNode?)new JsonObject { ["type"] = "number" }))), []));
+
+                return AnyOf([
+                    new JsonObject { ["type"] = "number" }, Sides("x", "y"), Sides("top", "right", "bottom", "left")
+                ]);
             case ObjectShape map:
                 return context.Define(map, map.TypeName, () =>
                 {
@@ -137,13 +154,15 @@ internal static class TemplateFileSchema
                 return context.Define(union, union.TypeName, () =>
                 {
                     var forms = new List<JsonNode>();
-                    var bareNames = union.Variants.Where(variant => !variant.Body.HasRequired).Select(variant => (JsonNode)variant.Name).ToArray();
+                    var bareNames = union.Variants.Where(variant => !variant.Body.HasRequired)
+                        .Select(variant => (JsonNode)variant.Name).ToArray();
                     if (bareNames.Length != 0)
                     {
                         forms.Add(new JsonObject { ["enum"] = new JsonArray(bareNames) });
                     }
 
-                    if (union.Shorthand is { } shorthand && Scalar(shorthand.Body.PrimaryField.Shape, context) is { } bare)
+                    if (union.Shorthand is { } shorthand && Scalar(shorthand.Body.PrimaryField.Shape, context) is
+                            { } bare)
                     {
                         forms.Add(bare);
                     }
@@ -161,8 +180,11 @@ internal static class TemplateFileSchema
     {
         LazyShape lazy => Scalar(lazy.Target, context),
         NumberShape or BoolShape or StringShape or EnumShape or ConstantShape or WeightShape => Schema(shape, context),
-        ChoiceShape choice => choice.Choices.Where(item => item.Kind is PKind.String or PKind.Number or PKind.Bool).Select(item => Schema(item.Shape, context)).ToArray()
-            is { Length: > 0 } scalars ? AnyOf(scalars) : null,
+        ChoiceShape choice => choice.Choices.Where(item => item.Kind is PKind.String or PKind.Number or PKind.Bool)
+                .Select(item => Schema(item.Shape, context)).ToArray()
+            is { Length: > 0 } scalars
+            ? AnyOf(scalars)
+            : null,
         _ => null,
     };
 
@@ -188,6 +210,7 @@ internal static class TemplateFileSchema
                         all.Add(new Flat(properties, [union.Tag, .. flat.Required]));
                     }
                 }
+
                 return all;
             case ObjectShape map:
                 var sets = new List<Flat> { new(new JsonObject(), []) };
@@ -203,8 +226,10 @@ internal static class TemplateFileSchema
                                 set.Required.Add(field.Name);
                             }
                         }
+
                         continue;
                     }
+
                     var next = new List<Flat>();
                     foreach (var set in sets)
                     {
@@ -215,12 +240,16 @@ internal static class TemplateFileSchema
                             {
                                 properties[name] = schema?.DeepClone();
                             }
+
                             // An optional inline part may be left out entirely, so nothing in it is required.
-                            next.Add(new Flat(properties, field.Required ? [.. set.Required, .. part.Required] : [.. set.Required]));
+                            next.Add(new Flat(properties,
+                                field.Required ? [.. set.Required, .. part.Required] : [.. set.Required]));
                         }
                     }
+
                     sets = next;
                 }
+
                 return sets;
             default:
                 throw new InvalidOperationException(shape.GetType().Name + " has no object form.");

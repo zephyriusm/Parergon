@@ -6,7 +6,8 @@ namespace Parergon.App.Services.Appearance;
 
 public enum ApplicationTheme
 {
-    Dark, Light
+    Dark,
+    Light
 }
 
 public interface IThemeService
@@ -38,14 +39,15 @@ public sealed class ThemeService : IThemeService
     public ThemeService(string? preferencePath)
     {
         _preferencePath = preferencePath;
-        Theme = TryReadPreference(preferencePath) ?? DefaultTheme;
+        Theme           = TryReadPreference(preferencePath) ?? DefaultTheme;
     }
 
     public event EventHandler? ThemeChanged;
 
     public ApplicationTheme Theme
     {
-        get; private set;
+        get;
+        private set;
     }
 
     public void Initialize()
@@ -111,7 +113,8 @@ public sealed class ThemeService : IThemeService
 
         try
         {
-            LegacyApplicationDataMigration.WriteAtomic(_preferencePath, Theme == ApplicationTheme.Dark ? "dark" : "light",
+            LegacyApplicationDataMigration.WriteAtomic(_preferencePath,
+                Theme == ApplicationTheme.Dark ? "dark" : "light",
                 overwrite: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

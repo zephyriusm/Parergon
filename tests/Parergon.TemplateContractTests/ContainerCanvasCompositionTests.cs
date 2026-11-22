@@ -16,20 +16,14 @@ public sealed class ContainerCanvasCompositionTests
             Canvas = Policy(),
             Frame = new ContainerFrame
             {
-                Top = Border(58),
-                Bottom = Border(58),
-                Right = Border(70),
-                Left = ContainerFrameEdge.InfoBar("side"),
+                Top = Border(58), Bottom = Border(58), Right = Border(70), Left = ContainerFrameEdge.InfoBar("side"),
             },
         };
-        var baseline = Resolve(document with
-        {
-            Canvas = new()
-        }, new(600, 900));
+        var baseline = Resolve(document with { Canvas = new() }, new(600, 900));
         var measured = new RecordingMeasurer();
-        var layout = Resolve(document, new(600, 900), measured);
-        var sidebar = Placement(layout, "side");
-        var leaf = Assert.Single(sidebar.Root.Children);
+        var layout   = Resolve(document, new(600, 900), measured);
+        var sidebar  = Placement(layout, "side");
+        var leaf     = Assert.Single(sidebar.Root.Children);
 
         Assert.Equal(new RasterImageSize(1056, 1005), layout.CanvasPixelSize);
         Assert.True(layout.CanvasPixelSize.Width >= 1.05 * layout.CanvasPixelSize.Height);
@@ -46,12 +40,9 @@ public sealed class ContainerCanvasCompositionTests
     [Fact]
     public void An_already_satisfied_ratio_keeps_the_natural_sidebar_and_canvas()
     {
-        var document = SideDocument();
-        var baseline = Resolve(document);
-        var constrained = Resolve(document with
-        {
-            Canvas = Policy()
-        });
+        var document    = SideDocument();
+        var baseline    = Resolve(document);
+        var constrained = Resolve(document with { Canvas = Policy() });
 
         Assert.Equal(baseline.Canvas, constrained.Canvas);
         Assert.Equal(baseline.Photo, constrained.Photo);
@@ -62,15 +53,9 @@ public sealed class ContainerCanvasCompositionTests
     [Fact]
     public void Extra_width_can_be_assigned_to_the_right_without_moving_the_photo()
     {
-        var document = SideDocument(CanvasSide.Right) with
-        {
-            Canvas = Policy(CanvasSide.Right)
-        };
-        var baseline = Resolve(document with
-        {
-            Canvas = new()
-        }, new(600, 900));
-        var layout = Resolve(document, new(600, 900));
+        var document = SideDocument(CanvasSide.Right) with { Canvas = Policy(CanvasSide.Right) };
+        var baseline = Resolve(document with { Canvas = new() }, new(600, 900));
+        var layout   = Resolve(document, new(600, 900));
 
         Assert.Equal(baseline.Photo, layout.Photo);
         Assert.Equal(baseline.Canvas.Height, layout.Canvas.Height);
@@ -86,25 +71,13 @@ public sealed class ContainerCanvasCompositionTests
     [InlineData(double.PositiveInfinity)]
     public void Invalid_minimum_ratios_report_a_canvas_path(double ratio)
     {
-        AssertCanvasFailure(SideDocument() with
-        {
-            Canvas = new()
-            {
-                MinimumAspectRatio = ratio
-            }
-        });
+        AssertCanvasFailure(SideDocument() with { Canvas = new() { MinimumAspectRatio = ratio } });
     }
 
     [Fact]
     public void A_finite_ratio_that_overflows_supported_canvas_dimensions_reports_a_canvas_path()
     {
-        AssertCanvasFailure(SideDocument() with
-        {
-            Canvas = new()
-            {
-                MinimumAspectRatio = double.MaxValue
-            }
-        });
+        AssertCanvasFailure(SideDocument() with { Canvas = new() { MinimumAspectRatio = double.MaxValue } });
     }
 
     [Theory]
@@ -113,10 +86,7 @@ public sealed class ContainerCanvasCompositionTests
     [InlineData((CanvasSide)99)]
     public void Width_growth_requires_a_horizontal_direction(CanvasSide side)
     {
-        AssertCanvasFailure(SideDocument() with
-        {
-            Canvas = Policy(side)
-        });
+        AssertCanvasFailure(SideDocument() with { Canvas = Policy(side) });
     }
 
     [Theory]
@@ -125,10 +95,7 @@ public sealed class ContainerCanvasCompositionTests
     [InlineData("fixed")]
     public void Ratio_growth_requires_an_explicit_content_sidebar_even_if_the_current_photo_is_wide(string kind)
     {
-        var document = SideDocument() with
-        {
-            Canvas = Policy()
-        };
+        var document = SideDocument() with { Canvas = Policy() };
         if (kind == "fixed")
         {
             document = document with
@@ -168,10 +135,7 @@ public sealed class ContainerCanvasCompositionTests
     {
         var document = SideDocument() with
         {
-            Canvas = new()
-            {
-                MinimumAspectRatio = 3
-            },
+            Canvas = new() { MinimumAspectRatio = 3 },
             Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content(max: 579.5))],
         };
         var layout = Resolve(document);
@@ -188,15 +152,22 @@ public sealed class ContainerCanvasCompositionTests
     [Theory]
     [InlineData(CanvasSide.Left)]
     [InlineData(CanvasSide.Right)]
-    public void A_full_height_sidebar_owns_its_two_corners_and_uses_canvas_center_with_asymmetric_borders(CanvasSide side)
+    public void A_full_height_sidebar_owns_its_two_corners_and_uses_canvas_center_with_asymmetric_borders(
+        CanvasSide side)
     {
         var document = SideDocument(side) with
         {
-            Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = LayoutFrameSpan.Canvas }],
+            Placements =
+            [
+                new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content())
+                {
+                    Span = LayoutFrameSpan.Canvas
+                }
+            ],
         };
-        var layout = Resolve(document);
+        var layout  = Resolve(document);
         var sidebar = Placement(layout, "side");
-        var leaf = Assert.Single(sidebar.Root.Children);
+        var leaf    = Assert.Single(sidebar.Root.Children);
 
         Assert.Equal(0, sidebar.Bounds.Y);
         Assert.Equal(540, sidebar.Bounds.Height);
@@ -212,23 +183,33 @@ public sealed class ContainerCanvasCompositionTests
     {
         var document = new ContainerLayoutDocument
         {
-            InfoBars = [new("left-bar", Root("left-root", "left-value")), new("right-bar", Root("right-root", "right-value"))],
-            Placements = [
-                new FrameContainerPlacement("left", "left-bar", LayoutAxisSize.Fixed(40)) { Span = LayoutFrameSpan.Canvas },
-                new FrameContainerPlacement("right", "right-bar", LayoutAxisSize.Fixed(60)) { Span = LayoutFrameSpan.Canvas },
+            InfoBars =
+            [
+                new("left-bar", Root("left-root", "left-value")), new("right-bar", Root("right-root", "right-value"))
+            ],
+            Placements =
+            [
+                new FrameContainerPlacement("left", "left-bar", LayoutAxisSize.Fixed(40))
+                {
+                    Span = LayoutFrameSpan.Canvas
+                },
+                new FrameContainerPlacement("right", "right-bar", LayoutAxisSize.Fixed(60))
+                {
+                    Span = LayoutFrameSpan.Canvas
+                },
             ],
             Frame = new()
             {
-                Top = Border(10),
+                Top    = Border(10),
                 Bottom = Border(30),
-                Left = ContainerFrameEdge.InfoBar("left"),
-                Right = ContainerFrameEdge.InfoBar("right")
+                Left   = ContainerFrameEdge.InfoBar("left"),
+                Right  = ContainerFrameEdge.InfoBar("right")
             },
         };
         var measurer = new RecordingMeasurer();
-        var layout = Resolve(document, measurer: measurer);
-        var left = Placement(layout, "left");
-        var right = Placement(layout, "right");
+        var layout   = Resolve(document, measurer: measurer);
+        var left     = Placement(layout, "left");
+        var right    = Placement(layout, "right");
 
         Assert.Equal(new DuRect(0, 0, 40, 540), left.Bounds);
         Assert.Equal(new DuRect(1040, 0, 60, 540), right.Bounds);
@@ -245,7 +226,13 @@ public sealed class ContainerCanvasCompositionTests
     {
         var document = SideDocument(side) with
         {
-            Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = LayoutFrameSpan.Canvas }],
+            Placements =
+            [
+                new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content())
+                {
+                    Span = LayoutFrameSpan.Canvas
+                }
+            ],
         };
         var error = Assert.Throws<ContainerLayoutException>(() => Resolve(document));
         Assert.False(string.IsNullOrWhiteSpace(error.Path));
@@ -256,7 +243,8 @@ public sealed class ContainerCanvasCompositionTests
     {
         var document = SideDocument() with
         {
-            Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = (LayoutFrameSpan)99 }],
+            Placements =
+            [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = (LayoutFrameSpan)99 }],
         };
 
         var error = Assert.Throws<ContainerLayoutException>(() => Resolve(document));
@@ -269,21 +257,26 @@ public sealed class ContainerCanvasCompositionTests
         var root = new LayoutContainer("root")
         {
             Direction = LayoutStackDirection.Vertical,
-            Gap = 10,
-            Children = [
+            Gap       = 10,
+            Children =
+            [
                 new(new LayoutLeaf("header")) { Width = LayoutAxisSize.Fixed(40), Height = LayoutAxisSize.Fixed(40) },
-                new(new LayoutLeaf("fill")) { Width = LayoutAxisSize.Fixed(40), Height = LayoutAxisSize.Fill() },
+                new(new LayoutLeaf("fill")) { Width   = LayoutAxisSize.Fixed(40), Height = LayoutAxisSize.Fill() },
             ],
         };
         var document = SideDocument(root: root) with
         {
-            Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) {
-                Span = LayoutFrameSpan.Canvas, Inset = new DuInsets(3, 5, 7, 15),
-            }],
+            Placements =
+            [
+                new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content())
+                {
+                    Span = LayoutFrameSpan.Canvas, Inset = new DuInsets(3, 5, 7, 15),
+                }
+            ],
         };
         var measurer = new RecordingMeasurer();
-        var layout = Resolve(document, measurer: measurer);
-        var sidebar = Placement(layout, "side");
+        var layout   = Resolve(document, measurer: measurer);
+        var sidebar  = Placement(layout, "side");
 
         Assert.Equal(new DuRect(3, 5, 40, 520), sidebar.Root.Bounds);
         Assert.Equal(470, sidebar.Root.Children[1].Bounds.Height, 8);
@@ -298,19 +291,27 @@ public sealed class ContainerCanvasCompositionTests
     {
         var root = new LayoutContainer("root")
         {
-            Children = [new(new LayoutLeaf("half")) {
-                Width = LayoutAxisSize.Fixed(40),
-                Height = LayoutAxisSize.Fixed(new LayoutLength(0.5, LayoutLengthReference.ParentHeight)),
-            }],
+            Children =
+            [
+                new(new LayoutLeaf("half"))
+                {
+                    Width  = LayoutAxisSize.Fixed(40),
+                    Height = LayoutAxisSize.Fixed(new LayoutLength(0.5, LayoutLengthReference.ParentHeight)),
+                }
+            ],
         };
         var document = SideDocument(root: root) with
         {
-            Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) {
-                Span = LayoutFrameSpan.Canvas, Inset = new DuInsets(3, 5, 7, 15),
-            }],
+            Placements =
+            [
+                new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content())
+                {
+                    Span = LayoutFrameSpan.Canvas, Inset = new DuInsets(3, 5, 7, 15),
+                }
+            ],
         };
         var sidebar = Placement(Resolve(document), "side");
-        var child = Assert.Single(sidebar.Root.Children);
+        var child   = Assert.Single(sidebar.Root.Children);
 
         Assert.Equal(260, child.Bounds.Height, 8);
         Assert.Equal(135, child.Bounds.Y, 8);
@@ -321,12 +322,24 @@ public sealed class ContainerCanvasCompositionTests
     {
         var root = new LayoutContainer("root")
         {
-            Children = [new(new LayoutLeaf("normal-fill")) { Width = LayoutAxisSize.Fill(), Height = LayoutAxisSize.Fixed(20) }],
+            Children =
+            [
+                new(new LayoutLeaf("normal-fill"))
+                {
+                    Width = LayoutAxisSize.Fill(), Height = LayoutAxisSize.Fixed(20)
+                }
+            ],
         };
         var document = SideDocument(root: root) with
         {
             Canvas = Policy(),
-            Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = LayoutFrameSpan.Canvas }],
+            Placements =
+            [
+                new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content())
+                {
+                    Span = LayoutFrameSpan.Canvas
+                }
+            ],
         };
 
         var error = Assert.Throws<ContainerLayoutException>(() => Resolve(document, new(600, 900)));
@@ -340,26 +353,29 @@ public sealed class ContainerCanvasCompositionTests
         {
             Canvas = Policy(),
             InfoBars = [new("bar", Root()), new("overlay-bar", Root("overlay-root", "overlay-value"))],
-            Placements = [
+            Placements =
+            [
                 new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = LayoutFrameSpan.Canvas },
-                new OverlayContainerPlacement("overlay", "overlay-bar") {
-                    Reference = LayoutOverlayReference.FramePlacement("side"), Clip = LayoutOverlayClip.Reference,
-                    Width = LayoutAxisSize.Fill(), Height = LayoutAxisSize.Fill(), Anchor = OverlayAnchor.TopLeft,
+                new OverlayContainerPlacement("overlay", "overlay-bar")
+                {
+                    Reference = LayoutOverlayReference.FramePlacement("side"),
+                    Clip      = LayoutOverlayClip.Reference,
+                    Width     = LayoutAxisSize.Fill(),
+                    Height    = LayoutAxisSize.Fill(),
+                    Anchor    = OverlayAnchor.TopLeft,
                 },
             ],
         };
-        var layout = Resolve(document, new(600, 900));
-        var side = Placement(layout, "side");
+        var layout  = Resolve(document, new(600, 900));
+        var side    = Placement(layout, "side");
         var overlay = Placement(layout, "overlay");
 
         Assert.Equal(side.Bounds, overlay.Bounds);
         Assert.Equal(side.Clip, overlay.Clip);
         Assert.Equal(layout.Canvas.Height, overlay.Bounds.Height);
         Assert.True(side.Bounds.Width > 100);
-        Assert.Equal(layout.CanvasPixelSize, Resolve(document with
-        {
-            Placements = [document.Placements[0]]
-        }, new(600, 900)).CanvasPixelSize);
+        Assert.Equal(layout.CanvasPixelSize,
+            Resolve(document with { Placements = [document.Placements[0]] }, new(600, 900)).CanvasPixelSize);
     }
 
     [Fact]
@@ -368,21 +384,22 @@ public sealed class ContainerCanvasCompositionTests
         var document = SideDocument() with
         {
             InfoBars = [new("bar", Root()), new("top-bar", Root("top-root", "top-value"))],
-            Placements = [
+            Placements =
+            [
                 new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = LayoutFrameSpan.Canvas },
                 new FrameContainerPlacement("top", "top-bar", LayoutAxisSize.Fixed(10)),
             ],
             Frame = new()
             {
-                Top = ContainerFrameEdge.InfoBar("top"),
+                Top    = ContainerFrameEdge.InfoBar("top"),
                 Bottom = Border(30),
-                Right = Border(40),
-                Left = ContainerFrameEdge.InfoBar("side")
+                Right  = Border(40),
+                Left   = ContainerFrameEdge.InfoBar("side")
             },
         };
         var layout = Resolve(document);
-        var side = Placement(layout, "side");
-        var top = Placement(layout, "top");
+        var side   = Placement(layout, "side");
+        var top    = Placement(layout, "top");
 
         Assert.Equal(0, side.Bounds.Y);
         Assert.Equal(layout.Canvas.Height, side.Bounds.Height);
@@ -396,15 +413,27 @@ public sealed class ContainerCanvasCompositionTests
     {
         var root = new LayoutContainer("root")
         {
-            Children = [new(new LayoutLeaf("tall")) { Width = LayoutAxisSize.Fixed(100), Height = LayoutAxisSize.Fixed(2000) }],
+            Children =
+            [
+                new(new LayoutLeaf("tall"))
+                {
+                    Width = LayoutAxisSize.Fixed(100), Height = LayoutAxisSize.Fixed(2000)
+                }
+            ],
         };
         var document = SideDocument(root: root) with
         {
-            Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = LayoutFrameSpan.Canvas }],
+            Placements =
+            [
+                new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content())
+                {
+                    Span = LayoutFrameSpan.Canvas
+                }
+            ],
         };
-        var layout = Resolve(document);
+        var layout  = Resolve(document);
         var sidebar = Placement(layout, "side");
-        var child = Assert.Single(sidebar.Root.Children);
+        var child   = Assert.Single(sidebar.Root.Children);
 
         Assert.Equal(540, layout.Canvas.Height);
         Assert.Equal(2000, child.Bounds.Height);
@@ -415,12 +444,13 @@ public sealed class ContainerCanvasCompositionTests
     [Fact]
     public void Default_canvas_and_span_policies_preserve_the_original_photo_edge_geometry()
     {
-        var document = SideDocument();
+        var document         = SideDocument();
         var implicitDefaults = Resolve(document);
         var explicitDefaults = Resolve(document with
         {
             Canvas = new ContainerCanvasPolicy(),
-            Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = LayoutFrameSpan.Photo }],
+            Placements =
+            [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content()) { Span = LayoutFrameSpan.Photo }],
         });
 
         Assert.Equal(implicitDefaults.Canvas, explicitDefaults.Canvas);
@@ -432,7 +462,7 @@ public sealed class ContainerCanvasCompositionTests
     public void An_empty_collapsed_sidebar_is_not_revived_when_the_ratio_is_already_satisfied()
     {
         var document = CollapsedSidebar();
-        var sidebar = Placement(Resolve(document), "side");
+        var sidebar  = Placement(Resolve(document), "side");
 
         Assert.Equal(0, sidebar.Bounds.Width);
         Assert.False(sidebar.Root.HasArea);
@@ -456,14 +486,14 @@ public sealed class ContainerCanvasCompositionTests
             Canvas = Policy(),
             Frame = new()
             {
-                Top = Border(0.25),
+                Top    = Border(0.25),
                 Bottom = Border(0.75),
-                Right = Border(0.25),
-                Left = ContainerFrameEdge.InfoBar("side")
+                Right  = Border(0.25),
+                Left   = ContainerFrameEdge.InfoBar("side")
             },
         };
         var layout = Resolve(document, new(width, height));
-        var scale = Math.Max(width, height) / 1000d;
+        var scale  = Math.Max(width, height) / 1000d;
 
         Assert.True(layout.CanvasPixelSize.Width >= 1.05 * layout.CanvasPixelSize.Height);
         Assert.Equal(width, layout.Photo.Width * scale, 8);
@@ -473,27 +503,37 @@ public sealed class ContainerCanvasCompositionTests
 
     private static ContainerCanvasPolicy Policy(CanvasSide side = CanvasSide.Left) => new()
     {
-        MinimumAspectRatio = 1.05,
-        WidthExpansionSide = side,
+        MinimumAspectRatio = 1.05, WidthExpansionSide = side,
     };
 
     private static ContainerLayoutDocument CollapsedSidebar() => SideDocument(root: new LayoutContainer("root")) with
     {
         Canvas = Policy(),
-        Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content(min: 100)) {
-            EmptyBehavior = LayoutEmptyBehavior.Collapse, Span = LayoutFrameSpan.Canvas,
-        }],
+        Placements =
+        [
+            new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content(min: 100))
+            {
+                EmptyBehavior = LayoutEmptyBehavior.Collapse, Span = LayoutFrameSpan.Canvas,
+            }
+        ],
     };
 
-    private static ContainerLayoutDocument SideDocument(CanvasSide side = CanvasSide.Left, LayoutContainer? root = null) => new()
+    private static ContainerLayoutDocument
+        SideDocument(CanvasSide side = CanvasSide.Left, LayoutContainer? root = null) => new()
     {
-        InfoBars = [new("bar", root ?? Root())],
+        InfoBars   = [new("bar", root ?? Root())],
         Placements = [new FrameContainerPlacement("side", "bar", LayoutAxisSize.Content())],
         Frame = side switch
         {
-            CanvasSide.Left => new() { Top = Border(10), Bottom = Border(30), Right = Border(40), Left = ContainerFrameEdge.InfoBar("side") },
-            CanvasSide.Right => new() { Top = Border(10), Bottom = Border(30), Left = Border(40), Right = ContainerFrameEdge.InfoBar("side") },
-            CanvasSide.Top => new() { Top = ContainerFrameEdge.InfoBar("side") },
+            CanvasSide.Left => new()
+            {
+                Top = Border(10), Bottom = Border(30), Right = Border(40), Left = ContainerFrameEdge.InfoBar("side")
+            },
+            CanvasSide.Right => new()
+            {
+                Top = Border(10), Bottom = Border(30), Left = Border(40), Right = ContainerFrameEdge.InfoBar("side")
+            },
+            CanvasSide.Top => new() { Top       = ContainerFrameEdge.InfoBar("side") },
             CanvasSide.Bottom => new() { Bottom = ContainerFrameEdge.InfoBar("side") },
             _ => throw new ArgumentOutOfRangeException(nameof(side)),
         },
@@ -501,10 +541,14 @@ public sealed class ContainerCanvasCompositionTests
 
     private static LayoutContainer Root(string id = "root", string leafId = "value") => new(id)
     {
-        Children = [new(new LayoutLeaf(leafId)) { Width = LayoutAxisSize.Fixed(100), Height = LayoutAxisSize.Fixed(20) }],
+        Children =
+        [
+            new(new LayoutLeaf(leafId)) { Width = LayoutAxisSize.Fixed(100), Height = LayoutAxisSize.Fixed(20) }
+        ],
     };
 
-    private static ContainerFrameEdge Border(double thickness) => ContainerFrameEdge.Border(new LayoutLength(thickness));
+    private static ContainerFrameEdge Border(double thickness) =>
+        ContainerFrameEdge.Border(new LayoutLength(thickness));
 
     private static ContainerCompositionLayout Resolve(ContainerLayoutDocument document, RasterImageSize? photo = null,
         ILayoutLeafMeasurer? measurer = null) => new ContainerPlacementResolver(new ContainerLayoutEngine())
@@ -521,7 +565,10 @@ public sealed class ContainerCanvasCompositionTests
 
     private sealed class RecordingMeasurer : ILayoutLeafMeasurer
     {
-        public List<string> Calls { get; } = [];
+        public List<string> Calls
+        {
+            get;
+        } = [];
 
         public LayoutLeafMeasurement Measure(LayoutLeaf leaf)
         {

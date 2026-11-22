@@ -12,38 +12,48 @@ namespace Parergon.App.ViewModels;
 /// </summary>
 public sealed class ImageDataViewModel : ViewModelBase
 {
-    private readonly ILocalizationService _localizationService;
-    private Action<ImageMetadataOverride>? _applyOverride;
-    private ImageMetadata? _metadata;
-    private ImageDataEditDraftViewModel? _draft;
-    private bool _isEditing;
-    private string _clipboardText = string.Empty;
-    private string _fileName = string.Empty;
-    private string _placeholder;
-    private PlaceholderState _placeholderState = PlaceholderState.NoSelection;
+    private readonly ILocalizationService           _localizationService;
+    private          Action<ImageMetadataOverride>? _applyOverride;
+    private          ImageMetadata?                 _metadata;
+    private          ImageDataEditDraftViewModel?   _draft;
+    private          bool                           _isEditing;
+    private          string                         _clipboardText = string.Empty;
+    private          string                         _fileName      = string.Empty;
+    private          string                         _placeholder;
+    private          PlaceholderState               _placeholderState = PlaceholderState.NoSelection;
 
     public ImageDataViewModel(
         ILocalizationService? localizationService = null,
         Action<ImageMetadataOverride>? applyOverride = null)
     {
         _localizationService = localizationService ?? LocalizationService.English;
-        _applyOverride = applyOverride;
-        _placeholder = GetPlaceholder();
-        BeginEditCommand = new RelayCommand(BeginEdit, () => CanEdit && !IsEditing);
-        CompleteEditCommand = new RelayCommand(CompleteEdit, () => CanEdit && IsEditing);
-        CancelEditCommand = new RelayCommand(CancelEdit, () => IsEditing);
+        _applyOverride       = applyOverride;
+        _placeholder         = GetPlaceholder();
+        BeginEditCommand     = new RelayCommand(BeginEdit, () => CanEdit && !IsEditing);
+        CompleteEditCommand  = new RelayCommand(CompleteEdit, () => CanEdit && IsEditing);
+        CancelEditCommand    = new RelayCommand(CancelEdit, () => IsEditing);
     }
 
-    public ObservableCollection<ImageDataField> Fields { get; } = [];
-    public ObservableCollection<ImageDataField> ReadOnlyFields { get; } = [];
+    public ObservableCollection<ImageDataField> Fields
+    {
+        get;
+    } = [];
+
+    public ObservableCollection<ImageDataField> ReadOnlyFields
+    {
+        get;
+    } = [];
+
     public IRelayCommand BeginEditCommand
     {
         get;
     }
+
     public IRelayCommand CompleteEditCommand
     {
         get;
     }
+
     public IRelayCommand CancelEditCommand
     {
         get;
@@ -68,7 +78,7 @@ public sealed class ImageDataViewModel : ViewModelBase
     }
 
     public bool IsViewing => HasFields && !IsEditing;
-    public bool CanEdit => HasFields && _metadata is not null && _applyOverride is not null;
+    public bool CanEdit   => HasFields && _metadata is not null && _applyOverride is not null;
 
     public string ClipboardText
     {
@@ -133,6 +143,7 @@ public sealed class ImageDataViewModel : ViewModelBase
             CancelEdit();
             _metadata = null;
         }
+
         SetState(presentation.FileName, PlaceholderState.None, presentation);
     }
 
@@ -152,7 +163,8 @@ public sealed class ImageDataViewModel : ViewModelBase
         {
             CancelEdit();
         }
-        _metadata = metadata;
+
+        _metadata      = metadata;
         _applyOverride = applyOverride;
         NotifyEditorStateChanged();
     }
@@ -169,7 +181,8 @@ public sealed class ImageDataViewModel : ViewModelBase
         {
             return;
         }
-        Draft = new ImageDataEditDraftViewModel(_metadata!, _localizationService);
+
+        Draft     = new ImageDataEditDraftViewModel(_metadata!, _localizationService);
         IsEditing = true;
     }
 
@@ -179,6 +192,7 @@ public sealed class ImageDataViewModel : ViewModelBase
         {
             return;
         }
+
         CancelEdit();
         if (!patch.IsEmpty)
         {
@@ -190,7 +204,7 @@ public sealed class ImageDataViewModel : ViewModelBase
     private void CancelEdit()
     {
         IsEditing = false;
-        Draft = null;
+        Draft     = null;
     }
 
     private void NotifyEditorStateChanged()
@@ -212,6 +226,7 @@ public sealed class ImageDataViewModel : ViewModelBase
             CancelEdit();
             _metadata = null;
         }
+
         Fields.Clear();
         ReadOnlyFields.Clear();
         if (presentation is not null)
@@ -228,9 +243,9 @@ public sealed class ImageDataViewModel : ViewModelBase
         }
 
         _placeholderState = placeholderState;
-        FileName = fileName;
-        Placeholder = GetPlaceholder();
-        ClipboardText = presentation?.ClipboardText ?? string.Empty;
+        FileName          = fileName;
+        Placeholder       = GetPlaceholder();
+        ClipboardText     = presentation?.ClipboardText ?? string.Empty;
         OnPropertyChanged(nameof(HasFields));
         OnPropertyChanged(nameof(IsPlaceholderVisible));
         OnPropertyChanged(nameof(CanCopy));

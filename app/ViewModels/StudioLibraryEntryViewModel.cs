@@ -8,25 +8,26 @@ namespace Parergon.App.ViewModels;
 
 public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
 {
-    private readonly TemplatePreviewRegistry? _previews;
+    private readonly TemplatePreviewRegistry?    _previews;
     private readonly UserTemplateThumbnailStore? _thumbnails;
-    private readonly ILocalizationService _localization;
-    private Bitmap? _thumbnail;
-    private bool _thumbnailRequested;
-    private bool _disposed;
+    private readonly ILocalizationService        _localization;
+    private          Bitmap?                     _thumbnail;
+    private          bool                        _thumbnailRequested;
+    private          bool                        _disposed;
+
     public StudioLibraryEntryViewModel(TemplateLibraryDocument document,
         TemplatePreviewRegistry? previews = null, ILocalizationService? localization = null,
         UserTemplateThumbnailStore? thumbnails = null)
     {
-        Document = document;
-        _previews = previews;
+        Document    = document;
+        _previews   = previews;
         _thumbnails = thumbnails;
         if (_thumbnails is not null && IsUserTemplate)
         {
             _thumbnails.Changed += OnThumbnailChanged;
         }
 
-        _localization = localization ?? LocalizationService.English;
+        _localization                =  localization ?? LocalizationService.English;
         _localization.CultureChanged += OnCultureChanged;
     }
 
@@ -34,17 +35,26 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
     {
         get;
     }
-    public string Name => Document.Name;
-    public string Description => Document.Description;
-    public string TagsText => string.Join(" · ", Document.Tags);
-    public string TemplateId => Document.TemplateId;
-    public string VersionLabel => $"r{Document.CurrentRevision.ContentRevision} · v{Document.EntryVersion}";
-    public bool IsUserTemplate => Document.Source == TemplateSourceKind.User;
+
+    public string Name           => Document.Name;
+    public string Description    => Document.Description;
+    public string TagsText       => string.Join(" · ", Document.Tags);
+    public string TemplateId     => Document.TemplateId;
+    public string VersionLabel   => $"r{Document.CurrentRevision.ContentRevision} · v{Document.EntryVersion}";
+    public bool   IsUserTemplate => Document.Source == TemplateSourceKind.User;
+
     public string SourceLabel => _localization.Get(
         IsUserTemplate ? "Library_User" : "Library_BuiltIn", IsUserTemplate ? "User" : "Built-in");
-    public TemplateCategory Category => TemplateCategoryClassifier.Classify(Document.CurrentRevision.Snapshot.Definition);
-    public string CategoryPath => Category is TemplateCategory.Horizontal or TemplateCategory.Vertical ? $"Frame / {Category}" : Category.ToString();
+
+    public TemplateCategory Category =>
+        TemplateCategoryClassifier.Classify(Document.CurrentRevision.Snapshot.Definition);
+
+    public string CategoryPath => Category is TemplateCategory.Horizontal or TemplateCategory.Vertical
+        ? $"Frame / {Category}"
+        : Category.ToString();
+
     public string DetailLabel => $"{SourceLabel} · {CategoryPath}";
+
     public Bitmap? Thumbnail
     {
         get
@@ -54,8 +64,9 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
                 _thumbnailRequested = true;
                 // A user template shows its own rendering; others (and a missing file) use the registered preview.
                 _thumbnail = (IsUserTemplate ? _thumbnails?.TryLoad(Document.TemplateId) : null)
-                    ?? _previews?.TryLoadFixedPreview(Document.ThumbnailId);
+                             ?? _previews?.TryLoadFixedPreview(Document.ThumbnailId);
             }
+
             return _thumbnail;
         }
     }
@@ -70,7 +81,7 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
         }
 
         var previous = _thumbnail;
-        _thumbnail = null;
+        _thumbnail          = null;
         _thumbnailRequested = false;
         OnPropertyChanged(nameof(Thumbnail));
         previous?.Dispose();
@@ -89,7 +100,7 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        _disposed = true;
+        _disposed                    =  true;
         _localization.CultureChanged -= OnCultureChanged;
         if (_thumbnails is not null)
         {

@@ -32,6 +32,7 @@ internal static class TemplatePreviewSourceLoader
                 throw new ArgumentException($"Source metadata could not be loaded for '{sourcePath}': {backendFailure}",
                     nameof(sourcePath));
             }
+
             using var sourceStream = File.OpenRead(sourcePath);
             return (source, Convert.ToHexString(SHA256.HashData(sourceStream)));
         }
@@ -50,38 +51,44 @@ internal static class TemplatePreviewSourceLoader
                 $"Source manifest '{sourceManifestPath}' could not be read: {exception.Message}",
                 nameof(sourceManifestPath), exception);
         }
+
         if (manifest is null || manifest.Version != 1 || manifest.Source is not { } registration)
         {
             throw InvalidManifest(sourceManifestPath, "version 1 and a source registration are required.");
         }
+
         if (!string.Equals(registration.File, Path.GetFileName(sourcePath), StringComparison.Ordinal))
         {
             throw InvalidManifest(sourceManifestPath, "source.file must match the master image filename.");
         }
+
         if (registration.Sha256 is null || registration.Sha256.Length != 64
-            || !registration.Sha256.All(Uri.IsHexDigit))
+                                        || !registration.Sha256.All(Uri.IsHexDigit))
         {
             throw InvalidManifest(sourceManifestPath, "source.sha256 must contain a 64-character SHA-256 hash.");
         }
+
         if (registration.Width <= 0 || registration.Height <= 0)
         {
             throw InvalidManifest(sourceManifestPath, "source.width and source.height must be positive.");
         }
 
         var metadata = CreateMetadata(registration.Metadata, sourceManifestPath);
-        var bytes = File.ReadAllBytes(sourcePath);
-        var hash = Convert.ToHexString(SHA256.HashData(bytes));
+        var bytes    = File.ReadAllBytes(sourcePath);
+        var hash     = Convert.ToHexString(SHA256.HashData(bytes));
         if (!string.Equals(registration.Sha256, hash, StringComparison.OrdinalIgnoreCase))
         {
             throw InvalidManifest(sourceManifestPath, "source.sha256 does not match the master image contents.");
         }
+
         // This service only consumes the supplied metadata; it never starts ExifTool.
         using var imageStream = new MemoryStream(bytes, writable: false);
-        var image = new ImageService(new ManifestMetadataSource(metadata)).Open(imageStream, sourcePath);
+        var       image       = new ImageService(new ManifestMetadataSource(metadata)).Open(imageStream, sourcePath);
         if (image.PixelSize.Width != registration.Width || image.PixelSize.Height != registration.Height)
         {
             throw InvalidManifest(sourceManifestPath, "source dimensions do not match the master image.");
         }
+
         return (image, hash);
     }
 
@@ -90,11 +97,13 @@ internal static class TemplatePreviewSourceLoader
         ArgumentNullException.ThrowIfNull(sample);
         var registration = sample.Registration;
         if (registration is null || (registration.Sha256 is not null
-                && (registration.Sha256.Length != 64 || !registration.Sha256.All(Uri.IsHexDigit)))
-            || registration.Width <= 0 || registration.Height <= 0
-            || Math.Max(registration.Width, registration.Height) > TemplatePreviewSample.MaximumLongEdge
-            || registration.LayoutWidth <= 0 || registration.LayoutHeight <= 0
-            || registration.Metadata is null || registration.Metadata.Orientation is not (null or 1))
+                                     && (registration.Sha256.Length != 64 || !registration.Sha256.All(Uri.IsHexDigit)))
+                                 || registration.Width <= 0 || registration.Height <= 0
+                                 || Math.Max(registration.Width, registration.Height) >
+                                 TemplatePreviewSample.MaximumLongEdge
+                                 || registration.LayoutWidth <= 0 || registration.LayoutHeight <= 0
+                                 || registration.Metadata is null ||
+                                 registration.Metadata.Orientation is not (null or 1))
         {
             throw new ArgumentException("The bundled sample registration is invalid.", nameof(sample));
         }
@@ -108,14 +117,17 @@ internal static class TemplatePreviewSourceLoader
                 throw new ArgumentException("The bundled sample SHA-256 does not match its contents.", nameof(sample));
             }
         }
+
         using var stream = new MemoryStream(bytes, writable: false);
         var source = new ImageService(new ManifestMetadataSource(CreateSampleMetadata(registration.Metadata)))
             .Open(stream, sample.FilePath);
         if (source.Format != ImageFileFormat.Png
             || source.PixelSize.Width != registration.Width || source.PixelSize.Height != registration.Height)
         {
-            throw new ArgumentException("The bundled sample must be a PNG with its registered dimensions.", nameof(sample));
+            throw new ArgumentException("The bundled sample must be a PNG with its registered dimensions.",
+                nameof(sample));
         }
+
         return new LoadedImage(source.SourcePath, source.Format, source.PixelSize, source.IccProfile, source.Metadata)
         {
             LayoutReferenceSize = new RasterImageSize(registration.LayoutWidth, registration.LayoutHeight),
@@ -128,53 +140,57 @@ internal static class TemplatePreviewSourceLoader
     private static ImageMetadata CreateMetadata(ImageMetadata? metadata, string manifestPath)
     {
         if (metadata is null || string.IsNullOrWhiteSpace(metadata.CameraMake)
-            || string.IsNullOrWhiteSpace(metadata.CameraModel) || string.IsNullOrWhiteSpace(metadata.LensModel)
-            || metadata.FocalLengthMillimeters is not { } focalLength || !double.IsFinite(focalLength) || focalLength <= 0
-            || metadata.Aperture is not { } aperture || !double.IsFinite(aperture) || aperture <= 0
-            || metadata.ShutterSpeedSeconds is not > 0 || metadata.Iso is not > 0
-            || metadata.DateTimeOriginal is null || metadata.DateTimeOriginal == default(DateTime))
+                             || string.IsNullOrWhiteSpace(metadata.CameraModel) ||
+                             string.IsNullOrWhiteSpace(metadata.LensModel)
+                             || metadata.FocalLengthMillimeters is not { } focalLength ||
+                             !double.IsFinite(focalLength) || focalLength <= 0
+                             || metadata.Aperture is not { } aperture || !double.IsFinite(aperture) || aperture <= 0
+                             || metadata.ShutterSpeedSeconds is not > 0 || metadata.Iso is not > 0
+                             || metadata.DateTimeOriginal is null || metadata.DateTimeOriginal == default(DateTime))
         {
             throw InvalidManifest(manifestPath,
                 "source.metadata requires cameraMake, cameraModel, lensModel, positive focalLengthMillimeters, "
                 + "aperture, shutterSpeedSeconds and iso, and a valid dateTimeOriginal.");
         }
+
         if (metadata.Orientation is < 1 or > 8)
         {
             throw InvalidManifest(manifestPath, "source.metadata.orientation must be between 1 and 8.");
         }
+
         return CopyMetadata(metadata, metadata.Orientation ?? 1, includeDiagnostics: true);
     }
 
     private static ImageMetadata CopyMetadata(ImageMetadata metadata, int orientation, bool includeDiagnostics) =>
         new()
         {
-            CameraMake = metadata.CameraMake,
-            CameraModel = metadata.CameraModel,
-            LensMake = metadata.LensMake,
-            LensModel = metadata.LensModel,
-            FocalLengthMillimeters = metadata.FocalLengthMillimeters,
+            CameraMake               = metadata.CameraMake,
+            CameraModel              = metadata.CameraModel,
+            LensMake                 = metadata.LensMake,
+            LensModel                = metadata.LensModel,
+            FocalLengthMillimeters   = metadata.FocalLengthMillimeters,
             FocalLength35Millimeters = metadata.FocalLength35Millimeters,
-            Aperture = metadata.Aperture,
-            ShutterSpeedSeconds = metadata.ShutterSpeedSeconds,
-            Iso = metadata.Iso,
-            ExposureCompensation = metadata.ExposureCompensation,
-            ExposureMode = metadata.ExposureMode,
-            ExposureProgram = metadata.ExposureProgram,
-            MeteringMode = metadata.MeteringMode,
-            Flash = metadata.Flash,
-            WhiteBalance = metadata.WhiteBalance,
-            ColorSpace = metadata.ColorSpace,
-            DateTimeOriginal = metadata.DateTimeOriginal,
-            OffsetTimeOriginal = metadata.OffsetTimeOriginal,
-            SubSecTimeOriginal = metadata.SubSecTimeOriginal,
-            GpsLatitude = metadata.GpsLatitude,
-            GpsLongitude = metadata.GpsLongitude,
-            GpsAltitudeMeters = metadata.GpsAltitudeMeters,
-            GpsDirectionDegrees = metadata.GpsDirectionDegrees,
-            Orientation = orientation,
-            SoftwareName = metadata.SoftwareName,
-            Artist = metadata.Artist,
-            Copyright = metadata.Copyright,
+            Aperture                 = metadata.Aperture,
+            ShutterSpeedSeconds      = metadata.ShutterSpeedSeconds,
+            Iso                      = metadata.Iso,
+            ExposureCompensation     = metadata.ExposureCompensation,
+            ExposureMode             = metadata.ExposureMode,
+            ExposureProgram          = metadata.ExposureProgram,
+            MeteringMode             = metadata.MeteringMode,
+            Flash                    = metadata.Flash,
+            WhiteBalance             = metadata.WhiteBalance,
+            ColorSpace               = metadata.ColorSpace,
+            DateTimeOriginal         = metadata.DateTimeOriginal,
+            OffsetTimeOriginal       = metadata.OffsetTimeOriginal,
+            SubSecTimeOriginal       = metadata.SubSecTimeOriginal,
+            GpsLatitude              = metadata.GpsLatitude,
+            GpsLongitude             = metadata.GpsLongitude,
+            GpsAltitudeMeters        = metadata.GpsAltitudeMeters,
+            GpsDirectionDegrees      = metadata.GpsDirectionDegrees,
+            Orientation              = orientation,
+            SoftwareName             = metadata.SoftwareName,
+            Artist                   = metadata.Artist,
+            Copyright                = metadata.Copyright,
             RawTags = includeDiagnostics
                 ? metadata.RawTags ?? new Dictionary<string, string>(StringComparer.Ordinal)
                 : new Dictionary<string, string>(StringComparer.Ordinal),
@@ -193,11 +209,14 @@ internal static class TemplatePreviewSourceLoader
     {
         public int Version
         {
-            get; init;
+            get;
+            init;
         }
+
         public SourceRegistration? Source
         {
-            get; init;
+            get;
+            init;
         }
     }
 
@@ -205,23 +224,32 @@ internal static class TemplatePreviewSourceLoader
     {
         public string? File
         {
-            get; init;
+            get;
+            init;
         }
+
         public string? Sha256
         {
-            get; init;
+            get;
+            init;
         }
+
         public int Width
         {
-            get; init;
+            get;
+            init;
         }
+
         public int Height
         {
-            get; init;
+            get;
+            init;
         }
+
         public ImageMetadata? Metadata
         {
-            get; init;
+            get;
+            init;
         }
     }
 }

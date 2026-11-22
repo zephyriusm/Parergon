@@ -18,12 +18,15 @@ public sealed record GeneratedTemplatePreview(string Id, string File, string Thu
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TemplatePreviewSampleRegistration? Sample
     {
-        get; init;
+        get;
+        init;
     }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SampleId
     {
-        get; init;
+        get;
+        init;
     }
 }
 
@@ -35,17 +38,17 @@ public sealed record TemplatePreviewGenerationResult(
 /// <summary>Offline generation only; runtime library cards never decode the full master photo.</summary>
 public sealed partial class TemplatePreviewGenerationService
 {
-    public const int PreviewLongEdge = 768;
-    private readonly ImageService _images;
+    public const     int                        PreviewLongEdge = 768;
+    private readonly ImageService               _images;
     private readonly TemplateDocumentSerializer _documents;
-    private readonly TemplatePreviewService _v8Previews;
-    private readonly ContainerNativeRenderer _v8Renderer;
+    private readonly TemplatePreviewService     _v8Previews;
+    private readonly ContainerNativeRenderer    _v8Renderer;
 
     public TemplatePreviewGenerationService(ImageService images, TemplateDocumentSerializer documents,
         TemplatePreviewService previews, ContainerNativeRenderer renderer)
     {
-        _images = images ?? throw new ArgumentNullException(nameof(images));
-        _documents = documents ?? throw new ArgumentNullException(nameof(documents));
+        _images     = images ?? throw new ArgumentNullException(nameof(images));
+        _documents  = documents ?? throw new ArgumentNullException(nameof(documents));
         _v8Previews = previews ?? throw new ArgumentNullException(nameof(previews));
         _v8Renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
@@ -81,6 +84,7 @@ public sealed partial class TemplatePreviewGenerationService
         {
             return result;
         }
+
         foreach (var preview in previews.EnumerateArray())
         {
             if (preview.ValueKind != JsonValueKind.Object
@@ -91,10 +95,11 @@ public sealed partial class TemplatePreviewGenerationService
             {
                 continue;
             }
-            var width = 0;
+
+            var width  = 0;
             var height = 0;
             if (preview.TryGetProperty("size", out var size) && size.ValueKind == JsonValueKind.Array
-                && size.GetArrayLength() == 2)
+                                                             && size.GetArrayLength() == 2)
             {
                 if (size[0].ValueKind == JsonValueKind.Number && size[1].ValueKind == JsonValueKind.Number)
                 {
@@ -102,13 +107,16 @@ public sealed partial class TemplatePreviewGenerationService
                     size[1].TryGetInt32(out height);
                 }
             }
+
             JsonElement registration = default;
             if (preview.TryGetProperty("sampleId", out var sampleId) && sampleId.ValueKind == JsonValueKind.String
-                && sampleId.GetString() is { } sampleName && root.TryGetProperty("samples", out var samples)
-                && samples.ValueKind == JsonValueKind.Object)
+                                                                     && sampleId.GetString() is { } sampleName &&
+                                                                     root.TryGetProperty("samples", out var samples)
+                                                                     && samples.ValueKind == JsonValueKind.Object)
             {
                 samples.TryGetProperty(sampleName, out registration);
             }
+
             TemplatePreviewSampleRegistration? sample = null;
             if (registration.ValueKind == JsonValueKind.Object)
             {
@@ -124,12 +132,14 @@ public sealed partial class TemplatePreviewGenerationService
                     // Invalid sample registrations are repaired from the original photograph.
                 }
             }
+
             if (!result.TryAdd(id.GetString()!, new ExistingPreview(file.GetString()!, width, height,
-                sampleId.ValueKind == JsonValueKind.String ? sampleId.GetString() : null, sample, directory)))
+                    sampleId.ValueKind == JsonValueKind.String ? sampleId.GetString() : null, sample, directory)))
             {
                 throw new ArgumentException($"Duplicate preview id '{id.GetString()}'.");
             }
         }
+
         return result;
     }
 
@@ -139,20 +149,20 @@ public sealed partial class TemplatePreviewGenerationService
         {
             return null;
         }
+
         try
         {
             ValidateAssetName(registration.File);
             var path = Path.Combine(preview.Directory, registration.File);
             TemplatePreviewSourceLoader.OpenSample(new TemplatePreviewSample(path, registration));
             var bytes = File.ReadAllBytes(path);
-            return new NormalizedSample(registration with
-            {
-                Sha256 = Convert.ToHexString(SHA256.HashData(bytes)),
-            }, bytes);
+            return new NormalizedSample(registration with { Sha256 = Convert.ToHexString(SHA256.HashData(bytes)), },
+                bytes);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-            or ArgumentException or InvalidOperationException or NotSupportedException or FormatException
-            or ImageLoadException)
+                                              or ArgumentException or InvalidOperationException or NotSupportedException
+                                              or FormatException
+                                              or ImageLoadException)
         {
             return null;
         }
@@ -169,12 +179,13 @@ public sealed partial class TemplatePreviewGenerationService
         {
             try
             {
-                var bytes = File.ReadAllBytes(Path.Combine(directory, preview.File));
+                var                bytes     = File.ReadAllBytes(Path.Combine(directory, preview.File));
                 ReadOnlySpan<byte> signature = [137, 80, 78, 71, 13, 10, 26, 10];
                 if (bytes.Length < signature.Length || !bytes.AsSpan(0, signature.Length).SequenceEqual(signature))
                 {
                     continue;
                 }
+
                 using var stream = new MemoryStream(bytes, writable: false);
                 using var bitmap = new Bitmap(stream);
                 if ((preview.Width > 0 && bitmap.PixelSize.Width != preview.Width)
@@ -182,23 +193,27 @@ public sealed partial class TemplatePreviewGenerationService
                 {
                     continue;
                 }
+
                 return new ExistingBitmap(bytes, bitmap.PixelSize.Width, bitmap.PixelSize.Height);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                or ArgumentException or InvalidOperationException or NotSupportedException or FormatException
-                or System.Runtime.InteropServices.ExternalException)
+                                                  or ArgumentException or InvalidOperationException
+                                                  or NotSupportedException or FormatException
+                                                  or System.Runtime.InteropServices.ExternalException)
             {
                 // Missing or invalid PNGs are rendered below; existing valid PNGs are retained.
             }
         }
+
         return null;
     }
 
     private static void ValidateAssetName(string file)
     {
         if (string.IsNullOrWhiteSpace(file) || Path.IsPathRooted(file)
-            || Path.GetFileName(file) != file || file.Contains('/') || file.Contains('\\')
-            || !file.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                                            || Path.GetFileName(file) != file || file.Contains('/') ||
+                                            file.Contains('\\')
+                                            || !file.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException("A generated preview must name a PNG inside its asset directory.");
         }
@@ -219,6 +234,7 @@ public sealed partial class TemplatePreviewGenerationService
                 stream.Write(bytes);
                 stream.Flush(flushToDisk: true);
             }
+
             File.Move(temporaryPath, path, overwrite: true);
         }
         finally
@@ -238,11 +254,13 @@ public sealed partial class TemplatePreviewGenerationService
         IReadOnlyDictionary<string, TemplatePreviewSampleRegistration> preparedSamples)
     {
         var sampleIds = new Dictionary<string, string>(StringComparer.Ordinal);
-        var samples = new Dictionary<string, TemplatePreviewSampleRegistration>(preparedSamples, StringComparer.Ordinal);
+        var samples =
+            new Dictionary<string, TemplatePreviewSampleRegistration>(preparedSamples, StringComparer.Ordinal);
         var previews = new List<PreviewRegistration>();
         foreach (var entry in entries)
         {
-            var registration = entry.Sample ?? throw new InvalidOperationException("Generated previews require a sample.");
+            var registration =
+                entry.Sample ?? throw new InvalidOperationException("Generated previews require a sample.");
             var sampleId = entry.SampleId;
             if (sampleId is null)
             {
@@ -255,10 +273,12 @@ public sealed partial class TemplatePreviewGenerationService
                         sampleId = "sample-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
                         index++;
                     } while (samples.ContainsKey(sampleId));
+
                     sampleIds.Add(identity, sampleId);
                     samples.Add(sampleId, registration);
                 }
             }
+
             previews.Add(new PreviewRegistration(entry.Id, entry.File, [entry.Width, entry.Height], sampleId));
         }
 
@@ -275,6 +295,7 @@ public sealed partial class TemplatePreviewGenerationService
                     }
                 }
             }
+
             if (typeInfo.Type == typeof(TemplatePreviewSampleRegistration))
             {
                 var hash = typeInfo.Properties.FirstOrDefault(property => property.Name == "sha256");
@@ -286,8 +307,8 @@ public sealed partial class TemplatePreviewGenerationService
         });
         var options = new JsonSerializerOptions
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            TypeInfoResolver = typeInfoResolver,
+            PropertyNamingPolicy   = JsonNamingPolicy.CamelCase,
+            TypeInfoResolver       = typeInfoResolver,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         };
         using var stream = new MemoryStream();
@@ -305,18 +326,21 @@ public sealed partial class TemplatePreviewGenerationService
                     }
                 }
             }
+
             writer.WriteStartObject("samples");
             foreach (var (id, registration) in samples)
             {
                 writer.WritePropertyName(id);
                 JsonSerializer.Serialize(writer, registration, options);
             }
+
             writer.WriteEndObject();
             writer.WritePropertyName("previews");
             var previewRows = previews.Select(preview => "    " + JsonSerializer.Serialize(preview, options));
             writer.WriteRawValue("[\n" + string.Join(",\n", previewRows) + "\n  ]");
             writer.WriteEndObject();
         }
+
         return Encoding.UTF8.GetString(stream.ToArray()) + "\n";
     }
 
@@ -326,8 +350,8 @@ public sealed partial class TemplatePreviewGenerationService
             source.Metadata.Orientation ?? 1, TemplatePreviewSample.MaximumLongEdge);
         using var png = new MemoryStream();
         bitmap.Save(png, PngBitmapEncoderOptions.Default);
-        var bytes = png.ToArray();
-        var hash = Convert.ToHexString(SHA256.HashData(bytes));
+        var bytes      = png.ToArray();
+        var hash       = Convert.ToHexString(SHA256.HashData(bytes));
         var layoutSize = PreviewImageGeometry.GetOrientedPixelSize(source);
         var registration = new TemplatePreviewSampleRegistration(
             $"sample-{hash.ToLowerInvariant()}.png", hash, bitmap.PixelSize.Width, bitmap.PixelSize.Height,
@@ -339,11 +363,13 @@ public sealed partial class TemplatePreviewGenerationService
     {
         if (PathsEqual(sourcePath, destinationPath))
         {
-            throw new ArgumentException($"A generated preview must not overwrite a source image, manifest, or source map: '{destinationPath}'.");
+            throw new ArgumentException(
+                $"A generated preview must not overwrite a source image, manifest, or source map: '{destinationPath}'.");
         }
     }
 
-    private static bool PathsEqual(string first, string second) => string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
+    private static bool PathsEqual(string first, string second) => string.Equals(Path.GetFullPath(first),
+        Path.GetFullPath(second),
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     private static void ValidateOutputPaths(
@@ -367,8 +393,16 @@ public sealed partial class TemplatePreviewGenerationService
     }
 
     private sealed record NormalizedSample(TemplatePreviewSampleRegistration Registration, byte[] Png);
-    private sealed record ExistingPreview(string File, int Width, int Height, string? SampleId,
-        TemplatePreviewSampleRegistration? Sample, string Directory);
+
+    private sealed record ExistingPreview(
+        string File,
+        int Width,
+        int Height,
+        string? SampleId,
+        TemplatePreviewSampleRegistration? Sample,
+        string Directory);
+
     private sealed record ExistingBitmap(byte[] Png, int Width, int Height);
+
     private sealed record PreviewRegistration(string Id, string File, int[] Size, string SampleId);
 }

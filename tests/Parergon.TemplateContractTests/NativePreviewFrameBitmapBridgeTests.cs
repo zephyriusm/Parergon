@@ -20,7 +20,7 @@ public sealed class NativePreviewFrameBitmapBridgeTests
     [InlineData(7U)]
     public void Create_copies_tight_and_padded_native_rows_without_transforming_bgra_pixels(uint rowPaddingBytes)
     {
-        using var frame = ManagedNativePreviewFrameFactory.CreateTestFrame(3U, 2U, rowPaddingBytes);
+        using var frame  = ManagedNativePreviewFrameFactory.CreateTestFrame(3U, 2U, rowPaddingBytes);
         using var bitmap = NativePreviewFrameBitmapBridge.Create(frame);
 
         Assert.Equal(new PixelSize(3, 2), bitmap.PixelSize);
@@ -33,7 +33,7 @@ public sealed class NativePreviewFrameBitmapBridgeTests
     [Fact]
     public void Create_copies_a_one_by_one_frame()
     {
-        using var frame = ManagedNativePreviewFrameFactory.CreateTestFrame(1U, 1U, 0U);
+        using var frame  = ManagedNativePreviewFrameFactory.CreateTestFrame(1U, 1U, 0U);
         using var bitmap = NativePreviewFrameBitmapBridge.Create(frame);
 
         Assert.Equal(new PixelSize(1, 1), bitmap.PixelSize);
@@ -67,7 +67,7 @@ public sealed class NativePreviewFrameBitmapBridgeTests
     [Fact]
     public void Copy_rows_honors_a_padded_destination_framebuffer()
     {
-        using var frame = ManagedNativePreviewFrameFactory.CreateTestFrame(2U, 2U, 0U);
+        using var frame       = ManagedNativePreviewFrameFactory.CreateTestFrame(2U, 2U, 0U);
         using var framebuffer = new TestLockedFramebuffer(new PixelSize(2, 2), rowBytes: 12);
 
         NativePreviewFrameBitmapBridge.CopyRows(frame, framebuffer);
@@ -83,7 +83,7 @@ public sealed class NativePreviewFrameBitmapBridgeTests
     [Fact]
     public void Copy_rows_failure_does_not_dispose_the_native_frame()
     {
-        using var frame = ManagedNativePreviewFrameFactory.CreateTestFrame(2U, 2U, 0U);
+        using var frame       = ManagedNativePreviewFrameFactory.CreateTestFrame(2U, 2U, 0U);
         using var framebuffer = new TestLockedFramebuffer(new PixelSize(2, 2), rowBytes: 7);
 
         Assert.Throws<InvalidOperationException>(() => NativePreviewFrameBitmapBridge.CopyRows(frame, framebuffer));
@@ -110,10 +110,10 @@ public sealed class NativePreviewFrameBitmapBridgeTests
 
         public TestLockedFramebuffer(PixelSize size, int rowBytes)
         {
-            Size = size;
-            RowBytes = rowBytes;
+            Size        = size;
+            RowBytes    = rowBytes;
             _byteLength = checked(rowBytes * size.Height);
-            Address = Marshal.AllocHGlobal(_byteLength);
+            Address     = Marshal.AllocHGlobal(_byteLength);
             for (var offset = 0; offset < _byteLength; ++offset)
             {
                 Marshal.WriteByte(Address, offset, 0xcd);
@@ -122,7 +122,8 @@ public sealed class NativePreviewFrameBitmapBridgeTests
 
         public IntPtr Address
         {
-            get; private set;
+            get;
+            private set;
         }
 
         public PixelSize Size
@@ -135,11 +136,20 @@ public sealed class NativePreviewFrameBitmapBridgeTests
             get;
         }
 
-        public Vector Dpi { get; } = new(96d, 96d);
+        public Vector Dpi
+        {
+            get;
+        } = new(96d, 96d);
 
-        public PixelFormat Format { get; } = PixelFormat.Bgra8888;
+        public PixelFormat Format
+        {
+            get;
+        } = PixelFormat.Bgra8888;
 
-        public AlphaFormat AlphaFormat { get; } = AlphaFormat.Premul;
+        public AlphaFormat AlphaFormat
+        {
+            get;
+        } = AlphaFormat.Premul;
 
         public byte ReadByte(int offset)
         {

@@ -12,8 +12,8 @@ public sealed class FontPreviewConverterTests
     private static readonly IReadOnlyDictionary<string, (string FileName, string Family)> RegularMenuPreviews =
         new Dictionary<string, (string FileName, string Family)>(StringComparer.Ordinal)
         {
-            ["Montserrat"] = ("Montserrat-Regular.ttf", "Watermark Menu Montserrat"),
-            ["Source Han Sans SC"] = ("SourceHanSansSC-Regular.otf", "Watermark Menu Han Sans SC"),
+            ["Montserrat"]          = ("Montserrat-Regular.ttf", "Watermark Menu Montserrat"),
+            ["Source Han Sans SC"]  = ("SourceHanSansSC-Regular.otf", "Watermark Menu Han Sans SC"),
             ["Source Han Serif SC"] = ("SourceHanSerifSC-Regular.otf", "Watermark Menu Han Serif SC"),
         };
 
@@ -41,7 +41,8 @@ public sealed class FontPreviewConverterTests
             var previewPath = hasRegularMenuPreview
                 ? Path.Combine(Path.GetDirectoryName(resource.AbsolutePath)!, "previews", preview.FileName)
                 : resource.AbsolutePath;
-            using var bundledTypeface = SKTypeface.FromFile(previewPath, hasRegularMenuPreview ? 0 : resource.FaceIndex);
+            using var bundledTypeface =
+                SKTypeface.FromFile(previewPath, hasRegularMenuPreview ? 0 : resource.FaceIndex);
             Assert.NotNull(bundledTypeface);
             Assert.Equal(bundledTypeface.FamilyName, glyphTypeface!.PlatformTypeface.FamilyName);
             Assert.Equal(bundledTypeface.GlyphCount, glyphTypeface.GlyphCount);
@@ -50,6 +51,7 @@ public sealed class FontPreviewConverterTests
                 Assert.True(glyphTypeface.CharacterToGlyphMap.TryGetGlyph(character, out var glyph) && glyph != 0,
                     $"Preview for '{resource.Family}' is missing menu character '{character}'.");
             }
+
             if (hasRegularMenuPreview)
             {
                 Assert.Equal(preview.Family, glyphTypeface.PlatformTypeface.FamilyName);
@@ -63,6 +65,7 @@ public sealed class FontPreviewConverterTests
                     Assert.True(glyphTypeface.CharacterToGlyphMap.TryGetGlyph(character, out var glyph) && glyph != 0);
                 }
             }
+
             Assert.NotNull(family.Key);
             Assert.Same(family, converter.Convert(resource, typeof(FontFamily), null,
                 CultureInfo.InvariantCulture));
@@ -75,10 +78,7 @@ public sealed class FontPreviewConverterTests
     public void Font_without_a_menu_subset_keeps_its_configured_SC_collection_face(string fontId)
     {
         AvaloniaTestRuntime.EnsureInitialized();
-        var resource = new FontRegistry().ResolveRequired(fontId) with
-        {
-            Family = "Collection face fallback"
-        };
+        var resource = new FontRegistry().ResolveRequired(fontId) with { Family = "Collection face fallback" };
         Assert.Equal(2, resource.FaceIndex);
         var converter = new FontPreviewConverter();
         var family = Assert.IsType<FontFamily>(converter.Convert(resource, typeof(FontFamily), null,

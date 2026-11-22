@@ -7,17 +7,26 @@ namespace Parergon.App.ViewModels;
 
 public sealed partial class GalleryWorkspaceViewModel
 {
-    private readonly Dictionary<(string Photo, string Template, string Snapshot), GalleryWatermarkInstance> _photoTemplates = [];
-    private CancellationTokenSource? _autoEditCancellation;
-    private bool _suppressAutoEdits;
-    private bool _suppressTemplateActivation;
-    private bool _isFlushingEdits;
+    private readonly Dictionary<(string Photo, string Template, string Snapshot), GalleryWatermarkInstance>
+        _photoTemplates = [];
 
-    public Task AutoEditWork { get; private set; } = Task.CompletedTask;
+    private CancellationTokenSource? _autoEditCancellation;
+    private bool                     _suppressAutoEdits;
+    private bool                     _suppressTemplateActivation;
+    private bool                     _isFlushingEdits;
+
+    public Task AutoEditWork
+    {
+        get;
+        private set;
+    } = Task.CompletedTask;
+
     public bool IsFlushingEdits => _isFlushingEdits;
 
-    private static (string Photo, string Template, string Snapshot) TemplateKey(ImageItemViewModel photo, GalleryWatermarkInstance instance) =>
-        (photo.PhotoId, instance.Source.TemplateId ?? "draft:" + instance.Source.DraftId, instance.Snapshot.ContentHash);
+    private static (string Photo, string Template, string Snapshot) TemplateKey(ImageItemViewModel photo,
+        GalleryWatermarkInstance instance) =>
+        (photo.PhotoId, instance.Source.TemplateId ?? "draft:" + instance.Source.DraftId,
+            instance.Snapshot.ContentHash);
 
     private void RememberCurrentTemplate(ImageItemViewModel photo)
     {
@@ -46,6 +55,7 @@ public sealed partial class GalleryWorkspaceViewModel
         {
             photo.WatermarkInstance = _instances.Apply(entry.Document, photo.PhotoId);
         }
+
         RememberCurrentTemplate(photo);
         if (photo.WatermarkInstance is not null && !_initialPhotoStates.ContainsKey(photo.PhotoId))
         {
@@ -59,17 +69,24 @@ public sealed partial class GalleryWorkspaceViewModel
     /// </summary>
     private void ActivateSelectedTemplate(bool refresh = true, bool includePeers = false)
     {
-        if (_disposed || Session.IsExporting || Session.SelectedImage is not { } photo || SelectedTemplate is not { } entry)
+        if (_disposed || Session.IsExporting || Session.SelectedImage is not { } photo ||
+            SelectedTemplate is not { } entry)
         {
             return;
         }
 
         InitializePhotoFromSelection(photo);
         var hash = entry.Document.CurrentRevision.Snapshot.ContentHash;
+
         bool UsesTemplate(ImageItemViewModel target) => target.WatermarkInstance is { } active
-            && (TemplateKey(target, active) == (target.PhotoId, entry.TemplateId, hash)
-                || _photoTemplates.TryGetValue((target.PhotoId, entry.TemplateId, hash), out var selected) && ReferenceEquals(selected, active));
-        var targets = new[] { photo }.Concat(includePeers ? BatchPeers(photo) : []).Where(target => !UsesTemplate(target)).ToArray();
+                                                        && (TemplateKey(target, active) == (target.PhotoId,
+                                                                entry.TemplateId, hash)
+                                                            || _photoTemplates.TryGetValue(
+                                                                (target.PhotoId, entry.TemplateId, hash),
+                                                                out var selected) && ReferenceEquals(selected, active));
+
+        var targets = new[] { photo }.Concat(includePeers ? BatchPeers(photo) : [])
+            .Where(target => !UsesTemplate(target)).ToArray();
         if (targets.Length == 0)
         {
             if (includePeers)
@@ -84,8 +101,10 @@ public sealed partial class GalleryWorkspaceViewModel
                 ScheduleAutoEdits();
                 RequestPreview(_currentSource);
             }
+
             return;
         }
+
         CancelAutoEdits();
         var before = targets.Select(target => CapturePhotoState(target)).ToArray();
         foreach (var target in targets)
@@ -94,11 +113,13 @@ public sealed partial class GalleryWorkspaceViewModel
             var key = (target.PhotoId, entry.TemplateId, hash);
             if (!_photoTemplates.TryGetValue(key, out var instance))
             {
-                instance = _instances.Apply(entry.Document, target.PhotoId);
+                instance             = _instances.Apply(entry.Document, target.PhotoId);
                 _photoTemplates[key] = instance;
             }
+
             target.WatermarkInstance = instance;
         }
+
         RecordHistory(before, targets.Select(target => CapturePhotoState(target)).ToArray());
         if (targets.Contains(photo))
         {
@@ -112,6 +133,7 @@ public sealed partial class GalleryWorkspaceViewModel
             ScheduleAutoEdits();
             RequestPreview(_currentSource);
         }
+
         OnBatchSelectionChanged();
     }
 
@@ -129,17 +151,19 @@ public sealed partial class GalleryWorkspaceViewModel
         }
 
         CancelAutoEdits();
-        if (Session.SelectedImage is not { WatermarkInstance: { } instance } photo || !Fields.Any(field => field.IsDirty))
+        if (Session.SelectedImage is not { WatermarkInstance: { } instance } photo ||
+            !Fields.Any(field => field.IsDirty))
         {
             return;
         }
 
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _autoEditCancellation = cancellation;
-        AutoEditWork = RunAutoEditsAsync(photo, instance, cancellation);
+        AutoEditWork          = RunAutoEditsAsync(photo, instance, cancellation);
     }
 
-    private async Task RunAutoEditsAsync(ImageItemViewModel photo, GalleryWatermarkInstance instance, CancellationTokenSource cancellation)
+    private async Task RunAutoEditsAsync(ImageItemViewModel photo, GalleryWatermarkInstance instance,
+        CancellationTokenSource cancellation)
     {
         try
         {
@@ -192,7 +216,7 @@ public sealed partial class GalleryWorkspaceViewModel
             return true;
         }
 
-        var edits = new List<GalleryFieldOverride>();
+        var edits    = new List<GalleryFieldOverride>();
         var accepted = new List<GalleryFieldEditorViewModel>();
         foreach (var field in dirty)
         {
@@ -206,25 +230,28 @@ public sealed partial class GalleryWorkspaceViewModel
                 accepted.Add(field);
                 field.SetValidationError("");
             }
-            catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or JsonException)
+            catch (Exception exception) when (exception is InvalidOperationException or ArgumentException
+                                                  or JsonException)
             {
                 field.SetValidationError(exception.Message);
             }
         }
+
         if (edits.Count == 0)
         {
             ReportInputErrors(dirty);
             return false;
         }
-        var before = CapturePhotoState(photo, accepted);
-        var revision = instance.EditRevision;
-        var version = photo.Version;
-        var context = _contextRevision;
+
+        var before    = CapturePhotoState(photo, accepted);
+        var revision  = instance.EditRevision;
+        var version   = photo.Version;
+        var context   = _contextRevision;
         var revisions = accepted.Select(field => (Field: field, Revision: field.InputRevision)).ToArray();
         try
         {
             var candidate = _instances.CaptureCandidate(instance, edits);
-            var input = Input(photo, candidate.Materialized.Snapshot, CapturePpi());
+            var input     = Input(photo, candidate.Materialized.Snapshot, CapturePpi());
             await _renderer.ValidateAsync(input, cancellationToken);
             var peers = await PreparePeerEditsAsync(photo, edits, [], cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -244,10 +271,15 @@ public sealed partial class GalleryWorkspaceViewModel
                 {
                     foreach (var field in accepted)
                     {
-                        field.AcceptCommittedValue(_instances.GetDeclaredValue(instance, field.Field.Target, field.Field.Rule.Property));
+                        field.AcceptCommittedValue(_instances.GetDeclaredValue(instance, field.Field.Target,
+                            field.Field.Rule.Property));
                     }
                 }
-                finally { _suppressAutoEdits = false; }
+                finally
+                {
+                    _suppressAutoEdits = false;
+                }
+
                 _fieldEditors[instance.InstanceId] = (instance.EditRevision, cached.Fields);
             });
             if (ReferenceEquals(Session.SelectedImage, photo))
@@ -255,6 +287,7 @@ public sealed partial class GalleryWorkspaceViewModel
                 InvalidatePreview(clearBitmap: false);
                 RequestPreview(_currentSource);
             }
+
             ReportInputErrors(cached.Fields);
             OnPropertyChanged(nameof(HasPendingInputs));
             OnPropertyChanged(nameof(HasClosePendingInputs));
@@ -267,7 +300,8 @@ public sealed partial class GalleryWorkspaceViewModel
         }
         catch (Exception exception)
         {
-            if (_disposed || cancellationToken.IsCancellationRequested || !ReferenceEquals(photo.WatermarkInstance, instance)
+            if (_disposed || cancellationToken.IsCancellationRequested ||
+                !ReferenceEquals(photo.WatermarkInstance, instance)
                 || requireCurrent && !ReferenceEquals(Session.SelectedImage, photo)
                 || revisions.Any(item => item.Field.InputRevision != item.Revision))
             {
@@ -285,9 +319,11 @@ public sealed partial class GalleryWorkspaceViewModel
     }
 
     private void ReportInputErrors(IEnumerable<GalleryFieldEditorViewModel> fields) =>
-        SetError(string.Join(Environment.NewLine, fields.Where(field => field.HasValidationError).Select(field => field.ValidationError).Distinct()));
+        SetError(string.Join(Environment.NewLine,
+            fields.Where(field => field.HasValidationError).Select(field => field.ValidationError).Distinct()));
 
-    public Task<bool> FlushPendingEditsAsync() => FlushPendingEditsAsync(Session.SelectedImage is { } photo ? [photo] : []);
+    public Task<bool> FlushPendingEditsAsync() =>
+        FlushPendingEditsAsync(Session.SelectedImage is { } photo ? [photo] : []);
 
     private async Task<bool> FlushPendingEditsAsync(IReadOnlyList<ImageItemViewModel> photos)
     {
@@ -312,10 +348,13 @@ public sealed partial class GalleryWorkspaceViewModel
                     return false;
                 }
             }
-            return contexts.All(context => Session.Images.Contains(context.Photo) && context.Photo.Version == context.Version
-                && ReferenceEquals(context.Photo.WatermarkInstance, context.Instance)
-                && Equals(Session.CaptureMetadataOverride(context.Photo), context.Metadata)
-                && (!_fieldEditors.TryGetValue(context.Instance!.InstanceId, out var cached) || !cached.Fields.Any(field => field.IsDirty)));
+
+            return contexts.All(context => Session.Images.Contains(context.Photo) &&
+                                           context.Photo.Version == context.Version
+                                           && ReferenceEquals(context.Photo.WatermarkInstance, context.Instance)
+                                           && Equals(Session.CaptureMetadataOverride(context.Photo), context.Metadata)
+                                           && (!_fieldEditors.TryGetValue(context.Instance!.InstanceId,
+                                               out var cached) || !cached.Fields.Any(field => field.IsDirty)));
         }
         finally
         {
@@ -347,7 +386,8 @@ public sealed partial class GalleryWorkspaceViewModel
         _undoHistory.RemoveAll(change => change.Before.Any(state => !ids.Contains(state.Photo.PhotoId)));
         _redoHistory.RemoveAll(change => change.Before.Any(state => !ids.Contains(state.Photo.PhotoId)));
         var instances = _photoTemplates.Values.Select(instance => instance.InstanceId)
-            .Concat(Session.Images.Where(photo => photo.WatermarkInstance is not null).Select(photo => photo.WatermarkInstance!.InstanceId)).ToHashSet();
+            .Concat(Session.Images.Where(photo => photo.WatermarkInstance is not null)
+                .Select(photo => photo.WatermarkInstance!.InstanceId)).ToHashSet();
         foreach (var id in _fieldEditors.Keys.Where(id => !instances.Contains(id)).ToArray())
         {
             _fieldEditors.Remove(id);

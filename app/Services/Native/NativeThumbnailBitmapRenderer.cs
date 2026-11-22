@@ -35,12 +35,12 @@ public sealed class NativeThumbnailBitmapRenderer
         {
             var request = new NativeThumbnailRequestRaw
             {
-                SourceImageFormat = MapImageFormat(format),
-                Orientation = NativeImageOrientationMapper.Map(orientation),
+                SourceImageFormat  = MapImageFormat(format),
+                Orientation        = NativeImageOrientationMapper.Map(orientation),
                 ColorConfiguration = NativePreviewColorConfiguration.SourceIccToSrgb,
-                TargetLongEdge = checked((uint)targetLongEdge),
-                SourcePathUtf8 = Marshal.UnsafeAddrOfPinnedArrayElement(sourcePathUtf8, 0),
-                SourcePathSize = checked((ulong)sourcePathUtf8.Length),
+                TargetLongEdge     = checked((uint)targetLongEdge),
+                SourcePathUtf8     = Marshal.UnsafeAddrOfPinnedArrayElement(sourcePathUtf8, 0),
+                SourcePathSize     = checked((ulong)sourcePathUtf8.Length),
             };
 
             using var frame = ManagedNativePreviewFrameFactory.CreateThumbnailFrameFromFile(in request);

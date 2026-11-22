@@ -8,32 +8,50 @@ public sealed partial class StudioWorkspaceViewModel
     private sealed record ActiveTemplateDeleteTarget(string TemplateId, long ExpectedEntryVersion, string Name);
 
     private StudioLibraryEntryViewModel? _libraryOperationEntry;
-    private ActiveTemplateDeleteTarget? _activeDeleteTarget;
-    private bool _deleteLibraryEntry;
-    private string _libraryEntryName = "";
+    private ActiveTemplateDeleteTarget?  _activeDeleteTarget;
+    private bool                         _deleteLibraryEntry;
+    private string                       _libraryEntryName = "";
 
-    public bool IsLibraryDialogOpen => _libraryOperationEntry is not null || _activeDeleteTarget is not null;
-    public bool IsLibraryRename => IsLibraryDialogOpen && !_deleteLibraryEntry;
-    public bool IsLibraryDelete => IsLibraryDialogOpen && _deleteLibraryEntry;
+    public bool IsLibraryDialogOpen      => _libraryOperationEntry is not null || _activeDeleteTarget is not null;
+    public bool IsLibraryRename          => IsLibraryDialogOpen && !_deleteLibraryEntry;
+    public bool IsLibraryDelete          => IsLibraryDialogOpen && _deleteLibraryEntry;
     public bool CanDeleteCurrentTemplate => HasDraft && CanChangeDraft && _activeDraft!.SaveTarget is not null;
+
     public string DeleteCurrentTemplateToolTip => !HasDraft
         ? ""
         : _activeDraft!.SaveTarget is not null
             ? Text("Studio_DeleteTemplate", "Delete template")
             : _activeDraft.IsFromBuiltIn
                 ? Text("Studio_DeleteBuiltInDisabledHint", "Built-in templates and unsaved copies cannot be deleted.")
-                : Text("Studio_DeleteUnsavedDisabledHint", "Unsaved templates cannot be deleted. Close the draft to discard it.");
+                : Text("Studio_DeleteUnsavedDisabledHint",
+                    "Unsaved templates cannot be deleted. Close the draft to discard it.");
+
     private bool CanManageSelectedEntry => CanChangeDraft && SelectedLibraryEntry is { IsUserTemplate: true };
-    public string LibraryDialogTitle => _deleteLibraryEntry ? Text("Template_DeleteTitle", "Delete template") : Text("Library_Rename", "Rename template");
-    public string LibraryDialogConfirmText => _deleteLibraryEntry ? Text("Template_ConfirmDelete", "Delete") : Text("Library_Rename", "Rename");
+
+    public string LibraryDialogTitle => _deleteLibraryEntry
+        ? Text("Template_DeleteTitle", "Delete template")
+        : Text("Library_Rename", "Rename template");
+
+    public string LibraryDialogConfirmText => _deleteLibraryEntry
+        ? Text("Template_ConfirmDelete", "Delete")
+        : Text("Library_Rename", "Rename");
+
     public string LibraryDialogMessage => _activeDeleteTarget is { } activeTarget
-        ? string.Format(_localization.Culture, Text("Template_DeleteMessage", "Delete “{0}”? Its saved file and unsaved edits will be removed."), activeTarget.Name)
+        ? string.Format(_localization.Culture,
+            Text("Template_DeleteMessage", "Delete “{0}”? Its saved file and unsaved edits will be removed."),
+            activeTarget.Name)
         : _deleteLibraryEntry
-            ? string.Format(_localization.Culture, Text("Library_DeleteMessage", "Delete '{0}' from your library? Open drafts and photos keep their captured design."), _libraryOperationEntry?.Name)
-            : Text("Library_RenameMessage", "Enter the new library name. Open drafts and photos keep their captured name.");
+            ? string.Format(_localization.Culture,
+                Text("Library_DeleteMessage",
+                    "Delete '{0}' from your library? Open drafts and photos keep their captured design."),
+                _libraryOperationEntry?.Name)
+            : Text("Library_RenameMessage",
+                "Enter the new library name. Open drafts and photos keep their captured name.");
+
     public string LibraryEntryName
     {
-        get => _libraryEntryName; set => SetProperty(ref _libraryEntryName, value);
+        get => _libraryEntryName;
+        set => SetProperty(ref _libraryEntryName, value);
     }
 
     private void BeginLibraryOperation(bool delete)
@@ -43,10 +61,10 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        _activeDeleteTarget = null;
+        _activeDeleteTarget    = null;
         _libraryOperationEntry = SelectedLibraryEntry;
-        _deleteLibraryEntry = delete;
-        LibraryEntryName = _libraryOperationEntry!.Name;
+        _deleteLibraryEntry    = delete;
+        LibraryEntryName       = _libraryOperationEntry!.Name;
         SetError("");
         SetNotification("");
         NotifyLibraryDialogChanged();
@@ -64,9 +82,10 @@ public sealed partial class StudioWorkspaceViewModel
             ? DraftDisplayName
             : LibraryEntries.FirstOrDefault(entry => entry.TemplateId == target.TemplateId)?.Name ?? target.TemplateId;
         _libraryOperationEntry = null;
-        _activeDeleteTarget = new ActiveTemplateDeleteTarget(target.TemplateId, target.ExpectedEntryVersion, displayName);
+        _activeDeleteTarget =
+            new ActiveTemplateDeleteTarget(target.TemplateId, target.ExpectedEntryVersion, displayName);
         _deleteLibraryEntry = true;
-        LibraryEntryName = displayName;
+        LibraryEntryName    = displayName;
         SetError("");
         SetNotification("");
         NotifyLibraryDialogChanged();
@@ -75,8 +94,11 @@ public sealed partial class StudioWorkspaceViewModel
 
     private void NotifyLibraryDialogChanged()
     {
-        foreach (var name in new[] { nameof(IsLibraryRename), nameof(IsLibraryDelete), nameof(LibraryDialogTitle),
-            nameof(LibraryDialogMessage), nameof(LibraryDialogConfirmText) })
+        foreach (var name in new[]
+                 {
+                     nameof(IsLibraryRename), nameof(IsLibraryDelete), nameof(LibraryDialogTitle),
+                     nameof(LibraryDialogMessage), nameof(LibraryDialogConfirmText)
+                 })
         {
             OnPropertyChanged(name);
         }
@@ -94,16 +116,19 @@ public sealed partial class StudioWorkspaceViewModel
             await DeleteActiveTemplateAsync(activeTarget, cancellationToken);
             return;
         }
+
         if (_libraryOperationEntry is not { IsUserTemplate: true } entry)
         {
             return;
         }
 
-        if (!_deleteLibraryEntry && (string.IsNullOrWhiteSpace(LibraryEntryName) || LibraryEntryName.Any(char.IsControl)))
+        if (!_deleteLibraryEntry &&
+            (string.IsNullOrWhiteSpace(LibraryEntryName) || LibraryEntryName.Any(char.IsControl)))
         {
             SetError(Text("Studio_InvalidName", "Enter a nonempty template name without control characters."));
             return;
         }
+
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         SetError("");
         SetBusy(true);
@@ -124,7 +149,8 @@ public sealed partial class StudioWorkspaceViewModel
             }
             else
             {
-                var document = await _repository.RenameAsync(entry.TemplateId, entry.Document.EntryVersion, LibraryEntryName.Trim(), linked.Token);
+                var document = await _repository.RenameAsync(entry.TemplateId, entry.Document.EntryVersion,
+                    LibraryEntryName.Trim(), linked.Token);
                 if (_disposed)
                 {
                     return;
@@ -133,8 +159,9 @@ public sealed partial class StudioWorkspaceViewModel
                 UpsertEntry(document);
                 SetNotification(Text("Library_Renamed", "Template renamed."));
             }
+
             _libraryOperationEntry = null;
-            _deleteLibraryEntry = false;
+            _deleteLibraryEntry    = false;
             NotifyLibraryDialogChanged();
             ModalStateChanged();
         }
@@ -144,7 +171,7 @@ public sealed partial class StudioWorkspaceViewModel
         catch (TemplateLibraryConflictException)
         {
             _libraryOperationEntry = null;
-            _deleteLibraryEntry = false;
+            _deleteLibraryEntry    = false;
             NotifyLibraryDialogChanged();
             ModalStateChanged();
             SetError(Text("Library_Conflict", "This library entry changed. Refresh the library before trying again."));
@@ -159,7 +186,8 @@ public sealed partial class StudioWorkspaceViewModel
         }
     }
 
-    private async Task DeleteActiveTemplateAsync(ActiveTemplateDeleteTarget activeTarget, CancellationToken cancellationToken)
+    private async Task DeleteActiveTemplateAsync(ActiveTemplateDeleteTarget activeTarget,
+        CancellationToken cancellationToken)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         SetError("");
@@ -178,6 +206,7 @@ public sealed partial class StudioWorkspaceViewModel
                 LibraryEntries.Remove(existing);
                 SelectedLibraryEntry = LibraryBrowser.SelectedEntry;
             }
+
             _activeDeleteTarget = null;
             _deleteLibraryEntry = false;
             NotifyLibraryDialogChanged();
@@ -187,6 +216,7 @@ public sealed partial class StudioWorkspaceViewModel
                 CancelLiveApply();
                 ReplaceDraft(null);
             }
+
             // ReplaceDraft 会清空提示消息，因此必须在重置草稿之后再设置已删除通知。
             SetNotification(Text("Template_Deleted", "Template deleted."));
         }

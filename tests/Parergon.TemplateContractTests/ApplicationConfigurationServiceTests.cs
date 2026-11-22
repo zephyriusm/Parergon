@@ -51,7 +51,7 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     public void PreferencesPersistAcrossRestartAndReturningToDefaultRemovesOverride()
     {
         var settingsPath = Path.Combine(_directory, "settings.json");
-        var service = new ApplicationConfigurationService(null, settingsPath);
+        var service      = new ApplicationConfigurationService(null, settingsPath);
 
         service.SetCameraModelSymbols(true);
 
@@ -71,11 +71,11 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     public void UserFalseOverridesADefaultTrue()
     {
         var defaultsPath = Write("defaults.json", """
-            { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
-            """);
+                                                  { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
+                                                  """);
         var settingsPath = Write("settings.json", """
-            { "schemaVersion": 1, "global": { "cameraModelSymbols": false } }
-            """);
+                                                  { "schemaVersion": 1, "global": { "cameraModelSymbols": false } }
+                                                  """);
 
         var service = new ApplicationConfigurationService(defaultsPath, settingsPath);
 
@@ -87,12 +87,12 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     public void RetiredTemplateDefaultsInOlderSettingsAreIgnoredAndDroppedOnTheNextSave()
     {
         var settingsPath = Write("settings.json", """
-            {
-              "schemaVersion": 1,
-              "global": { "cameraModelSymbols": false },
-              "templateDefaults": { "borderPercent": 4, "infoBar": { "backgroundColor": null } }
-            }
-            """);
+                                                  {
+                                                    "schemaVersion": 1,
+                                                    "global": { "cameraModelSymbols": false },
+                                                    "templateDefaults": { "borderPercent": 4, "infoBar": { "backgroundColor": null } }
+                                                  }
+                                                  """);
         var service = new ApplicationConfigurationService(null, settingsPath);
 
         Assert.Empty(service.Warnings);
@@ -109,9 +109,9 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     public void SameValueDoesNotWriteOrRaiseChanged()
     {
         var settingsPath = Write("settings.json", """{"schemaVersion":1} """);
-        var original = File.ReadAllText(settingsPath);
-        var service = new ApplicationConfigurationService(null, settingsPath);
-        var changes = 0;
+        var original     = File.ReadAllText(settingsPath);
+        var service      = new ApplicationConfigurationService(null, settingsPath);
+        var changes      = 0;
         service.Changed += (_, _) => changes++;
 
         service.SetCameraModelSymbols(false);
@@ -132,8 +132,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     public void InvalidUserConfigurationFallsBackToValidDefaults(string invalidJson)
     {
         var defaultsPath = Write("defaults.json", """
-            { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
-            """);
+                                                  { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
+                                                  """);
         var settingsPath = Write("settings.json", invalidJson);
 
         var service = new ApplicationConfigurationService(defaultsPath, settingsPath);
@@ -148,8 +148,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     {
         var defaultsPath = Write("defaults.json", """{"schemaVersion":99}""");
         var settingsPath = Write("settings.json", """
-            { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
-            """);
+                                                  { "schemaVersion": 1, "global": { "cameraModelSymbols": true } }
+                                                  """);
 
         var service = new ApplicationConfigurationService(defaultsPath, settingsPath);
 
@@ -164,11 +164,11 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     public void InvalidSettingsAreBackedUpByteForByteOnlyWhenFirstReplaced(string invalidJson)
     {
         Directory.CreateDirectory(_directory);
-        var settingsPath = Path.Combine(_directory, "settings.json");
+        var    settingsPath  = Path.Combine(_directory, "settings.json");
         byte[] originalBytes = [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(invalidJson)];
         File.WriteAllBytes(settingsPath, originalBytes);
         var existingBackupPath = Write("settings.json.invalid-existing.bak", "Earlier backup");
-        var service = new ApplicationConfigurationService(null, settingsPath);
+        var service            = new ApplicationConfigurationService(null, settingsPath);
 
         Assert.Single(service.Warnings);
         service.SetCameraModelSymbols(false);
@@ -195,9 +195,9 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     {
         Directory.CreateDirectory(_directory);
         var settingsPath = Write("settings.json", "old");
-        var replacement = Write(".settings-replacement.tmp", "new");
+        var replacement  = Write(".settings-replacement.tmp", "new");
         // Without FileShare.Delete, Windows refuses to replace the file while this handle is open.
-        var reader = new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var reader       = new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.Read);
         var release = Task.Run(async () =>
         {
             await Task.Delay(60, TestContext.Current.CancellationToken);
@@ -221,12 +221,14 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
 
         Directory.CreateDirectory(_directory);
         var settingsPath = Write("settings.json", "old");
-        var replacement = Write(".settings-replacement.tmp", "new");
+        var replacement  = Write(".settings-replacement.tmp", "new");
         using (new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            var error = Assert.ThrowsAny<Exception>(() => ApplicationConfigurationService.ReplaceWithRetry(replacement, settingsPath));
+            var error = Assert.ThrowsAny<Exception>(() =>
+                ApplicationConfigurationService.ReplaceWithRetry(replacement, settingsPath));
             Assert.True(error is UnauthorizedAccessException or IOException, error.GetType().Name);
         }
+
         Assert.Equal("old", File.ReadAllText(settingsPath));
         Assert.True(File.Exists(replacement));
     }
@@ -235,7 +237,7 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     public void InvalidEncodingIsPreservedWithoutTranscodingInBackup()
     {
         Directory.CreateDirectory(_directory);
-        var settingsPath = Path.Combine(_directory, "settings.json");
+        var    settingsPath  = Path.Combine(_directory, "settings.json");
         byte[] originalBytes = [0xFF, 0xFE, 0xFD, 0x00, 0x80];
         File.WriteAllBytes(settingsPath, originalBytes);
         var service = new ApplicationConfigurationService(null, settingsPath);
@@ -249,10 +251,10 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     [Fact]
     public void FailedBackupPreservesOriginalAndCanBeRetriedAfterAccessIsRestored()
     {
-        var settingsPath = Write("settings.json", "Invalid configuration");
+        var settingsPath  = Write("settings.json", "Invalid configuration");
         var originalBytes = File.ReadAllBytes(settingsPath);
-        var service = new ApplicationConfigurationService(null, settingsPath);
-        var changes = 0;
+        var service       = new ApplicationConfigurationService(null, settingsPath);
+        var changes       = 0;
         service.Changed += (_, _) => changes++;
 
         using (var lockedSettings = new FileStream(settingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -293,21 +295,24 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     public void ExportDefaultsAndSkipDialogPersistSparsely()
     {
         var settingsPath = Path.Combine(_directory, "settings.json");
-        var service = new ApplicationConfigurationService(null, settingsPath);
+        var service      = new ApplicationConfigurationService(null, settingsPath);
         var customFolder = Path.Combine(_directory, "CustomExports");
 
-        service.SetExportDefaults(customFolder, Parergon.App.Models.Exporting.OutputFormatMode.Jpeg, 88, appendSuffix: false, outputSuffix: "_custom");
+        service.SetExportDefaults(customFolder, Parergon.App.Models.Exporting.OutputFormatMode.Jpeg, 88,
+            appendSuffix: false, outputSuffix: "_custom");
         service.SetSkipExportDialog(true);
 
         var reloaded = new ApplicationConfigurationService(null, settingsPath);
         Assert.Equal(Path.GetFullPath(customFolder), reloaded.Configuration.Export.DefaultOutputFolder);
-        Assert.Equal(Parergon.App.Models.Exporting.OutputFormatMode.Jpeg, reloaded.Configuration.Export.DefaultFormatMode);
+        Assert.Equal(Parergon.App.Models.Exporting.OutputFormatMode.Jpeg,
+            reloaded.Configuration.Export.DefaultFormatMode);
         Assert.Equal(88, reloaded.Configuration.Export.DefaultJpegQuality);
         Assert.False(reloaded.Configuration.Export.AppendSuffix);
         Assert.Equal("_custom", reloaded.Configuration.Export.OutputSuffix);
         Assert.True(reloaded.Configuration.Export.SkipExportDialog);
 
-        service.SetExportDefaults(null, Parergon.App.Models.Exporting.OutputFormatMode.Auto, 95, appendSuffix: true, outputSuffix: "_watermarked");
+        service.SetExportDefaults(null, Parergon.App.Models.Exporting.OutputFormatMode.Auto, 95, appendSuffix: true,
+            outputSuffix: "_watermarked");
         service.SetSkipExportDialog(false);
 
         Assert.Null(JsonNode.Parse(File.ReadAllText(settingsPath))!["export"]);
@@ -319,7 +324,7 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     public void InvalidExportSettingsFallBackToDefaults(string invalidJson)
     {
         var settingsPath = Write("settings.json", invalidJson);
-        var service = new ApplicationConfigurationService(null, settingsPath);
+        var service      = new ApplicationConfigurationService(null, settingsPath);
 
         Assert.Single(service.Warnings);
         Assert.Equal(95, service.Configuration.Export.DefaultJpegQuality);

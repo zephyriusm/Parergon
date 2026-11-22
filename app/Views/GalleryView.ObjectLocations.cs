@@ -13,11 +13,11 @@ namespace Parergon.App.Views;
 public partial class GalleryView
 {
     private GalleryWorkspaceViewModel? _objectLocationWorkspace;
-    private CapabilityTarget? _hoveredObjectTarget;
-    private CapabilityTarget? _locatedObjectTarget;
-    private IPointer? _objectClickPointer;
-    private Point _objectClickStart;
-    private bool _objectClickMoved;
+    private CapabilityTarget?          _hoveredObjectTarget;
+    private CapabilityTarget?          _locatedObjectTarget;
+    private IPointer?                  _objectClickPointer;
+    private Point                      _objectClickStart;
+    private bool                       _objectClickMoved;
 
     private void BindObjectLocations()
     {
@@ -51,7 +51,8 @@ public partial class GalleryView
 
     private void OnObjectLocationWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(GalleryWorkspaceViewModel.PreviewPlan) && _objectLocationWorkspace?.PreviewPlan is null)
+        if (e.PropertyName == nameof(GalleryWorkspaceViewModel.PreviewPlan) &&
+            _objectLocationWorkspace?.PreviewPlan is null)
         {
             ResetObjectClick();
         }
@@ -66,7 +67,9 @@ public partial class GalleryView
 
             UpdateLocatedCardClasses();
         }
-        if (e.PropertyName is nameof(GalleryWorkspaceViewModel.PreviewPlan) or nameof(GalleryWorkspaceViewModel.ObjectCards))
+
+        if (e.PropertyName is nameof(GalleryWorkspaceViewModel.PreviewPlan)
+            or nameof(GalleryWorkspaceViewModel.ObjectCards))
         {
             UpdateObjectLocationHighlights();
         }
@@ -74,7 +77,8 @@ public partial class GalleryView
 
     internal void ShowObjectLocation(GalleryObjectCardViewModel card)
     {
-        if (_objectLocationWorkspace?.ObjectCards.Any(item => ReferenceEquals(item, card) || item.Rows.Contains(card)) != true)
+        if (_objectLocationWorkspace?.ObjectCards.Any(item =>
+                ReferenceEquals(item, card) || item.Rows.Contains(card)) != true)
         {
             return;
         }
@@ -89,6 +93,7 @@ public partial class GalleryView
         {
             return;
         }
+
         // Leaving a row of a composite card leaves the pointer over the card around it.
         _hoveredObjectTarget = card.Parent?.Target;
         UpdateObjectLocationHighlights();
@@ -98,7 +103,8 @@ public partial class GalleryView
     {
         GalleryObjectHighlightLayer.Children.Clear();
         var target = _hoveredObjectTarget ?? _locatedObjectTarget;
-        if (target is null || _objectLocationWorkspace?.PreviewPlan is not { } plan || _previewViewModel?.PreviewBitmap is null)
+        if (target is null || _objectLocationWorkspace?.PreviewPlan is not { } plan ||
+            _previewViewModel?.PreviewBitmap is null)
         {
             return;
         }
@@ -115,8 +121,8 @@ public partial class GalleryView
         {
             var outline = new Border
             {
-                Width = bounds.Width * scale,
-                Height = bounds.Height * scale,
+                Width   = bounds.Width * scale,
+                Height  = bounds.Height * scale,
                 Classes = { "gallery-object-highlight" },
             };
             Canvas.SetLeft(outline, bounds.X * scale + transform.OffsetX);
@@ -134,11 +140,13 @@ public partial class GalleryView
     }
 
     internal void RefreshObjectCardLocation(GalleryObjectCardView view) =>
-        view.Classes.Set("located", view.DataContext is GalleryObjectCardViewModel card && card.Target == _locatedObjectTarget);
+        view.Classes.Set("located",
+            view.DataContext is GalleryObjectCardViewModel card && card.Target == _locatedObjectTarget);
 
     private bool LocateObject(Point viewportPoint)
     {
-        if (!IsInsidePreviewViewport(viewportPoint) || _objectLocationWorkspace?.PreviewPlan is not { } plan || _previewViewModel?.PreviewBitmap is null)
+        if (!IsInsidePreviewViewport(viewportPoint) || _objectLocationWorkspace?.PreviewPlan is not { } plan ||
+            _previewViewModel?.PreviewBitmap is null)
         {
             return false;
         }
@@ -151,7 +159,8 @@ public partial class GalleryView
         }
 
         var scale = transform.EffectiveScale * plan.OutputContext.PixelsPerDu;
-        var target = GalleryPreviewObjectLocator.HitTest(plan, _objectLocationWorkspace.ObjectCards.Select(card => card.Target),
+        var target = GalleryPreviewObjectLocator.HitTest(plan,
+            _objectLocationWorkspace.ObjectCards.Select(card => card.Target),
             (viewportPoint.X - transform.OffsetX) / scale, (viewportPoint.Y - transform.OffsetY) / scale);
         _locatedObjectTarget = target;
         _hoveredObjectTarget = null;
@@ -159,7 +168,7 @@ public partial class GalleryView
         if (card is not null)
         {
             _objectLocationWorkspace.SelectedInspectorTabIndex = 0;
-            card.IsExpanded = true;
+            card.IsExpanded                                    = true;
             Dispatcher.UIThread.Post(() =>
             {
                 if (_locatedObjectTarget != card.Target || _objectLocationWorkspace?.ObjectCards.Contains(card) != true)
@@ -169,13 +178,15 @@ public partial class GalleryView
 
                 GalleryEffectsScroll.UpdateLayout();
                 UpdateLocatedCardClasses();
-                var view = this.GetVisualDescendants().OfType<GalleryObjectCardView>().FirstOrDefault(view => ReferenceEquals(view.DataContext, card));
+                var view = this.GetVisualDescendants().OfType<GalleryObjectCardView>()
+                    .FirstOrDefault(view => ReferenceEquals(view.DataContext, card));
                 if (view?.FindControl<Control>("GalleryObjectHeader") is { } header)
                 {
                     ScrollObjectHeaderIntoView(header);
                 }
             }, DispatcherPriority.Background);
         }
+
         UpdateLocatedCardClasses();
         UpdateObjectLocationHighlights();
         return card is not null;
@@ -194,7 +205,8 @@ public partial class GalleryView
             return;
         }
 
-        var offset = Math.Clamp(scroll.Offset.Y + origin.Y - 12, 0, Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height));
+        var offset = Math.Clamp(scroll.Offset.Y + origin.Y - 12, 0,
+            Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height));
         scroll.Offset = new Vector(scroll.Offset.X, offset);
     }
 
@@ -206,8 +218,8 @@ public partial class GalleryView
         }
 
         _objectClickPointer = e.Pointer;
-        _objectClickStart = e.GetPosition(PreviewViewport);
-        _objectClickMoved = false;
+        _objectClickStart   = e.GetPosition(PreviewViewport);
+        _objectClickMoved   = false;
     }
 
     private void TrackObjectClick(PointerEventArgs e)
@@ -220,8 +232,9 @@ public partial class GalleryView
 
     private void FinishObjectClick(PointerReleasedEventArgs e)
     {
-        var click = ReferenceEquals(_objectClickPointer, e.Pointer) && !_objectClickMoved && e.InitialPressMouseButton == MouseButton.Left
-            && IsObjectClickNearStart(e.GetPosition(PreviewViewport));
+        var click = ReferenceEquals(_objectClickPointer, e.Pointer) && !_objectClickMoved &&
+                    e.InitialPressMouseButton == MouseButton.Left
+                    && IsObjectClickNearStart(e.GetPosition(PreviewViewport));
         ResetObjectClick();
         if (click && LocateObject(e.GetPosition(PreviewViewport)))
         {
@@ -240,7 +253,7 @@ public partial class GalleryView
     private void ResetObjectClick()
     {
         _objectClickPointer = null;
-        _objectClickMoved = false;
+        _objectClickMoved   = false;
     }
 
     private bool IsObjectClickNearStart(Point point)

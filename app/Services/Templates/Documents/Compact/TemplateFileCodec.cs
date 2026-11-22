@@ -10,6 +10,7 @@ internal static class TemplateFileCodec
 {
     /// <summary>Editors use this property for completion; it carries no design and is not kept.</summary>
     public const string SchemaProperty = "$schema";
+
     private const string Version = "formatVersion";
 
     /// <summary>
@@ -20,7 +21,9 @@ internal static class TemplateFileCodec
     {
         var (document, schema, root) = ParseRoot(text, file);
         var (headerPart, designPart) = Split(root, TemplateFileShapes.Header);
-        var header = headerPart.Properties.Count == 0 ? null : TemplateFileShapes.Header.ReadBody(headerPart, "$", document);
+        var header = headerPart.Properties.Count == 0
+            ? null
+            : TemplateFileShapes.Header.ReadBody(headerPart, "$", document);
         return (schema, header, TemplateFileShapes.Definition.ReadBody(designPart, "$", document));
     }
 
@@ -47,7 +50,7 @@ internal static class TemplateFileCodec
     private static (PositionedDocument Document, string? Schema, PNode Root) ParseRoot(string text, string? file)
     {
         var document = PositionedJson.Parse(text, file);
-        var root = document.Root;
+        var root     = document.Root;
         if (root.Kind != PKind.Object)
         {
             throw document.Error(root.Offset, "$", "A template file is one JSON object.");
@@ -58,18 +61,21 @@ internal static class TemplateFileCodec
         {
             throw document.Error(schema.Offset, "$." + SchemaProperty, "Expected the schema location as text.");
         }
+
         return (document, schema?.Text, root);
     }
 
     private static (PNode HeaderPart, PNode DesignPart) Split(PNode root, ObjectShape headerShape)
     {
         var headerNames = headerShape.Claim(root).ToHashSet(StringComparer.Ordinal);
+
         PNode Part(Func<string, bool> keep) => new()
         {
-            Kind = PKind.Object,
-            Offset = root.Offset,
+            Kind       = PKind.Object,
+            Offset     = root.Offset,
             Properties = [.. root.Properties.Where(item => item.Name != SchemaProperty && keep(item.Name))],
         };
+
         return (Part(headerNames.Contains), Part(name => !headerNames.Contains(name)));
     }
 
@@ -92,6 +98,7 @@ internal static class TemplateFileCodec
                 Move(head, root, name);
             }
         }
+
         foreach (var (name, _) in design.ToArray())
         {
             Move(design, root, name);
@@ -127,6 +134,7 @@ internal static class TemplateFileCodec
                     map[name] = nested;
                 }
             }
+
             foreach (var (_, value) in map.ToArray())
             {
                 ChildrenLast(value);

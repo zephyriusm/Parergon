@@ -9,7 +9,10 @@ namespace Parergon.App.Services.Templates;
 /// </summary>
 public sealed class UserTemplateThumbnailStore
 {
-    public UserTemplateThumbnailStore(TemplateLibraryStoreOptions options) : this(Path.Combine(options.DirectoryPath, "thumbnails")) { }
+    public UserTemplateThumbnailStore(TemplateLibraryStoreOptions options) : this(Path.Combine(options.DirectoryPath,
+        "thumbnails"))
+    {
+    }
 
     public UserTemplateThumbnailStore(string directoryPath)
     {
@@ -48,7 +51,8 @@ public sealed class UserTemplateThumbnailStore
             using var stream = File.OpenRead(path);
             return new Bitmap(stream);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException
+                                              or InvalidOperationException)
         {
             return null;
         }
@@ -72,6 +76,7 @@ public sealed class UserTemplateThumbnailStore
                 File.Delete(temporary);
             }
         }
+
         Changed?.Invoke(templateId);
     }
 
@@ -101,6 +106,8 @@ public sealed class UserTemplateThumbnailStore
             File.Delete(path);
             Changed?.Invoke(templateId);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 }

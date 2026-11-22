@@ -12,13 +12,13 @@ public sealed class MetadataExtractorImageMetadataSource : IImageMetadataSource
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var rawTags = new Dictionary<string, string>(StringComparer.Ordinal);
+        var rawTags  = new Dictionary<string, string>(StringComparer.Ordinal);
         var warnings = new List<string>();
 
         try
         {
             using var metadataStream = new MemoryStream(request.ImageData.ToArray(), writable: false);
-            var directories = ImageMetadataReader.ReadMetadata(metadataStream, request.SourceName);
+            var       directories    = ImageMetadataReader.ReadMetadata(metadataStream, request.SourceName);
 
             foreach (var directory in directories)
             {

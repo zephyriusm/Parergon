@@ -5,7 +5,10 @@ namespace Parergon.App.Services.Fonts;
 /// <summary>The four weights a text can ask for. A font family needs only Regular; the others are optional.</summary>
 public enum FontWeightTier
 {
-    Light, Regular, Semibold, Bold
+    Light,
+    Regular,
+    Semibold,
+    Bold
 }
 
 /// <summary>The face a text is drawn with, and the styling the renderer adds because the family has no such face.</summary>
@@ -32,7 +35,8 @@ public static class FontWeightTiers
         [FontWeightTier.Light, FontWeightTier.Regular, FontWeightTier.Semibold, FontWeightTier.Bold];
 
     public static FontWeightTier Of(int weight) =>
-        weight < 350 ? FontWeightTier.Light : weight < 550 ? FontWeightTier.Regular
+        weight < 350 ? FontWeightTier.Light
+        : weight < 550 ? FontWeightTier.Regular
         : weight < 650 ? FontWeightTier.Semibold : FontWeightTier.Bold;
 
     /// <summary>The number a tier is stored as.</summary>
@@ -66,6 +70,7 @@ public static class FontWeightTiers
                 return true;
             }
         }
+
         tier = FontWeightTier.Regular;
         return false;
     }
@@ -87,14 +92,19 @@ public static class FontWeightTiers
         }
 
         var tier = Of(weight);
+
         FontResource? Pick(FontWeightTier wanted)
         {
             FontResource? Slanted(bool slant) => faces
                 .Where(face => Of(face.Weight) == wanted && FontStyleSelector.IsItalic(face) == slant)
-                .OrderBy(face => Math.Abs(face.Weight - Weight(wanted))).ThenBy(face => face.Id, StringComparer.Ordinal).FirstOrDefault();
+                .OrderBy(face => Math.Abs(face.Weight - Weight(wanted))).ThenBy(face => face.Id, StringComparer.Ordinal)
+                .FirstOrDefault();
+
             return Slanted(italic) ?? (italic ? Slanted(false) : null);
         }
-        FontFaceChoice Use(FontResource face, bool bold) => new(face, bold, italic && !FontStyleSelector.IsItalic(face));
+
+        FontFaceChoice Use(FontResource face, bool bold) =>
+            new(face, bold, italic && !FontStyleSelector.IsItalic(face));
 
         FontWeightTier[] order = tier switch
         {
@@ -110,14 +120,17 @@ public static class FontWeightTiers
                 return Use(face, false);
             }
         }
+
         var heavy = tier is FontWeightTier.Semibold or FontWeightTier.Bold;
         if (heavy && Pick(FontWeightTier.Regular) is { } regular)
         {
             return Use(regular, true);
         }
+
         // The family has no regular face: take whatever is nearest and never thin or unslant it.
         var nearest = faces.OrderBy(face => FontStyleSelector.IsItalic(face) != italic)
-            .ThenBy(face => Math.Abs(face.Weight - Weight(tier))).ThenBy(face => face.Id, StringComparer.Ordinal).First();
+            .ThenBy(face => Math.Abs(face.Weight - Weight(tier))).ThenBy(face => face.Id, StringComparer.Ordinal)
+            .First();
         return Use(nearest, heavy && Of(nearest.Weight) < FontWeightTier.Semibold);
     }
 
@@ -138,6 +151,7 @@ public static class FontWeightTiers
         {
             options.Add(new FontWeightOption(FontWeightTier.Bold, true));
         }
+
         return options;
     }
 }

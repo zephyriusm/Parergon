@@ -22,15 +22,15 @@ public static class GalleryCompositeCard
                 return path.OfType<ContainerNode>().FirstOrDefault(container => container.AsCard);
             }
         }
+
         return null;
     }
 
     /// <summary>The card a field's object belongs to: its card container, or the object itself.</summary>
     public static CapabilityTarget CardTarget(TemplateDefinition? definition, CapabilityTarget target) =>
-        target is NodeCapabilityTarget node && CardOf(definition, node.NodeId) is { } card ? node with
-        {
-            NodeId = card.NodeId
-        } : target;
+        target is NodeCapabilityTarget node && CardOf(definition, node.NodeId) is { } card
+            ? node with { NodeId = card.NodeId }
+            : target;
 
     private static List<DesignNode>? Path(DesignNode node, string nodeId)
     {
@@ -52,6 +52,7 @@ public static class GalleryCompositeCard
                 return path;
             }
         }
+
         return null;
     }
 }
@@ -64,15 +65,18 @@ public static class GalleryCompositeCard
 public sealed partial class GalleryObjectCardViewModel
 {
     private IReadOnlyList<GalleryObjectCardViewModel> _rows = [];
-    private bool _isSplit;
+    private bool                                      _isSplit;
 
-    public IReadOnlyList<GalleryObjectCardViewModel> Rows => _rows;
-    public bool IsComposite => _rows.Count != 0;
+    public IReadOnlyList<GalleryObjectCardViewModel> Rows        => _rows;
+    public bool                                      IsComposite => _rows.Count != 0;
+
     /// <summary>The composite card this card is a row of.</summary>
     public GalleryObjectCardViewModel? Parent
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public bool IsRow => Parent is not null;
 
     public bool IsSplit
@@ -101,12 +105,22 @@ public sealed partial class GalleryObjectCardViewModel
         }
     }
 
-    public RelayCommand ToggleSplitCommand { get; private set; } = null!;
+    public RelayCommand ToggleSplitCommand
+    {
+        get;
+        private set;
+    } = null!;
+
     /// <summary>Only the current mode's list is realized, so a row's editors are never drawn twice.</summary>
     public IReadOnlyList<GalleryObjectCardViewModel> MergedRows => IsComposite && !IsSplit ? _rows : [];
+
     public IReadOnlyList<GalleryObjectCardViewModel> SplitRows => IsComposite && IsSplit ? _rows : [];
-    public string SplitLabel => IsSplit ? Text("Gallery_CardMerge", "Adjust together") : Text("Gallery_CardSplit", "Adjust each");
+
+    public string SplitLabel =>
+        IsSplit ? Text("Gallery_CardMerge", "Adjust together") : Text("Gallery_CardSplit", "Adjust each");
+
     public string RowsTitle => IsSplit ? Text("Gallery_CardRows", "Items") : Text("Gallery_ObjectContent", "Content");
+
     /// <summary>The shared text style is titled only on a composite card, where each row has its own too.</summary>
     public bool ShowSharedTypographyTitle => IsComposite && HasTypographyBlock;
 
@@ -114,7 +128,8 @@ public sealed partial class GalleryObjectCardViewModel
     public GalleryFieldEditorViewModel? RowEditor => ContentField ?? PrimaryLogoField ?? GraphicField;
 
     /// <summary>This card's own fields and those of its rows.</summary>
-    public IReadOnlyList<GalleryFieldEditorViewModel> CardFields => _rows.Count == 0 ? Fields : [.. Fields, .. _rows.SelectMany(row => row.CardFields)];
+    public IReadOnlyList<GalleryFieldEditorViewModel> CardFields =>
+        _rows.Count == 0 ? Fields : [.. Fields, .. _rows.SelectMany(row => row.CardFields)];
 
     private void InitializeComposite(IReadOnlyList<GalleryObjectCardViewModel>? rows)
     {
@@ -127,9 +142,10 @@ public sealed partial class GalleryObjectCardViewModel
         _rows = rows;
         foreach (var row in rows)
         {
-            row.Parent = this;
+            row.Parent          =  this;
             row.PropertyChanged += OnRowChanged;
         }
+
         UpdateRowLabels();
     }
 
@@ -163,6 +179,7 @@ public sealed partial class GalleryObjectCardViewModel
             OnPropertyChanged(nameof(Name));
             return;
         }
+
         if (e.PropertyName != nameof(IsExpanded) || !row.IsExpanded)
         {
             return;
@@ -179,14 +196,16 @@ public sealed partial class GalleryObjectCardViewModel
 
     /// <summary>The card's name when the template gives none, read from its rows.</summary>
     private string CompositeName() => GalleryCardNames.Composite(
-        _rows.Select(row => row.Target is NodeCapabilityTarget target ? FindNode(target.NodeId) : null), _rows.Select(row => row.Name), _localization);
+        _rows.Select(row => row.Target is NodeCapabilityTarget target ? FindNode(target.NodeId) : null),
+        _rows.Select(row => row.Name), _localization);
 
     /// <summary>Each row's value on this photo: "ILCE-7M4 / FE 24-70mm F2.8 GM II".</summary>
     private string? CompositePreview
     {
         get
         {
-            var parts = _rows.Select(row => row.ContentPreview ?? row.GraphicPreview).Where(part => !string.IsNullOrWhiteSpace(part)).ToArray();
+            var parts = _rows.Select(row => row.ContentPreview ?? row.GraphicPreview)
+                .Where(part => !string.IsNullOrWhiteSpace(part)).ToArray();
             return parts.Length == 0 ? null : string.Join(" / ", parts);
         }
     }
@@ -212,7 +231,12 @@ public sealed partial class GalleryObjectCardViewModel
         }
 
         var direction = Fields.FirstOrDefault(editor => editor.Field.Rule.Property == "stack.direction")?.ChoiceValue
-            ?? (Target is NodeCapabilityTarget target && FindNode(target.NodeId) is ContainerNode { Layout: StackLayout stack } ? stack.Direction.ToString() : null);
+                        ?? (Target is NodeCapabilityTarget target && FindNode(target.NodeId) is ContainerNode
+                        {
+                            Layout: StackLayout stack
+                        }
+                            ? stack.Direction.ToString()
+                            : null);
         cross.CrossAxisHorizontal = direction != nameof(StackDirection.Horizontal);
     }
 }

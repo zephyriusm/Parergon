@@ -15,7 +15,7 @@ public sealed class TemplateDocumentContractTests
     {
         var snapshot = Capture(ReadExample());
 
-        var json = _serializer.SerializeSnapshot(snapshot);
+        var json     = _serializer.SerializeSnapshot(snapshot);
         var restored = _serializer.DeserializeSnapshot(json);
 
         Assert.Equal(snapshot.ContentHash, restored.ContentHash);
@@ -29,36 +29,36 @@ public sealed class TemplateDocumentContractTests
     [Fact]
     public void Structure_edits_and_an_added_overlay_survive_a_snapshot_round_trip()
     {
-        var content = ReadExample();
+        var content    = ReadExample();
         var definition = content["definition"]!;
-        var children = definition["frame"]!["bottom"]!["bar"]!["root"]!["children"]!.AsArray();
+        var children   = definition["frame"]!["bottom"]!["bar"]!["root"]!["children"]!.AsArray();
         children.Insert(0, JsonNode.Parse("""
-            {
-                "layout": {},
-                "node": {
-                    "kind": "text",
-                    "nodeId": "new-title",
-                    "content": {
-                        "segments": [{ "type": "literal", "value": "Camera" }],
-                        "separator": " "
-                    }
-                }
-            }
-            """));
+                                          {
+                                              "layout": {},
+                                              "node": {
+                                                  "kind": "text",
+                                                  "nodeId": "new-title",
+                                                  "content": {
+                                                      "segments": [{ "type": "literal", "value": "Camera" }],
+                                                      "separator": " "
+                                                  }
+                                              }
+                                          }
+                                          """));
         definition["overlays"]!.AsArray().Add(JsonNode.Parse("""
-            {
-                "id": "caption",
-                "reference": { "kind": "frame", "side": "bottom" },
-                "background": { "mode": "solid", "color": "#FFFFFFFF" },
-                "root": { "kind": "container", "nodeId": "caption-root", "layout": { "type": "stack", "direction": "horizontal" } }
-            }
-            """));
+                                                             {
+                                                                 "id": "caption",
+                                                                 "reference": { "kind": "frame", "side": "bottom" },
+                                                                 "background": { "mode": "solid", "color": "#FFFFFFFF" },
+                                                                 "root": { "kind": "container", "nodeId": "caption-root", "layout": { "type": "stack", "direction": "horizontal" } }
+                                                             }
+                                                             """));
 
         var snapshot = Capture(content);
         var restored = JsonNode.Parse(_serializer.SerializeSnapshot(
             _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot))))!;
         var savedDefinition = restored["definition"]!;
-        var savedChildren = savedDefinition["frame"]!["bottom"]!["bar"]!["root"]!["children"]!;
+        var savedChildren   = savedDefinition["frame"]!["bottom"]!["bar"]!["root"]!["children"]!;
 
         Assert.Equal("new-title", savedChildren[0]!["node"]!["nodeId"]!.GetValue<string>());
         Assert.Equal("camera-model", savedChildren[1]!["node"]!["nodeId"]!.GetValue<string>());
@@ -74,51 +74,75 @@ public sealed class TemplateDocumentContractTests
     [Fact]
     public void Nested_grid_graphics_rules_and_inherited_styles_round_trip_without_flattening()
     {
-        var original = Capture(ReadExample());
-        var definition = original.Definition;
-        var root = (ContainerNode)definition.InfoBars[0].Root;
+        var original    = Capture(ReadExample());
+        var definition  = original.Definition;
+        var root        = (ContainerNode)definition.InfoBars[0].Root;
         var graphicSize = new NodeSize { Width = new FixedAxisSize { Value = new AbsoluteLength(32) } };
         var grid = new ContainerNode
         {
             NodeId = "parameter-grid",
             Layout = new GridLayout
             {
-                Rows = [new ContentAxisSize(), new FillAxisSize()],
+                Rows    = [new ContentAxisSize(), new FillAxisSize()],
                 Columns = [new FixedAxisSize { Value = new AbsoluteLength(40) }, new ContentAxisSize()],
             },
-            TextStyle = new TextStyle { FontSize = StyleValue<DesignFontSize>.Inherited() },
-            Border = new ContainerBorder { Width = 1.5, Color = "#80445566" },
-            Children = [
-                new ChildSlot {
-                    Layout = new ChildLayout { Row = 0, Column = 0 },
-                    Node = new LogoNode { NodeId = "second-logo", Source = new NoLogoSource(), Size = graphicSize },
+            TextStyle = new TextStyle { FontSize    = StyleValue<DesignFontSize>.Inherited() },
+            Border    = new ContainerBorder { Width = 1.5, Color = "#80445566" },
+            Children =
+            [
+                new ChildSlot
+                {
+                    Layout = new ChildLayout { Row = 0, Column             = 0 },
+                    Node   = new LogoNode { NodeId = "second-logo", Source = new NoLogoSource(), Size = graphicSize },
                 },
-                new ChildSlot {
+                new ChildSlot
+                {
                     Layout = new ChildLayout { Row = 0, Column = 1 },
-                    Node = new LogoNode { NodeId = "brand-logo", Source = new RegisteredLogoSource { AssetId = "brand.nikon" }, Size = graphicSize },
+                    Node = new LogoNode
+                    {
+                        NodeId = "brand-logo",
+                        Source = new RegisteredLogoSource { AssetId = "brand.nikon" },
+                        Size   = graphicSize
+                    },
                 },
-                new ChildSlot {
+                new ChildSlot
+                {
                     Layout = new ChildLayout { Row = 1, Column = 0 },
-                    Node = new RuleNode { NodeId = "rule", Direction = RuleDirection.Horizontal, StrokeWidth = 0.5,
-                        Foreground = new AutoContrastForeground { Reference = ContrastReference.Photo } },
+                    Node = new RuleNode
+                    {
+                        NodeId      = "rule",
+                        Direction   = RuleDirection.Horizontal,
+                        StrokeWidth = 0.5,
+                        Foreground  = new AutoContrastForeground { Reference = ContrastReference.Photo }
+                    },
                 },
-                new ChildSlot {
+                new ChildSlot
+                {
                     Layout = new ChildLayout { Row = 1, Column = 1 },
-                    Node = new SpacerNode { NodeId = "space", Size = new NodeSize { Width = new FixedAxisSize { Value = new AbsoluteLength(12) } } },
+                    Node = new SpacerNode
+                    {
+                        NodeId = "space",
+                        Size   = new NodeSize { Width = new FixedAxisSize { Value = new AbsoluteLength(12) } }
+                    },
                 },
             ],
         };
         definition = definition with
         {
-            InfoBars = [definition.InfoBars[0] with {
-            Root = root with { Children = root.Children.Add(new ChildSlot { Node = grid }) },
-        }]
+            InfoBars =
+            [
+                definition.InfoBars[0] with
+                {
+                    Root = root with { Children = root.Children.Add(new ChildSlot { Node = grid }) },
+                }
+            ]
         };
         var snapshot = _serializer.CreateSnapshot(definition);
 
-        var json = _serializer.SerializeSnapshot(snapshot);
+        var json     = _serializer.SerializeSnapshot(snapshot);
         var restored = _serializer.DeserializeSnapshot(json);
-        var savedGrid = Assert.IsType<ContainerNode>(((ContainerNode)restored.Definition.InfoBars[0].Root).Children[1].Node);
+        var savedGrid =
+            Assert.IsType<ContainerNode>(((ContainerNode)restored.Definition.InfoBars[0].Root).Children[1].Node);
 
         Assert.IsType<GridLayout>(savedGrid.Layout);
         Assert.True(savedGrid.TextStyle!.FontSize!.Inherit);

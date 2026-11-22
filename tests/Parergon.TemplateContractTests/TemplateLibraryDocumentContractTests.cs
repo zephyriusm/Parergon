@@ -15,8 +15,8 @@ public sealed class TemplateLibraryDocumentContractTests
     public void Complete_library_document_round_trips_with_independent_content_and_entry_versions()
     {
         var document = Document();
-        var json = _serializer.Serialize(document);
-        var loaded = _serializer.Deserialize(json);
+        var json     = _serializer.Serialize(document);
+        var loaded   = _serializer.Deserialize(json);
 
         Assert.Equal(json, _serializer.Serialize(loaded));
         Assert.Equal(2, loaded.SchemaVersion);
@@ -43,11 +43,7 @@ public sealed class TemplateLibraryDocumentContractTests
         var copy = renamed with
         {
             TemplateId = newId,
-            CurrentRevision = renamed.CurrentRevision with
-            {
-                TemplateId = newId,
-                ContentRevision = 1
-            },
+            CurrentRevision = renamed.CurrentRevision with { TemplateId = newId, ContentRevision = 1 },
             EntryVersion = 1,
         };
 
@@ -61,7 +57,7 @@ public sealed class TemplateLibraryDocumentContractTests
     [Fact]
     public void Hand_edited_compact_library_document_loads_and_recomputes_content_hash()
     {
-        var original = Document();
+        var original    = Document();
         var compactJson = _serializer.Serialize(original);
         Assert.DoesNotContain("\"schemaVersion\"", compactJson, StringComparison.Ordinal);
         Assert.DoesNotContain("\"currentRevision\"", compactJson, StringComparison.Ordinal);
@@ -101,33 +97,55 @@ public sealed class TemplateLibraryDocumentContractTests
     [Fact]
     public void Compact_user_library_omits_default_header_fields_and_auto_logo_size()
     {
-        var baseDoc = Document();
+        var baseDoc    = Document();
         var definition = baseDoc.CurrentRevision.Snapshot.Definition;
-        var bar = definition.InfoBars[0];
-        var root = (ContainerNode)bar.Root;
+        var bar        = definition.InfoBars[0];
+        var root       = (ContainerNode)bar.Root;
         var updatedDefinition = definition with
         {
-            InfoBars = [bar with {
-                Root = root with {
-                    Children = root.Children
-                        .Add(new ChildSlot { Node = new LogoNode { NodeId = "auto-logo", Source = new AutoLogoSource(), Size = null } })
-                        .Add(new ChildSlot { Node = new LogoNode { NodeId = "manual-logo", Source = new AutoLogoSource(), Size = LogoSizePolicy.CreateNodeSize("72") } }),
-                },
-            }],
+            InfoBars =
+            [
+                bar with
+                {
+                    Root = root with
+                    {
+                        Children = root.Children
+                            .Add(new ChildSlot
+                            {
+                                Node = new LogoNode
+                                {
+                                    NodeId = "auto-logo", Source = new AutoLogoSource(), Size = null
+                                }
+                            })
+                            .Add(new ChildSlot
+                            {
+                                Node = new LogoNode
+                                {
+                                    NodeId = "manual-logo",
+                                    Source = new AutoLogoSource(),
+                                    Size   = LogoSizePolicy.CreateNodeSize("72")
+                                }
+                            }),
+                    },
+                }
+            ],
         };
         var userDoc = baseDoc with
         {
             EntryVersion = 1,
-            Origin = new TemplateOrigin { TemplateId = "classic_camera", TemplateName = "Classic Camera", ContentRevision = 1 },
+            Origin =
+            new TemplateOrigin
+            {
+                TemplateId = "classic_camera", TemplateName = "Classic Camera", ContentRevision = 1
+            },
             CurrentRevision = baseDoc.CurrentRevision with
             {
-                ContentRevision = 1,
-                Snapshot = _serializer.CreateSnapshot(updatedDefinition),
+                ContentRevision = 1, Snapshot = _serializer.CreateSnapshot(updatedDefinition),
             },
         };
 
         var jsonText = _serializer.Serialize(userDoc);
-        var rootObj = JsonNode.Parse(jsonText)!.AsObject();
+        var rootObj  = JsonNode.Parse(jsonText)!.AsObject();
         Assert.False(rootObj.ContainsKey("source"));
         Assert.False(rootObj.ContainsKey("entryVersion"));
         Assert.False(rootObj.ContainsKey("contentRevision"));
@@ -135,8 +153,8 @@ public sealed class TemplateLibraryDocumentContractTests
         Assert.False(rootObj.ContainsKey("tags"));
         Assert.Equal(1, rootObj["origin"]!["contentRevision"]!.GetValue<long>());
 
-        var children = rootObj["frame"]!["bottom"]!["root"]!["children"]!.AsArray();
-        var autoLogoJson = children.Single(node => node!["id"]!.GetValue<string>() == "auto-logo")!.AsObject();
+        var children       = rootObj["frame"]!["bottom"]!["root"]!["children"]!.AsArray();
+        var autoLogoJson   = children.Single(node => node!["id"]!.GetValue<string>() == "auto-logo")!.AsObject();
         var manualLogoJson = children.Single(node => node!["id"]!.GetValue<string>() == "manual-logo")!.AsObject();
         Assert.False(autoLogoJson.ContainsKey("size"));
         Assert.Equal(72, manualLogoJson["size"]!["height"]!.GetValue<double>());
@@ -145,7 +163,8 @@ public sealed class TemplateLibraryDocumentContractTests
         var loaded = _serializer.Deserialize(jsonText);
         var loadedChildren = ((ContainerNode)loaded.CurrentRevision.Snapshot.Definition.InfoBars[0].Root).Children;
         var loadedAuto = Assert.IsType<LogoNode>(loadedChildren.Single(slot => slot.Node.NodeId == "auto-logo").Node);
-        var loadedManual = Assert.IsType<LogoNode>(loadedChildren.Single(slot => slot.Node.NodeId == "manual-logo").Node);
+        var loadedManual =
+            Assert.IsType<LogoNode>(loadedChildren.Single(slot => slot.Node.NodeId == "manual-logo").Node);
         Assert.True(LogoSizePolicy.IsAutomatic(loadedAuto.Size));
         Assert.True(LogoSizePolicy.IsSingleHeightSize(loadedManual.Size, out var height));
         Assert.Equal(72, height);
@@ -164,10 +183,7 @@ public sealed class TemplateLibraryDocumentContractTests
         {
             CurrentRevision = document.CurrentRevision with
             {
-                Snapshot = document.CurrentRevision.Snapshot with
-                {
-                    ContentHash = new string('0', 64)
-                },
+                Snapshot = document.CurrentRevision.Snapshot with { ContentHash = new string('0', 64) },
             },
         };
         Assert.Contains(new TemplateDocumentValidator().Validate(invalid),
@@ -181,13 +197,10 @@ public sealed class TemplateLibraryDocumentContractTests
         var document = Document();
         Assert.Throws<JsonException>(() => _serializer.Serialize(document with
         {
-            CurrentRevision = document.CurrentRevision with
-            {
-                TemplateId = "another",
-                ContentRevision = 0
-            },
+            CurrentRevision = document.CurrentRevision with { TemplateId = "another", ContentRevision = 0 },
         }));
-        Assert.Throws<JsonException>(() => _serializer.Serialize(document with { UpdatedAt = document.CreatedAt.AddDays(-1) }));
+        Assert.Throws<JsonException>(() =>
+            _serializer.Serialize(document with { UpdatedAt = document.CreatedAt.AddDays(-1) }));
     }
 
     [Fact]
@@ -198,10 +211,7 @@ public sealed class TemplateLibraryDocumentContractTests
         {
             TemplateId = "classic_camera",
             Source = TemplateSourceKind.BuiltIn,
-            CurrentRevision = document.CurrentRevision with
-            {
-                TemplateId = "classic_camera"
-            },
+            CurrentRevision = document.CurrentRevision with { TemplateId = "classic_camera" },
         };
         Assert.Equal("classic_camera", _serializer.Deserialize(_serializer.Serialize(document)).TemplateId);
     }
@@ -210,24 +220,24 @@ public sealed class TemplateLibraryDocumentContractTests
     {
         using var example = JsonDocument.Parse(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
-        var definition = _serializer.DeserializeStoredDefinition(example.RootElement.GetProperty("definition").GetRawText());
+        var definition =
+            _serializer.DeserializeStoredDefinition(example.RootElement.GetProperty("definition").GetRawText());
         const string id = "58748a06a4844e30a73e70a990d816d1";
         return new TemplateLibraryDocument
         {
             SchemaVersion = 2,
-            TemplateId = id,
-            Name = "Camera",
-            Source = TemplateSourceKind.User,
-            ThumbnailId = "preview.classic",
-            CurrentRevision = new TemplateRevision
-            {
-                TemplateId = id,
-                ContentRevision = 3,
-                Snapshot = _serializer.CreateSnapshot(definition),
-            },
+            TemplateId    = id,
+            Name          = "Camera",
+            Source        = TemplateSourceKind.User,
+            ThumbnailId   = "preview.classic",
+            CurrentRevision =
+                new TemplateRevision
+                {
+                    TemplateId = id, ContentRevision = 3, Snapshot = _serializer.CreateSnapshot(definition),
+                },
             EntryVersion = 7,
-            CreatedAt = new DateTimeOffset(2026, 10, 27, 0, 0, 0, TimeSpan.Zero),
-            UpdatedAt = new DateTimeOffset(2026, 10, 27, 1, 0, 0, TimeSpan.Zero),
+            CreatedAt    = new DateTimeOffset(2026, 10, 27, 0, 0, 0, TimeSpan.Zero),
+            UpdatedAt    = new DateTimeOffset(2026, 10, 27, 1, 0, 0, TimeSpan.Zero),
         };
     }
 }

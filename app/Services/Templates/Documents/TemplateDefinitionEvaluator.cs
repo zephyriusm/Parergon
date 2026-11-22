@@ -15,20 +15,21 @@ namespace Parergon.App.Services.Templates.Documents;
 public sealed partial class TemplateDefinitionEvaluator
 {
     private readonly TemplateDocumentSerializer _serializer;
-    private readonly FontRegistry _fonts;
-    private readonly LogoRegistry _logos;
-    private readonly ITextMeasurementService _measurement;
+    private readonly FontRegistry               _fonts;
+    private readonly LogoRegistry               _logos;
+    private readonly ITextMeasurementService    _measurement;
 
     public TemplateDefinitionEvaluator(TemplateDocumentSerializer serializer, FontRegistry fonts,
         LogoRegistry logos, ITextMeasurementService measurement)
     {
-        _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
-        _fonts = fonts ?? throw new ArgumentNullException(nameof(fonts));
-        _logos = logos ?? throw new ArgumentNullException(nameof(logos));
+        _serializer  = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        _fonts       = fonts ?? throw new ArgumentNullException(nameof(fonts));
+        _logos       = logos ?? throw new ArgumentNullException(nameof(logos));
         _measurement = measurement ?? throw new ArgumentNullException(nameof(measurement));
     }
 
-    public TemplateEvaluationResult Evaluate(TemplateSnapshot snapshot, ImageMetadata metadata, ContainerOutputContext output)
+    public TemplateEvaluationResult Evaluate(TemplateSnapshot snapshot, ImageMetadata metadata,
+        ContainerOutputContext output)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(metadata);
@@ -58,11 +59,12 @@ public sealed partial class TemplateDefinitionEvaluator
         public Evaluation(TemplateDefinitionEvaluator owner, TemplateDefinition definition,
             ImageMetadata metadata, ContainerOutputContext output)
         {
-            _owner = owner;
+            _owner      = owner;
             _definition = definition;
-            _metadata = metadata;
-            _output = output;
-            _culture = definition.Formatting.Locale == "invariant" ? CultureInfo.InvariantCulture
+            _metadata   = metadata;
+            _output     = output;
+            _culture = definition.Formatting.Locale == "invariant"
+                ? CultureInfo.InvariantCulture
                 : CultureInfo.GetCultureInfo(definition.Formatting.Locale);
             _styles = definition.TextStyles.ToDictionary(style => style.StyleId, StringComparer.Ordinal);
         }
@@ -71,45 +73,52 @@ public sealed partial class TemplateDefinitionEvaluator
         {
             var layoutBars = new List<LayoutInfoBar>();
             var placements = new List<ContainerPlacement>();
-            var rootStyle = RootStyle(_definition.RootTextStyle);
+            var rootStyle  = RootStyle(_definition.RootTextStyle);
             foreach (var bar in _definition.InfoBars)
             {
-                var path = "$.definition.infoBars[" + bar.Id + "]";
-                var infoBarStyle = Cascade(rootStyle, bar.StyleId, bar.TextStyle);
-                var evaluated = Node(bar.Root, bar.Id, infoBarStyle, path + ".root", space: InitialSpace(bar));
+                var path            = "$.definition.infoBars[" + bar.Id + "]";
+                var infoBarStyle    = Cascade(rootStyle, bar.StyleId, bar.TextStyle);
+                var evaluated       = Node(bar.Root, bar.Id, infoBarStyle, path + ".root", space: InitialSpace(bar));
                 var appearanceBarId = Key(bar.Id, bar.Id, 'b');
                 layoutBars.Add(new LayoutInfoBar(appearanceBarId, (LayoutContainer)evaluated.Node));
                 if (evaluated.Participates || bar.EmptyBehavior == EmptyBehavior.Keep)
                 {
                     _surfaces.Add(bar.Id, Surface(bar.Background, path + ".background"));
                 }
+
                 placements.Add(Placement(bar, appearanceBarId));
             }
+
             var frame = new ContainerFrame
             {
-                Top = Frame(_definition.Frame.Top, TemplateModels.CanvasSide.Top),
-                Right = Frame(_definition.Frame.Right, TemplateModels.CanvasSide.Right),
+                Top    = Frame(_definition.Frame.Top, TemplateModels.CanvasSide.Top),
+                Right  = Frame(_definition.Frame.Right, TemplateModels.CanvasSide.Right),
                 Bottom = Frame(_definition.Frame.Bottom, TemplateModels.CanvasSide.Bottom),
-                Left = Frame(_definition.Frame.Left, TemplateModels.CanvasSide.Left),
+                Left   = Frame(_definition.Frame.Left, TemplateModels.CanvasSide.Left),
             };
             var background = _definition.Background switch
             {
-                SolidBackground solid => new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = Color(solid.Color) },
-                BlurredPhotoBackground blur => new NativeBackgroundPlan(NativeBackgroundMode.Image, blur.Blur / 100d, 0),
+                SolidBackground solid => new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0)
+                {
+                    SolidColor = Color(solid.Color)
+                },
+                BlurredPhotoBackground blur =>
+                    new NativeBackgroundPlan(NativeBackgroundMode.Image, blur.Blur / 100d, 0),
                 _ => throw Failure("$.definition.background", "The background kind is unsupported."),
             };
             var document = new ContainerPaintDocument
             {
                 Layout = new ContainerLayoutDocument
                 {
-                    InfoBars = layoutBars.AsReadOnly(),
+                    InfoBars   = layoutBars.AsReadOnly(),
                     Placements = placements.AsReadOnly(),
-                    Frame = frame,
+                    Frame      = frame,
                     Canvas = new ContainerCanvasPolicy
                     {
                         MinimumAspectRatio = _definition.Canvas.MinimumAspectRatio,
                         WidthExpansionSide = _definition.Canvas.WidthExpansionSide == WidthExpansionSide.Left
-                            ? TemplateModels.CanvasSide.Left : TemplateModels.CanvasSide.Right,
+                            ? TemplateModels.CanvasSide.Left
+                            : TemplateModels.CanvasSide.Right,
                     },
                 },
                 Leaves = ReadOnly(_leaves),
@@ -139,13 +148,21 @@ public sealed partial class TemplateDefinitionEvaluator
             return ContainerFrameEdge.Border(Length(border.Thickness));
         }
 
-        private static IReadOnlyDictionary<string, T> ReadOnly<T>(Dictionary<string, T> values) => new ReadOnlyDictionary<string, T>(values);
+        private static IReadOnlyDictionary<string, T> ReadOnly<T>(Dictionary<string, T> values) =>
+            new ReadOnlyDictionary<string, T>(values);
+
         private static string Key(string placement, string id, char kind = 'n') =>
             "p" + placement.Length.ToString(CultureInfo.InvariantCulture) + ":" + placement + kind
             + id.Length.ToString(CultureInfo.InvariantCulture) + ":" + id;
+
         private static TemplateModels.ArgbColor Color(string value) => TemplateModels.ArgbColor.Parse(value);
-        private static ContainerLayoutException Failure(string path, string message, Exception? inner = null) => new(path, message, inner);
-        private static TemplateModels.ArgbColor Surface(BackgroundSpec background, string path) => background is SolidBackground solid
-            ? Color(solid.Color) : throw Failure(path, "A blurred-photo surface is not supported by the current container paint layer.");
+
+        private static ContainerLayoutException Failure(string path, string message, Exception? inner = null) =>
+            new(path, message, inner);
+
+        private static TemplateModels.ArgbColor Surface(BackgroundSpec background, string path) =>
+            background is SolidBackground solid
+                ? Color(solid.Color)
+                : throw Failure(path, "A blurred-photo surface is not supported by the current container paint layer.");
     }
 }

@@ -24,11 +24,11 @@ public sealed class ExifToolMetadataMapperTests
     public void Map_respects_direct_source_priority_and_unique_camera_model_fallback()
     {
         var preferred = Map("""
-            {
-              "IFD0:Model": "NIKON Z 30",
-              "ExifIFD:UniqueCameraModel": "Fallback Camera"
-            }
-            """);
+                            {
+                              "IFD0:Model": "NIKON Z 30",
+                              "ExifIFD:UniqueCameraModel": "Fallback Camera"
+                            }
+                            """);
         var fallback = Map("""{ "ExifIFD:UniqueCameraModel": "DJI AC003 OsmoAction4" }""");
 
         Assert.Equal("NIKON Z 30", preferred.CameraModel);
@@ -40,15 +40,15 @@ public sealed class ExifToolMetadataMapperTests
     public void Map_ignores_disallowed_composite_and_processing_sources()
     {
         var metadata = Map("""
-            {
-              "Composite:LensID": "12345",
-              "Composite:FocalLength35efl": "105 mm",
-              "XMP-crs:WhiteBalance": "Daylight",
-              "Composite:Flash": 16,
-              "ExifIFD:ApertureValue": 3.0,
-              "ExifIFD:CreateDate": "2026:05:02 19:17:17"
-            }
-            """);
+                           {
+                             "Composite:LensID": "12345",
+                             "Composite:FocalLength35efl": "105 mm",
+                             "XMP-crs:WhiteBalance": "Daylight",
+                             "Composite:Flash": 16,
+                             "ExifIFD:ApertureValue": 3.0,
+                             "ExifIFD:CreateDate": "2026:05:02 19:17:17"
+                           }
+                           """);
 
         Assert.Null(metadata.LensModel);
         Assert.Null(metadata.FocalLength35Millimeters);
@@ -62,52 +62,52 @@ public sealed class ExifToolMetadataMapperTests
     public void Map_resolves_iso_only_from_the_direct_or_sensitivity_selected_source()
     {
         Assert.Equal(320, Map("""
-            { "ExifIFD:ISO": 320, "ExifIFD:SensitivityType": 3, "ExifIFD:ISOSpeed": 640 }
-            """).Iso);
+                              { "ExifIFD:ISO": 320, "ExifIFD:SensitivityType": 3, "ExifIFD:ISOSpeed": 640 }
+                              """).Iso);
         Assert.Equal(640, Map("""
-            { "ExifIFD:SensitivityType": 3, "ExifIFD:ISOSpeed": 640 }
-            """).Iso);
+                              { "ExifIFD:SensitivityType": 3, "ExifIFD:ISOSpeed": 640 }
+                              """).Iso);
         Assert.Equal(320, Map("""
-            { "ExifIFD:SensitivityType": 2, "ExifIFD:RecommendedExposureIndex": 320 }
-            """).Iso);
+                              { "ExifIFD:SensitivityType": 2, "ExifIFD:RecommendedExposureIndex": 320 }
+                              """).Iso);
         Assert.Equal(100, Map("""
-            { "ExifIFD:SensitivityType": 1, "ExifIFD:StandardOutputSensitivity": 100 }
-            """).Iso);
+                              { "ExifIFD:SensitivityType": 1, "ExifIFD:StandardOutputSensitivity": 100 }
+                              """).Iso);
         Assert.Null(Map("""{ "ExifIFD:SensitivityType": 3 }""").Iso);
         Assert.Null(Map("""
-            { "ExifIFD:SensitivityType": 4, "ExifIFD:ISOSpeed": 400, "ExifIFD:RecommendedExposureIndex": 200 }
-            """).Iso);
+                        { "ExifIFD:SensitivityType": 4, "ExifIFD:ISOSpeed": 400, "ExifIFD:RecommendedExposureIndex": 200 }
+                        """).Iso);
     }
 
     [Fact]
     public void Map_preserves_typed_v2_values_until_formatting()
     {
         var metadata = Map("""
-            {
-              "ExifIFD:FocalLength": 70,
-              "ExifIFD:FocalLengthIn35mmFormat": 105,
-              "ExifIFD:FNumber": 2.8,
-              "ExifIFD:ExposureTime": 0.00625,
-              "ExifIFD:ExposureCompensation": -1,
-              "ExifIFD:ExposureMode": 1,
-              "ExifIFD:ExposureProgram": 3,
-              "ExifIFD:MeteringMode": 5,
-              "ExifIFD:Flash": 16,
-              "ExifIFD:WhiteBalance": 0,
-              "ExifIFD:ColorSpace": 1,
-              "ExifIFD:DateTimeOriginal": "2026:05:02 19:17:17.742+08:00",
-              "ExifIFD:OffsetTimeOriginal": "+08:00",
-              "ExifIFD:SubSecTimeOriginal": 742,
-              "GPS:GPSLatitude": 31.2304,
-              "GPS:GPSLongitude": 121.4737,
-              "GPS:GPSAltitude": 4.5,
-              "GPS:GPSImgDirection": 180,
-              "IFD0:Orientation": 1,
-              "IFD0:Software": "RimLume Test",
-              "IFD0:Artist": "Alice",
-              "IFD0:Copyright": "Copyright Alice"
-            }
-            """);
+                           {
+                             "ExifIFD:FocalLength": 70,
+                             "ExifIFD:FocalLengthIn35mmFormat": 105,
+                             "ExifIFD:FNumber": 2.8,
+                             "ExifIFD:ExposureTime": 0.00625,
+                             "ExifIFD:ExposureCompensation": -1,
+                             "ExifIFD:ExposureMode": 1,
+                             "ExifIFD:ExposureProgram": 3,
+                             "ExifIFD:MeteringMode": 5,
+                             "ExifIFD:Flash": 16,
+                             "ExifIFD:WhiteBalance": 0,
+                             "ExifIFD:ColorSpace": 1,
+                             "ExifIFD:DateTimeOriginal": "2026:05:02 19:17:17.742+08:00",
+                             "ExifIFD:OffsetTimeOriginal": "+08:00",
+                             "ExifIFD:SubSecTimeOriginal": 742,
+                             "GPS:GPSLatitude": 31.2304,
+                             "GPS:GPSLongitude": 121.4737,
+                             "GPS:GPSAltitude": 4.5,
+                             "GPS:GPSImgDirection": 180,
+                             "IFD0:Orientation": 1,
+                             "IFD0:Software": "RimLume Test",
+                             "IFD0:Artist": "Alice",
+                             "IFD0:Copyright": "Copyright Alice"
+                           }
+                           """);
 
         Assert.Equal(70d, metadata.FocalLengthMillimeters);
         Assert.Equal(105d, metadata.FocalLength35Millimeters);
@@ -139,18 +139,18 @@ public sealed class ExifToolMetadataMapperTests
     public void Map_uses_source_priority_and_first_valid_duplicate_but_keeps_the_last_raw_value()
     {
         var metadata = Map("""
-            {
-              "XMP-tiff:Make": "Fallback",
-              "IFD0:Make": " ",
-              "IFD0:Make": true,
-              "IFD0:Make": "First primary",
-              "IFD0:Make": "Last primary",
-              "XMP-exif:SubSecTimeOriginal": "fallback",
-              "ExifIFD:SubSecTimeOriginal": " ",
-              "ExifIFD:SubSecTimeOriginal": 7.42e2,
-              "ExifIFD:SubSecTimeOriginal": false
-            }
-            """);
+                           {
+                             "XMP-tiff:Make": "Fallback",
+                             "IFD0:Make": " ",
+                             "IFD0:Make": true,
+                             "IFD0:Make": "First primary",
+                             "IFD0:Make": "Last primary",
+                             "XMP-exif:SubSecTimeOriginal": "fallback",
+                             "ExifIFD:SubSecTimeOriginal": " ",
+                             "ExifIFD:SubSecTimeOriginal": 7.42e2,
+                             "ExifIFD:SubSecTimeOriginal": false
+                           }
+                           """);
 
         Assert.Equal("First primary", metadata.CameraMake);
         Assert.Equal("Last primary", metadata.RawTags["IFD0:Make"]);
@@ -162,21 +162,21 @@ public sealed class ExifToolMetadataMapperTests
     public void Map_preserves_numeric_source_priority_and_first_valid_duplicate()
     {
         var metadata = Map("""
-            {
-              "XMP-exif:FocalLength": 85,
-              "ExifIFD:FocalLength": "invalid",
-              "ExifIFD:FocalLength": 35,
-              "ExifIFD:FocalLength": 50,
-              "XMP-exif:ExposureMode": 2,
-              "ExifIFD:ExposureMode": {},
-              "ExifIFD:ExposureMode": 1,
-              "ExifIFD:ExposureMode": 3,
-              "XMP-exif:ExposureTime": 0.5,
-              "ExifIFD:ExposureTime": -1,
-              "ExifIFD:ExposureTime": 0.01,
-              "ExifIFD:ExposureTime": 0.02
-            }
-            """);
+                           {
+                             "XMP-exif:FocalLength": 85,
+                             "ExifIFD:FocalLength": "invalid",
+                             "ExifIFD:FocalLength": 35,
+                             "ExifIFD:FocalLength": 50,
+                             "XMP-exif:ExposureMode": 2,
+                             "ExifIFD:ExposureMode": {},
+                             "ExifIFD:ExposureMode": 1,
+                             "ExifIFD:ExposureMode": 3,
+                             "XMP-exif:ExposureTime": 0.5,
+                             "ExifIFD:ExposureTime": -1,
+                             "ExifIFD:ExposureTime": 0.01,
+                             "ExifIFD:ExposureTime": 0.02
+                           }
+                           """);
 
         Assert.Equal(35d, metadata.FocalLengthMillimeters);
         Assert.Equal(1, metadata.ExposureMode);
@@ -196,14 +196,14 @@ public sealed class ExifToolMetadataMapperTests
         string expectedRawText)
     {
         var metadata = Map($$"""
-            {
-              "IFD0:Make": {{jsonValue}},
-              "XMP-tiff:Make": "Fallback",
-              "IFD0:Software": {{jsonValue}},
-              "ExifIFD:SubSecTimeOriginal": {{jsonValue}},
-              "XMP-exif:SubSecTimeOriginal": "fallback"
-            }
-            """);
+                             {
+                               "IFD0:Make": {{jsonValue}},
+                               "XMP-tiff:Make": "Fallback",
+                               "IFD0:Software": {{jsonValue}},
+                               "ExifIFD:SubSecTimeOriginal": {{jsonValue}},
+                               "XMP-exif:SubSecTimeOriginal": "fallback"
+                             }
+                             """);
 
         Assert.Equal("Fallback", metadata.CameraMake);
         Assert.Null(metadata.SoftwareName);
@@ -220,13 +220,13 @@ public sealed class ExifToolMetadataMapperTests
     public void Map_skips_unusable_primary_text_and_raw_values(string jsonValue)
     {
         var metadata = Map($$"""
-            {
-              "IFD0:Make": {{jsonValue}},
-              "XMP-tiff:Make": "Fallback",
-              "ExifIFD:SubSecTimeOriginal": {{jsonValue}},
-              "XMP-exif:SubSecTimeOriginal": "008"
-            }
-            """);
+                             {
+                               "IFD0:Make": {{jsonValue}},
+                               "XMP-tiff:Make": "Fallback",
+                               "ExifIFD:SubSecTimeOriginal": {{jsonValue}},
+                               "XMP-exif:SubSecTimeOriginal": "008"
+                             }
+                             """);
 
         Assert.Equal("Fallback", metadata.CameraMake);
         Assert.Equal("008", metadata.SubSecTimeOriginal);
@@ -236,11 +236,11 @@ public sealed class ExifToolMetadataMapperTests
     public void Map_preserves_whitespace_in_nonblank_text_and_raw_values()
     {
         var metadata = Map("""
-            {
-              "IFD0:Make": "  NIKON  ",
-              "ExifIFD:SubSecTimeOriginal": " 00742 "
-            }
-            """);
+                           {
+                             "IFD0:Make": "  NIKON  ",
+                             "ExifIFD:SubSecTimeOriginal": " 00742 "
+                           }
+                           """);
 
         Assert.Equal("  NIKON  ", metadata.CameraMake);
         Assert.Equal(" 00742 ", metadata.SubSecTimeOriginal);
@@ -252,17 +252,24 @@ public sealed class ExifToolMetadataMapperTests
     public void Map_enumerates_tags_and_warnings_once_and_preserves_filtered_snapshots()
     {
         using var document = JsonDocument.Parse("""
-            {
-              "IFD0:Make": "NIKON",
-              "": "ignored",
-              "   ": "ignored",
-              "IFD0:Software": null
-            }
-            """);
+                                                {
+                                                  "IFD0:Make": "NIKON",
+                                                  "": "ignored",
+                                                  "   ": "ignored",
+                                                  "IFD0:Software": null
+                                                }
+                                                """);
         var tags = new SingleUseEnumerable<KeyValuePair<string, JsonElement>>(document.RootElement
             .EnumerateObject()
             .Select(static property => new KeyValuePair<string, JsonElement>(property.Name, property.Value)));
-        var warningValues = new List<string> { "", " ", "first", "first", "second" };
+        var warningValues = new List<string>
+        {
+            "",
+            " ",
+            "first",
+            "first",
+            "second"
+        };
         var warnings = new SingleUseEnumerable<string>(warningValues);
 
         var metadata = ExifToolMetadataMapper.Map(tags, warnings);
@@ -283,8 +290,7 @@ public sealed class ExifToolMetadataMapperTests
         var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "photo 空格 #1.png"));
         var record = new Dictionary<string, string>
         {
-            ["SourceFile"] = expectedPath.Replace('\\', '/'),
-            ["System:FileName"] = Path.GetFileName(expectedPath),
+            ["SourceFile"] = expectedPath.Replace('\\', '/'), ["System:FileName"] = Path.GetFileName(expectedPath),
         };
         record[mismatchedKey] = "wrong path or name";
         var warnings = new SingleUseEnumerable<string>(["warning"]);
@@ -306,7 +312,7 @@ public sealed class ExifToolMetadataMapperTests
     public void Map_rejects_invalid_json_record_shapes_before_enumerating_warnings(string json)
     {
         var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "photo.png"));
-        var warnings = new SingleUseEnumerable<string>(["warning"]);
+        var warnings     = new SingleUseEnumerable<string>(["warning"]);
 
         Assert.Throws<InvalidDataException>(() => ExifToolMetadataMapper.Map(json, expectedPath, warnings));
         Assert.Equal(0, warnings.EnumerationCount);
@@ -317,15 +323,15 @@ public sealed class ExifToolMetadataMapperTests
     {
         var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "photo 空格 #1.png"));
         var json = $$"""
-            [{
-              "SourceFile": {{JsonSerializer.Serialize(expectedPath.Replace('\\', '/'))}},
-              "System:FileName": {{JsonSerializer.Serialize(Path.GetFileName(expectedPath))}},
-              "IFD0:Make": " First ",
-              "IFD0:Make": "Last",
-              "ExifIFD:SubSecTimeOriginal": 742,
-              "": "ignored"
-            }]
-            """;
+                     [{
+                       "SourceFile": {{JsonSerializer.Serialize(expectedPath.Replace('\\', '/'))}},
+                       "System:FileName": {{JsonSerializer.Serialize(Path.GetFileName(expectedPath))}},
+                       "IFD0:Make": " First ",
+                       "IFD0:Make": "Last",
+                       "ExifIFD:SubSecTimeOriginal": 742,
+                       "": "ignored"
+                     }]
+                     """;
         var warnings = new SingleUseEnumerable<string>(["", " ", "warning"]);
 
         var metadata = ExifToolMetadataMapper.Map(json, expectedPath, warnings);
@@ -342,7 +348,8 @@ public sealed class ExifToolMetadataMapperTests
     {
         public int EnumerationCount
         {
-            get; private set;
+            get;
+            private set;
         }
 
         public IEnumerator<T> GetEnumerator()

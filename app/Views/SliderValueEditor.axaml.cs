@@ -13,21 +13,31 @@ public partial class SliderValueEditor : UserControl
 {
     public static readonly StyledProperty<double> ValueProperty = AvaloniaProperty.Register<SliderValueEditor, double>(
         nameof(Value), defaultBindingMode: BindingMode.TwoWay);
-    public static readonly StyledProperty<double> MinimumProperty = AvaloniaProperty.Register<SliderValueEditor, double>(
-        nameof(Minimum));
-    public static readonly StyledProperty<double> MaximumProperty = AvaloniaProperty.Register<SliderValueEditor, double>(
-        nameof(Maximum), 100d);
-    public static readonly StyledProperty<string> DisplayTextProperty = AvaloniaProperty.Register<SliderValueEditor, string>(
-        nameof(DisplayText), string.Empty);
+
+    public static readonly StyledProperty<double> MinimumProperty =
+        AvaloniaProperty.Register<SliderValueEditor, double>(
+            nameof(Minimum));
+
+    public static readonly StyledProperty<double> MaximumProperty =
+        AvaloniaProperty.Register<SliderValueEditor, double>(
+            nameof(Maximum), 100d);
+
+    public static readonly StyledProperty<string> DisplayTextProperty =
+        AvaloniaProperty.Register<SliderValueEditor, string>(
+            nameof(DisplayText), string.Empty);
+
     public static readonly StyledProperty<bool> IsReadOnlyProperty = AvaloniaProperty.Register<SliderValueEditor, bool>(
         nameof(IsReadOnly));
+
     public static readonly DirectProperty<SliderValueEditor, bool> IsEditingProperty =
         AvaloniaProperty.RegisterDirect<SliderValueEditor, bool>(nameof(IsEditing), editor => editor.IsEditing);
-    public static readonly RoutedEvent<RoutedEventArgs> ValueCommittedEvent = RoutedEvent.Register<SliderValueEditor, RoutedEventArgs>(
-        nameof(ValueCommitted), RoutingStrategies.Bubble);
 
-    private bool _isEditing;
-    private bool _isUpdatingInput;
+    public static readonly RoutedEvent<RoutedEventArgs> ValueCommittedEvent =
+        RoutedEvent.Register<SliderValueEditor, RoutedEventArgs>(
+            nameof(ValueCommitted), RoutingStrategies.Bubble);
+
+    private bool   _isEditing;
+    private bool   _isUpdatingInput;
     private string _acceptedDraft = string.Empty;
 
     public SliderValueEditor()
@@ -35,7 +45,7 @@ public partial class SliderValueEditor : UserControl
         InitializeComponent();
         ValueInput.AddHandler(TextInputEvent, OnNumericTextInput, RoutingStrategies.Tunnel);
         ValueInput.PropertyChanged += OnInputPropertyChanged;
-        PropertyChanged += OnEditorPropertyChanged;
+        PropertyChanged            += OnEditorPropertyChanged;
         DataContextChanged += delegate
         {
             CancelEdit();
@@ -99,8 +109,8 @@ public partial class SliderValueEditor : UserControl
         }
 
         _acceptedDraft = FormatNumericValue();
-        IsEditing = true;
-        DraftText = _acceptedDraft;
+        IsEditing      = true;
+        DraftText      = _acceptedDraft;
         Dispatcher.UIThread.Post(() =>
         {
             if (IsEditing && IsEffectivelyEnabled)
@@ -121,7 +131,7 @@ public partial class SliderValueEditor : UserControl
 
         var value = 0d;
         var canCommit = !IsReadOnly && IsEffectivelyEnabled
-            && SliderValueInput.TryNormalize(DraftText, Minimum, Maximum, out value);
+                                    && SliderValueInput.TryNormalize(DraftText, Minimum, Maximum, out value);
         IsEditing = false;
         if (!canCommit)
         {
@@ -203,7 +213,7 @@ public partial class SliderValueEditor : UserControl
         try
         {
             var caret = ValueInput.CaretIndex;
-            DraftText = _acceptedDraft;
+            DraftText             = _acceptedDraft;
             ValueInput.CaretIndex = Math.Clamp(caret, 0, _acceptedDraft.Length);
         }
         finally
@@ -214,7 +224,8 @@ public partial class SliderValueEditor : UserControl
 
     private void OnEditorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if ((e.Property == IsReadOnlyProperty || e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty)
+        if ((e.Property == IsReadOnlyProperty || e.Property == IsEnabledProperty ||
+             e.Property == IsEffectivelyEnabledProperty)
             && (IsReadOnly || !IsEffectivelyEnabled))
         {
             CancelEdit();

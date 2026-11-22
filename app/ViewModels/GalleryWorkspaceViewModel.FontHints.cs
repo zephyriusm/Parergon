@@ -6,11 +6,11 @@ namespace Parergon.App.ViewModels;
 
 public sealed partial class GalleryWorkspaceViewModel
 {
-    private long _fontHintGeneration;
+    private long                     _fontHintGeneration;
     private CancellationTokenSource? _fontHintCancellation;
-    private string _fontFallbackHints = "";
-    public string FontFallbackHints => _fontFallbackHints;
-    public bool HasFontFallbackHints => FontFallbackHints.Length != 0;
+    private string                   _fontFallbackHints = "";
+    public  string                   FontFallbackHints    => _fontFallbackHints;
+    public  bool                     HasFontFallbackHints => FontFallbackHints.Length != 0;
 
     private void ClearFontFallbackHints()
     {
@@ -28,30 +28,34 @@ public sealed partial class GalleryWorkspaceViewModel
             return;
         }
 
-        var generation = _fontHintGeneration;
+        var       generation   = _fontHintGeneration;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _fontHintCancellation = cancellation;
         try
         {
             var messages = new List<string>();
-            foreach (var item in plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>())
+            foreach (var item in plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
+                         .OfType<NativeTextInfoBarItem>())
             {
                 cancellation.Token.ThrowIfCancellationRequested();
                 var font = _fieldFonts.Resources.FirstOrDefault(resource =>
-                    string.Equals(resource.AbsolutePath, item.FontPath, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+                    string.Equals(resource.AbsolutePath, item.FontPath,
+                        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
                     && resource.FreeTypeFaceIndex == item.FontFaceIndex);
                 if (font is null)
                 {
                     continue;
                 }
 
-                var message = await _fieldFontHints.GetResolvedHintAsync(new FontFallbackHintRequest(font, item.FontSizePx,
+                var message = await _fieldFontHints.GetResolvedHintAsync(new FontFallbackHintRequest(font,
+                    item.FontSizePx,
                     item.FontFallbacks, item.Text, item.SyntheticItalic, item.SyntheticBold), cancellation.Token);
                 if (!string.IsNullOrWhiteSpace(message))
                 {
                     messages.Add(message);
                 }
             }
+
             if (!_disposed && generation == _fontHintGeneration && !cancellation.IsCancellationRequested)
             {
                 SetFontFallbackHints(string.Join(Environment.NewLine, messages.Distinct(StringComparer.Ordinal)));

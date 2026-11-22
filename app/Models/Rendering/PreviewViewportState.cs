@@ -12,7 +12,8 @@ public sealed class PreviewViewportState
 
     public PreviewZoomMode Mode
     {
-        get; set;
+        get;
+        set;
     }
 
     /// <summary>
@@ -39,7 +40,8 @@ public sealed class PreviewViewportState
     /// </summary>
     public double OffsetX
     {
-        get; set;
+        get;
+        set;
     }
 
     /// <summary>
@@ -47,6 +49,7 @@ public sealed class PreviewViewportState
     /// </summary>
     public double OffsetY
     {
-        get; set;
+        get;
+        set;
     }
 }

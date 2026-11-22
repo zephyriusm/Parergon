@@ -38,7 +38,6 @@ public sealed partial class GalleryWorkspaceViewModel
     private GalleryPhotoRenderInput PreviewInput(ImageItemViewModel photo, TemplateSnapshot snapshot) =>
         Input(photo, snapshot, CapturePpi()) with
         {
-            PreviewSource = _currentSource,
-            PreviewSourceVersion = photo.Version,
+            PreviewSource = _currentSource, PreviewSourceVersion = photo.Version,
         };
 }

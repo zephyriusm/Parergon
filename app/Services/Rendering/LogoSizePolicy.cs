@@ -9,14 +9,14 @@ namespace Parergon.App.Services.Rendering;
 /// </summary>
 public static class LogoSizePolicy
 {
-    public const double Minimum = 16;
-    public const double Maximum = 240;
-    public const string AutoToken = "auto";
-    public const double AutoReferenceWidthRatio = 0.055;
-    public const double AutoDesiredMinHeight = 28;
-    public const double AutoDesiredMaxHeight = 72;
-    public const double AutoMaxHeightOccupancy = 0.75;
-    public const double OpticalBalanceExponent = 0.30;
+    public const double Minimum                      = 16;
+    public const double Maximum                      = 240;
+    public const string AutoToken                    = "auto";
+    public const double AutoReferenceWidthRatio      = 0.055;
+    public const double AutoDesiredMinHeight         = 28;
+    public const double AutoDesiredMaxHeight         = 72;
+    public const double AutoMaxHeightOccupancy       = 0.75;
+    public const double OpticalBalanceExponent       = 0.30;
     public const double MaxSoftCompressedWidthFactor = 4.5;
 
     public static IReadOnlyList<int> Presets
@@ -76,8 +76,7 @@ public static class LogoSizePolicy
         var value = double.Parse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture);
         return new NodeSize
         {
-            Width = new ContentAxisSize(),
-            Height = new FixedAxisSize { Value = new AbsoluteLength(value) },
+            Width = new ContentAxisSize(), Height = new FixedAxisSize { Value = new AbsoluteLength(value) },
         };
     }
 
@@ -92,7 +91,8 @@ public static class LogoSizePolicy
         var trimmed = text.Trim();
         if (string.Equals(trimmed, AutoToken, StringComparison.OrdinalIgnoreCase)
             || string.Equals(trimmed, "自动", StringComparison.Ordinal)
-            || (!string.IsNullOrWhiteSpace(autoLabel) && string.Equals(trimmed, autoLabel.Trim(), StringComparison.OrdinalIgnoreCase)))
+            || (!string.IsNullOrWhiteSpace(autoLabel) &&
+                string.Equals(trimmed, autoLabel.Trim(), StringComparison.OrdinalIgnoreCase)))
         {
             normalized = AutoToken;
             return true;
@@ -101,12 +101,14 @@ public static class LogoSizePolicy
         // 先按 decimal 解析，确保十进制半数按书面直觉四舍五入。
         if (decimal.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
         {
-            var rounded = decimal.Round(Math.Clamp(number, (decimal)Minimum, (decimal)Maximum), 0, MidpointRounding.AwayFromZero);
+            var rounded = decimal.Round(Math.Clamp(number, (decimal)Minimum, (decimal)Maximum), 0,
+                MidpointRounding.AwayFromZero);
             normalized = rounded.ToString("0", CultureInfo.InvariantCulture);
             return true;
         }
 
-        if (!double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value))
+        if (!double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+            !double.IsFinite(value))
         {
             return false;
         }
@@ -122,7 +124,8 @@ public static class LogoSizePolicy
     public static double ResolveAutoHeight(double photoWidthDu, double? knownWidthDu, double? availableHeightDu)
     {
         var referenceWidth = knownWidthDu is > 0 ? knownWidthDu.Value : photoWidthDu;
-        var baseHeight = Math.Clamp(referenceWidth * AutoReferenceWidthRatio, AutoDesiredMinHeight, AutoDesiredMaxHeight);
+        var baseHeight = Math.Clamp(referenceWidth * AutoReferenceWidthRatio, AutoDesiredMinHeight,
+            AutoDesiredMaxHeight);
         if (availableHeightDu is { } heightLimit)
         {
             return Math.Max(0, Math.Min(baseHeight, heightLimit * AutoMaxHeightOccupancy));
@@ -134,7 +137,8 @@ public static class LogoSizePolicy
     /// <summary>
     /// 根据目标高度与真实宽高比计算视觉面积平衡尺寸，并按最大宽比及可用宽度上界封顶。
     /// </summary>
-    public static DuSize ResolveOpticallyBalancedSize(double targetHeightDu, double aspectRatio, double? availableWidthDu = null)
+    public static DuSize ResolveOpticallyBalancedSize(double targetHeightDu, double aspectRatio,
+        double? availableWidthDu = null)
     {
         if (targetHeightDu <= 0 || !double.IsFinite(aspectRatio) || aspectRatio <= 0 || availableWidthDu is <= 0)
         {
@@ -146,12 +150,12 @@ public static class LogoSizePolicy
         if (aspectRatio > 1)
         {
             opticalHeight = targetHeightDu / Math.Pow(aspectRatio, OpticalBalanceExponent);
-            opticalWidth = opticalHeight * aspectRatio;
+            opticalWidth  = opticalHeight * aspectRatio;
         }
         else
         {
             opticalHeight = targetHeightDu;
-            opticalWidth = targetHeightDu * aspectRatio;
+            opticalWidth  = targetHeightDu * aspectRatio;
         }
 
         var widthCap = targetHeightDu * MaxSoftCompressedWidthFactor;

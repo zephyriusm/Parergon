@@ -11,9 +11,9 @@ public sealed class TemplateFormatException : JsonException
     public TemplateFormatException(string? file, int line, int column, string path, string problem)
         : base($"{file ?? "template"}({line},{column}): {path}: {problem}", path, line, column)
     {
-        File = file;
-        Line = line;
-        Column = column;
+        File    = file;
+        Line    = line;
+        Column  = column;
         Problem = problem;
     }
 
@@ -21,16 +21,19 @@ public sealed class TemplateFormatException : JsonException
     {
         get;
     }
+
     /// <summary>One-based line of the offending value.</summary>
     public int Line
     {
         get;
     }
+
     /// <summary>One-based column of the offending value.</summary>
     public int Column
     {
         get;
     }
+
     public string Problem
     {
         get;
@@ -39,7 +42,12 @@ public sealed class TemplateFormatException : JsonException
 
 internal enum PKind
 {
-    Object, Array, String, Number, Bool, Null
+    Object,
+    Array,
+    String,
+    Number,
+    Bool,
+    Null
 }
 
 /// <summary>A JSON value that remembers where it was written, so every error can point at its line.</summary>
@@ -47,26 +55,45 @@ internal sealed class PNode
 {
     public required PKind Kind
     {
-        get; init;
+        get;
+        init;
     }
+
     public required int Offset
     {
-        get; init;
+        get;
+        init;
     }
+
     public string? Text
     {
-        get; init;
+        get;
+        init;
     }
+
     public double Number
     {
-        get; init;
+        get;
+        init;
     }
+
     public bool Bool
     {
-        get; init;
+        get;
+        init;
     }
-    public List<(string Name, PNode Value, int Offset)> Properties { get; init; } = [];
-    public List<PNode> Items { get; init; } = [];
+
+    public List<(string Name, PNode Value, int Offset)> Properties
+    {
+        get;
+        init;
+    } = [];
+
+    public List<PNode> Items
+    {
+        get;
+        init;
+    } = [];
 
     public PNode? Find(string name)
     {
@@ -83,7 +110,8 @@ internal sealed class PNode
 
     public JsonNode? ToJsonNode() => Kind switch
     {
-        PKind.Object => new JsonObject(Properties.Select(item => KeyValuePair.Create(item.Name, item.Value.ToJsonNode()))),
+        PKind.Object => new JsonObject(Properties.Select(item =>
+            KeyValuePair.Create(item.Name, item.Value.ToJsonNode()))),
         PKind.Array => new JsonArray([.. Items.Select(item => item.ToJsonNode())]),
         PKind.String => JsonValue.Create(Text),
         PKind.Number => PositionedJson.Number(Number),
@@ -94,14 +122,14 @@ internal sealed class PNode
 
 internal sealed class PositionedDocument
 {
-    private readonly byte[] _utf8;
+    private readonly byte[]  _utf8;
     private readonly string? _file;
 
     public PositionedDocument(byte[] utf8, string? file, PNode root)
     {
         _utf8 = utf8;
         _file = file;
-        Root = root;
+        Root  = root;
     }
 
     public PNode Root
@@ -118,7 +146,7 @@ internal sealed class PositionedDocument
     internal static (int Line, int Column) Locate(byte[] utf8, int offset)
     {
         offset = Math.Clamp(offset, 0, utf8.Length);
-        var line = 1;
+        var line      = 1;
         var lineStart = 0;
         for (var index = 0; index < offset; index++)
         {
@@ -128,6 +156,7 @@ internal sealed class PositionedDocument
                 lineStart = index + 1;
             }
         }
+
         // Columns count characters, not bytes, so they match what an editor shows.
         return (line, Encoding.UTF8.GetCharCount(utf8, lineStart, offset - lineStart) + 1);
     }
@@ -149,23 +178,27 @@ internal static class PositionedJson
         {
             throw new TemplateFormatException(file, 1, 1, "$", "The file contains an unpaired Unicode surrogate.");
         }
+
         try
         {
-            var reader = new Utf8JsonReader(utf8, new JsonReaderOptions { CommentHandling = JsonCommentHandling.Disallow, MaxDepth = 128 });
+            var reader = new Utf8JsonReader(utf8,
+                new JsonReaderOptions { CommentHandling = JsonCommentHandling.Disallow, MaxDepth = 128 });
             reader.Read();
             var root = Value(ref reader, utf8, file, "$");
             if (reader.Read())
             {
-                throw Fail(utf8, file, (int)reader.TokenStartIndex, "$", "Only one JSON value is allowed in a template file.");
+                throw Fail(utf8, file, (int)reader.TokenStartIndex, "$",
+                    "Only one JSON value is allowed in a template file.");
             }
 
             return new PositionedDocument(utf8, file, root);
         }
         catch (JsonException exception) when (exception is not TemplateFormatException)
         {
-            var line = (int)(exception.LineNumber ?? 0) + 1;
+            var line   = (int)(exception.LineNumber ?? 0) + 1;
             var column = (int)(exception.BytePositionInLine ?? 0) + 1;
-            throw new TemplateFormatException(file, line, column, "$", "This is not valid JSON: " + FirstSentence(exception.Message));
+            throw new TemplateFormatException(file, line, column, "$",
+                "This is not valid JSON: " + FirstSentence(exception.Message));
         }
     }
 
@@ -187,32 +220,34 @@ internal static class PositionedJson
         switch (reader.TokenType)
         {
             case JsonTokenType.StartObject:
+            {
+                var node = new PNode { Kind = PKind.Object, Offset = offset };
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
                 {
-                    var node = new PNode { Kind = PKind.Object, Offset = offset };
-                    var seen = new HashSet<string>(StringComparer.Ordinal);
-                    while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                    var nameOffset = (int)reader.TokenStartIndex;
+                    var name       = reader.GetString()!;
+                    if (!seen.Add(name))
                     {
-                        var nameOffset = (int)reader.TokenStartIndex;
-                        var name = reader.GetString()!;
-                        if (!seen.Add(name))
-                        {
-                            throw Fail(utf8, file, nameOffset, path, $"\"{name}\" is written twice in this object.");
-                        }
+                        throw Fail(utf8, file, nameOffset, path, $"\"{name}\" is written twice in this object.");
+                    }
 
-                        reader.Read();
-                        node.Properties.Add((name, Value(ref reader, utf8, file, path + "." + name), nameOffset));
-                    }
-                    return node;
+                    reader.Read();
+                    node.Properties.Add((name, Value(ref reader, utf8, file, path + "." + name), nameOffset));
                 }
+
+                return node;
+            }
             case JsonTokenType.StartArray:
+            {
+                var node = new PNode { Kind = PKind.Array, Offset = offset };
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
                 {
-                    var node = new PNode { Kind = PKind.Array, Offset = offset };
-                    while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
-                    {
-                        node.Items.Add(Value(ref reader, utf8, file, path + "[" + node.Items.Count + "]"));
-                    }
-                    return node;
+                    node.Items.Add(Value(ref reader, utf8, file, path + "[" + node.Items.Count + "]"));
                 }
+
+                return node;
+            }
             case JsonTokenType.String:
                 return new PNode { Kind = PKind.String, Offset = offset, Text = reader.GetString() };
             case JsonTokenType.Number:
@@ -220,6 +255,7 @@ internal static class PositionedJson
                 {
                     throw Fail(utf8, file, offset, path, "This number is too large.");
                 }
+
                 return new PNode { Kind = PKind.Number, Offset = offset, Number = number };
             case JsonTokenType.True:
             case JsonTokenType.False:
@@ -237,7 +273,8 @@ internal static class PositionedJson
     {
         value = 0;
         return node is JsonValue && node.GetValueKind() == JsonValueKind.Number
-            && double.TryParse(node.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+                                 && double.TryParse(node.ToJsonString(), NumberStyles.Float,
+                                     CultureInfo.InvariantCulture, out value);
     }
 
     public static bool Same(JsonNode? left, JsonNode? right)
@@ -253,7 +290,8 @@ internal static class PositionedJson
             case JsonValueKind.Object:
                 var a = left!.AsObject();
                 var b = right!.AsObject();
-                return a.Count == b.Count && a.All(item => b.TryGetPropertyValue(item.Key, out var other) && Same(item.Value, other));
+                return a.Count == b.Count && a.All(item =>
+                    b.TryGetPropertyValue(item.Key, out var other) && Same(item.Value, other));
             case JsonValueKind.Array:
                 var x = left!.AsArray();
                 var y = right!.AsArray();
@@ -278,7 +316,8 @@ internal static class PositionedJson
         return builder.Append('\n').ToString();
     }
 
-    private static void Write(StringBuilder builder, JsonNode? node, int indent, int column, int width, bool expandRoot = false)
+    private static void Write(StringBuilder builder, JsonNode? node, int indent, int column, int width,
+        bool expandRoot = false)
     {
         var inline = Inline(node);
         if (!expandRoot && (node is not (JsonObject or JsonArray) || column + inline.Length <= width))
@@ -286,6 +325,7 @@ internal static class PositionedJson
             builder.Append(inline);
             return;
         }
+
         var pad = new string(' ', indent + 4);
         if (node is JsonObject map)
         {
@@ -294,6 +334,7 @@ internal static class PositionedJson
                 builder.Append("{}");
                 return;
             }
+
             builder.Append("{\n");
             var index = 0;
             foreach (var (name, value) in map)
@@ -303,6 +344,7 @@ internal static class PositionedJson
                 Write(builder, value, indent + 4, indent + 4 + key.Length + 1, width);
                 builder.Append(++index < map.Count ? ",\n" : "\n");
             }
+
             builder.Append(' ', indent).Append('}');
         }
         else
@@ -313,6 +355,7 @@ internal static class PositionedJson
                 builder.Append("[]");
                 return;
             }
+
             builder.Append("[\n");
             for (var index = 0; index < list.Count; index++)
             {
@@ -320,11 +363,15 @@ internal static class PositionedJson
                 Write(builder, list[index], indent + 4, indent + 5, width);
                 builder.Append(index + 1 < list.Count ? ",\n" : "\n");
             }
+
             builder.Append(' ', indent).Append(']');
         }
     }
 
-    private static readonly JsonSerializerOptions Relaxed = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    private static readonly JsonSerializerOptions Relaxed = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
 
     private static string Inline(JsonNode? node)
     {
@@ -333,14 +380,20 @@ internal static class PositionedJson
             case null:
                 return "null";
             case JsonObject map:
-                return map.Count == 0 ? "{}" : "{ " + string.Join(", ", map.Select(item => JsonSerializer.Serialize(item.Key, Relaxed) + ": " + Inline(item.Value))) + " }";
+                return map.Count == 0
+                    ? "{}"
+                    : "{ " + string.Join(", ",
+                          map.Select(item => JsonSerializer.Serialize(item.Key, Relaxed) + ": " + Inline(item.Value))) +
+                      " }";
             case JsonArray list:
                 return list.Count == 0 ? "[]" : "[" + string.Join(", ", list.Select(Inline)) + "]";
             default:
                 return node.GetValueKind() switch
                 {
                     JsonValueKind.String => JsonSerializer.Serialize(node.GetValue<string>(), Relaxed),
-                    JsonValueKind.Number => TryNumber(node, out var number) ? Number(number).ToJsonString() : node.ToJsonString(),
+                    JsonValueKind.Number => TryNumber(node, out var number)
+                        ? Number(number).ToJsonString()
+                        : node.ToJsonString(),
                     _ => node.ToJsonString(),
                 };
         }

@@ -16,35 +16,52 @@ public sealed record LogoResource(
     IReadOnlyList<string> MakePatterns,
     bool IsFallback)
 {
-    public string BrandId { get; init; } = Id;
+    public string BrandId
+    {
+        get;
+        init;
+    } = Id;
 
-    public string BrandName { get; init; } = LogoDisplayNameFormatter.FromAssetId(Id);
+    public string BrandName
+    {
+        get;
+        init;
+    } = LogoDisplayNameFormatter.FromAssetId(Id);
 
-    public string Name { get; init; } = LogoDisplayNameFormatter.FromAssetId(Id);
+    public string Name
+    {
+        get;
+        init;
+    } = LogoDisplayNameFormatter.FromAssetId(Id);
 
     public bool HasMultipleBrandLogos
     {
-        get; init;
+        get;
+        init;
     }
 
     public LogoSizingRule? SizingRule
     {
-        get; init;
+        get;
+        init;
     }
 
     public LogoVariantResource? ColorVariant
     {
-        get; init;
+        get;
+        init;
     }
 
     public LogoVariantResource? BlackVariant
     {
-        get; init;
+        get;
+        init;
     }
 
     public LogoVariantResource? WhiteVariant
     {
-        get; init;
+        get;
+        init;
     }
 
     /// <summary>
@@ -91,31 +108,37 @@ public sealed record ResolvedLogo(
 {
     public ArgbColor? TintColor
     {
-        get; init;
+        get;
+        init;
     }
 
     public bool AutoForeground
     {
-        get; init;
+        get;
+        init;
     }
 
     public bool PreserveColor
     {
-        get; init;
+        get;
+        init;
     }
 
     public LogoSizingRule? SizingRule
     {
-        get; init;
+        get;
+        init;
     }
 
     public LogoVariantResource? BlackVariant
     {
-        get; init;
+        get;
+        init;
     }
 
     public LogoVariantResource? WhiteVariant
     {
-        get; init;
+        get;
+        init;
     }
 }

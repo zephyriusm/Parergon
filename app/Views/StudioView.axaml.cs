@@ -15,8 +15,8 @@ namespace Parergon.App.Views;
 public partial class StudioView : UserControl
 {
     private StudioWorkspaceViewModel? _workspace;
-    private IInputElement? _returnFocus;
-    private long _focusRequest;
+    private IInputElement?            _returnFocus;
+    private long                      _focusRequest;
 
     public StudioView()
     {
@@ -34,7 +34,8 @@ public partial class StudioView : UserControl
         AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None
-                && e.Source is TextBox { AcceptsReturn: false } input && !ReferenceEquals(input, StudioToolbarTitleInput))
+                                   && e.Source is TextBox { AcceptsReturn: false } input &&
+                                   !ReferenceEquals(input, StudioToolbarTitleInput))
             {
                 _workspace?.CompleteTyping();
             }
@@ -60,10 +61,11 @@ public partial class StudioView : UserControl
         _workspace = DataContext as StudioWorkspaceViewModel;
         if (_workspace is not null)
         {
-            _workspace.PropertyChanged += OnWorkspacePropertyChanged;
+            _workspace.PropertyChanged     += OnWorkspacePropertyChanged;
             _workspace.ErrorFocusRequested += OnErrorFocusRequested;
-            _workspace.NameFocusRequested += OnNameFocusRequested;
+            _workspace.NameFocusRequested  += OnNameFocusRequested;
         }
+
         BindOutline(_workspace);
         InitializeWhenVisible();
     }
@@ -73,11 +75,12 @@ public partial class StudioView : UserControl
         _focusRequest++;
         if (_workspace is not null)
         {
-            _workspace.PropertyChanged -= OnWorkspacePropertyChanged;
+            _workspace.PropertyChanged     -= OnWorkspacePropertyChanged;
             _workspace.ErrorFocusRequested -= OnErrorFocusRequested;
-            _workspace.NameFocusRequested -= OnNameFocusRequested;
+            _workspace.NameFocusRequested  -= OnNameFocusRequested;
         }
-        _workspace = null;
+
+        _workspace   = null;
         _returnFocus = null;
     }
 
@@ -108,14 +111,17 @@ public partial class StudioView : UserControl
 
     private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(StudioWorkspaceViewModel.ActiveDraft) || e.PropertyName == nameof(StudioWorkspaceViewModel.HasDraft))
+        if (e.PropertyName == nameof(StudioWorkspaceViewModel.ActiveDraft) ||
+            e.PropertyName == nameof(StudioWorkspaceViewModel.HasDraft))
         {
             CancelToolbarTitleEdit();
         }
+
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.SelectedNode) && _workspace?.SelectedNode is not null)
         {
             StudioTemplateDetails.IsExpanded = false;
         }
+
         if (e.PropertyName != nameof(StudioWorkspaceViewModel.IsModalOpen))
         {
             return;
@@ -151,7 +157,8 @@ public partial class StudioView : UserControl
         var request = ++_focusRequest;
         Dispatcher.UIThread.Post(() =>
         {
-            if (request != _focusRequest || this.FindControl<TextBox>("StudioNodeNameInput") is not { IsEffectivelyVisible: true } input)
+            if (request != _focusRequest || this.FindControl<TextBox>("StudioNodeNameInput") is not
+                    { IsEffectivelyVisible: true } input)
             {
                 return;
             }
@@ -162,7 +169,8 @@ public partial class StudioView : UserControl
         }, DispatcherPriority.Loaded);
     }
 
-    private void OnStarterChosen(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => StudioNewButton.Flyout?.Hide();
+    private void OnStarterChosen(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        StudioNewButton.Flyout?.Hide();
 
     private void OnToolbarTitleClick(object? sender, RoutedEventArgs e)
     {
@@ -171,9 +179,9 @@ public partial class StudioView : UserControl
             return;
         }
 
-        StudioToolbarTitleInput.Text = workspace.DraftDisplayName;
+        StudioToolbarTitleInput.Text       = workspace.DraftDisplayName;
         StudioToolbarTitleButton.IsVisible = false;
-        StudioToolbarTitleInput.IsVisible = true;
+        StudioToolbarTitleInput.IsVisible  = true;
         StudioToolbarTitleInput.Focus();
         StudioToolbarTitleInput.SelectAll();
     }
@@ -202,7 +210,7 @@ public partial class StudioView : UserControl
         }
 
         var next = StudioToolbarTitleInput.Text?.Trim() ?? "";
-        StudioToolbarTitleInput.IsVisible = false;
+        StudioToolbarTitleInput.IsVisible  = false;
         StudioToolbarTitleButton.IsVisible = true;
         if (_workspace is not { HasDraft: true } workspace || next.Length == 0 || next == workspace.DraftDisplayName)
         {
@@ -220,7 +228,7 @@ public partial class StudioView : UserControl
             return;
         }
 
-        StudioToolbarTitleInput.IsVisible = false;
+        StudioToolbarTitleInput.IsVisible  = false;
         StudioToolbarTitleButton.IsVisible = true;
     }
 
@@ -241,15 +249,19 @@ public partial class StudioView : UserControl
     private void OnErrorFocusRequested(string controlName)
     {
         var workspace = _workspace;
-        var draft = workspace?.ActiveDraft;
-        var inputs = draft?.InputBuffers;
-        var revision = draft?.EditRevision;
-        var request = ++_focusRequest;
-        var message = workspace?.ErrorMessage;
+        var draft     = workspace?.ActiveDraft;
+        var inputs    = draft?.InputBuffers;
+        var revision  = draft?.EditRevision;
+        var request   = ++_focusRequest;
+        var message   = workspace?.ErrorMessage;
+
         bool IsCurrent() => request == _focusRequest && ReferenceEquals(_workspace, workspace)
-            && ReferenceEquals(workspace?.ActiveDraft, draft) && draft is { IsClosed: false }
-            && ReferenceEquals(draft.InputBuffers, inputs) && draft.EditRevision == revision
-            && workspace!.CanLocateError && workspace.ErrorMessage == message;
+                                                     && ReferenceEquals(workspace?.ActiveDraft, draft) &&
+                                                     draft is { IsClosed: false }
+                                                     && ReferenceEquals(draft.InputBuffers, inputs) &&
+                                                     draft.EditRevision == revision
+                                                     && workspace!.CanLocateError && workspace.ErrorMessage == message;
+
         Dispatcher.UIThread.Post(() =>
         {
             if (!IsCurrent() || this.FindControl<Control>(controlName) is not { } control)
@@ -261,6 +273,7 @@ public partial class StudioView : UserControl
             {
                 expander.SetCurrentValue(Expander.IsExpandedProperty, true);
             }
+
             Dispatcher.UIThread.Post(() =>
             {
                 if (!IsCurrent() || !control.IsEffectivelyVisible)
@@ -290,7 +303,7 @@ public partial class StudioView : UserControl
         {
             var selected = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                AllowMultiple = false,
+                AllowMultiple  = false,
                 FileTypeFilter = [new FilePickerFileType("JPEG / PNG") { Patterns = ["*.jpg", "*.jpeg", "*.png"] }],
             });
             if (selected.Count == 0)
@@ -304,6 +317,7 @@ public partial class StudioView : UserControl
                 workspace.ReportPreviewSelectionFailure("The selected photo must have a local file path.");
                 return;
             }
+
             await workspace.SetPreviewPhotoAsync(path);
         }
         catch (Exception exception)
@@ -319,6 +333,7 @@ public partial class StudioView : UserControl
             base.OnKeyDown(e);
             return;
         }
+
         IRelayCommand? command = null;
         if (e.Key == Key.Escape && _workspace.IsModalOpen)
         {
@@ -328,11 +343,12 @@ public partial class StudioView : UserControl
         {
             var isHistoryKey = e.Key is Key.Z or Key.Y;
             if (isHistoryKey && (_workspace.HasPendingInputs
-                || TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox))
+                                 || TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox))
             {
                 base.OnKeyDown(e);
                 return;
             }
+
             command = e.Key switch
             {
                 Key.Z when (e.KeyModifiers & KeyModifiers.Shift) != 0 => _workspace.RedoCommand,
@@ -344,11 +360,13 @@ public partial class StudioView : UserControl
                 _ => null,
             };
         }
+
         if (command?.CanExecute(null) == true)
         {
             command.Execute(null);
             e.Handled = true;
         }
+
         base.OnKeyDown(e);
     }
 }

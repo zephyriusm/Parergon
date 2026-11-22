@@ -10,14 +10,15 @@ public static class ParagraphAlignmentRoom
 {
     /// <summary>The object itself when it is a text; any text inside it when it is a container.</summary>
     public static bool Has(InfoBar bar, string nodeId) => Find(bar.Root, null, null, nodeId) is { } found
-        && Any(found.Node, found.Parent, found.Slot);
+                                                          && Any(found.Node, found.Parent, found.Slot);
 
     /// <summary>Any text in the info bar.</summary>
     public static bool Has(InfoBar bar) => Any(bar.Root, null, null);
 
     /// <summary>The same for an object looked up in every info bar; the whole template without one.</summary>
     public static bool Has(TemplateDefinition definition, string? nodeId) => nodeId is null
-        ? definition.InfoBars.Any(Has) : definition.InfoBars.Any(bar => Has(bar, nodeId));
+        ? definition.InfoBars.Any(Has)
+        : definition.InfoBars.Any(bar => Has(bar, nodeId));
 
     private static bool Any(DesignNode node, ContainerNode? parent, ChildLayout? slot) => node switch
     {
@@ -41,7 +42,8 @@ public static class ParagraphAlignmentRoom
 
         var stretched = parent.Layout switch
         {
-            StackLayout { Direction: StackDirection.Vertical } stack => (slot?.AlignSelf ?? stack.CrossAlign) == CrossAlignment.Stretch,
+            StackLayout { Direction: StackDirection.Vertical } stack => (slot?.AlignSelf ?? stack.CrossAlign) ==
+                                                                        CrossAlignment.Stretch,
             GridLayout => slot?.HorizontalAlign == CrossAlignment.Stretch,
             _ => false,
         };
@@ -55,7 +57,8 @@ public static class ParagraphAlignmentRoom
 
     private static bool Breaks(string? value) => value is not null && value.AsSpan().IndexOfAny('\n', '\r') >= 0;
 
-    private static (DesignNode Node, ContainerNode? Parent, ChildLayout? Slot)? Find(DesignNode node, ContainerNode? parent, ChildLayout? slot, string nodeId)
+    private static (DesignNode Node, ContainerNode? Parent, ChildLayout? Slot)? Find(DesignNode node,
+        ContainerNode? parent, ChildLayout? slot, string nodeId)
     {
         if (string.Equals(node.NodeId, nodeId, StringComparison.Ordinal))
         {

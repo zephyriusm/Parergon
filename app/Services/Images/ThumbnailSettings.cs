@@ -6,13 +6,33 @@ namespace Parergon.App.Services.Images;
 /// </summary>
 public sealed class ThumbnailSettings
 {
-    public int ThumbnailLongEdge { get; init; } = 256;
+    public int ThumbnailLongEdge
+    {
+        get;
+        init;
+    } = 256;
 
-    public int ThumbnailWorkerCount { get; init; } = 2;
+    public int ThumbnailWorkerCount
+    {
+        get;
+        init;
+    } = 2;
 
-    public int NearVisibleDistance { get; init; } = 8;
+    public int NearVisibleDistance
+    {
+        get;
+        init;
+    } = 8;
 
-    public long CacheMaxBytes { get; init; } = 128L * 1024L * 1024L;
+    public long CacheMaxBytes
+    {
+        get;
+        init;
+    } = 128L * 1024L * 1024L;
 
-    public int CacheMaxEntries { get; init; } = 1024;
+    public int CacheMaxEntries
+    {
+        get;
+        init;
+    } = 1024;
 }

@@ -11,10 +11,15 @@ public sealed record MinimalRenderRequest(
     /// <summary>
     /// JPEG quality from 0 (lowest) to 100 (highest).
     /// </summary>
-    public int JpegQuality { get; init; } = 95;
+    public int JpegQuality
+    {
+        get;
+        init;
+    } = 95;
 
     public double? OutputPpi
     {
-        get; init;
+        get;
+        init;
     }
 }

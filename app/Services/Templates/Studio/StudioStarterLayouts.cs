@@ -16,14 +16,15 @@ public static class StudioStarterLayouts
 {
     public const string TopBottom = "top-bottom";
     public const string LeftRight = "left-right";
-    public const string Overlay = "overlay";
-    public const string Frame = "frame";
+    public const string Overlay   = "overlay";
+    public const string Frame     = "frame";
     public const string Composite = "composite";
 
     public static IReadOnlyList<StudioStarterLayout> All
     {
         get;
-    } = [
+    } =
+    [
         new(TopBottom, TemplateCategory.Horizontal),
         new(LeftRight, TemplateCategory.Vertical),
         new(Overlay, TemplateCategory.Overlay),
@@ -40,7 +41,8 @@ public static class StudioStarterLayouts
         }
 
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("starters/" + key + ".json")
-            ?? throw new InvalidOperationException("The starter layout '" + key + "' is missing from the application.");
+                           ?? throw new InvalidOperationException("The starter layout '" + key +
+                                                                  "' is missing from the application.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }

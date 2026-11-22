@@ -9,8 +9,8 @@ public static class TemplateCategoryClassifier
     {
         ArgumentNullException.ThrowIfNull(definition);
         var horizontal = definition.Frame?.Top is InfoBarFrameEdge || definition.Frame?.Bottom is InfoBarFrameEdge;
-        var vertical = definition.Frame?.Left is InfoBarFrameEdge || definition.Frame?.Right is InfoBarFrameEdge;
-        var overlay = !definition.Overlays.IsDefaultOrEmpty;
+        var vertical   = definition.Frame?.Left is InfoBarFrameEdge || definition.Frame?.Right is InfoBarFrameEdge;
+        var overlay    = !definition.Overlays.IsDefaultOrEmpty;
         if ((horizontal && vertical) || (overlay && (horizontal || vertical)))
         {
             return TemplateCategory.Composite;

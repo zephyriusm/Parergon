@@ -7,8 +7,8 @@ namespace Parergon.App.ViewModels;
 public sealed class OutputFormatOptionViewModel : ViewModelBase
 {
     private readonly Action<OutputFormatMode> _select;
-    private readonly ILocalizationService _localizationService;
-    private bool _isSelected;
+    private readonly ILocalizationService     _localizationService;
+    private          bool                     _isSelected;
 
     public OutputFormatOptionViewModel(
         OutputFormatMode value,
@@ -16,11 +16,11 @@ public sealed class OutputFormatOptionViewModel : ViewModelBase
         Action<OutputFormatMode> select,
         ILocalizationService localizationService)
     {
-        Value = value;
-        _isSelected = isSelected;
-        _select = select ?? throw new ArgumentNullException(nameof(select));
+        Value                = value;
+        _isSelected          = isSelected;
+        _select              = select ?? throw new ArgumentNullException(nameof(select));
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
-        SelectCommand = new RelayCommand(Select);
+        SelectCommand        = new RelayCommand(Select);
     }
 
     public bool IsSelected

@@ -9,8 +9,8 @@ namespace Parergon.TemplateContractTests;
 /// <summary>The published JSON Schema is generated from the reader's own table and agrees with the reader.</summary>
 public sealed class TemplateFileSchemaTests
 {
-    private readonly TemplateDocumentSerializer _serializer = new();
-    private static readonly string Generated = TemplateDocumentSerializer.TemplateFileSchema();
+    private readonly        TemplateDocumentSerializer _serializer = new();
+    private static readonly string                     Generated   = TemplateDocumentSerializer.TemplateFileSchema();
 
     private static string Templates => Path.Combine(AppContext.BaseDirectory, "templates");
 
@@ -22,6 +22,7 @@ public sealed class TemplateFileSchemaTests
         {
             File.WriteAllText(Path.Combine(root, "templates", "template.schema.json"), Generated);
         }
+
         Assert.Equal(Generated, File.ReadAllText(path).ReplaceLineEndings("\n"));
         using var schema = JsonDocument.Parse(Generated);
         Assert.Equal("http://json-schema.org/draft-07/schema#", schema.RootElement.GetProperty("$schema").GetString());
@@ -66,12 +67,14 @@ public sealed class TemplateFileSchemaTests
 
     [Theory]
     [MemberData(nameof(Forms))]
-    public void Every_short_and_long_form_the_reader_accepts_satisfies_the_schema(string shortForm, string longForm, bool same, string? replaces)
+    public void Every_short_and_long_form_the_reader_accepts_satisfies_the_schema(string shortForm, string longForm,
+        bool same, string? replaces)
     {
         _ = same;
         foreach (var form in new[] { shortForm, longForm })
         {
-            Assert.Null(Validate(TemplateFileFormatTests.Base.Replace(replaces ?? shortForm, form, StringComparison.Ordinal)));
+            Assert.Null(
+                Validate(TemplateFileFormatTests.Base.Replace(replaces ?? shortForm, form, StringComparison.Ordinal)));
         }
     }
 
@@ -79,30 +82,35 @@ public sealed class TemplateFileSchemaTests
     public static TheoryData<string, string, string, string> Mistakes()
     {
         var data = new TheoryData<string, string, string, string>();
-        foreach (var row in Rows(nameof(TemplateFileFormatTests.A_mistake_is_reported_with_its_line_and_what_was_expected), 4))
+        foreach (var row in Rows(
+                     nameof(TemplateFileFormatTests.A_mistake_is_reported_with_its_line_and_what_was_expected), 4))
         {
             data.Add((string)row[0]!, (string)row[1]!, (string)row[2]!, (string)row[3]!);
         }
+
         return data;
     }
 
     public static TheoryData<string, string, bool, string?> Forms()
     {
         var data = new TheoryData<string, string, bool, string?>();
-        foreach (var row in Rows(nameof(TemplateFileFormatTests.A_short_form_and_its_long_form_are_the_same_template), 4))
+        foreach (var row in Rows(nameof(TemplateFileFormatTests.A_short_form_and_its_long_form_are_the_same_template),
+                     4))
         {
             data.Add((string)row[0]!, (string)row[1]!, row[2] as bool? ?? true, (string?)row[3]);
         }
+
         return data;
     }
 
     private static IEnumerable<object?[]> Rows(string method, int width) =>
         typeof(TemplateFileFormatTests).GetMethod(method)!.GetCustomAttributes(typeof(InlineDataAttribute), false)
-            .Cast<InlineDataAttribute>().Select(attribute => attribute.Data.Concat(new object?[width]).Take(width).ToArray());
+            .Cast<InlineDataAttribute>()
+            .Select(attribute => attribute.Data.Concat(new object?[width]).Take(width).ToArray());
 
     private static string? Validate(string text)
     {
-        using var schema = JsonDocument.Parse(Generated);
+        using var schema   = JsonDocument.Parse(Generated);
         using var document = JsonDocument.Parse(text);
         return Check(schema.RootElement, document.RootElement, schema.RootElement, "$");
     }
@@ -138,7 +146,8 @@ public sealed class TemplateFileSchemaTests
                         "string" => value.ValueKind == JsonValueKind.String,
                         "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
                         "number" => value.ValueKind == JsonValueKind.Number,
-                        "integer" => value.ValueKind == JsonValueKind.Number && value.GetDouble() == Math.Floor(value.GetDouble()),
+                        "integer" => value.ValueKind == JsonValueKind.Number &&
+                                     value.GetDouble() == Math.Floor(value.GetDouble()),
                         var other => throw new InvalidOperationException("Unsupported type " + other),
                     };
                     if (!matches)
@@ -162,7 +171,8 @@ public sealed class TemplateFileSchemaTests
 
                     break;
                 case "pattern":
-                    if (value.ValueKind == JsonValueKind.String && !Regex.IsMatch(value.GetString()!, keyword.Value.GetString()!))
+                    if (value.ValueKind == JsonValueKind.String &&
+                        !Regex.IsMatch(value.GetString()!, keyword.Value.GetString()!))
                     {
                         return path + ": pattern";
                     }
@@ -182,6 +192,7 @@ public sealed class TemplateFileSchemaTests
                             return inner;
                         }
                     }
+
                     break;
                 case "properties":
                     if (value.ValueKind != JsonValueKind.Object)
@@ -197,6 +208,7 @@ public sealed class TemplateFileSchemaTests
                             return inner;
                         }
                     }
+
                     break;
                 case "additionalProperties":
                     if (value.ValueKind != JsonValueKind.Object || keyword.Value.ValueKind != JsonValueKind.False)
@@ -206,11 +218,13 @@ public sealed class TemplateFileSchemaTests
 
                     foreach (var property in value.EnumerateObject())
                     {
-                        if (!schema.TryGetProperty("properties", out var known) || !known.TryGetProperty(property.Name, out _))
+                        if (!schema.TryGetProperty("properties", out var known) ||
+                            !known.TryGetProperty(property.Name, out _))
                         {
                             return path + ": unknown " + property.Name;
                         }
                     }
+
                     break;
                 case "required":
                     if (value.ValueKind != JsonValueKind.Object)
@@ -225,6 +239,7 @@ public sealed class TemplateFileSchemaTests
                             return path + ": missing " + name.GetString();
                         }
                     }
+
                     break;
                 case "dependencies":
                     if (value.ValueKind != JsonValueKind.Object)
@@ -247,6 +262,7 @@ public sealed class TemplateFileSchemaTests
                             }
                         }
                     }
+
                     break;
                 case "anyOf":
                     if (keyword.Value.EnumerateArray().All(option => Check(option, value, root, path) is not null))
@@ -258,16 +274,21 @@ public sealed class TemplateFileSchemaTests
                 case "$schema" or "title" or "description" or "definitions":
                     break;
                 default:
-                    throw new InvalidOperationException("The schema uses a keyword this test does not check: " + keyword.Name);
+                    throw new InvalidOperationException("The schema uses a keyword this test does not check: " +
+                                                        keyword.Name);
             }
         }
+
         return null;
     }
 
-    private static bool Same(JsonElement left, JsonElement right) => left.ValueKind == right.ValueKind && left.ValueKind switch
-    {
-        JsonValueKind.String => left.GetString() == right.GetString(),
-        JsonValueKind.Number => left.GetDouble() == right.GetDouble(),
-        _ => left.GetRawText() == right.GetRawText(),
-    };
+    private static bool Same(JsonElement left, JsonElement right) => left.ValueKind == right.ValueKind &&
+                                                                     left.ValueKind switch
+                                                                     {
+                                                                         JsonValueKind.String => left.GetString() ==
+                                                                             right.GetString(),
+                                                                         JsonValueKind.Number => left.GetDouble() ==
+                                                                             right.GetDouble(),
+                                                                         _ => left.GetRawText() == right.GetRawText(),
+                                                                     };
 }

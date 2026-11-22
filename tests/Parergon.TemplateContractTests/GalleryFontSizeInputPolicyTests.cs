@@ -73,7 +73,8 @@ public sealed class GalleryFontSizeInputPolicyTests
     [InlineData("-1e300", "5")]
     [InlineData("1e-300", "5")]
     [InlineData("  +12.00  ", "12")]
-    public void Decimal_and_finite_scientific_text_normalizes_without_binary_midpoint_errors(string text, string expected)
+    public void Decimal_and_finite_scientific_text_normalizes_without_binary_midpoint_errors(string text,
+        string expected)
     {
         Assert.True(GalleryFontSizeInputPolicy.TryNormalize(text, out var normalized));
         Assert.Equal(expected, normalized);

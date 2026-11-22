@@ -7,11 +7,15 @@ namespace Parergon.App.ViewModels;
 
 /// <summary>One lens name across the checked aspect ratios.</summary>
 public sealed record StudioOverflowRow(string LensModel, IReadOnlyList<StudioOverflowCell> Cells);
+
 public sealed record StudioOverflowCell(string Text, string Detail, bool Fits, bool Cut);
 
 public enum StudioLayoutGuideKind
 {
-    Band, Content, Guide, AlignedGuide
+    Band,
+    Content,
+    Guide,
+    AlignedGuide
 }
 
 /// <summary>
@@ -28,30 +32,38 @@ public sealed record StudioLayoutGuide(StudioLayoutGuideKind Kind, DuRect Rect, 
 /// </summary>
 public sealed partial class StudioWorkspaceViewModel
 {
-    private const double GuideTolerance = 0.5;
-    private readonly StudioOverflowCheckService? _overflowCheck;
-    private bool _isCanvasSelected;
-    private StudioLayoutPanelViewModel? _layoutPanel;
-    private FrameSide _layoutSide = FrameSide.Bottom;
-    private string? _layoutOverlay;
-    private bool? _layoutSameBorders;
-    private string? _layoutDraftId;
-    private IReadOnlyList<StudioOverflowRow> _overflowRows = [];
-    private bool _isCheckingOverflow;
-    private string _overflowSummary = "";
-    private RelayCommand? _selectCanvasCommand;
-    private AsyncRelayCommand? _checkOverflowCommand;
+    private const    double                           GuideTolerance = 0.5;
+    private readonly StudioOverflowCheckService?      _overflowCheck;
+    private          bool                             _isCanvasSelected;
+    private          StudioLayoutPanelViewModel?      _layoutPanel;
+    private          FrameSide                        _layoutSide = FrameSide.Bottom;
+    private          string?                          _layoutOverlay;
+    private          bool?                            _layoutSameBorders;
+    private          string?                          _layoutDraftId;
+    private          IReadOnlyList<StudioOverflowRow> _overflowRows = [];
+    private          bool                             _isCheckingOverflow;
+    private          string                           _overflowSummary = "";
+    private          RelayCommand?                    _selectCanvasCommand;
+    private          AsyncRelayCommand?               _checkOverflowCommand;
 
-    public bool IsCanvasSelected => _isCanvasSelected && HasDraft;
+    public bool         IsCanvasSelected    => _isCanvasSelected && HasDraft;
     public RelayCommand SelectCanvasCommand => _selectCanvasCommand ??= new RelayCommand(SelectCanvas, () => HasDraft);
+
     /// <summary>The whole layout's panel while “Whole layout” is selected.</summary>
     public StudioLayoutPanelViewModel? LayoutPanel => _layoutPanel;
+
     public IReadOnlyList<StudioOverflowRow> OverflowRows => _overflowRows;
-    public IReadOnlyList<string> OverflowRatios { get; } = [.. StudioOverflowCheckService.Ratios.Select(ratio => ratio.Label)];
-    public bool HasOverflowRows => _overflowRows.Count != 0;
-    public bool IsCheckingOverflow => _isCheckingOverflow;
-    public string OverflowSummary => _overflowSummary;
-    public bool CanCheckOverflow => _overflowCheck is not null;
+
+    public IReadOnlyList<string> OverflowRatios
+    {
+        get;
+    } = [.. StudioOverflowCheckService.Ratios.Select(ratio => ratio.Label)];
+
+    public bool   HasOverflowRows    => _overflowRows.Count != 0;
+    public bool   IsCheckingOverflow => _isCheckingOverflow;
+    public string OverflowSummary    => _overflowSummary;
+    public bool   CanCheckOverflow   => _overflowCheck is not null;
+
     public AsyncRelayCommand CheckOverflowCommand => _checkOverflowCommand ??= new AsyncRelayCommand(CheckOverflowAsync,
         () => HasDraft && _overflowCheck is not null && !_isCheckingOverflow);
 
@@ -76,6 +88,7 @@ public sealed partial class StudioWorkspaceViewModel
 
         SelectCanvas();
     });
+
     private RelayCommand? _editInWholeLayoutCommand;
 
     private void SelectCanvas()
@@ -87,7 +100,7 @@ public sealed partial class StudioWorkspaceViewModel
 
         _isCanvasSelected = true;
         _outlineSelection = [];
-        SelectedNode = null;
+        SelectedNode      = null;
         // Selecting nothing still refreshes the panels for the whole layout.
         if (_selectedNode is null)
         {
@@ -109,18 +122,20 @@ public sealed partial class StudioWorkspaceViewModel
         var previous = _layoutPanel;
         if (previous is not null)
         {
-            _layoutSide = previous.SelectedSide;
-            _layoutOverlay = previous.SelectedOverlayId;
+            _layoutSide        = previous.SelectedSide;
+            _layoutOverlay     = previous.SelectedOverlayId;
             _layoutSameBorders = previous.SameBorders;
         }
+
         if (HasDraft && _layoutDraftId != _activeDraft!.DraftId)
         {
-            _layoutDraftId = _activeDraft.DraftId;
+            _layoutDraftId     = _activeDraft.DraftId;
             _layoutSameBorders = null;
-            _layoutOverlay = null;
-            _layoutSide = FrameSide.Bottom;
-            rebuild = true;
+            _layoutOverlay     = null;
+            _layoutSide        = FrameSide.Bottom;
+            rebuild            = true;
         }
+
         if (!IsCanvasSelected)
         {
             _layoutPanel = null;
@@ -128,20 +143,25 @@ public sealed partial class StudioWorkspaceViewModel
         else
         {
             var definition = _activeDraft!.WorkingDefinition;
-            var buffered = _activeDraft.InputBuffers.Keys.Any(key => key.StartsWith(StudioLayoutPanelViewModel.InputPrefix, StringComparison.Ordinal));
+            var buffered = _activeDraft.InputBuffers.Keys.Any(key =>
+                key.StartsWith(StudioLayoutPanelViewModel.InputPrefix, StringComparison.Ordinal));
             if (rebuild || buffered || previous is null || !previous.TryRebase(definition))
             {
-                _layoutPanel = new StudioLayoutPanelViewModel(definition, id => LayoutBarName(_activeDraft!.WorkingDefinition, id), LayoutActions,
-                    SetInput, _activeDraft.InputBuffers, _localization, _layoutSide, _layoutOverlay, _layoutSameBorders);
+                _layoutPanel = new StudioLayoutPanelViewModel(definition,
+                    id => LayoutBarName(_activeDraft!.WorkingDefinition, id), LayoutActions,
+                    SetInput, _activeDraft.InputBuffers, _localization, _layoutSide, _layoutOverlay,
+                    _layoutSameBorders);
             }
         }
+
         if (!ReferenceEquals(previous, _layoutPanel))
         {
             OnPropertyChanged(nameof(LayoutPanel));
         }
     }
 
-    private StudioLayoutActions LayoutActions => new(SetEdgeKind, AddLayoutOverlay, RemoveLayoutOverlay, MoveLayoutOverlay);
+    private StudioLayoutActions LayoutActions =>
+        new(SetEdgeKind, AddLayoutOverlay, RemoveLayoutOverlay, MoveLayoutOverlay);
 
     /// <summary>A frame bar by its edge; an overlay by its own name, or its place in the list.</summary>
     private string LayoutBarName(TemplateDefinition definition, string infoBarId)
@@ -152,7 +172,8 @@ public sealed partial class StudioWorkspaceViewModel
         }
 
         var index = definition.Overlays.ToList().FindIndex(overlay => overlay.Id == infoBarId);
-        return index >= 0 && definition.Overlays[index].Root.DisplayName is { Length: > 0 } name ? name
+        return index >= 0 && definition.Overlays[index].Root.DisplayName is { Length: > 0 } name
+            ? name
             : string.Format(_localization.Culture, Text("Studio_OverlayNumbered", "Overlay {0}"), index + 1);
     }
 
@@ -181,22 +202,22 @@ public sealed partial class StudioWorkspaceViewModel
                 {
                     definition = _compositionEditor.RemoveInfoBar(definition, bar.Id).Definition;
                 }
+
                 var match = new[] { FrameSide.Top, FrameSide.Right, FrameSide.Bottom, FrameSide.Left }
                     .Select(item => definition.Frame.Edge(item)).OfType<BorderFrameEdge>().FirstOrDefault();
                 FrameEdge edge = kind == StudioLayoutPanelViewModel.Border
                     ? match ?? new BorderFrameEdge
                     {
                         Thickness = new AbsoluteLength(24),
-                        Color = (definition.Background as SolidBackground)?.Color ?? "#FFFFFFFF"
+                        Color     = (definition.Background as SolidBackground)?.Color ?? "#FFFFFFFF"
                     }
                     : new NoFrameEdge();
-                definition = definition with
-                {
-                    Frame = definition.Frame.WithEdge(side, edge)
-                };
-                return new StudioCompositionEditResult(definition, null, null, System.Collections.Immutable.ImmutableDictionary<string, string>.Empty);
+                definition = definition with { Frame = definition.Frame.WithEdge(side, edge) };
+                return new StudioCompositionEditResult(definition, null, null,
+                    System.Collections.Immutable.ImmutableDictionary<string, string>.Empty);
             });
         }
+
         SelectCanvas();
     }
 
@@ -207,9 +228,12 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        var before = _activeDraft!.WorkingDefinition.Overlays.Select(overlay => overlay.Id).ToHashSet(StringComparer.Ordinal);
+        var before = _activeDraft!.WorkingDefinition.Overlays.Select(overlay => overlay.Id)
+            .ToHashSet(StringComparer.Ordinal);
         RunCompositionEdit(() => _compositionEditor.AddInfoBar(_activeDraft!.WorkingDefinition));
-        _layoutOverlay = _activeDraft!.WorkingDefinition.Overlays.FirstOrDefault(overlay => !before.Contains(overlay.Id))?.Id ?? _layoutOverlay;
+        _layoutOverlay =
+            _activeDraft!.WorkingDefinition.Overlays.FirstOrDefault(overlay => !before.Contains(overlay.Id))?.Id ??
+            _layoutOverlay;
         if (_layoutPanel is not null && _layoutOverlay is { } added)
         {
             _layoutPanel.SelectOverlay(added);
@@ -240,8 +264,8 @@ public sealed partial class StudioWorkspaceViewModel
         RunCompositionEdit(() =>
         {
             var definition = _activeDraft!.WorkingDefinition;
-            var overlays = definition.Overlays.ToList();
-            var from = overlays.FindIndex(overlay => overlay.Id == infoBarId);
+            var overlays   = definition.Overlays.ToList();
+            var from       = overlays.FindIndex(overlay => overlay.Id == infoBarId);
             if (from < 0 || index < 0 || index >= overlays.Count)
             {
                 throw new ArgumentOutOfRangeException(nameof(index));
@@ -250,10 +274,7 @@ public sealed partial class StudioWorkspaceViewModel
             var moving = overlays[from];
             overlays.RemoveAt(from);
             overlays.Insert(index, moving);
-            return new StudioCompositionEditResult(definition with
-            {
-                Overlays = [.. overlays]
-            }, null, null,
+            return new StudioCompositionEditResult(definition with { Overlays = [.. overlays] }, null, null,
                 System.Collections.Immutable.ImmutableDictionary<string, string>.Empty);
         });
         SelectCanvas();
@@ -274,7 +295,7 @@ public sealed partial class StudioWorkspaceViewModel
         var layout = plan.Layout;
         var (canvas, photo) = (layout.Canvas, layout.Photo);
         var definition = _activeDraft!.WorkingDefinition;
-        var guides = new List<StudioLayoutGuide>();
+        var guides     = new List<StudioLayoutGuide>();
         string Du(double value) => Math.Round(value, 1).ToString("0.#", _localization.Culture);
         var frameBars = layout.Placements.Where(placement => !placement.IsOverlay)
             .Select(placement => (Placement: placement, Side: definition.SideOf(placement.Id))).ToList();
@@ -297,6 +318,7 @@ public sealed partial class StudioWorkspaceViewModel
 
             guides.Add(new(StudioLayoutGuideKind.Band, band, Du(thickness)));
         }
+
         foreach (var (placement, side) in frameBars)
         {
             if (!placement.Root.Participates || side is null)
@@ -309,19 +331,32 @@ public sealed partial class StudioWorkspaceViewModel
             bool Equal(double inset, FrameSide beside) => Math.Abs(inset - bands[beside]) <= GuideTolerance;
             if (side is FrameSide.Top or FrameSide.Bottom)
             {
-                guides.Add(new(Equal(content.X - bar.X, FrameSide.Left) ? StudioLayoutGuideKind.AlignedGuide : StudioLayoutGuideKind.Guide,
+                guides.Add(new(
+                    Equal(content.X - bar.X, FrameSide.Left)
+                        ? StudioLayoutGuideKind.AlignedGuide
+                        : StudioLayoutGuideKind.Guide,
                     new DuRect(content.X, canvas.Y, 0, canvas.Height)));
-                guides.Add(new(Equal(bar.Right - content.Right, FrameSide.Right) ? StudioLayoutGuideKind.AlignedGuide : StudioLayoutGuideKind.Guide,
+                guides.Add(new(
+                    Equal(bar.Right - content.Right, FrameSide.Right)
+                        ? StudioLayoutGuideKind.AlignedGuide
+                        : StudioLayoutGuideKind.Guide,
                     new DuRect(content.Right, canvas.Y, 0, canvas.Height)));
             }
             else
             {
-                guides.Add(new(Equal(content.Y - bar.Y, FrameSide.Top) ? StudioLayoutGuideKind.AlignedGuide : StudioLayoutGuideKind.Guide,
+                guides.Add(new(
+                    Equal(content.Y - bar.Y, FrameSide.Top)
+                        ? StudioLayoutGuideKind.AlignedGuide
+                        : StudioLayoutGuideKind.Guide,
                     new DuRect(canvas.X, content.Y, canvas.Width, 0)));
-                guides.Add(new(Equal(bar.Bottom - content.Bottom, FrameSide.Bottom) ? StudioLayoutGuideKind.AlignedGuide : StudioLayoutGuideKind.Guide,
+                guides.Add(new(
+                    Equal(bar.Bottom - content.Bottom, FrameSide.Bottom)
+                        ? StudioLayoutGuideKind.AlignedGuide
+                        : StudioLayoutGuideKind.Guide,
                     new DuRect(canvas.X, content.Bottom, canvas.Width, 0)));
             }
         }
+
         return guides;
     }
 
@@ -332,7 +367,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        var definition = _activeDraft!.WorkingDefinition;
+        var definition   = _activeDraft!.WorkingDefinition;
         var capabilities = _activeDraft.WorkingCapabilities;
         SetCheckingOverflow(true);
         try
@@ -343,33 +378,43 @@ public sealed partial class StudioWorkspaceViewModel
                 return;
             }
 
-            _overflowRows = [.. cases.GroupBy(item => item.LensModel).Select(group => new StudioOverflowRow(group.Key,
-                [.. OverflowRatios.Select(ratio => Cell(group.Single(item => item.Ratio == ratio).Report))]))];
+            _overflowRows =
+            [
+                .. cases.GroupBy(item => item.LensModel).Select(group => new StudioOverflowRow(group.Key,
+                    [.. OverflowRatios.Select(ratio => Cell(group.Single(item => item.Ratio == ratio).Report))]))
+            ];
             var failing = cases.Count(item => !item.Report.Fits);
-            _overflowSummary = failing == 0 ? Text("Studio_OverflowNone", "Every combination fits.")
-                : string.Format(_localization.Culture, Text("Studio_OverflowSome", "{0} of {1} combinations need fitting at export."), failing, cases.Count);
+            _overflowSummary = failing == 0
+                ? Text("Studio_OverflowNone", "Every combination fits.")
+                : string.Format(_localization.Culture,
+                    Text("Studio_OverflowSome", "{0} of {1} combinations need fitting at export."), failing,
+                    cases.Count);
         }
         catch (OperationCanceledException)
         {
             return;
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException
-            or Models.Rendering.Containers.ContainerLayoutException or System.Text.Json.JsonException)
+                                              or Models.Rendering.Containers.ContainerLayoutException
+                                              or System.Text.Json.JsonException)
         {
             _overflowRows = [];
-            _overflowSummary = string.Format(_localization.Culture, Text("Studio_OverflowFailed", "The check could not lay the template out: {0}"), exception.Message);
+            _overflowSummary = string.Format(_localization.Culture,
+                Text("Studio_OverflowFailed", "The check could not lay the template out: {0}"), exception.Message);
         }
         finally
         {
             SetCheckingOverflow(false);
         }
+
         OnPropertyChanged(nameof(OverflowRows));
         OnPropertyChanged(nameof(HasOverflowRows));
         OnPropertyChanged(nameof(OverflowSummary));
 
         StudioOverflowCell Cell(Services.Rendering.ContainerFitReport report)
         {
-            var detail = string.Format(_localization.Culture, Text("Studio_OverflowDetail", "Overflow {0:0.#} du"), report.OverflowDu);
+            var detail = string.Format(_localization.Culture, Text("Studio_OverflowDetail", "Overflow {0:0.#} du"),
+                report.OverflowDu);
             if (report.Fits)
             {
                 return new("✓", Text("Studio_OverflowFits", "Fits"), true, false);
@@ -385,7 +430,9 @@ public sealed partial class StudioWorkspaceViewModel
                 return new(Text("Studio_OverflowTrimmed", "Name trimmed"), detail, false, false);
             }
 
-            return new(string.Format(_localization.Culture, Text("Studio_OverflowScaled", "{0:0}%"), report.TextScale * 100), detail, false, false);
+            return new(
+                string.Format(_localization.Culture, Text("Studio_OverflowScaled", "{0:0}%"), report.TextScale * 100),
+                detail, false, false);
         }
     }
 

@@ -10,13 +10,13 @@ namespace Parergon.App.Services.Templates.Documents;
 /// </summary>
 public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
 {
-    internal const string LockFileName = ".template-library.lock";
-    private static readonly UTF8Encoding Utf8 = new(false, true);
-    private readonly TemplateDocumentSerializer _serializer;
-    private readonly string _directoryPath;
-    private readonly TimeProvider _timeProvider;
-    private readonly Action<string, string, bool> _commitFile;
-    private readonly Action<FileStream>? _beforeFlush;
+    internal const          string                       LockFileName = ".template-library.lock";
+    private static readonly UTF8Encoding                 Utf8         = new(false, true);
+    private readonly        TemplateDocumentSerializer   _serializer;
+    private readonly        string                       _directoryPath;
+    private readonly        TimeProvider                 _timeProvider;
+    private readonly        Action<string, string, bool> _commitFile;
+    private readonly        Action<FileStream>?          _beforeFlush;
 
     public TemplateLibraryRepository(TemplateDocumentSerializer serializer, TemplateLibraryStoreOptions options,
         TimeProvider? timeProvider = null)
@@ -32,15 +32,16 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(options.DirectoryPath);
         _directoryPath = Path.GetFullPath(options.DirectoryPath);
-        _timeProvider = timeProvider ?? TimeProvider.System;
-        _commitFile = commitFile ?? throw new ArgumentNullException(nameof(commitFile));
-        _beforeFlush = beforeFlush;
+        _timeProvider  = timeProvider ?? TimeProvider.System;
+        _commitFile    = commitFile ?? throw new ArgumentNullException(nameof(commitFile));
+        _beforeFlush   = beforeFlush;
     }
 
-    public async Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var results = new List<TemplateLibraryLoadResult>();
+        var      results = new List<TemplateLibraryLoadResult>();
         string[] paths;
         try
         {
@@ -55,6 +56,7 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
 
             return results;
         }
+
         Array.Sort(paths, StringComparer.Ordinal);
         foreach (var path in paths)
         {
@@ -68,10 +70,12 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
                 results.Add(new(path, null, exception));
             }
         }
+
         return results;
     }
 
-    public async Task<TemplateLibraryDocument> LoadAsync(string templateId, CancellationToken cancellationToken = default)
+    public async Task<TemplateLibraryDocument> LoadAsync(string templateId,
+        CancellationToken cancellationToken = default)
     {
         var path = GetDocumentPath(templateId);
         cancellationToken.ThrowIfCancellationRequested();
@@ -82,11 +86,12 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var templateId = Guid.NewGuid().ToString("N");
-        var candidate = CaptureCandidate(templateId, metadata, snapshot, _timeProvider.GetUtcNow());
-        var json = _serializer.Serialize(candidate);
-        using var lease = await AcquireLeaseAsync(createDirectory: true, cancellationToken).ConfigureAwait(false);
-        await WriteAtomicAsync(GetDocumentPath(templateId), json, replace: false, cancellationToken).ConfigureAwait(false);
+        var       templateId = Guid.NewGuid().ToString("N");
+        var       candidate  = CaptureCandidate(templateId, metadata, snapshot, _timeProvider.GetUtcNow());
+        var       json       = _serializer.Serialize(candidate);
+        using var lease      = await AcquireLeaseAsync(createDirectory: true, cancellationToken).ConfigureAwait(false);
+        await WriteAtomicAsync(GetDocumentPath(templateId), json, replace: false, cancellationToken)
+            .ConfigureAwait(false);
         return candidate;
     }
 
@@ -99,15 +104,19 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         // Capture user content independently of a target that may turn out to be
         // a read-only built-in entry or to have disappeared meanwhile.
         var captured = CaptureCandidate(Guid.NewGuid().ToString("N"), metadata, snapshot, _timeProvider.GetUtcNow());
-        using var lease = await AcquireWriteLeaseAsync(templateId, expectedEntryVersion, cancellationToken).ConfigureAwait(false);
-        var existing = await LoadExpectedAsync(path, templateId, expectedEntryVersion, cancellationToken).ConfigureAwait(false);
+        using var lease = await AcquireWriteLeaseAsync(templateId, expectedEntryVersion, cancellationToken)
+            .ConfigureAwait(false);
+        var existing = await LoadExpectedAsync(path, templateId, expectedEntryVersion, cancellationToken)
+            .ConfigureAwait(false);
         EnsureWritable(existing);
         var sameContent = string.Equals(captured.CurrentRevision.Snapshot.ContentHash,
             existing.CurrentRevision.Snapshot.ContentHash, StringComparison.OrdinalIgnoreCase);
-        if (sameContent && TemplateEntryMetadata.FromDocument(captured).HasSameValues(TemplateEntryMetadata.FromDocument(existing)))
+        if (sameContent && TemplateEntryMetadata.FromDocument(captured)
+                .HasSameValues(TemplateEntryMetadata.FromDocument(existing)))
         {
             return existing;
         }
+
         var updated = captured with
         {
             TemplateId = existing.TemplateId,
@@ -116,7 +125,10 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
             EntryVersion = checked(existing.EntryVersion + 1),
             CurrentRevision = existing.CurrentRevision with
             {
-                ContentRevision = sameContent ? existing.CurrentRevision.ContentRevision : checked(existing.CurrentRevision.ContentRevision + 1),
+                ContentRevision =
+                sameContent
+                    ? existing.CurrentRevision.ContentRevision
+                    : checked(existing.CurrentRevision.ContentRevision + 1),
                 Snapshot = sameContent ? existing.CurrentRevision.Snapshot : captured.CurrentRevision.Snapshot,
             },
         };
@@ -132,8 +144,10 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         ValidateExpectedVersion(expectedEntryVersion);
         ValidateName(name);
         cancellationToken.ThrowIfCancellationRequested();
-        using var lease = await AcquireWriteLeaseAsync(templateId, expectedEntryVersion, cancellationToken).ConfigureAwait(false);
-        var existing = await LoadExpectedAsync(path, templateId, expectedEntryVersion, cancellationToken).ConfigureAwait(false);
+        using var lease = await AcquireWriteLeaseAsync(templateId, expectedEntryVersion, cancellationToken)
+            .ConfigureAwait(false);
+        var existing = await LoadExpectedAsync(path, templateId, expectedEntryVersion, cancellationToken)
+            .ConfigureAwait(false);
         EnsureWritable(existing);
         if (string.Equals(name, existing.Name, StringComparison.Ordinal))
         {
@@ -151,13 +165,16 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         return updated;
     }
 
-    public async Task DeleteAsync(string templateId, long expectedEntryVersion, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(string templateId, long expectedEntryVersion,
+        CancellationToken cancellationToken = default)
     {
         var path = GetDocumentPath(templateId);
         ValidateExpectedVersion(expectedEntryVersion);
         cancellationToken.ThrowIfCancellationRequested();
-        using var lease = await AcquireWriteLeaseAsync(templateId, expectedEntryVersion, cancellationToken).ConfigureAwait(false);
-        var existing = await LoadExpectedAsync(path, templateId, expectedEntryVersion, cancellationToken).ConfigureAwait(false);
+        using var lease = await AcquireWriteLeaseAsync(templateId, expectedEntryVersion, cancellationToken)
+            .ConfigureAwait(false);
+        var existing = await LoadExpectedAsync(path, templateId, expectedEntryVersion, cancellationToken)
+            .ConfigureAwait(false);
         EnsureWritable(existing);
         cancellationToken.ThrowIfCancellationRequested();
         File.Delete(path);
@@ -171,18 +188,19 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         var document = new TemplateLibraryDocument
         {
             SchemaVersion = TemplateDocumentSerializer.LibrarySchemaVersion,
-            TemplateId = templateId,
-            Name = metadata.Name,
-            Description = metadata.Description,
-            Tags = metadata.Tags,
-            Category = metadata.Category,
-            ThumbnailId = metadata.ThumbnailId,
-            Origin = metadata.Origin,
-            Source = TemplateSourceKind.User,
-            CurrentRevision = new TemplateRevision { TemplateId = templateId, ContentRevision = 1, Snapshot = snapshot },
+            TemplateId    = templateId,
+            Name          = metadata.Name,
+            Description   = metadata.Description,
+            Tags          = metadata.Tags,
+            Category      = metadata.Category,
+            ThumbnailId   = metadata.ThumbnailId,
+            Origin        = metadata.Origin,
+            Source        = TemplateSourceKind.User,
+            CurrentRevision =
+                new TemplateRevision { TemplateId = templateId, ContentRevision = 1, Snapshot = snapshot },
             EntryVersion = 1,
-            CreatedAt = timestamp,
-            UpdatedAt = timestamp,
+            CreatedAt    = timestamp,
+            UpdatedAt    = timestamp,
         };
         return _serializer.Deserialize(_serializer.Serialize(document));
     }
@@ -199,10 +217,12 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         {
             throw new TemplateLibraryConflictException(templateId, expectedEntryVersion, null);
         }
+
         if (latest.EntryVersion != expectedEntryVersion)
         {
             throw new TemplateLibraryConflictException(templateId, expectedEntryVersion, latest);
         }
+
         return latest;
     }
 
@@ -213,12 +233,16 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         {
             ValidateFileIdentity(fileId);
         }
-        catch (ArgumentException exception) { throw new JsonException("The library filename is not a safe template ID.", exception); }
+        catch (ArgumentException exception)
+        {
+            throw new JsonException("The library filename is not a safe template ID.", exception);
+        }
+
         await using var stream = new FileStream(path, new FileStreamOptions
         {
-            Mode = FileMode.Open,
-            Access = FileAccess.Read,
-            Share = FileShare.Read | FileShare.Delete,
+            Mode    = FileMode.Open,
+            Access  = FileAccess.Read,
+            Share   = FileShare.Read | FileShare.Delete,
             Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
         });
         using var buffer = new MemoryStream();
@@ -228,12 +252,17 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         {
             json = Utf8.GetString(buffer.GetBuffer(), 0, checked((int)buffer.Length));
         }
-        catch (DecoderFallbackException exception) { throw new JsonException($"Library document '{path}' must be valid UTF-8.", exception); }
+        catch (DecoderFallbackException exception)
+        {
+            throw new JsonException($"Library document '{path}' must be valid UTF-8.", exception);
+        }
+
         var document = _serializer.Deserialize(json, path);
         if (!string.Equals(document.TemplateId, fileId, StringComparison.Ordinal))
         {
             throw new JsonException($"Template ID '{document.TemplateId}' does not match filename '{fileId}'.");
         }
+
         return document;
     }
 
@@ -278,7 +307,8 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
     private static bool IsLockContention(IOException exception)
     {
         var code = exception.HResult & 0xffff;
-        return code is 32 or 33 || (!OperatingSystem.IsWindows() && (code == 11 || (OperatingSystem.IsMacOS() && code == 35)));
+        return code is 32 or 33 ||
+               (!OperatingSystem.IsWindows() && (code == 11 || (OperatingSystem.IsMacOS() && code == 35)));
     }
 
     private async Task WriteAtomicAsync(string path, string json, bool replace, CancellationToken cancellationToken)
@@ -288,18 +318,19 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         try
         {
             await using (var stream = new FileStream(temporaryPath, new FileStreamOptions
-            {
-                Mode = FileMode.CreateNew,
-                Access = FileAccess.Write,
-                Share = FileShare.None,
-                Options = FileOptions.Asynchronous,
-            }))
+                         {
+                             Mode    = FileMode.CreateNew,
+                             Access  = FileAccess.Write,
+                             Share   = FileShare.None,
+                             Options = FileOptions.Asynchronous,
+                         }))
             {
                 await stream.WriteAsync(Utf8.GetBytes(json), cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 _beforeFlush?.Invoke(stream);
                 stream.Flush(flushToDisk: true);
             }
+
             cancellationToken.ThrowIfCancellationRequested();
             _commitFile(temporaryPath, path, replace);
             // Do not check cancellation after this point: the file is committed.
@@ -329,16 +360,18 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
             || templateId.Any(char.IsControl) || templateId.IndexOfAny(['/', '\\', ':']) >= 0
             || templateId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            throw new ArgumentException("A template ID must be a safe filename identity, not a path.", nameof(templateId));
+            throw new ArgumentException("A template ID must be a safe filename identity, not a path.",
+                nameof(templateId));
         }
+
         var stem = templateId.Split('.')[0].TrimEnd(' ', '.');
         if (stem.Equals("CON", StringComparison.OrdinalIgnoreCase)
             || stem.Equals("PRN", StringComparison.OrdinalIgnoreCase)
             || stem.Equals("AUX", StringComparison.OrdinalIgnoreCase)
             || stem.Equals("NUL", StringComparison.OrdinalIgnoreCase)
             || (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase)
-                || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase))
-                && (stem[3] is >= '1' and <= '9' or '¹' or '²' or '³')))
+                                     || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase))
+                                 && (stem[3] is >= '1' and <= '9' or '¹' or '²' or '³')))
         {
             throw new ArgumentException("A template ID cannot use a reserved device filename.", nameof(templateId));
         }
@@ -363,14 +396,18 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         {
             _ = Utf8.GetBytes(name);
         }
-        catch (EncoderFallbackException exception) { throw new JsonException("$.name: Unpaired Unicode surrogate.", exception); }
+        catch (EncoderFallbackException exception)
+        {
+            throw new JsonException("$.name: Unpaired Unicode surrogate.", exception);
+        }
     }
 
     private static void EnsureWritable(TemplateLibraryDocument document)
     {
         if (document.Source != TemplateSourceKind.User)
         {
-            throw new InvalidOperationException("Built-in library entries are read-only; save a new user entry instead.");
+            throw new InvalidOperationException(
+                "Built-in library entries are read-only; save a new user entry instead.");
         }
     }
 

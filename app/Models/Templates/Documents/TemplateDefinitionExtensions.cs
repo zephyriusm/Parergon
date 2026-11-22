@@ -5,7 +5,8 @@ namespace Parergon.App.Models.Templates.Documents;
 /// <summary>Navigation over the four frame sides and the overlay list, which together own every InfoBar.</summary>
 public static class TemplateDefinitionExtensions
 {
-    public static readonly ImmutableArray<FrameSide> Sides = [FrameSide.Top, FrameSide.Right, FrameSide.Bottom, FrameSide.Left];
+    public static readonly ImmutableArray<FrameSide> Sides =
+        [FrameSide.Top, FrameSide.Right, FrameSide.Bottom, FrameSide.Left];
 
     public static FrameEdge Edge(this DesignFrame frame, FrameSide side) => side switch
     {
@@ -43,7 +44,9 @@ public static class TemplateDefinitionExtensions
     }
 
     public static InfoBar? FindBar(this TemplateDefinition definition, string? id) =>
-        id is null ? null : definition.InfoBars.FirstOrDefault(bar => string.Equals(bar.Id, id, StringComparison.Ordinal));
+        id is null
+            ? null
+            : definition.InfoBars.FirstOrDefault(bar => string.Equals(bar.Id, id, StringComparison.Ordinal));
 
     public static FrameSide? SideOf(this TemplateDefinition definition, string? id)
     {
@@ -54,6 +57,7 @@ public static class TemplateDefinitionExtensions
                 return side;
             }
         }
+
         return null;
     }
 
@@ -69,14 +73,11 @@ public static class TemplateDefinitionExtensions
                 frame = frame.WithEdge(side, new InfoBarFrameEdge { Bar = mapped });
             }
         }
+
         var overlays = definition.Overlays.IsDefault
             ? definition.Overlays
             : definition.Overlays.Select(overlay => (OverlayInfoBar)map(overlay)).ToImmutableArray();
-        return definition with
-        {
-            Frame = frame,
-            Overlays = overlays
-        };
+        return definition with { Frame = frame, Overlays = overlays };
     }
 
     /// <summary>
@@ -94,32 +95,32 @@ public static class TemplateDefinitionExtensions
         var displaced = definition.Frame.Edge(to) as InfoBarFrameEdge;
         var frame = definition.Frame
             .WithEdge(to, new InfoBarFrameEdge { Bar = FitSide(moving.Bar, to) })
-            .WithEdge(from, displaced is null ? new NoFrameEdge() : new InfoBarFrameEdge { Bar = FitSide(displaced.Bar, from) });
+            .WithEdge(from,
+                displaced is null ? new NoFrameEdge() : new InfoBarFrameEdge { Bar = FitSide(displaced.Bar, from) });
         var overlays = definition.Overlays.Select(overlay => overlay.Reference switch
         {
-            FrameSideOverlayReference reference when reference.Side == from => overlay with { Reference = new FrameSideOverlayReference { Side = to } },
+            FrameSideOverlayReference reference when reference.Side == from => overlay with
+            {
+                Reference = new FrameSideOverlayReference { Side = to }
+            },
             FrameSideOverlayReference reference when reference.Side == to && displaced is not null
-                => overlay with
-                {
-                    Reference = new FrameSideOverlayReference { Side = from }
-                },
+                => overlay with { Reference = new FrameSideOverlayReference { Side = from } },
             // The bar that held the target side is gone, so its overlays fall back to the photo.
-            FrameSideOverlayReference reference when reference.Side == to => overlay with { Reference = new PhotoOverlayReference() },
+            FrameSideOverlayReference reference when reference.Side == to => overlay with
+            {
+                Reference = new PhotoOverlayReference()
+            },
             _ => overlay,
         }).ToImmutableArray();
-        return definition with
-        {
-            Frame = frame,
-            Overlays = overlays
-        };
+        return definition with { Frame = frame, Overlays = overlays };
 
         static FrameInfoBar FitSide(FrameInfoBar bar, FrameSide side) =>
-            side is FrameSide.Top or FrameSide.Bottom && bar.Span == PlacementSpan.Canvas ? bar with
-            {
-                Span = PlacementSpan.Photo
-            } : bar;
+            side is FrameSide.Top or FrameSide.Bottom && bar.Span == PlacementSpan.Canvas
+                ? bar with { Span = PlacementSpan.Photo }
+                : bar;
     }
 
-    public static TemplateDefinition ReplaceBar(this TemplateDefinition definition, string id, Func<InfoBar, InfoBar> map) =>
+    public static TemplateDefinition ReplaceBar(this TemplateDefinition definition, string id,
+        Func<InfoBar, InfoBar> map) =>
         definition.MapBars(bar => string.Equals(bar.Id, id, StringComparison.Ordinal) ? map(bar) : bar);
 }

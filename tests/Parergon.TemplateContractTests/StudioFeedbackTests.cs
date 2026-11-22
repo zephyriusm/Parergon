@@ -55,9 +55,9 @@ public sealed class StudioFeedbackTests
     [Fact]
     public async Task Saving_reports_newer_pending_input_without_claiming_it_was_saved()
     {
-        var document = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(document) { PauseWrites = true };
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       document   = StudioTestFixtures.Document();
+        var       repository = new ControlledStudioRepository(document) { PauseWrites = true };
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(document));
         var saving = workspace.SaveCommand.ExecuteAsync(null);
         await repository.Started.Task.WaitAsync(TestContext.Current.CancellationToken);
@@ -81,11 +81,11 @@ public sealed class StudioFeedbackTests
     public void Basic_input_errors_reveal_the_field_and_discard_removes_stale_navigation()
     {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
-        var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+        var       draft     = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
         var focus = new List<string>();
         workspace.ErrorFocusRequested += focus.Add;
-        workspace.MetadataName = " ";
+        workspace.MetadataName        =  " ";
         Assert.False(workspace.TryApplyInputs());
         Assert.True(workspace.CanLocateError);
         Assert.Equal("StudioTemplateNameInput", Assert.Single(focus));
@@ -113,7 +113,7 @@ public sealed class StudioFeedbackTests
     public void Whole_layout_errors_point_at_their_field_without_committing_input()
     {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
-        var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+        var       draft     = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         workspace.OpenDraft(draft);
         var focus = new List<string>();
         workspace.ErrorFocusRequested += focus.Add;

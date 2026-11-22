@@ -12,11 +12,18 @@ public sealed partial class TemplateDefinitionEvaluator
 {
     private sealed partial class Evaluation
     {
-        private sealed record ResolvedStyle(string FamilyId, int Weight, FontSlant Slant,
-            ImmutableArray<string> FallbackFamilyIds, DesignFontSize FontSize,
-            double? LineHeightMultiplier, ForegroundSpec Foreground, TextAlignment Alignment);
+        private sealed record ResolvedStyle(
+            string FamilyId,
+            int Weight,
+            FontSlant Slant,
+            ImmutableArray<string> FallbackFamilyIds,
+            DesignFontSize FontSize,
+            double? LineHeightMultiplier,
+            ForegroundSpec Foreground,
+            TextAlignment Alignment);
 
-        private static ResolvedStyle RootStyle(TextStyle root) => new(root.Font!.FamilyId!.Value!, root.Font.Weight!.Value,
+        private static ResolvedStyle RootStyle(TextStyle root) => new(root.Font!.FamilyId!.Value!,
+            root.Font.Weight!.Value,
             root.Font.Slant!.Value, root.Font.FallbackFamilyIds!.Value, root.FontSize!.Value!,
             root.LineHeight!.Value!.Multiplier, root.Foreground!.Value!, root.Alignment?.Value ?? TextAlignment.Left);
 
@@ -29,7 +36,8 @@ public sealed partial class TemplateDefinitionEvaluator
                 Select(inline?.Font?.Slant, shared?.Font?.Slant, parent.Slant),
                 Select(inline?.Font?.FallbackFamilyIds, shared?.Font?.FallbackFamilyIds, parent.FallbackFamilyIds),
                 Select(inline?.FontSize, shared?.FontSize, parent.FontSize),
-                Select(inline?.LineHeight, shared?.LineHeight, new LineHeight { Multiplier = parent.LineHeightMultiplier }).Multiplier,
+                Select(inline?.LineHeight, shared?.LineHeight,
+                    new LineHeight { Multiplier = parent.LineHeightMultiplier }).Multiplier,
                 Select(inline?.Foreground, shared?.Foreground, parent.Foreground),
                 Select(inline?.Alignment, shared?.Alignment, parent.Alignment));
         }
@@ -48,7 +56,7 @@ public sealed partial class TemplateDefinitionEvaluator
         {
             var primary = Font(style.FamilyId, style.Weight, style.Slant, path + ".font");
             var fallbacks = style.FallbackFamilyIds.Select(family => Font(family, style.Weight, style.Slant,
-                path + ".font.fallbackFamilyIds[" + family + "]"))
+                    path + ".font.fallbackFamilyIds[" + family + "]"))
                 .Select(font => new NativeFontFace(font.Face.AbsolutePath, font.Face.FreeTypeFaceIndex,
                     font.SyntheticItalic, font.SyntheticBold)).ToArray();
             var size = new ContainerFontSize(style.FontSize.Value, ContainerFontSizeUnit.Du);
@@ -69,8 +77,9 @@ public sealed partial class TemplateDefinitionEvaluator
         /// nearest face and synthetic styling; only a family with no usable face is an error.
         /// </summary>
         private FontFaceChoice Font(string familyId, int weight, FontSlant slant, string path) =>
-            FontWeightTiers.Choose(FontWeightTiers.Family(_owner._fonts.Resources, familyId), weight, slant == FontSlant.Italic)
-                ?? throw Failure(path, "No available registered font belongs to family '" + familyId + "'.");
+            FontWeightTiers.Choose(FontWeightTiers.Family(_owner._fonts.Resources, familyId), weight,
+                slant == FontSlant.Italic)
+            ?? throw Failure(path, "No available registered font belongs to family '" + familyId + "'.");
 
         private TemplateModels.ArgbColor Foreground(ForegroundSpec source, string id, string infoBarId)
         {

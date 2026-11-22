@@ -6,32 +6,55 @@ public sealed record TemplateEntryMetadata
 {
     public required string Name
     {
-        get; init;
+        get;
+        init;
     }
-    public string Description { get; init; } = "";
-    public ImmutableArray<string> Tags { get; init; } = [];
-    public TemplateCategory Category { get; init; } = TemplateCategory.None;
+
+    public string Description
+    {
+        get;
+        init;
+    } = "";
+
+    public ImmutableArray<string> Tags
+    {
+        get;
+        init;
+    } = [];
+
+    public TemplateCategory Category
+    {
+        get;
+        init;
+    } = TemplateCategory.None;
+
     public required string ThumbnailId
     {
-        get; init;
+        get;
+        init;
     }
+
     public TemplateOrigin? Origin
     {
-        get; init;
+        get;
+        init;
     }
 
     public static TemplateEntryMetadata FromDocument(TemplateLibraryDocument document) => new()
     {
-        Name = document.Name,
+        Name        = document.Name,
         Description = document.Description,
-        Tags = document.Tags,
-        Category = document.Category,
+        Tags        = document.Tags,
+        Category    = document.Category,
         ThumbnailId = document.ThumbnailId,
-        Origin = document.Origin,
+        Origin      = document.Origin,
     };
 
     public bool HasSameValues(TemplateEntryMetadata other) => Name == other.Name
-        && Description == other.Description && Category == other.Category
-        && ThumbnailId == other.ThumbnailId && Origin == other.Origin
-        && !Tags.IsDefault && !other.Tags.IsDefault && Tags.SequenceEqual(other.Tags, StringComparer.Ordinal);
+                                                              && Description == other.Description &&
+                                                              Category == other.Category
+                                                              && ThumbnailId == other.ThumbnailId &&
+                                                              Origin == other.Origin
+                                                              && !Tags.IsDefault && !other.Tags.IsDefault &&
+                                                              Tags.SequenceEqual(other.Tags, StringComparer.Ordinal);
 }

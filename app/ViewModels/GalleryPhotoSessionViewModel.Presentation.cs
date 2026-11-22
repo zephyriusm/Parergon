@@ -52,8 +52,8 @@ public sealed partial class GalleryPhotoSessionViewModel
 
         OutputEditor.SyncFromConfiguration();
         if (!SetProperty(ref _cameraModelSymbolsEnabled,
-            _applicationConfiguration.Configuration.Global.CameraModelSymbols,
-            nameof(CameraModelSymbolsEnabled)))
+                _applicationConfiguration.Configuration.Global.CameraModelSymbols,
+                nameof(CameraModelSymbolsEnabled)))
         {
             return;
         }
@@ -82,6 +82,7 @@ public sealed partial class GalleryPhotoSessionViewModel
                 ExportProgressValue,
                 ExportProgressMaximum);
         }
+
         if (_loadedImage is not null && SelectedImage is not null)
         {
             ImageData.SetPresentation(
@@ -151,19 +152,18 @@ public sealed partial class GalleryPhotoSessionViewModel
         string fallback,
         Func<object?[]> argumentsFactory)
     {
-        _statusResourceKey = resourceKey;
-        _statusFallback = fallback;
+        _statusResourceKey      = resourceKey;
+        _statusFallback         = fallback;
         _statusArgumentsFactory = argumentsFactory;
         RefreshStatusMessage();
     }
 
     private void RefreshStatusMessage()
     {
-        var format = _localizationService.Get(_statusResourceKey, _statusFallback);
+        var format    = _localizationService.Get(_statusResourceKey, _statusFallback);
         var arguments = _statusArgumentsFactory();
         StatusMessage = arguments.Length == 0
             ? format
             : string.Format(_localizationService.Culture, format, arguments);
     }
-
 }

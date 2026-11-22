@@ -10,11 +10,12 @@ internal sealed class DesignLengthJsonConverter : JsonConverter<DesignLength>
     public override DesignLength Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var root = document.RootElement;
+        var       root     = document.RootElement;
         if (root.ValueKind == JsonValueKind.Number)
         {
             return new AbsoluteLength(Finite(root));
         }
+
         TemplateJsonGuard.Object(root, "ratio", "reference");
         return new RelativeLength(
             Finite(TemplateJsonGuard.Required(root, "ratio")),
@@ -46,6 +47,7 @@ internal sealed class DesignLengthJsonConverter : JsonConverter<DesignLength>
         {
             throw new JsonException("Expected a finite number.");
         }
+
         return number;
     }
 }
@@ -71,25 +73,28 @@ internal sealed class DesignFontSizeJsonConverter : JsonConverter<DesignFontSize
 
 internal sealed class LengthReferenceJsonConverter : JsonConverter<LengthReference>
 {
-    public override LengthReference Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.TokenType == JsonTokenType.String
-        ? reader.GetString() switch
-        {
-            "parent.width" => LengthReference.ParentWidth,
-            "parent.height" => LengthReference.ParentHeight,
-            "photo.width" => LengthReference.PhotoWidth,
-            "photo.height" => LengthReference.PhotoHeight,
-            _ => throw new JsonException("Unknown length reference."),
-        }
-        : throw new JsonException("A length reference must be a string.");
+    public override LengthReference
+        Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        reader.TokenType == JsonTokenType.String
+            ? reader.GetString() switch
+            {
+                "parent.width" => LengthReference.ParentWidth,
+                "parent.height" => LengthReference.ParentHeight,
+                "photo.width" => LengthReference.PhotoWidth,
+                "photo.height" => LengthReference.PhotoHeight,
+                _ => throw new JsonException("Unknown length reference."),
+            }
+            : throw new JsonException("A length reference must be a string.");
 
-    public override void Write(Utf8JsonWriter writer, LengthReference value, JsonSerializerOptions options) => writer.WriteStringValue(value switch
-    {
-        LengthReference.ParentWidth => "parent.width",
-        LengthReference.ParentHeight => "parent.height",
-        LengthReference.PhotoWidth => "photo.width",
-        LengthReference.PhotoHeight => "photo.height",
-        _ => throw new JsonException("Unknown length reference."),
-    });
+    public override void Write(Utf8JsonWriter writer, LengthReference value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value switch
+        {
+            LengthReference.ParentWidth => "parent.width",
+            LengthReference.ParentHeight => "parent.height",
+            LengthReference.PhotoWidth => "photo.width",
+            LengthReference.PhotoHeight => "photo.height",
+            _ => throw new JsonException("Unknown length reference."),
+        });
 }
 
 internal sealed class LineHeightJsonConverter : JsonConverter<LineHeight>
@@ -100,10 +105,13 @@ internal sealed class LineHeightJsonConverter : JsonConverter<LineHeight>
         {
             return new LineHeight();
         }
-        if (reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var multiplier) && double.IsFinite(multiplier))
+
+        if (reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var multiplier) &&
+            double.IsFinite(multiplier))
         {
             return new LineHeight { Multiplier = multiplier };
         }
+
         throw new JsonException("Line height must be natural or a finite multiplier.");
     }
 
@@ -126,21 +134,25 @@ internal sealed class LineHeightJsonConverter : JsonConverter<LineHeight>
 
 internal sealed class VisibilityJsonConverter : JsonConverter<VisibilityCondition>
 {
-    public override VisibilityCondition Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    public override VisibilityCondition Read(ref Utf8JsonReader reader, Type typeToConvert,
+        JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var root = document.RootElement;
+        var       root     = document.RootElement;
         if (root.ValueKind == JsonValueKind.String && root.GetString() == "always")
         {
             return new AlwaysVisible();
         }
+
         TemplateJsonGuard.Object(root, "when", "field");
-        var when = TemplateJsonGuard.Required(root, "when");
+        var when  = TemplateJsonGuard.Required(root, "when");
         var field = TemplateJsonGuard.Required(root, "field");
-        if (when.ValueKind != JsonValueKind.String || when.GetString() != "metadataPresent" || field.ValueKind != JsonValueKind.String)
+        if (when.ValueKind != JsonValueKind.String || when.GetString() != "metadataPresent" ||
+            field.ValueKind != JsonValueKind.String)
         {
             throw new JsonException("Expected a metadataPresent condition with a field.");
         }
+
         return new MetadataPresentVisibility(field.GetString()!);
     }
 
@@ -166,24 +178,29 @@ internal sealed class VisibilityJsonConverter : JsonConverter<VisibilityConditio
 
 internal sealed class StyleValueJsonConverterFactory : JsonConverterFactory
 {
-    public override bool CanConvert(Type typeToConvert) => typeToConvert.IsGenericType && typeToConvert.GetGenericTypeDefinition() == typeof(StyleValue<>);
+    public override bool CanConvert(Type typeToConvert) => typeToConvert.IsGenericType &&
+                                                           typeToConvert.GetGenericTypeDefinition() ==
+                                                           typeof(StyleValue<>);
 
-    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) => (JsonConverter)Activator.CreateInstance(
-        typeof(StyleValueJsonConverter<>).MakeGenericType(typeToConvert.GetGenericArguments()),
-        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, null, null)!;
+    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
+        (JsonConverter)Activator.CreateInstance(
+            typeof(StyleValueJsonConverter<>).MakeGenericType(typeToConvert.GetGenericArguments()),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, null, null)!;
 
     private sealed class StyleValueJsonConverter<T> : JsonConverter<StyleValue<T>>
     {
         public override StyleValue<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             using var document = JsonDocument.ParseValue(ref reader);
-            var root = document.RootElement;
+            var       root     = document.RootElement;
             if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("mode", out var mode)
-                && mode.ValueKind == JsonValueKind.String && mode.GetString() == "inherit")
+                                                       && mode.ValueKind == JsonValueKind.String &&
+                                                       mode.GetString() == "inherit")
             {
                 TemplateJsonGuard.Object(root, "mode");
                 return StyleValue<T>.Inherited();
             }
+
             var value = TemplateJsonGuard.ReadValue<T>(root, options);
             return value is null
                 ? throw new JsonException("Explicit style values cannot be null.")
@@ -198,6 +215,7 @@ internal sealed class StyleValueJsonConverterFactory : JsonConverterFactory
                 {
                     throw new JsonException("An inherit declaration cannot also contain a value.");
                 }
+
                 writer.WriteStartObject();
                 writer.WriteString("mode", "inherit");
                 writer.WriteEndObject();
@@ -216,9 +234,10 @@ internal sealed class StyleValueJsonConverterFactory : JsonConverterFactory
 
 internal sealed class UnicodeStringJsonConverter : JsonConverter<string>
 {
-    public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.TokenType == JsonTokenType.String
-        ? reader.GetString()!
-        : throw new JsonException("Expected a string.");
+    public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        reader.TokenType == JsonTokenType.String
+            ? reader.GetString()!
+            : throw new JsonException("Expected a string.");
 
     public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
     {
@@ -249,7 +268,7 @@ internal sealed class StrictJsonElementConverter : JsonConverter<JsonElement>
 {
     public override JsonElement Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        using var document = JsonDocument.ParseValue(ref reader);
+        using var document  = JsonDocument.ParseValue(ref reader);
         using var validated = TemplateJsonGuard.Parse(document.RootElement.GetRawText());
         return validated.RootElement.Clone();
     }
@@ -260,6 +279,7 @@ internal sealed class StrictJsonElementConverter : JsonConverter<JsonElement>
         {
             throw new JsonException("Undefined JSON is not an allowed value.");
         }
+
         using var document = TemplateJsonGuard.Parse(value.GetRawText());
         document.RootElement.WriteTo(writer);
     }
@@ -269,16 +289,19 @@ internal sealed class StrictEnumJsonConverterFactory : JsonConverterFactory
 {
     public override bool CanConvert(Type typeToConvert) => typeToConvert.IsEnum;
 
-    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) => (JsonConverter)Activator.CreateInstance(
-        typeof(StrictEnumJsonConverter<>).MakeGenericType(typeToConvert),
-        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, null, null)!;
+    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
+        (JsonConverter)Activator.CreateInstance(
+            typeof(StrictEnumJsonConverter<>).MakeGenericType(typeToConvert),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, null, null)!;
 
     private sealed class StrictEnumJsonConverter<T> : JsonConverter<T> where T : struct, Enum
     {
         private static readonly Dictionary<string, T> Values = Enum.GetValues<T>().ToDictionary(
-            value => JsonNamingPolicy.CamelCase.ConvertName(Enum.GetName(value)!), value => value, StringComparer.Ordinal);
+            value => JsonNamingPolicy.CamelCase.ConvertName(Enum.GetName(value)!), value => value,
+            StringComparer.Ordinal);
 
-        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.TokenType == JsonTokenType.String
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            reader.TokenType == JsonTokenType.String
             && Values.TryGetValue(reader.GetString()!, out var value)
                 ? value
                 : throw new JsonException($"Expected a declared {typeof(T).Name} string with exact casing.");
@@ -289,6 +312,7 @@ internal sealed class StrictEnumJsonConverterFactory : JsonConverterFactory
             {
                 throw new JsonException($"Undefined {typeof(T).Name} value.");
             }
+
             writer.WriteStringValue(JsonNamingPolicy.CamelCase.ConvertName(Enum.GetName(value)!));
         }
     }

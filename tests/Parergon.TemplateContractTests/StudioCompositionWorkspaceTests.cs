@@ -14,18 +14,19 @@ public sealed class StudioCompositionWorkspaceTests
     [Fact]
     public void Copy_uses_the_explicit_side_and_history_restores_the_selected_infoBar()
     {
-        using var workspace = Open();
-        var originalRoot = workspace.SelectedNode!.NodeId;
-        var originalBar = workspace.SelectedPlacement!.InfoBarId;
+        using var workspace    = Open();
+        var       originalRoot = workspace.SelectedNode!.NodeId;
+        var       originalBar  = workspace.SelectedPlacement!.InfoBarId;
         workspace.TargetFrameSide = FrameSide.Bottom;
         Assert.False(workspace.DuplicatePlacementCommand.CanExecute(null));
         workspace.TargetFrameSide = FrameSide.Top;
         workspace.DuplicatePlacementCommand.Execute(null);
-        var copiedBar = workspace.SelectedPlacement!.InfoBarId;
+        var copiedBar  = workspace.SelectedPlacement!.InfoBarId;
         var copiedRoot = workspace.SelectedNode!.NodeId;
         Assert.NotEqual(originalRoot, copiedRoot);
         Assert.NotEqual(originalBar, copiedBar);
-        Assert.Equal(copiedBar, Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Top).Bar.Id);
+        Assert.Equal(copiedBar,
+            Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Top).Bar.Id);
 
         workspace.SelectedPlacement = workspace.PlacementOptions.Single(option => option.InfoBarId == originalBar);
         Assert.Equal(originalRoot, workspace.SelectedNode!.NodeId);
@@ -41,14 +42,15 @@ public sealed class StudioCompositionWorkspaceTests
     [Fact]
     public void An_added_infoBar_is_selected_and_removing_it_takes_its_content_with_it()
     {
-        using var workspace = Open();
-        var originalRoot = workspace.SelectedNode!.NodeId;
+        using var workspace    = Open();
+        var       originalRoot = workspace.SelectedNode!.NodeId;
         workspace.TargetFrameSide = FrameSide.Right;
         workspace.AddFramePlacementCommand.Execute(null);
-        var barId = workspace.SelectedNode!.InfoBarId;
+        var barId  = workspace.SelectedNode!.InfoBarId;
         var rootId = workspace.SelectedNode.NodeId;
         Assert.Equal(barId, workspace.SelectedPlacement!.InfoBarId);
-        Assert.Equal(barId, Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Right).Bar.Id);
+        Assert.Equal(barId,
+            Assert.IsType<InfoBarFrameEdge>(workspace.ActiveDraft!.WorkingDefinition.Frame.Right).Bar.Id);
         Assert.False(workspace.AddFramePlacementCommand.CanExecute(null));
         Assert.Equal(2, workspace.ActiveDraft.WorkingDefinition.InfoBars.Length);
 
@@ -71,7 +73,7 @@ public sealed class StudioCompositionWorkspaceTests
     public void Copying_a_node_keeps_the_selection_in_its_infoBar()
     {
         using var workspace = Open();
-        var bar = workspace.SelectedPlacement!.InfoBarId;
+        var       bar       = workspace.SelectedPlacement!.InfoBarId;
         workspace.SelectedNode = workspace.RootNodes[0].Children[0];
         Assert.Equal(bar, workspace.SelectedPlacement!.InfoBarId);
         workspace.DestinationIndex = "1";
@@ -91,25 +93,26 @@ public sealed class StudioCompositionWorkspaceTests
     public void Node_copy_cross_parent_move_and_explicit_Grid_conversion_preserve_the_intended_tree()
     {
         using var workspace = Open();
-        var rootId = workspace.SelectedNode!.NodeId;
+        var       rootId    = workspace.SelectedNode!.NodeId;
         workspace.AddContainerCommand.Execute(null);
         var groupId = workspace.SelectedNode!.NodeId;
-        workspace.SelectedNode = workspace.RootNodes[0].Children.Single(node => node.NodeId == "camera-model");
-        workspace.MoveDestination = workspace.ContainerOptions.Single(option => option.NodeId == groupId);
+        workspace.SelectedNode     = workspace.RootNodes[0].Children.Single(node => node.NodeId == "camera-model");
+        workspace.MoveDestination  = workspace.ContainerOptions.Single(option => option.NodeId == groupId);
         workspace.DestinationIndex = "0";
         workspace.DuplicateNodeCommand.Execute(null);
         var copiedId = workspace.SelectedNode!.NodeId;
         Assert.NotEqual("camera-model", copiedId);
         Assert.Equal(groupId, workspace.SelectedNode.ParentNodeId);
-        Assert.Equal(2, Assert.IsType<ContainerNode>(workspace.ActiveDraft!.WorkingDefinition.InfoBars[0].Root).Children.Length);
+        Assert.Equal(2,
+            Assert.IsType<ContainerNode>(workspace.ActiveDraft!.WorkingDefinition.InfoBars[0].Root).Children.Length);
 
-        workspace.SelectedNode = workspace.RootNodes[0].Children.Single(node => node.NodeId == "camera-model");
-        workspace.MoveDestination = workspace.ContainerOptions.Single(option => option.NodeId == groupId);
+        workspace.SelectedNode     = workspace.RootNodes[0].Children.Single(node => node.NodeId == "camera-model");
+        workspace.MoveDestination  = workspace.ContainerOptions.Single(option => option.NodeId == groupId);
         workspace.DestinationIndex = "1";
         workspace.MoveToContainerCommand.Execute(null);
         Assert.Equal("camera-model", workspace.SelectedNode!.NodeId);
         Assert.Equal(groupId, workspace.SelectedNode.ParentNodeId);
-        workspace.SelectedNode = workspace.RootNodes[0].Children.Single(node => node.NodeId == groupId);
+        workspace.SelectedNode    = workspace.RootNodes[0].Children.Single(node => node.NodeId == groupId);
         workspace.GridColumnCount = "2";
         workspace.ConvertToGridCommand.Execute(null);
         var grid = Assert.IsType<ContainerNode>(workspace.SelectedNode!.Node);
@@ -127,10 +130,11 @@ public sealed class StudioCompositionWorkspaceTests
     }
 
     [Fact]
-    public void Invalid_layout_commands_preserve_the_draft_and_pending_property_inputs_publish_before_composition_commands()
+    public void
+        Invalid_layout_commands_preserve_the_draft_and_pending_property_inputs_publish_before_composition_commands()
     {
         using var workspace = Open();
-        workspace.SelectedNode = workspace.RootNodes[0].Children[0];
+        workspace.SelectedNode     = workspace.RootNodes[0].Children[0];
         workspace.DestinationIndex = "-1";
         var revision = workspace.ActiveDraft!.EditRevision;
         var original = workspace.ActiveDraft.WorkingDefinition;
@@ -138,7 +142,7 @@ public sealed class StudioCompositionWorkspaceTests
         Assert.True(workspace.HasError);
         Assert.Equal(revision, workspace.ActiveDraft.EditRevision);
         Assert.Same(original, workspace.ActiveDraft.WorkingDefinition);
-        workspace.SelectedNode = workspace.RootNodes[0];
+        workspace.SelectedNode    = workspace.RootNodes[0];
         workspace.GridColumnCount = "0";
         workspace.ConvertToGridCommand.Execute(null);
         Assert.Equal(revision, workspace.ActiveDraft.EditRevision);
@@ -153,13 +157,15 @@ public sealed class StudioCompositionWorkspaceTests
         Assert.Equal(bars + 1, workspace.ActiveDraft.WorkingDefinition.InfoBars.Length);
 
         // Input that cannot be used is dropped, leaving the last valid design.
-        workspace.SelectedNode = workspace.RootNodes[0];
+        workspace.SelectedNode         = workspace.RootNodes[0];
         workspace.NodeEditor!.StackGap = "not a number";
         var beforeInvalid = workspace.ActiveDraft.WorkingDefinition;
         workspace.AddOverlayPlacementCommand.Execute(null);
         Assert.False(workspace.HasPendingInputs);
-        Assert.Equal(Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(beforeInvalid.InfoBars[0].Root).Layout).Gap,
-            Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(workspace.ActiveDraft.WorkingDefinition.InfoBars[0].Root).Layout).Gap);
+        Assert.Equal(
+            Assert.IsType<StackLayout>(Assert.IsType<ContainerNode>(beforeInvalid.InfoBars[0].Root).Layout).Gap,
+            Assert.IsType<StackLayout>(Assert
+                .IsType<ContainerNode>(workspace.ActiveDraft.WorkingDefinition.InfoBars[0].Root).Layout).Gap);
         Assert.Equal(bars + 2, workspace.ActiveDraft.WorkingDefinition.InfoBars.Length);
     }
 
@@ -167,20 +173,21 @@ public sealed class StudioCompositionWorkspaceTests
     public void Referencing_Overlay_deletion_is_explicit_and_failure_preserves_selection_and_history()
     {
         var serializer = new TemplateDocumentSerializer();
-        var source = StudioTestFixtures.Document();
+        var source     = StudioTestFixtures.Document();
         var definition = source.CurrentRevision.Snapshot.Definition;
         definition = definition with
         {
-            Overlays = [StudioTestFixtures.Overlay("dependent") with {
-            Reference = new FrameSideOverlayReference { Side = FrameSide.Bottom },
-        }]
+            Overlays =
+            [
+                StudioTestFixtures.Overlay("dependent") with
+                {
+                    Reference = new FrameSideOverlayReference { Side = FrameSide.Bottom },
+                }
+            ]
         };
         source = source with
         {
-            CurrentRevision = source.CurrentRevision with
-            {
-                Snapshot = serializer.CreateSnapshot(definition),
-            }
+            CurrentRevision = source.CurrentRevision with { Snapshot = serializer.CreateSnapshot(definition), }
         };
         using var workspace = Open(source);
         workspace.RemovePlacementCommand.Execute(null);
@@ -199,19 +206,19 @@ public sealed class StudioCompositionWorkspaceTests
     [Fact]
     public async Task New_Logo_and_composition_properties_keep_their_ids_through_save_and_reopen()
     {
-        var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       repository = new ControlledStudioRepository(StudioTestFixtures.Document());
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         workspace.OpenDraft(StudioDraft.FromLibrary(repository.Latest));
         workspace.AddLogoCommand.Execute(null);
         var logoId = workspace.SelectedNode!.NodeId;
-        var logo = Assert.IsType<LogoNode>(workspace.SelectedNode.Node);
+        var logo   = Assert.IsType<LogoNode>(workspace.SelectedNode.Node);
         Assert.NotNull(logo.Size);
-        workspace.SelectedNode = workspace.RootNodes[0];
+        workspace.SelectedNode         = workspace.RootNodes[0];
         workspace.NodeEditor!.StackGap = "27.5";
         Assert.True(workspace.TryApplyInputs());
         workspace.TargetFrameSide = FrameSide.Left;
         workspace.DuplicatePlacementCommand.Execute(null);
-        var barId = workspace.SelectedPlacement!.InfoBarId;
+        var barId        = workspace.SelectedPlacement!.InfoBarId;
         var copiedRootId = workspace.SelectedNode!.NodeId;
         await workspace.SaveCommand.ExecuteAsync(null);
         Assert.False(workspace.HasError, workspace.ErrorMessage);
@@ -228,7 +235,9 @@ public sealed class StudioCompositionWorkspaceTests
         Assert.Equal(copiedRootId, workspace.SelectedNode.NodeId);
         var copiedRoot = Assert.IsType<ContainerNode>(workspace.SelectedNode.Node);
         Assert.Equal(27.5, Assert.IsType<StackLayout>(copiedRoot.Layout).Gap);
-        Assert.Contains(Assert.IsType<ContainerNode>(workspace.RootNodes.Single(node => node.InfoBarId == "camera-info").Node).Children, slot => slot.Node.NodeId == logoId);
+        Assert.Contains(
+            Assert.IsType<ContainerNode>(workspace.RootNodes.Single(node => node.InfoBarId == "camera-info").Node)
+                .Children, slot => slot.Node.NodeId == logoId);
         Assert.IsType<LogoNode>(copiedRoot.Children.Single(slot => slot.Node is LogoNode).Node);
     }
 

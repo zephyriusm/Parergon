@@ -20,7 +20,7 @@ public sealed class PreviewPerformanceDiagnosticsTests
     [Fact]
     public async Task Disabled_diagnostics_do_not_create_a_file_or_operation()
     {
-        var path = ArtifactPath();
+        var       path        = ArtifactPath();
         using var diagnostics = new PreviewPerformanceDiagnostics(false, path);
 
         Assert.Null(diagnostics.Start("template-switch", "classic-camera"));
@@ -35,12 +35,13 @@ public sealed class PreviewPerformanceDiagnosticsTests
     public async Task Timings_follow_async_contexts_and_record_each_completion_only_once()
     {
         using var diagnostics = new PreviewPerformanceDiagnostics(true);
-        using var operation = diagnostics.Start("template-switch", "classic-camera", resumedSession: true)!;
+        using var operation   = diagnostics.Start("template-switch", "classic-camera", resumedSession: true)!;
         using (operation.Enter("ui"))
         {
             using (PreviewTimingOperation.MeasureCurrent("text_measurement"))
             {
             }
+
             await Task.Run(() =>
             {
                 using var worker = operation.Enter("worker");
@@ -66,6 +67,7 @@ public sealed class PreviewPerformanceDiagnosticsTests
         using (PreviewTimingOperation.MeasureCurrent("outside_operation"))
         {
         }
+
         Assert.DoesNotContain(report.Stages, stage => stage.Stage == "outside_operation");
     }
 
@@ -87,9 +89,9 @@ public sealed class PreviewPerformanceDiagnosticsTests
     [Fact]
     public async Task Json_lines_are_flushed_without_source_paths_or_metadata_values()
     {
-        var path = ArtifactPath();
+        var       path        = ArtifactPath();
         using var diagnostics = new PreviewPerformanceDiagnostics(true, path);
-        using var operation = diagnostics.Start("preview", "minimal")!;
+        using var operation   = diagnostics.Start("preview", "minimal")!;
         operation.SetSource(new RasterImageSize(1920, 1080), PreviewProxyLevel.LongEdge1024);
         operation.SetProxyReused(true);
         operation.Complete("failed", new IOException("Secret photo path and EXIF"));
@@ -125,6 +127,7 @@ public sealed class PreviewPerformanceDiagnosticsTests
         {
             Directory.CreateDirectory(path);
         }
+
         using var diagnostics = new PreviewPerformanceDiagnostics(true, path);
         diagnostics.Start("preview", "minimal")!.Complete("committed");
 
@@ -151,10 +154,12 @@ public sealed class PreviewPerformanceDiagnosticsTests
             canceled.Checkpoint("source_load");
             canceled.Complete("canceled");
         }
+
         using (var failed = diagnostics.Start("source-load", "captured")!)
         {
             failed.Complete("failed", new IOException("private-source-path"));
         }
+
         Assert.Equal(2, diagnostics.RecentReports.Count);
         var first = diagnostics.RecentReports[0];
         Assert.Equal("canceled", first.Outcome);
@@ -171,7 +176,8 @@ public sealed class PreviewPerformanceDiagnosticsTests
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton(diagnostics).BuildServiceProvider();
 
-    private static async Task<PreviewTimingReport> WaitForReportAsync(PreviewPerformanceDiagnostics diagnostics, int count)
+    private static async Task<PreviewTimingReport> WaitForReportAsync(PreviewPerformanceDiagnostics diagnostics,
+        int count)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
@@ -179,6 +185,7 @@ public sealed class PreviewPerformanceDiagnosticsTests
         {
             await Task.Delay(10, timeout.Token);
         }
+
         return diagnostics.RecentReports[count - 1];
     }
 

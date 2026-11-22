@@ -31,11 +31,12 @@ public sealed class GalleryWorkspaceLayoutTests
     [InlineData("zh-CN", 1280, 800)]
     [InlineData("en-US", 980, 620)]
     [InlineData("zh-CN", 980, 620)]
-    public Task Real_photo_workspaces_keep_navigation_panels_and_actions_inside_the_window(string culture, int width, int height) =>
+    public Task Real_photo_workspaces_keep_navigation_panels_and_actions_inside_the_window(string culture, int width,
+        int height) =>
         AvaloniaTestRuntime.RunAsync(async () =>
         {
-            using var fixture = new Fixture(culture, width, height);
-            var statuses = new List<string>();
+            using var fixture  = new Fixture(culture, width, height);
+            var       statuses = new List<string>();
             fixture.Workspace.Gallery.Session.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.StatusMessage))
@@ -53,12 +54,14 @@ public sealed class GalleryWorkspaceLayoutTests
             AssertHeader(fixture);
             AssertGalleryLayout(fixture);
 
-            var originalPhoto = fixture.Workspace.Gallery.Session.SelectedImage!;
+            var originalPhoto    = fixture.Workspace.Gallery.Session.SelectedImage!;
             var originalInstance = originalPhoto.WatermarkInstance;
             if (culture == "zh-CN" && width == 1280)
             {
                 var gallery = fixture.Workspace.Gallery;
-                var export = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Button>("GalleryExportButton")!;
+                var export =
+                    fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Button>(
+                        "GalleryExportButton")!;
                 Assert.Same(gallery.RequestExportCommand, export.Command);
                 var requestCommand = Assert.IsAssignableFrom<IAsyncRelayCommand>(export.Command);
                 await requestCommand.ExecuteAsync(null);
@@ -70,14 +73,18 @@ public sealed class GalleryWorkspaceLayoutTests
                 Assert.Single(dialogCard.GetVisualDescendants().OfType<ExportSettingsFormView>());
 
                 var observedCancelAction = false;
+
                 void OnExportStateChanged(object? sender, PropertyChangedEventArgs e)
                 {
-                    if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.IsExporting) && gallery.Session.IsExporting)
+                    if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.IsExporting) &&
+                        gallery.Session.IsExporting)
                     {
-                        observedCancelAction = ReferenceEquals(gallery.Session.CancelExportCommand, gallery.ExportActionCommand);
+                        observedCancelAction = ReferenceEquals(gallery.Session.CancelExportCommand,
+                            gallery.ExportActionCommand);
                     }
                 }
-                var destination = fixture.Workspace.Gallery.Session.OutputEditor.DestinationFolder;
+
+                var destination   = fixture.Workspace.Gallery.Session.OutputEditor.DestinationFolder;
                 var previousFiles = Directory.GetFiles(destination, "sample_watermarked*.png");
                 gallery.Session.PropertyChanged += OnExportStateChanged;
                 try
@@ -88,17 +95,26 @@ public sealed class GalleryWorkspaceLayoutTests
                     {
                         fixture.Arrange();
                         Assert.Same(gallery.Session.CancelExportCommand, export.Command);
-                        Assert.Equal(2, fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<TabControl>("GalleryInspectorTabs")!.SelectedIndex);
+                        Assert.Equal(2,
+                            fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<TabControl>(
+                                "GalleryInspectorTabs")!.SelectedIndex);
                         AssertGalleryLayout(fixture);
                     }
+
                     await exporting;
                 }
-                finally { gallery.Session.PropertyChanged -= OnExportStateChanged; }
-                Assert.True(observedCancelAction, "The existing export action did not switch to cancellation while exporting.");
+                finally
+                {
+                    gallery.Session.PropertyChanged -= OnExportStateChanged;
+                }
+
+                Assert.True(observedCancelAction,
+                    "The existing export action did not switch to cancellation while exporting.");
                 Assert.Same(gallery.RequestExportCommand, export.Command);
-                var exportedPath = Assert.Single(Directory.GetFiles(destination, "sample_watermarked*.png").Except(previousFiles));
+                var exportedPath =
+                    Assert.Single(Directory.GetFiles(destination, "sample_watermarked*.png").Except(previousFiles));
                 using var exported = new Bitmap(exportedPath);
-                var size = fixture.Workspace.Gallery.PreviewPlan!.Layout.CanvasPixelSize;
+                var       size     = fixture.Workspace.Gallery.PreviewPlan!.Layout.CanvasPixelSize;
                 Assert.Equal(new PixelSize(size.Width, size.Height), exported.PixelSize);
                 Assert.Same(originalInstance, originalPhoto.WatermarkInstance);
 
@@ -107,13 +123,16 @@ public sealed class GalleryWorkspaceLayoutTests
                 var previousFiles2 = Directory.GetFiles(destination, "sample_watermarked*.png");
                 await requestCommand.ExecuteAsync(null);
                 Assert.False(gallery.IsExportDialogOpen);
-                var secondExportedPath = Assert.Single(Directory.GetFiles(destination, "sample_watermarked*.png").Except(previousFiles2));
+                var secondExportedPath =
+                    Assert.Single(Directory.GetFiles(destination, "sample_watermarked*.png").Except(previousFiles2));
                 File.Delete(secondExportedPath);
             }
+
             fixture.Workspace.Gallery.SelectTemplateForPreview(fixture.Workspace.Gallery.SelectedTemplate!);
-            await fixture.Workspace.Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            await fixture.Workspace.Gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30),
+                TestContext.Current.CancellationToken);
             fixture.Arrange();
-            var galleryView = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+            var galleryView     = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
             var previewViewport = galleryView.FindControl<Grid>("PreviewViewport")!;
             Assert.DoesNotContain(previewViewport.GetVisualDescendants().OfType<Border>(),
                 border => border.Classes.Contains("gallery-preview-notice"));
@@ -122,23 +141,28 @@ public sealed class GalleryWorkspaceLayoutTests
             if (culture == "zh-CN" && width == 1280)
             {
                 var session = fixture.Workspace.Gallery.Session;
-                var size = new RasterImageSize(1536, 1024);
-                var extra = new ImageItemViewModel(new ImageProbe(fixture.Sample.FilePath, new(1, 2), "batch.png", ImageFileFormat.Png, size, size, 1), 100);
+                var size    = new RasterImageSize(1536, 1024);
+                var extra = new ImageItemViewModel(
+                    new ImageProbe(fixture.Sample.FilePath, new(1, 2), "batch.png", ImageFileFormat.Png, size, size, 1),
+                    100);
                 session.Images.Add(extra);
                 session.SelectPhoto(originalPhoto, PhotoSelectionMode.Single);
                 session.SelectPhoto(extra, PhotoSelectionMode.Toggle);
                 Assert.True(fixture.Workspace.Gallery.IsBatchEditing);
                 fixture.Workspace.Gallery.SelectedInspectorTabIndex = 0;
                 fixture.Arrange();
-                var hint = galleryView.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "GalleryBatchEditHint");
+                var hint = galleryView.GetVisualDescendants().OfType<Border>()
+                    .Single(border => border.Name == "GalleryBatchEditHint");
                 Assert.True(hint.IsVisible);
                 fixture.Capture("gallery-batch");
                 session.Images.Remove(extra);
                 session.SelectPhoto(originalPhoto, PhotoSelectionMode.Single);
             }
+
             fixture.Workspace.OpenSelectedTemplateInStudioCommand.Execute(null);
             Assert.True(fixture.Workspace.IsStudioActive);
-            await fixture.Workspace.Studio.SetPreviewPhotoAsync(fixture.Sample.FilePath, TestContext.Current.CancellationToken);
+            await fixture.Workspace.Studio.SetPreviewPhotoAsync(fixture.Sample.FilePath,
+                TestContext.Current.CancellationToken);
             Assert.False(fixture.Workspace.Studio.HasPreviewError, fixture.Workspace.Studio.PreviewError);
             Assert.True(fixture.Workspace.Studio.HasPreviewBitmap);
             fixture.Arrange();
@@ -149,12 +173,21 @@ public sealed class GalleryWorkspaceLayoutTests
             var studioToolbar = Assert.Single(studioView.GetVisualDescendants().OfType<Border>(),
                 border => border.Classes.Contains("workspace-toolbar"));
             Assert.Equal(44d, studioToolbar.Bounds.Height, 1);
-            foreach (var buttonName in new[] { "StudioTemplatesButton", "StudioNewButton", "StudioDeleteTemplateButton", "StudioCloseDraftButton", "StudioSaveButton", "StudioMoreActionsButton" })
+            foreach (var buttonName in new[]
+                     {
+                         "StudioTemplatesButton", "StudioNewButton", "StudioDeleteTemplateButton",
+                         "StudioCloseDraftButton", "StudioSaveButton", "StudioMoreActionsButton"
+                     })
             {
                 AssertInside(studioView.FindControl<Button>(buttonName)!, studioToolbar);
             }
+
             var studioPreviewToolbar = studioView.FindControl<Button>("StudioChoosePreviewPhotoButton")!.Parent!;
-            foreach (var buttonName in new[] { "StudioChoosePreviewPhotoButton", "StudioRefreshPreviewButton", "StudioApplyToGalleryButton" })
+            foreach (var buttonName in new[]
+                     {
+                         "StudioChoosePreviewPhotoButton", "StudioRefreshPreviewButton",
+                         "StudioApplyToGalleryButton"
+                     })
             {
                 AssertInside(studioView.FindControl<Button>(buttonName)!, (Control)studioPreviewToolbar);
             }
@@ -173,20 +206,23 @@ public sealed class GalleryWorkspaceLayoutTests
     [InlineData("zh-CN", 1280, 800)]
     [InlineData("en-US", 980, 620)]
     [InlineData("zh-CN", 980, 620)]
-    public Task Export_dialog_places_default_and_skip_preferences_below_suffix_without_footer_overlap(string culture, int width, int height) =>
+    public Task Export_dialog_places_default_and_skip_preferences_below_suffix_without_footer_overlap(string culture,
+        int width, int height) =>
         AvaloniaTestRuntime.RunAsync(async () =>
         {
             using var fixture = new Fixture(culture, width, height);
             await fixture.PreparePhotoAsync();
 
             var gallery = fixture.Workspace.Gallery;
-            var export = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Button>("GalleryExportButton")!;
+            var export =
+                fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!.FindControl<Button>(
+                    "GalleryExportButton")!;
             var requestCommand = Assert.IsAssignableFrom<IAsyncRelayCommand>(export.Command);
             await requestCommand.ExecuteAsync(null);
             Assert.True(gallery.IsExportDialogOpen);
             fixture.Arrange();
 
-            var content = (Control)fixture.Window.Content!;
+            var content    = (Control)fixture.Window.Content!;
             var dialogCard = fixture.Window.FindControl<Border>("GalleryExportDialogCard")!;
             Assert.True(dialogCard.IsVisible);
             Assert.True(dialogCard.Bounds.Width <= width && dialogCard.Bounds.Height <= height);
@@ -195,9 +231,9 @@ public sealed class GalleryWorkspaceLayoutTests
             var dialogForm = Assert.Single(dialogCard.GetVisualDescendants().OfType<ExportSettingsFormView>());
             AssertExportFormPreferencesLayout(dialogForm, culture);
 
-            var footer = fixture.Window.FindControl<Border>("ExportDialogFooter")!;
+            var footer       = fixture.Window.FindControl<Border>("ExportDialogFooter")!;
             var cancelButton = fixture.Window.FindControl<Button>("ExportDialogCancelButton")!;
-            var startButton = fixture.Window.FindControl<Button>("ExportDialogStartButton")!;
+            var startButton  = fixture.Window.FindControl<Button>("ExportDialogStartButton")!;
             Assert.Null(fixture.Window.FindControl<Button>("ExportDialogSetDefaultButton"));
             Assert.Null(fixture.Window.FindControl<CheckBox>("ExportDialogSkipCheckBox"));
             Assert.Empty(footer.GetVisualDescendants().OfType<CheckBox>());
@@ -208,11 +244,11 @@ public sealed class GalleryWorkspaceLayoutTests
             Assert.True(BoundsIn(cancelButton, footer).Right <= BoundsIn(startButton, footer).Left - 1,
                 $"Cancel button {BoundsIn(cancelButton, footer)} overlaps start button {BoundsIn(startButton, footer)}.");
 
-            var divider = dialogForm.FindControl<Border>("OutputPreferencesDivider")!;
-            var setDefaultButton = dialogForm.FindControl<Button>("OutputSetDefaultButton")!;
+            var divider            = dialogForm.FindControl<Border>("OutputPreferencesDivider")!;
+            var setDefaultButton   = dialogForm.FindControl<Button>("OutputSetDefaultButton")!;
             var skipDialogCheckBox = dialogForm.FindControl<CheckBox>("OutputSkipDialogCheckBox")!;
-            var topGap = BoundsIn(setDefaultButton, dialogCard).Top - BoundsIn(divider, dialogCard).Bottom;
-            var bottomGap = BoundsIn(footer, dialogCard).Top - BoundsIn(skipDialogCheckBox, dialogCard).Bottom;
+            var topGap             = BoundsIn(setDefaultButton, dialogCard).Top - BoundsIn(divider, dialogCard).Bottom;
+            var bottomGap          = BoundsIn(footer, dialogCard).Top - BoundsIn(skipDialogCheckBox, dialogCard).Bottom;
             Assert.Equal(topGap, bottomGap, 1.5);
 
             if (width == 1280)
@@ -221,7 +257,8 @@ public sealed class GalleryWorkspaceLayoutTests
             }
 
             // 切换到 JPEG 展开质量滑块，确认在各种窗口尺寸下弹窗与底部栏都不会溢出或裁切。
-            var jpegOption = gallery.Session.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg);
+            var jpegOption =
+                gallery.Session.OutputEditor.FormatOptions.Single(option => option.Value == OutputFormatMode.Jpeg);
             jpegOption.SelectCommand.Execute(null);
             Assert.True(gallery.Session.OutputEditor.IsJpegQualityVisible);
             fixture.Arrange();
@@ -237,17 +274,17 @@ public sealed class GalleryWorkspaceLayoutTests
 
     private static void AssertHeader(Fixture fixture)
     {
-        var content = (Control)fixture.Window.Content!;
-        var header = fixture.Window.FindControl<Grid>("WorkspaceHeader")!;
+        var content    = (Control)fixture.Window.Content!;
+        var header     = fixture.Window.FindControl<Grid>("WorkspaceHeader")!;
         var galleryTab = fixture.Window.FindControl<RadioButton>("GalleryWorkspaceTab")!;
-        var studioTab = fixture.Window.FindControl<RadioButton>("StudioWorkspaceTab")!;
-        var statusBar = fixture.Window.FindControl<Border>("WorkspaceStatusBar")!;
+        var studioTab  = fixture.Window.FindControl<RadioButton>("StudioWorkspaceTab")!;
+        var statusBar  = fixture.Window.FindControl<Border>("WorkspaceStatusBar")!;
         Assert.Equal(74d, header.Bounds.Height, 1);
         AssertInside(header, content);
         AssertInside(galleryTab, header);
         AssertInside(studioTab, header);
         var galleryBounds = BoundsIn(galleryTab, header);
-        var studioBounds = BoundsIn(studioTab, header);
+        var studioBounds  = BoundsIn(studioTab, header);
         Assert.True(galleryBounds.Top >= 31);
         Assert.True(studioBounds.Top >= 31);
         Assert.True(galleryBounds.Left < studioBounds.Left);
@@ -270,14 +307,15 @@ public sealed class GalleryWorkspaceLayoutTests
         Assert.Equal(300d, grid.ColumnDefinitions[4].ActualWidth, 1);
         Assert.True(grid.ColumnDefinitions[2].ActualWidth >= 320);
         Assert.Equal(2, grid.Children.OfType<GridSplitter>().Count());
-        var photos = Assert.Single(grid.Children.OfType<Border>(), border => border.Classes.Contains("filmstrip"));
+        var photos    = Assert.Single(grid.Children.OfType<Border>(), border => border.Classes.Contains("filmstrip"));
         var inspector = Assert.Single(grid.Children.OfType<Border>(), border => border.Classes.Contains("inspector"));
-        var library = Assert.Single(gallery.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("template-browser"));
-        var preview = gallery.FindControl<Grid>("PreviewViewport")!;
-        var photosBounds = BoundsIn(photos, grid);
-        var libraryBounds = BoundsIn(library, grid);
+        var library = Assert.Single(gallery.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("template-browser"));
+        var preview         = gallery.FindControl<Grid>("PreviewViewport")!;
+        var photosBounds    = BoundsIn(photos, grid);
+        var libraryBounds   = BoundsIn(library, grid);
         var inspectorBounds = BoundsIn(inspector, grid);
-        var previewBounds = BoundsIn(preview, grid);
+        var previewBounds   = BoundsIn(preview, grid);
         // Photos on the left, preview above the style strip in the middle, inspector on the right.
         Assert.True(photosBounds.Right <= previewBounds.Left);
         Assert.True(photosBounds.Right <= libraryBounds.Left);
@@ -291,7 +329,8 @@ public sealed class GalleryWorkspaceLayoutTests
             AssertInside(region, gallery);
         }
 
-        Assert.DoesNotContain(gallery.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("bottom-bar"));
+        Assert.DoesNotContain(gallery.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("bottom-bar"));
         Assert.Null(gallery.FindControl<Button>("GalleryV8ApplyTemplateButton"));
         var export = gallery.FindControl<Button>("GalleryExportButton")!;
         Assert.Contains("primary", export.Classes);
@@ -299,20 +338,25 @@ public sealed class GalleryWorkspaceLayoutTests
         AssertInside(export, toolbar);
         AssertInside((Control)export.Content!, export);
         Assert.Equal(toolbar.Bounds.Width - toolbar.Padding.Right, BoundsIn(export, toolbar).Right, 1);
-        var customize = Assert.Single(library.GetVisualDescendants().OfType<Button>(), button => button.Name == "GalleryCustomizeInStudioButton");
+        var customize = Assert.Single(library.GetVisualDescendants().OfType<Button>(),
+            button => button.Name == "GalleryCustomizeInStudioButton");
         Assert.Same(fixture.Workspace.OpenSelectedTemplateInStudioCommand, customize.Command);
         var workspace = fixture.Workspace.Gallery;
         // History and photo stepping sit in the toolbar, left of the export button.
-        foreach (var (name, command) in new (string, System.Windows.Input.ICommand)[] {
-            ("GalleryUndoButton", workspace.UndoCommand), ("GalleryRedoButton", workspace.RedoCommand),
-            ("GalleryRestorePhotoButton", workspace.RestorePhotoCommand),
-            ("GalleryPreviousPhotoButton", workspace.Session.SelectPreviousPhotoCommand), ("GalleryNextPhotoButton", workspace.Session.SelectNextPhotoCommand) })
+        foreach (var (name, command) in new (string, System.Windows.Input.ICommand)[]
+                 {
+                     ("GalleryUndoButton", workspace.UndoCommand), ("GalleryRedoButton", workspace.RedoCommand),
+                     ("GalleryRestorePhotoButton", workspace.RestorePhotoCommand),
+                     ("GalleryPreviousPhotoButton", workspace.Session.SelectPreviousPhotoCommand),
+                     ("GalleryNextPhotoButton", workspace.Session.SelectNextPhotoCommand)
+                 })
         {
             var button = gallery.FindControl<Button>(name)!;
             Assert.Same(command, button.Command);
             AssertInside(button, toolbar);
             Assert.True(BoundsIn(button, toolbar).Right <= BoundsIn(export, toolbar).Left);
         }
+
         foreach (var name in new[] { "GalleryMoreActionsButton", "GallerySyncSelectedButton" })
         {
             Assert.Null(gallery.FindControl<Button>(name));
@@ -321,9 +365,9 @@ public sealed class GalleryWorkspaceLayoutTests
 
     internal static void AssertExportFormPreferencesLayout(ExportSettingsFormView form, string culture)
     {
-        var exampleText = form.FindControl<TextBlock>("OutputFileNameExampleText")!;
-        var divider = form.FindControl<Border>("OutputPreferencesDivider")!;
-        var setDefaultButton = form.FindControl<Button>("OutputSetDefaultButton")!;
+        var exampleText        = form.FindControl<TextBlock>("OutputFileNameExampleText")!;
+        var divider            = form.FindControl<Border>("OutputPreferencesDivider")!;
+        var setDefaultButton   = form.FindControl<Button>("OutputSetDefaultButton")!;
         var skipDialogCheckBox = form.FindControl<CheckBox>("OutputSkipDialogCheckBox")!;
 
         Assert.True(divider.IsVisible);
@@ -334,9 +378,9 @@ public sealed class GalleryWorkspaceLayoutTests
         AssertInside(setDefaultButton, form);
         AssertInside(skipDialogCheckBox, form);
 
-        var exampleBounds = BoundsIn(exampleText, form);
-        var dividerBounds = BoundsIn(divider, form);
-        var buttonBounds = BoundsIn(setDefaultButton, form);
+        var exampleBounds  = BoundsIn(exampleText, form);
+        var dividerBounds  = BoundsIn(divider, form);
+        var buttonBounds   = BoundsIn(setDefaultButton, form);
         var checkBoxBounds = BoundsIn(skipDialogCheckBox, form);
 
         Assert.True(dividerBounds.Top >= exampleBounds.Bottom - 0.5,
@@ -358,46 +402,51 @@ public sealed class GalleryWorkspaceLayoutTests
     }
 
     internal static Rect BoundsIn(Control control, Visual parent) => new(
-        control.TranslatePoint(default, parent) ?? throw new InvalidOperationException("The layout control is detached."), control.Bounds.Size);
+        control.TranslatePoint(default, parent) ??
+        throw new InvalidOperationException("The layout control is detached."), control.Bounds.Size);
 
     internal static void AssertInside(Control control, Control container)
     {
         var bounds = BoundsIn(control, container);
-        Assert.True(bounds.Width > 0 && bounds.Height > 0, $"{control.Name ?? control.GetType().Name} has no layout area.");
+        Assert.True(bounds.Width > 0 && bounds.Height > 0,
+            $"{control.Name ?? control.GetType().Name} has no layout area.");
         Assert.True(bounds.Left >= -1 && bounds.Top >= -1
-            && bounds.Right <= container.Bounds.Width + 1 && bounds.Bottom <= container.Bounds.Height + 1,
+                                      && bounds.Right <= container.Bounds.Width + 1 &&
+                                      bounds.Bottom <= container.Bounds.Height + 1,
             $"{control.Name ?? control.GetType().Name} {bounds} overflows {container.Name ?? container.GetType().Name} {container.Bounds.Size}.");
     }
 
     internal sealed class Fixture : IDisposable
     {
         private readonly ServiceProvider _services;
-        private readonly string _culture;
-        private readonly int _width;
-        private readonly int _height;
-        private readonly string _directory;
+        private readonly string          _culture;
+        private readonly int             _width;
+        private readonly int             _height;
+        private readonly string          _directory;
 
         public Fixture(string culture, int width, int height, string? outputDirectory = null)
         {
             _culture = culture;
-            _width = width;
-            _height = height;
+            _width   = width;
+            _height  = height;
             _directory = outputDirectory ?? Environment.GetEnvironmentVariable("PARERGON_GALLERY_UI_REVIEW_DIRECTORY")
                 ?? Path.Combine(RepositoryRoot(), "build", "gallery-simplified-review");
             Directory.CreateDirectory(_directory);
             Sample = new TemplatePreviewRegistry().TryGetSample("v8.classic-camera")
-                ?? throw new InvalidOperationException("The bundled Classic Camera photo sample is missing.");
+                     ?? throw new InvalidOperationException("The bundled Classic Camera photo sample is missing.");
             var localization = new LocalizationService(culture, preferencePath: null);
             localization.Initialize();
             _services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(localization)
                 .AddSingleton<IImageMetadataSource>(new SampleMetadataSource(Sample.Registration.Metadata))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-
-                .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(_directory, "absent-library-" + Guid.NewGuid().ToString("N")) })
+                .AddSingleton(new TemplateLibraryStoreOptions
+                {
+                    DirectoryPath = Path.Combine(_directory, "absent-library-" + Guid.NewGuid().ToString("N"))
+                })
                 .BuildServiceProvider();
             Workspace = _services.GetRequiredService<WorkspaceViewModel>();
-            Window = new MainWindow(localization) { DataContext = Workspace, Width = width, Height = height };
+            Window    = new MainWindow(localization) { DataContext = Workspace, Width = width, Height = height };
             Arrange();
         }
 
@@ -405,10 +454,12 @@ public sealed class GalleryWorkspaceLayoutTests
         {
             get;
         }
+
         public WorkspaceViewModel Workspace
         {
             get;
         }
+
         public TemplatePreviewSample Sample
         {
             get;
@@ -419,15 +470,18 @@ public sealed class GalleryWorkspaceLayoutTests
             var gallery = Workspace.Gallery;
             await gallery.InitializeAsync(TestContext.Current.CancellationToken);
             await gallery.Session.AddImagesAsync([Sample.FilePath]);
-            var photo = Assert.Single(gallery.Session.Images);
+            var photo    = Assert.Single(gallery.Session.Images);
             var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
             while (!gallery.Session.HasSourceImage || photo.Metadata.CameraModel is null)
             {
-                Assert.True(DateTime.UtcNow < deadline, "The fixed-metadata sample failed to load: " + gallery.Session.StatusMessage);
+                Assert.True(DateTime.UtcNow < deadline,
+                    "The fixed-metadata sample failed to load: " + gallery.Session.StatusMessage);
                 await Task.Delay(20, TestContext.Current.CancellationToken);
             }
+
             photo.IsSelected = true;
-            gallery.SelectedTemplate = gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
+            gallery.SelectedTemplate =
+                gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
             Assert.False(gallery.HasError, gallery.Error);
             Assert.NotNull(gallery.ActiveInstance);
             Arrange();
@@ -450,6 +504,7 @@ public sealed class GalleryWorkspaceLayoutTests
                 child.InvalidateMeasure();
                 child.InvalidateArrange();
             }
+
             content.InvalidateMeasure();
             content.InvalidateArrange();
             content.Measure(size);
@@ -461,7 +516,7 @@ public sealed class GalleryWorkspaceLayoutTests
         public void CaptureControl(Control control, string name)
         {
             var application = Application.Current!;
-            var original = application.RequestedThemeVariant;
+            var original    = application.RequestedThemeVariant;
             try
             {
                 foreach (var (variant, suffix) in new[] { (ThemeVariant.Light, ""), (ThemeVariant.Dark, "-dark") })
@@ -470,10 +525,12 @@ public sealed class GalleryWorkspaceLayoutTests
                     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                     control.Measure(Size.Infinity);
                     control.Arrange(new Rect(control.DesiredSize));
-                    var size = new PixelSize(Math.Max(1, (int)Math.Ceiling(control.Bounds.Width)), Math.Max(1, (int)Math.Ceiling(control.Bounds.Height)));
+                    var size = new PixelSize(Math.Max(1, (int)Math.Ceiling(control.Bounds.Width)),
+                        Math.Max(1, (int)Math.Ceiling(control.Bounds.Height)));
                     using var bitmap = new RenderTargetBitmap(size);
                     bitmap.Render(control);
-                    bitmap.Save(Path.Combine(_directory, $"{name}-{_culture}{suffix}.png"), PngBitmapEncoderOptions.Default);
+                    bitmap.Save(Path.Combine(_directory, $"{name}-{_culture}{suffix}.png"),
+                        PngBitmapEncoderOptions.Default);
                 }
             }
             finally
@@ -485,7 +542,7 @@ public sealed class GalleryWorkspaceLayoutTests
         public void Capture(string workspace)
         {
             var application = Application.Current!;
-            var original = application.RequestedThemeVariant;
+            var original    = application.RequestedThemeVariant;
             try
             {
                 foreach (var (variant, suffix) in new[] { (ThemeVariant.Light, ""), (ThemeVariant.Dark, "-dark") })
@@ -494,7 +551,8 @@ public sealed class GalleryWorkspaceLayoutTests
                     Arrange();
                     using var bitmap = new RenderTargetBitmap(new PixelSize(_width, _height));
                     bitmap.Render((Visual)Window.Content!);
-                    bitmap.Save(Path.Combine(_directory, $"{workspace}-{_culture}-{_width}x{_height}{suffix}.png"), PngBitmapEncoderOptions.Default);
+                    bitmap.Save(Path.Combine(_directory, $"{workspace}-{_culture}-{_width}x{_height}{suffix}.png"),
+                        PngBitmapEncoderOptions.Default);
                 }
             }
             finally
@@ -513,13 +571,16 @@ public sealed class GalleryWorkspaceLayoutTests
 
         private static string RepositoryRoot()
         {
-            for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+            for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
+                 directory is not null;
+                 directory = directory.Parent)
             {
                 if (File.Exists(Path.Combine(directory.FullName, "Parergon.slnx")))
                 {
                     return directory.FullName;
                 }
             }
+
             return Directory.GetCurrentDirectory();
         }
     }

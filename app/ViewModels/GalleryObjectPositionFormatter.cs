@@ -8,7 +8,8 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
 {
     private sealed record PathStep(ContainerNode Parent, ChildSlot Slot, int Index);
 
-    public static string Format(TemplateDefinition? definition, CapabilityTarget target, ILocalizationService localization)
+    public static string Format(TemplateDefinition? definition, CapabilityTarget target,
+        ILocalizationService localization)
     {
         if (target is TemplateCapabilityTarget)
         {
@@ -24,7 +25,8 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
     }
 
     /// <summary>The frame edge or overlay an object sits in, used to group inspector cards.</summary>
-    public static string FormatRegion(TemplateDefinition? definition, CapabilityTarget target, ILocalizationService localization)
+    public static string FormatRegion(TemplateDefinition? definition, CapabilityTarget target,
+        ILocalizationService localization)
     {
         if (target is TemplateCapabilityTarget)
         {
@@ -37,13 +39,15 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
         }
 
         var formatter = new GalleryObjectPositionFormatter(definition, localization);
-        return formatter.Owner(target) is { } bar ? formatter.BarName(bar)
+        return formatter.Owner(target) is { } bar
+            ? formatter.BarName(bar)
             : formatter.Text("Gallery_PositionUnplaced", "Unplaced content");
     }
 
     private InfoBar? Owner(CapabilityTarget target) => target switch
     {
-        NodeCapabilityTarget node => definition.InfoBars.FirstOrDefault(bar => FindPath(bar.Root, node.NodeId) is not null),
+        NodeCapabilityTarget node => definition.InfoBars.FirstOrDefault(bar =>
+            FindPath(bar.Root, node.NodeId) is not null),
         InfoBarCapabilityTarget bar => definition.FindBar(bar.InfoBarId),
         _ => null,
     };
@@ -56,7 +60,8 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
         }
 
         IReadOnlyList<string> relative = target is NodeCapabilityTarget nodeTarget
-            ? NodePath(infoBar.Root, nodeTarget.NodeId) : [];
+            ? NodePath(infoBar.Root, nodeTarget.NodeId)
+            : [];
         return string.Join(" · ", new[] { BarName(infoBar) }.Concat(relative));
     }
 
@@ -80,12 +85,14 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
             var step = path[index];
             // A named ancestor is a user-authored region. The target's own name
             // already appears in its card heading, so keep its structural slot.
-            if (step.Slot.Node is ContainerNode named && named.NodeId != nodeId && !string.IsNullOrWhiteSpace(named.DisplayName))
+            if (step.Slot.Node is ContainerNode named && named.NodeId != nodeId &&
+                !string.IsNullOrWhiteSpace(named.DisplayName))
             {
                 parts.Add(named.DisplayName);
                 precedingRow = null;
                 continue;
             }
+
             if (step.Parent.Layout is StackLayout { Direction: StackDirection.Vertical })
             {
                 precedingRow = step.Index + 1;
@@ -93,15 +100,21 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
             }
             else if (step.Parent.Layout is StackLayout horizontal)
             {
-                var isRow = index > 0 && path[index - 1].Parent.Layout is StackLayout { Direction: StackDirection.Vertical };
+                var isRow = index > 0 && path[index - 1].Parent.Layout is StackLayout
+                {
+                    Direction: StackDirection.Vertical
+                };
                 if (isRow && precedingRow is { } row)
                 {
                     parts[^1] = Number("Gallery_PositionRowItem", "Row {0}, item {1}", row, step.Index + 1);
                 }
                 else
                 {
-                    parts.Add(isRow ? Number("Gallery_PositionItem", "Item {0}", step.Index + 1) : HorizontalSlot(step, horizontal));
+                    parts.Add(isRow
+                        ? Number("Gallery_PositionItem", "Item {0}", step.Index + 1)
+                        : HorizontalSlot(step, horizontal));
                 }
+
                 precedingRow = null;
             }
             else if (step.Parent.Layout is GridLayout)
@@ -112,6 +125,7 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
                 precedingRow = null;
             }
         }
+
         return parts;
     }
 
@@ -126,12 +140,15 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
 
     private string AutomaticHorizontalSlot(PathStep step, StackLayout layout)
     {
-        var children = step.Parent.Children;
-        var node = step.Slot.Node;
+        var children    = step.Parent.Children;
+        var node        = step.Slot.Node;
         var information = node is ContainerNode && ContainsText(node);
-        var beforeFill = children.Take(step.Index).Any(slot => slot.Node.Size?.Width is FillAxisSize);
-        var afterFill = children.Skip(step.Index + 1).Any(slot => slot.Node.Size?.Width is FillAxisSize);
-        if (node.Size?.Width is FillAxisSize && node is ContainerNode { Layout: StackLayout { Direction: StackDirection.Vertical } column })
+        var beforeFill  = children.Take(step.Index).Any(slot => slot.Node.Size?.Width is FillAxisSize);
+        var afterFill   = children.Skip(step.Index + 1).Any(slot => slot.Node.Size?.Width is FillAxisSize);
+        if (node.Size?.Width is FillAxisSize && node is ContainerNode
+            {
+                Layout: StackLayout { Direction: StackDirection.Vertical } column
+            })
         {
             return column.CrossAlign switch
             {
@@ -141,18 +158,28 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
                 _ => Number("Gallery_PositionColumn", "Column {0}", step.Index + 1),
             };
         }
+
         if (step.Index == 0 && (layout.MainAlign == MainAlignment.Start || afterFill))
         {
-            return information ? Text("Gallery_PositionLeftInformation", "Left information") : Text("Gallery_PositionLeftEnd", "Left end");
+            return information
+                ? Text("Gallery_PositionLeftInformation", "Left information")
+                : Text("Gallery_PositionLeftEnd", "Left end");
         }
+
         if (step.Index == children.Length - 1 && (layout.MainAlign == MainAlignment.End || beforeFill))
         {
-            return information ? Text("Gallery_PositionRightInformation", "Right information") : Text("Gallery_PositionRightEnd", "Right end");
+            return information
+                ? Text("Gallery_PositionRightInformation", "Right information")
+                : Text("Gallery_PositionRightEnd", "Right end");
         }
+
         if (children.Length == 1 && layout.MainAlign == MainAlignment.Center)
         {
-            return information ? Text("Gallery_PositionCenterInformation", "Center information") : Text("Gallery_PositionCenter", "Center");
+            return information
+                ? Text("Gallery_PositionCenterInformation", "Center information")
+                : Text("Gallery_PositionCenter", "Center");
         }
+
         return Number(node is ContainerNode ? "Gallery_PositionColumn" : "Gallery_PositionItem",
             node is ContainerNode ? "Column {0}" : "Item {0}", step.Index + 1);
     }
@@ -160,11 +187,12 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
     private string BarName(InfoBar bar)
     {
         var label = BarRegion(bar);
-        var all = definition.InfoBars.ToList();
+        var all   = definition.InfoBars.ToList();
         if (all.Count(item => BarRegion(item) == label) > 1)
         {
             label += " · " + Number("Gallery_PositionPlacementNumber", "Placement {0}", all.IndexOf(bar) + 1);
         }
+
         return label;
     }
 
@@ -178,7 +206,8 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
         var region = overlay.Reference switch
         {
             CanvasOverlayReference => Text("Gallery_PositionCanvasOverlay", "Canvas overlay"),
-            FrameSideOverlayReference reference => Number("Gallery_PositionBarOverlay", "Overlay on {0}", FramePosition(reference.Side)),
+            FrameSideOverlayReference reference => Number("Gallery_PositionBarOverlay", "Overlay on {0}",
+                FramePosition(reference.Side)),
             _ => Text("Gallery_PositionOverlay", "Over photo"),
         };
         return region + " · " + Text("OverlayPosition_" + overlay.Anchor, overlay.Anchor.ToString());
@@ -216,12 +245,16 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
             path.Insert(0, new(container, slot, index));
             return path;
         }
+
         return null;
     }
 
     private static bool ContainsText(DesignNode node) => node is TextNode
-        || node is ContainerNode container && container.Children.Any(slot => ContainsText(slot.Node));
+                                                         || node is ContainerNode container &&
+                                                         container.Children.Any(slot => ContainsText(slot.Node));
+
     private string Text(string key, string fallback) => localization.Get(key, fallback);
+
     private string Number(string key, string fallback, params object?[] values) =>
         string.Format(localization.Culture, Text(key, fallback), values);
 }

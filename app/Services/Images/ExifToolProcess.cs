@@ -11,7 +11,8 @@ public sealed class ExifToolProcess
 {
     private const int TimeoutMilliseconds = 30_000;
 
-    private static readonly string[] RequestedTags = [
+    private static readonly string[] RequestedTags =
+    [
         "FileName",
         "Make",
         "Model",
@@ -72,18 +73,19 @@ public sealed class ExifToolProcess
         var fullImagePath = Path.GetFullPath(imagePath);
         if (!File.Exists(fullImagePath))
         {
-            throw new FileNotFoundException("The image file for ExifTool metadata reading was not found.", fullImagePath);
+            throw new FileNotFoundException("The image file for ExifTool metadata reading was not found.",
+                fullImagePath);
         }
 
-        var startInfo = CreateStartInfo();
-        using var process = new Process { StartInfo = startInfo };
+        var       startInfo = CreateStartInfo();
+        using var process   = new Process { StartInfo = startInfo };
         if (!process.Start())
         {
             throw new InvalidOperationException("ExifTool process did not start.");
         }
 
         var standardOutputTask = process.StandardOutput.ReadToEndAsync();
-        var standardErrorTask = process.StandardError.ReadToEndAsync();
+        var standardErrorTask  = process.StandardError.ReadToEndAsync();
         using (var standardInput = process.StandardInput)
         {
             standardInput.WriteLine(fullImagePath);
@@ -97,7 +99,7 @@ public sealed class ExifToolProcess
         }
 
         var standardOutput = standardOutputTask.GetAwaiter().GetResult();
-        var standardError = standardErrorTask.GetAwaiter().GetResult();
+        var standardError  = standardErrorTask.GetAwaiter().GetResult();
         if (process.ExitCode != 0)
         {
             throw new InvalidDataException(
@@ -111,15 +113,15 @@ public sealed class ExifToolProcess
     {
         var startInfo = new ProcessStartInfo
         {
-            FileName = IsPerlScript ? "/usr/bin/perl" : _executablePath,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardInput = true,
+            FileName               = IsPerlScript ? "/usr/bin/perl" : _executablePath,
+            UseShellExecute        = false,
+            CreateNoWindow         = true,
+            RedirectStandardInput  = true,
             RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            RedirectStandardError  = true,
+            StandardInputEncoding  = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             StandardOutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
-            StandardErrorEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            StandardErrorEncoding  = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
         };
         if (IsPerlScript)
         {
@@ -173,7 +175,8 @@ public sealed class ExifToolProcess
         }
 
         var runtimeDirectory = Path.GetDirectoryName(_executablePath)
-            ?? throw new InvalidOperationException("ExifTool executable path has no parent directory.");
+                               ?? throw new InvalidOperationException(
+                                   "ExifTool executable path has no parent directory.");
         if (IsPerlScript)
         {
             foreach (var relativePath in new[] { "Image/ExifTool.pm", "File/RandomAccess.pm" })
@@ -184,10 +187,13 @@ public sealed class ExifToolProcess
                     throw new FileNotFoundException("ExifTool Perl support files were not deployed.", modulePath);
                 }
             }
+
             if (!File.Exists("/usr/bin/perl"))
             {
-                throw new FileNotFoundException("The system Perl interpreter required by ExifTool was not found.", "/usr/bin/perl");
+                throw new FileNotFoundException("The system Perl interpreter required by ExifTool was not found.",
+                    "/usr/bin/perl");
             }
+
             return;
         }
 

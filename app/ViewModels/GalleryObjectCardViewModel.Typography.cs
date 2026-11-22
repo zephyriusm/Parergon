@@ -9,7 +9,7 @@ namespace Parergon.App.ViewModels;
 public sealed partial class GalleryObjectCardViewModel
 {
     private readonly ContainerOutputContext? _fontSizeOutputContext;
-    private AsyncRelayCommand? _resetFontSizeCommand;
+    private          AsyncRelayCommand?      _resetFontSizeCommand;
 
     /// <summary>The rows of a composite card that have a size of their own.</summary>
     private GalleryObjectCardViewModel[] SizedRows => [.. _rows.Where(row => row.FontSizeField is not null)];
@@ -20,19 +20,26 @@ public sealed partial class GalleryObjectCardViewModel
     /// when the card is split.
     /// </summary>
     public bool SharesFontSize => FontSizeField is null && SizedRows.Length != 0;
-    public bool HasFontSizeControl => FontSizeField is not null || SharesFontSize;
+
+    public bool HasFontSizeControl     => FontSizeField is not null || SharesFontSize;
     public bool HasWeightOrSizeControl => HasWeightControl || HasFontSizeControl;
 
     /// <summary>
     /// The unit the size box shows. Only the box changes with it: the field behind it always holds du,
     /// and points are converted for the photo in view.
     /// </summary>
-    public FontSizeUnit FontSizeUnit { get; init; } = FontSizeDisplay.Unit;
+    public FontSizeUnit FontSizeUnit
+    {
+        get;
+        init;
+    } = FontSizeDisplay.Unit;
+
     public string FontSizeUnitLabel => FontSizeDisplay.Label(FontSizeUnit);
 
     public bool CanEditFontSize => SharesFontSize
         ? SizedRows.All(row => row.CanEditFontSize)
-        : FontSizeField?.IsEditable == true && (FontSizeUnit == FontSizeUnit.Du || _fontSizeOutputContext?.OutputPpi is > 0);
+        : FontSizeField?.IsEditable == true &&
+          (FontSizeUnit == FontSizeUnit.Du || _fontSizeOutputContext?.OutputPpi is > 0);
 
     public string FontSizeHint => SharesFontSize
         ? Text("Gallery_SharedFontSizeHint", "Font size of the first item. The other items are scaled with it.")
@@ -67,6 +74,7 @@ public sealed partial class GalleryObjectCardViewModel
                 ScaleRows(value);
                 return;
             }
+
             if (!CanEditFontSize || FontSizeField is not { } editor)
             {
                 return;
@@ -95,7 +103,9 @@ public sealed partial class GalleryObjectCardViewModel
 
             return;
         }
-        GalleryFieldEditorViewModel[] sizes = [.. SizedRows.Select(row => row.FontSizeField!).Where(editor => editor.IsEditable)];
+
+        GalleryFieldEditorViewModel[] sizes =
+            [.. SizedRows.Select(row => row.FontSizeField!).Where(editor => editor.IsEditable)];
         if (sizes.Length != 0 && _resetAppearance is not null)
         {
             await _resetAppearance(sizes);
@@ -112,7 +122,7 @@ public sealed partial class GalleryObjectCardViewModel
         var rows = SizedRows;
         var unit = FontSizeUnit;
         if (!CanEditFontSize || !FontSizeDisplay.TryNormalize(unit, text, out var normalized)
-            || !TryPoints(normalized, out var target))
+                             || !TryPoints(normalized, out var target))
         {
             return;
         }
@@ -125,6 +135,7 @@ public sealed partial class GalleryObjectCardViewModel
                 return;
             }
         }
+
         var ratio = target / sizes[0];
         ratio = Math.Min(ratio, sizes.Min(size => FontSizeDisplay.Maximum(unit) / size));
         ratio = Math.Max(ratio, sizes.Max(size => FontSizeDisplay.Minimum(unit) / size));
@@ -136,15 +147,19 @@ public sealed partial class GalleryObjectCardViewModel
         for (var index = 0; index < rows.Length; index++)
         {
             // The first row takes what was typed; the others are rounded as a typed size would be.
-            var next = index == 0 && ratio == target / sizes[0] ? normalized : FontSizeDisplay.Format(unit, sizes[index] * ratio);
+            var next = index == 0 && ratio == target / sizes[0]
+                ? normalized
+                : FontSizeDisplay.Format(unit, sizes[index] * ratio);
             if (next != rows[index].FontSizeText)
             {
                 rows[index].FontSizeText = next;
             }
         }
+
         OnPropertyChanged(nameof(FontSizeText));
     }
 
     private static bool TryPoints(string? text, out double points) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out points) && double.IsFinite(points) && points > 0;
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out points) &&
+        double.IsFinite(points) && points > 0;
 }

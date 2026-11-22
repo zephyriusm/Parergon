@@ -20,20 +20,28 @@ public sealed class NativePreviewDiagnosticsTests
     public void Diagnostic_ABI_and_inclusive_stage_mapping_are_explicit()
     {
         Assert.Equal(288U, NativePreviewDiagnosticsRaw.Size);
-        Assert.Equal(8, Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.Layers)).ToInt32());
-        Assert.Equal(40, Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.TotalMicroseconds)).ToInt32());
-        Assert.Equal(280, Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.FramePublishMicroseconds)).ToInt32());
+        Assert.Equal(8,
+            Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.Layers)).ToInt32());
+        Assert.Equal(40,
+            Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.TotalMicroseconds))
+                .ToInt32());
+        Assert.Equal(280,
+            Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.FramePublishMicroseconds))
+                .ToInt32());
         Assert.Equal(376U, NativePreviewDiagnosticsV2Raw.Size);
-        Assert.Equal(288, Marshal.OffsetOf<NativePreviewDiagnosticsV2Raw>(nameof(NativePreviewDiagnosticsV2Raw.ProfileResolveMicroseconds)).ToInt32());
-        Assert.Equal(368, Marshal.OffsetOf<NativePreviewDiagnosticsV2Raw>(nameof(NativePreviewDiagnosticsV2Raw.MixedRows)).ToInt32());
+        Assert.Equal(288,
+            Marshal.OffsetOf<NativePreviewDiagnosticsV2Raw>(nameof(NativePreviewDiagnosticsV2Raw
+                .ProfileResolveMicroseconds)).ToInt32());
+        Assert.Equal(368,
+            Marshal.OffsetOf<NativePreviewDiagnosticsV2Raw>(nameof(NativePreviewDiagnosticsV2Raw.MixedRows)).ToInt32());
         var raw = new NativePreviewDiagnosticsRaw
         {
-            TotalMicroseconds = 100_000,
-            BackgroundBlurMicroseconds = 50_000,
-            BackgroundDownsampleMicroseconds = 10_000,
+            TotalMicroseconds                        = 100_000,
+            BackgroundBlurMicroseconds               = 50_000,
+            BackgroundDownsampleMicroseconds         = 10_000,
             BackgroundGaussianHorizontalMicroseconds = 15_000,
-            BackgroundGaussianVerticalMicroseconds = 15_000,
-            BackgroundUpsampleMicroseconds = 10_000,
+            BackgroundGaussianVerticalMicroseconds   = 15_000,
+            BackgroundUpsampleMicroseconds           = 10_000,
         };
         var timing = raw.ToTiming();
         Assert.Equal(100, timing.TotalMilliseconds);
@@ -51,8 +59,10 @@ public sealed class NativePreviewDiagnosticsTests
         Assert.Equal("cumulative-worker-duration", detailed.PhotoComposite.TimingSemantics);
         Assert.Equal(10, Assert.Single(detailed.Stages, stage => stage.Stage == "source_place").Milliseconds);
         // Worker durations are preserved even when they exceed the parent wall time.
-        Assert.Equal(20, Assert.Single(detailed.PhotoComposite.Stages, stage => stage.Stage == "transform_create").Milliseconds);
-        Assert.Null(new NativePreviewDiagnosticsV2Raw { Preview = new NativePreviewDiagnosticsRaw { Version = 1 } }.ToTiming().PhotoComposite);
+        Assert.Equal(20,
+            Assert.Single(detailed.PhotoComposite.Stages, stage => stage.Stage == "transform_create").Milliseconds);
+        Assert.Null(new NativePreviewDiagnosticsV2Raw { Preview = new NativePreviewDiagnosticsRaw { Version = 1 } }
+            .ToTiming().PhotoComposite);
     }
 
     [Theory]
@@ -64,32 +74,34 @@ public sealed class NativePreviewDiagnosticsTests
         using var services = new ServiceCollection().AddWatermarkApplication()
             .AddSingleton(new ApplicationConfigurationService(null, null))
             .AddSingleton<IImageMetadataSource, SampleMetadata>().BuildServiceProvider();
-        var source = services.GetRequiredService<ImageService>().Open(Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png"));
-        using var proxy = V8PipelineTestFixtures.Proxy(source);
-        var plan = V8PipelineTestFixtures.Plan(services, source, "bury_frame");
-        var full = V8PipelineTestFixtures.Render(services, plan, proxy, layers: false);
-        using var reference = full.Bitmap;
+        var source = services.GetRequiredService<ImageService>()
+            .Open(Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png"));
+        using var proxy       = V8PipelineTestFixtures.Proxy(source);
+        var       plan        = V8PipelineTestFixtures.Plan(services, source, "bury_frame");
+        var       full        = V8PipelineTestFixtures.Render(services, plan, proxy, layers: false);
+        using var reference   = full.Bitmap;
         using var diagnostics = new PreviewPerformanceDiagnostics(true);
         for (var round = 0; round < 2; round++)
         {
             using var operation = diagnostics.Start("native-detail", "builtin.bury-frame")!;
-            using var context = operation.Enter("worker");
-            var result = V8PipelineTestFixtures.RenderDiagnostic(services, plan, proxy, useLayers);
-            using var measured = result.Bitmap;
+            using var context   = operation.Enter("worker");
+            var       result    = V8PipelineTestFixtures.RenderDiagnostic(services, plan, proxy, useLayers);
+            using var measured  = result.Bitmap;
             PreviewTimingOperation.RecordCurrentNative(result.Diagnostics.ToTiming());
             var layers = result.Diagnostics.Preview.Layers;
             if (useLayers)
             {
                 PreviewTimingOperation.RecordCurrentLayers(new PreviewLayerTiming(layers.BaseReused != 0,
-                layers.CachedPixelBytes, layers.CachedBases, layers.BaseRenderMicroseconds / 1000d, layers.ContentRenderMicroseconds / 1000d));
+                    layers.CachedPixelBytes, layers.CachedBases, layers.BaseRenderMicroseconds / 1000d,
+                    layers.ContentRenderMicroseconds / 1000d));
             }
 
             operation.Complete("completed");
             Assert.Equal(ReadPixels(reference), ReadPixels(measured));
-            var report = diagnostics.RecentReports[^1];
-            var native = Assert.IsType<PreviewNativeTiming>(report.Native);
-            var photo = Assert.IsType<PreviewPhotoCompositeTiming>(native.PhotoComposite);
-            var sourcePlace = Assert.Single(native.Stages, stage => stage.Stage == "source_place").Milliseconds;
+            var report       = diagnostics.RecentReports[^1];
+            var native       = Assert.IsType<PreviewNativeTiming>(report.Native);
+            var photo        = Assert.IsType<PreviewPhotoCompositeTiming>(native.PhotoComposite);
+            var sourcePlace  = Assert.Single(native.Stages, stage => stage.Stage == "source_place").Milliseconds;
             var photoPrepare = Assert.Single(native.Stages, stage => stage.Stage == "photo_prepare").Milliseconds;
             Assert.Equal("cumulative-worker-duration", photo.TimingSemantics);
             Assert.All(photo.Stages, stage => Assert.InRange(stage.Milliseconds, 0, double.MaxValue));
@@ -108,11 +120,16 @@ public sealed class NativePreviewDiagnosticsTests
             else
             {
                 Assert.True(cover.Milliseconds > 0);
-                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_downsample").Milliseconds > 0);
-                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_gaussian_horizontal").Milliseconds > 0);
-                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_gaussian_vertical").Milliseconds > 0);
-                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_upsample").Milliseconds > 0);
+                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_downsample").Milliseconds >
+                            0);
+                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_gaussian_horizontal")
+                    .Milliseconds > 0);
+                Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "background_gaussian_vertical")
+                    .Milliseconds > 0);
+                Assert.True(
+                    Assert.Single(native.Stages, stage => stage.Stage == "background_upsample").Milliseconds > 0);
             }
+
             Assert.True(Assert.Single(native.Stages, stage => stage.Stage == "output_pack").Milliseconds > 0);
             Assert.Contains(report.Stages, stage => stage.Stage == "worker.bitmap_copy");
         }
@@ -121,12 +138,13 @@ public sealed class NativePreviewDiagnosticsTests
     private static byte[] ReadPixels(WriteableBitmap bitmap)
     {
         using var pixels = bitmap.Lock();
-        var stride = pixels.Size.Width * 4;
-        var copy = new byte[stride * pixels.Size.Height];
+        var       stride = pixels.Size.Width * 4;
+        var       copy   = new byte[stride * pixels.Size.Height];
         for (var y = 0; y < pixels.Size.Height; y++)
         {
             Marshal.Copy(IntPtr.Add(pixels.Address, y * pixels.RowBytes), copy, y * stride, stride);
         }
+
         return copy;
     }
 
@@ -134,9 +152,7 @@ public sealed class NativePreviewDiagnosticsTests
     {
         public ImageMetadata Read(ImageMetadataReadRequest request) => new()
         {
-            CameraMake = "NIKON CORPORATION",
-            CameraModel = "NIKON Z50_2",
-            Iso = 100,
+            CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z50_2", Iso = 100,
         };
     }
 }

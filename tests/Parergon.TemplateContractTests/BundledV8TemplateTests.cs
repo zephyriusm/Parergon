@@ -19,8 +19,8 @@ public sealed class BundledV8TemplateTests : IDisposable
     public async Task Formal_template_loads_as_a_deterministic_detached_v8_revision_without_creating_the_user_store()
     {
         var catalog = CreateCatalog();
-        var first = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
-        var second = await catalog.LoadAsync(first.TemplateId, TestContext.Current.CancellationToken);
+        var first   = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
+        var second  = await catalog.LoadAsync(first.TemplateId, TestContext.Current.CancellationToken);
         Assert.Equal(TemplateSourceKind.BuiltIn, first.Source);
         Assert.Equal(9, first.CurrentRevision.Snapshot.Definition.FormatVersion);
         Assert.Equal(1, first.CurrentRevision.ContentRevision);
@@ -38,20 +38,24 @@ public sealed class BundledV8TemplateTests : IDisposable
     [Fact]
     public async Task Builtin_is_read_only_and_save_as_publishes_an_independent_user_revision()
     {
-        var catalog = CreateCatalog();
-        var builtin = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
+        var catalog  = CreateCatalog();
+        var builtin  = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
         var metadata = TemplateEntryMetadata.FromDocument(builtin);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => catalog.SaveAsync(builtin.TemplateId, builtin.EntryVersion,
+        await Assert.ThrowsAsync<InvalidOperationException>(() => catalog.SaveAsync(builtin.TemplateId,
+            builtin.EntryVersion,
             metadata, builtin.CurrentRevision.Snapshot, TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => catalog.RenameAsync(builtin.TemplateId, builtin.EntryVersion,
+        await Assert.ThrowsAsync<InvalidOperationException>(() => catalog.RenameAsync(builtin.TemplateId,
+            builtin.EntryVersion,
             "Renamed", TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => catalog.DeleteAsync(builtin.TemplateId, builtin.EntryVersion,
+        await Assert.ThrowsAsync<InvalidOperationException>(() => catalog.DeleteAsync(builtin.TemplateId,
+            builtin.EntryVersion,
             TestContext.Current.CancellationToken));
         Assert.False(Directory.Exists(UserDirectory));
 
-        var draft = StudioDraft.FromLibrary(builtin);
+        var draft   = StudioDraft.FromLibrary(builtin);
         var service = new StudioSaveService(catalog);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(draft, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.SaveAsync(draft, TestContext.Current.CancellationToken));
         var written = await service.SaveAsAsync(draft, "My classic design", TestContext.Current.CancellationToken);
         Assert.Equal(TemplateSourceKind.User, written.Document.Source);
         Assert.NotEqual(builtin.TemplateId, written.Document.TemplateId);
@@ -59,10 +63,12 @@ public sealed class BundledV8TemplateTests : IDisposable
         Assert.Equal(builtin.TemplateId, written.Document.Origin!.TemplateId);
         Assert.Equal(written.Document.TemplateId, draft.SaveTarget!.TemplateId);
         Assert.False(draft.HasUnsavedChanges);
-        Assert.Equal(builtin.CurrentRevision.Snapshot.ContentHash, written.Document.CurrentRevision.Snapshot.ContentHash);
+        Assert.Equal(builtin.CurrentRevision.Snapshot.ContentHash,
+            written.Document.CurrentRevision.Snapshot.ContentHash);
         var reread = await catalog.LoadAsync(builtin.TemplateId, TestContext.Current.CancellationToken);
         Assert.Equal(_serializer.Serialize(builtin), _serializer.Serialize(reread));
-        Assert.Equal(8, (await catalog.LoadAllAsync(TestContext.Current.CancellationToken)).Count(result => result.IsSuccess));
+        Assert.Equal(8,
+            (await catalog.LoadAllAsync(TestContext.Current.CancellationToken)).Count(result => result.IsSuccess));
     }
 
     [Fact]
@@ -71,15 +77,14 @@ public sealed class BundledV8TemplateTests : IDisposable
         var catalog = CreateCatalog();
         var builtin = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
         Directory.CreateDirectory(UserDirectory);
-        var forged = builtin with
-        {
-            Name = "An attempted shadow"
-        };
-        await File.WriteAllTextAsync(Path.Combine(UserDirectory, builtin.TemplateId + ".json"), _serializer.Serialize(forged), TestContext.Current.CancellationToken);
+        var forged = builtin with { Name = "An attempted shadow" };
+        await File.WriteAllTextAsync(Path.Combine(UserDirectory, builtin.TemplateId + ".json"),
+            _serializer.Serialize(forged), TestContext.Current.CancellationToken);
         var entries = await catalog.LoadAllAsync(TestContext.Current.CancellationToken);
         Assert.Single(entries, result => result.IsSuccess && result.Document!.TemplateId == builtin.TemplateId);
         Assert.Single(entries, result => result.Error is JsonException);
-        Assert.Equal(builtin.Name, (await catalog.LoadAsync(builtin.TemplateId, TestContext.Current.CancellationToken)).Name);
+        Assert.Equal(builtin.Name,
+            (await catalog.LoadAsync(builtin.TemplateId, TestContext.Current.CancellationToken)).Name);
     }
 
     [Fact]
@@ -92,7 +97,8 @@ public sealed class BundledV8TemplateTests : IDisposable
         var entries = await catalog.LoadAllAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, entries.Count);
         Assert.All(entries, result => Assert.IsType<JsonException>(result.Error));
-        await Assert.ThrowsAsync<JsonException>(() => catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<JsonException>(() =>
+            catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -102,29 +108,35 @@ public sealed class BundledV8TemplateTests : IDisposable
         CopyFormalTemplate(Path.Combine(directory, "valid"));
         var invalidDirectory = Path.Combine(directory, "invalid");
         CopyFormalTemplate(invalidDirectory);
-        var path = Path.Combine(invalidDirectory, "template.json");
+        var path  = Path.Combine(invalidDirectory, "template.json");
         var entry = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(path, entry.Replace("\"name\":", "\"name\": \"duplicate\", \"name\":", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(path,
+            entry.Replace("\"name\":", "\"name\": \"duplicate\", \"name\":", StringComparison.Ordinal),
+            TestContext.Current.CancellationToken);
         var entries = await CreateCatalog(directory).LoadAllAsync(TestContext.Current.CancellationToken);
         Assert.Single(entries, result => result.IsSuccess);
         Assert.Single(entries, result => result.Error is JsonException);
-        var disabled = new BundledTemplateLibraryRepository(CreateUserStore(), _serializer, new BundledTemplateLibraryOptions());
+        var disabled =
+            new BundledTemplateLibraryRepository(CreateUserStore(), _serializer, new BundledTemplateLibraryOptions());
         Assert.Empty(await disabled.LoadAllAsync(TestContext.Current.CancellationToken));
         Assert.False(Directory.Exists(UserDirectory));
     }
 
-    private string UserDirectory => Path.Combine(_root, "user");
+    private        string UserDirectory    => Path.Combine(_root, "user");
     private static string BundledDirectory => Path.Combine(AppContext.BaseDirectory, "templates");
 
-    private TemplateLibraryRepository CreateUserStore() => new(_serializer, new TemplateLibraryStoreOptions { DirectoryPath = UserDirectory });
+    private TemplateLibraryRepository CreateUserStore() =>
+        new(_serializer, new TemplateLibraryStoreOptions { DirectoryPath = UserDirectory });
 
-    private BundledTemplateLibraryRepository CreateCatalog(string? directory = null) => new(CreateUserStore(), _serializer,
+    private BundledTemplateLibraryRepository CreateCatalog(string? directory = null) => new(CreateUserStore(),
+        _serializer,
         new BundledTemplateLibraryOptions { DirectoryPath = directory ?? BundledDirectory });
 
     private static void CopyFormalTemplate(string destination)
     {
         Directory.CreateDirectory(destination);
-        File.Copy(Path.Combine(BundledDirectory, "classic_camera", "template.json"), Path.Combine(destination, "template.json"));
+        File.Copy(Path.Combine(BundledDirectory, "classic_camera", "template.json"),
+            Path.Combine(destination, "template.json"));
     }
 
     public void Dispose()

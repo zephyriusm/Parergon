@@ -38,7 +38,8 @@ public sealed partial class GalleryPhotoSessionViewModel
             {
                 try
                 {
-                    result.AddRange(Directory.EnumerateFiles(path).Where(IsImportableImagePath).Order(StringComparer.OrdinalIgnoreCase));
+                    result.AddRange(Directory.EnumerateFiles(path).Where(IsImportableImagePath)
+                        .Order(StringComparer.OrdinalIgnoreCase));
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
@@ -50,6 +51,7 @@ public sealed partial class GalleryPhotoSessionViewModel
                 result.Add(path);
             }
         }
+
         return result;
     }
 
@@ -70,6 +72,7 @@ public sealed partial class GalleryPhotoSessionViewModel
             SetStatus("Gallery_DropUnsupported", "Only JPEG and PNG photos can be imported.");
             return;
         }
+
         await AddImagesAsync(importable);
     }
 
@@ -95,7 +98,9 @@ public sealed partial class GalleryPhotoSessionViewModel
             "Status_ReadingImages",
             "Reading {0} image file(s)…",
             paths.Length);
-        var results = new System.Collections.Concurrent.ConcurrentDictionary<string, ImageProbe>(StringComparer.OrdinalIgnoreCase);
+        var results =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, ImageProbe>(StringComparer
+                .OrdinalIgnoreCase);
         var failures = new System.Collections.Concurrent.ConcurrentQueue<string>();
         try
         {
@@ -154,8 +159,8 @@ public sealed partial class GalleryPhotoSessionViewModel
                     IsSelected = wasSelected,
                 };
                 TrackImage(refreshed);
-                Images[existingIndex] = refreshed;
-                firstAddedOrChanged ??= refreshed;
+                Images[existingIndex] =   refreshed;
+                firstAddedOrChanged   ??= refreshed;
                 continue;
             }
 
@@ -171,6 +176,7 @@ public sealed partial class GalleryPhotoSessionViewModel
             {
                 firstAddedOrChanged.IsSelected = true;
             }
+
             SelectedImage = firstAddedOrChanged;
         }
 
@@ -238,12 +244,12 @@ public sealed partial class GalleryPhotoSessionViewModel
         switch (mode)
         {
             case PhotoSelectionMode.Toggle:
-                photo.IsSelected = !photo.IsSelected;
-                SelectedImage ??= photo;
+                photo.IsSelected =   !photo.IsSelected;
+                SelectedImage    ??= photo;
                 break;
             case PhotoSelectionMode.Range when SelectedImage is { } anchor && Images.Contains(anchor):
                 var start = Images.IndexOf(anchor);
-                var end = Images.IndexOf(photo);
+                var end   = Images.IndexOf(photo);
                 var (low, high) = start <= end ? (start, end) : (end, start);
                 for (var index = 0; index < Images.Count; index++)
                 {
@@ -260,6 +266,7 @@ public sealed partial class GalleryPhotoSessionViewModel
                 SelectedImage = photo;
                 break;
         }
+
         RefreshImageSelectionState();
     }
 
@@ -314,7 +321,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         {
             var currentIndex = Images.IndexOf(current);
             SelectedImage = Images.Skip(currentIndex + 1).FirstOrDefault(static image => !image.IsSelected)
-                ?? Images.Take(currentIndex).LastOrDefault(static image => !image.IsSelected);
+                            ?? Images.Take(currentIndex).LastOrDefault(static image => !image.IsSelected);
         }
 
         foreach (var image in removed)
@@ -331,9 +338,11 @@ public sealed partial class GalleryPhotoSessionViewModel
         {
             _visibleFilmstripCount = 0;
         }
+
         RefreshThumbnailRequests();
         RefreshImageSelectionState();
-        SetStatus("Status_ImagesRemoved", "Removed {0} photo(s) from the list. Original files were kept.", removed.Length);
+        SetStatus("Status_ImagesRemoved", "Removed {0} photo(s) from the list. Original files were kept.",
+            removed.Length);
     }
 
     private bool CanRemoveSelectedImages() => CanChangeImageCollection() && HasSelectedImages;
@@ -348,8 +357,8 @@ public sealed partial class GalleryPhotoSessionViewModel
 
         _visibleFilmstripStart = 0;
         _visibleFilmstripCount = 0;
-        _thumbnailInterest = [];
-        SelectedImage = null;
+        _thumbnailInterest     = [];
+        SelectedImage          = null;
         foreach (var image in Images)
         {
             UntrackImage(image);
@@ -422,7 +431,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         }
 
         var nearStart = Math.Max(0, _visibleFilmstripStart - _thumbnailSettings.NearVisibleDistance);
-        var nearEnd = Math.Min(Images.Count, checked(visibleEnd + _thumbnailSettings.NearVisibleDistance));
+        var nearEnd   = Math.Min(Images.Count, checked(visibleEnd + _thumbnailSettings.NearVisibleDistance));
         for (var index = nearStart; index < nearEnd; index++)
         {
             prioritized.TryAdd(Images[index], ThumbnailPriority.NearVisible);
@@ -520,6 +529,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         {
             OnPropertyChanged(nameof(CanResetOutput));
         }
+
         if (e.PropertyName is nameof(OutputEditorViewModel.DestinationFolder)
             or nameof(OutputEditorViewModel.FormatMode)
             or nameof(OutputEditorViewModel.JpegQuality)
@@ -528,6 +538,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         {
             ClearExportResult();
         }
+
         OnPropertyChanged(nameof(ExportSummary));
         OnPropertyChanged(nameof(ExportSummaryToolTip));
         OnPropertyChanged(nameof(ExportDisabledReason));
@@ -539,7 +550,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         ClearExportResult();
         OnPropertyChanged(nameof(CanImportFromPreview));
         var selectedCount = Images.Count(static image => image.IsSelected);
-        SelectedImageCount = selectedCount;
+        SelectedImageCount   = selectedCount;
         AreAllImagesSelected = Images.Count > 0 && selectedCount == Images.Count;
         OnPropertyChanged(nameof(SelectionSummary));
         OnPropertyChanged(nameof(ExportSelectedLabel));
@@ -575,9 +586,9 @@ public sealed partial class GalleryPhotoSessionViewModel
         }
 
         var mergedOverride = _imageMetadataEdits.TryGetValue(image.Identity, out var edits)
-            && edits.Version == image.Version
-                ? edits.MetadataOverride.Merge(metadataOverride)
-                : metadataOverride;
+                             && edits.Version == image.Version
+            ? edits.MetadataOverride.Merge(metadataOverride)
+            : metadataOverride;
         _imageMetadataEdits[image.Identity] = new ImageMetadataEditSession(image.Version, mergedOverride);
         var loadedImage = _originalLoadedImage.WithMetadata(mergedOverride.ApplyTo(_originalLoadedImage.Metadata));
         image.Metadata = loadedImage.Metadata;
@@ -623,7 +634,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         _selectedImageLoadCancellation?.Cancel();
         _selectedImageLoadCancellation?.Dispose();
         _selectedImageLoadCancellation = null;
-        _originalLoadedImage = null;
+        _originalLoadedImage           = null;
         SetLoadedImage(null);
         _fullCanvasPixelSize = default;
         SetPreviewBitmap(null);
@@ -634,6 +645,7 @@ public sealed partial class GalleryPhotoSessionViewModel
             ImageData.Clear();
             return;
         }
+
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _selectedImageLoadCancellation = cancellation;
         ImageData.BeginLoading(value.DisplayName);
@@ -657,6 +669,7 @@ public sealed partial class GalleryPhotoSessionViewModel
             {
                 source = source.WithMetadata(edits.MetadataOverride.ApplyTo(source.Metadata));
             }
+
             image.Metadata = source.Metadata;
             SetLoadedImage(source);
             ImageData.SetImage(_imageDataFormatter.Format(image.DisplayName, source), source.Metadata);
@@ -676,5 +689,4 @@ public sealed partial class GalleryPhotoSessionViewModel
             }
         }
     }
-
 }

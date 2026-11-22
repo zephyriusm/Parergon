@@ -20,11 +20,7 @@ public sealed class TemplateDocumentValidatorTests
     public void Versions_and_uninitialized_collections_produce_diagnostics()
     {
         var definition = Example();
-        AssertError(definition with
-        {
-            FormatVersion = 7,
-            TextStyles = default
-        }, "formatVersion", "textStyles");
+        AssertError(definition with { FormatVersion = 7, TextStyles = default }, "formatVersion", "textStyles");
     }
 
     [Fact]
@@ -35,25 +31,17 @@ public sealed class TemplateDocumentValidatorTests
         {
             Font = definition.RootTextStyle.Font! with
             {
-                FamilyId = StyleValue<string>.Inherited(),
-                FallbackFamilyIds = null,
+                FamilyId = StyleValue<string>.Inherited(), FallbackFamilyIds = null,
             },
         };
-        AssertError(definition with
-        {
-            RootTextStyle = style
-        }, "familyId", "fallbackFamilyIds");
+        AssertError(definition with { RootTextStyle = style }, "familyId", "fallbackFamilyIds");
     }
 
     [Fact]
     public void Root_size_and_missing_shared_styles_are_rejected()
     {
         var definition = Example();
-        var root = Root(definition) with
-        {
-            Size = new NodeSize(),
-            StyleId = "missing"
-        };
+        var root       = Root(definition) with { Size = new NodeSize(), StyleId = "missing" };
         AssertError(WithRoot(definition, root), ".root.size", ".root.styleId");
     }
 
@@ -61,16 +49,17 @@ public sealed class TemplateDocumentValidatorTests
     public void Excessive_in_memory_tree_depth_returns_a_diagnostic()
     {
         var definition = Example();
-        var root = Root(definition);
+        var root       = Root(definition);
         for (var depth = 0; depth < 150; depth++)
         {
             root = new ContainerNode
             {
-                NodeId = "wrapper-" + depth,
-                Layout = new StackLayout { Direction = StackDirection.Vertical },
+                NodeId   = "wrapper-" + depth,
+                Layout   = new StackLayout { Direction = StackDirection.Vertical },
                 Children = [new ChildSlot { Node = root }],
             };
         }
+
         Assert.Contains(_validator.Validate(WithRoot(definition, root)),
             error => error.Message.Contains("nesting depth", StringComparison.Ordinal));
     }
@@ -79,31 +68,21 @@ public sealed class TemplateDocumentValidatorTests
     public void Repeated_node_ownership_is_rejected_before_snapshot_capture()
     {
         var definition = Example();
-        var root = Root(definition);
-        AssertError(WithRoot(definition, root with
-        {
-            Children = [root.Children[0], root.Children[0]]
-        }), "children[1]");
+        var root       = Root(definition);
+        AssertError(WithRoot(definition, root with { Children = [root.Children[0], root.Children[0]] }), "children[1]");
     }
 
     [Fact]
     public void Node_ids_are_unique_across_infoBars_but_use_ordinal_case()
     {
         var definition = Example();
-        var root = Root(definition);
-        var child = (TextNode)root.Children[0].Node;
+        var root       = Root(definition);
+        var child      = (TextNode)root.Children[0].Node;
         var other = StudioTestFixtures.Overlay("other-bar") with
         {
-            Root = root with
-            {
-                NodeId = "other-root",
-                Children = [new ChildSlot { Node = child with { } }]
-            },
+            Root = root with { NodeId = "other-root", Children = [new ChildSlot { Node = child with { } }] },
         };
-        AssertError(definition with
-        {
-            Overlays = [other]
-        }, ".nodeId");
+        AssertError(definition with { Overlays = [other] }, ".nodeId");
         other = other with
         {
             Root = root with
@@ -112,10 +91,7 @@ public sealed class TemplateDocumentValidatorTests
                 Children = [new ChildSlot { Node = child with { NodeId = "Camera-model" } }]
             },
         };
-        Assert.Empty(_validator.Validate(definition with
-        {
-            Overlays = [other]
-        }));
+        Assert.Empty(_validator.Validate(definition with { Overlays = [other] }));
     }
 
     [Fact]
@@ -123,83 +99,63 @@ public sealed class TemplateDocumentValidatorTests
     {
         var definition = Example();
         // The same InfoBar object on two sides is owned twice.
-        AssertError(definition with
-        {
-            Frame = definition.Frame with
-            {
-                Top = definition.Frame.Bottom
-            },
-        }, ".bar.id");
+        AssertError(definition with { Frame = definition.Frame with { Top = definition.Frame.Bottom }, }, ".bar.id");
         var bottom = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar;
-        AssertError(definition with
-        {
-            Overlays = [StudioTestFixtures.Overlay(bottom.Id)],
-        }, ".overlays[0].id");
-        AssertError(definition with
-        {
-            Frame = definition.Frame with
-            {
-                Bottom = new InfoBarFrameEdge { Bar = null! }
-            },
-        }, ".frame.bottom.bar");
+        AssertError(definition with { Overlays = [StudioTestFixtures.Overlay(bottom.Id)], }, ".overlays[0].id");
+        AssertError(
+            definition with { Frame = definition.Frame with { Bottom = new InfoBarFrameEdge { Bar = null! } }, },
+            ".frame.bottom.bar");
     }
 
     [Fact]
     public void Canvas_span_and_aspect_expansion_require_a_content_side_infoBar()
     {
         var definition = Example();
-        var bar = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar;
-        var spanning = new InfoBarFrameEdge { Bar = bar with { Span = PlacementSpan.Canvas } };
-        AssertError(definition with
-        {
-            Frame = definition.Frame with
-            {
-                Bottom = spanning
-            }
-        }, ".frame.bottom.bar.span");
+        var bar        = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar;
+        var spanning   = new InfoBarFrameEdge { Bar = bar with { Span = PlacementSpan.Canvas } };
+        AssertError(definition with { Frame = definition.Frame with { Bottom = spanning } }, ".frame.bottom.bar.span");
         var left = definition with
         {
-            Frame = definition.Frame with
-            {
-                Bottom = new NoFrameEdge(),
-                Left = spanning
-            },
-            Canvas = definition.Canvas with
-            {
-                MinimumAspectRatio = 1.05
-            },
+            Frame = definition.Frame with { Bottom = new NoFrameEdge(), Left = spanning },
+            Canvas = definition.Canvas with { MinimumAspectRatio = 1.05 },
         };
         Assert.Empty(_validator.Validate(left));
-        AssertError(left with
-        {
-            Frame = left.Frame with
+        AssertError(
+            left with
             {
-                Left = new InfoBarFrameEdge
+                Frame = left.Frame with
                 {
-                    Bar = spanning.Bar with
+                    Left = new InfoBarFrameEdge
                     {
-                        Thickness = new FixedAxisSize { Value = new AbsoluteLength(50) }
+                        Bar = spanning.Bar with
+                        {
+                            Thickness = new FixedAxisSize { Value = new AbsoluteLength(50) }
+                        }
                     }
                 }
-            }
-        }, ".canvas.widthExpansionSide");
+            }, ".canvas.widthExpansionSide");
     }
 
     [Fact]
     public void Structural_thickness_disallows_fill_and_parent_references()
     {
         var definition = Example();
-        var bar = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar;
-        AssertError(definition with
-        {
-            InfoBars = [bar with { Thickness = new FillAxisSize() }]
-        }, ".thickness");
-        AssertError(definition with
-        {
-            InfoBars = [bar with {
-            Thickness = new FixedAxisSize { Value = new RelativeLength(0.2, LengthReference.ParentWidth) },
-        }]
-        }, ".thickness.value.reference");
+        var bar        = Assert.IsType<InfoBarFrameEdge>(definition.Frame.Bottom).Bar;
+        AssertError(definition with { InfoBars = [bar with { Thickness = new FillAxisSize() }] }, ".thickness");
+        AssertError(
+            definition with
+            {
+                InfoBars =
+                [
+                    bar with
+                    {
+                        Thickness = new FixedAxisSize
+                        {
+                            Value = new RelativeLength(0.2, LengthReference.ParentWidth)
+                        },
+                    }
+                ]
+            }, ".thickness.value.reference");
     }
 
     [Fact]
@@ -209,34 +165,30 @@ public sealed class TemplateDocumentValidatorTests
         var overlay = StudioTestFixtures.Overlay() with
         {
             Reference = new FrameSideOverlayReference { Side = FrameSide.Top },
-            Offset = new DesignOffset { X = new AbsoluteLength(-20), Y = new RelativeLength(-0.1, LengthReference.PhotoHeight) },
+            Offset = new DesignOffset
+            {
+                X = new AbsoluteLength(-20), Y = new RelativeLength(-0.1, LengthReference.PhotoHeight)
+            },
         };
-        AssertError(definition with
-        {
-            Overlays = [overlay]
-        }, ".reference.side");
-        overlay = overlay with
-        {
-            Reference = new FrameSideOverlayReference { Side = FrameSide.Bottom }
-        };
-        Assert.Empty(_validator.Validate(definition with
-        {
-            Overlays = [overlay]
-        }));
+        AssertError(definition with { Overlays = [overlay] }, ".reference.side");
+        overlay = overlay with { Reference = new FrameSideOverlayReference { Side = FrameSide.Bottom } };
+        Assert.Empty(_validator.Validate(definition with { Overlays = [overlay] }));
     }
 
     [Fact]
     public void Axes_validate_static_bounds_but_defer_photo_dependent_comparisons()
     {
         var definition = Example();
-        var root = Root(definition);
-        var text = (TextNode)root.Children[0].Node;
-        TemplateDefinition Sized(AxisSize axis) => WithRoot(definition, root with
-        {
-            Children = [new ChildSlot { Node = text with { Size = new NodeSize { Width = axis } } }],
-        });
-        AssertError(Sized(new FixedAxisSize { Value = new AbsoluteLength(5), Min = new AbsoluteLength(10) }), ".size.width.value");
-        AssertError(Sized(new ContentAxisSize { Min = new AbsoluteLength(10), Max = new AbsoluteLength(5) }), ".size.width");
+        var root       = Root(definition);
+        var text       = (TextNode)root.Children[0].Node;
+
+        TemplateDefinition Sized(AxisSize axis) => WithRoot(definition,
+            root with { Children = [new ChildSlot { Node = text with { Size = new NodeSize { Width = axis } } }], });
+
+        AssertError(Sized(new FixedAxisSize { Value = new AbsoluteLength(5), Min = new AbsoluteLength(10) }),
+            ".size.width.value");
+        AssertError(Sized(new ContentAxisSize { Min = new AbsoluteLength(10), Max = new AbsoluteLength(5) }),
+            ".size.width");
         AssertError(Sized(new FillAxisSize { Weight = double.NaN }), ".size.width.weight");
         Assert.Empty(_validator.Validate(Sized(new ContentAxisSize
         {
@@ -249,26 +201,17 @@ public sealed class TemplateDocumentValidatorTests
     public void Grid_requires_explicit_nonoverlapping_cells_and_stack_rejects_grid_parameters()
     {
         var definition = Example();
-        var root = Root(definition);
-        var grid = new GridLayout { Rows = [new ContentAxisSize()], Columns = [new FillAxisSize()] };
-        var first = root.Children[0] with
+        var root       = Root(definition);
+        var grid       = new GridLayout { Rows = [new ContentAxisSize()], Columns = [new FillAxisSize()] };
+        var first      = root.Children[0] with { Layout = new ChildLayout { Row = 0, Column = 0 } };
+        var second = new ChildSlot
         {
-            Layout = new ChildLayout { Row = 0, Column = 0 }
+            Node = first.Node with { NodeId = "other" }, Layout = new ChildLayout { Row = 0, Column = 0 }
         };
-        var second = new ChildSlot { Node = first.Node with { NodeId = "other" }, Layout = new ChildLayout { Row = 0, Column = 0 } };
-        AssertError(WithRoot(definition, root with
-        {
-            Layout = grid,
-            Children = [first, second]
-        }), "children[0].layout");
-        AssertError(WithRoot(definition, root with
-        {
-            Layout = grid
-        }), ".layout.row", ".layout.column");
-        AssertError(WithRoot(definition, root with
-        {
-            Children = [first]
-        }), ".layout");
+        AssertError(WithRoot(definition, root with { Layout = grid, Children = [first, second] }),
+            "children[0].layout");
+        AssertError(WithRoot(definition, root with { Layout = grid }), ".layout.row", ".layout.column");
+        AssertError(WithRoot(definition, root with { Children = [first] }), ".layout");
     }
 
     [Theory]
@@ -279,10 +222,7 @@ public sealed class TemplateDocumentValidatorTests
     public void Invalid_colors_are_rejected(string color)
     {
         var definition = Example();
-        AssertError(definition with
-        {
-            Background = new SolidBackground { Color = color }
-        }, ".background.color");
+        AssertError(definition with { Background = new SolidBackground { Color = color } }, ".background.color");
     }
 
     [Theory]
@@ -295,87 +235,90 @@ public sealed class TemplateDocumentValidatorTests
         var definition = Example();
         var style = definition.RootTextStyle with
         {
-            Font = definition.RootTextStyle.Font! with
-            {
-                FamilyId = StyleValue<string>.Explicit(familyId)
-            },
+            Font = definition.RootTextStyle.Font! with { FamilyId = StyleValue<string>.Explicit(familyId) },
         };
-        AssertError(definition with
-        {
-            RootTextStyle = style
-        }, ".font.familyId");
+        AssertError(definition with { RootTextStyle = style }, ".font.familyId");
     }
 
     [Fact]
     public void Automatic_and_explicit_logo_sizes_validate_while_invalid_explicit_sizes_still_fail()
     {
         var definition = Example();
-        var omitted = new LogoNode { NodeId = "logo", Source = new AutoLogoSource() };
-        var root = Root(definition) with
-        {
-            Children = [new ChildSlot { Node = omitted }]
-        };
+        var omitted    = new LogoNode { NodeId = "logo", Source = new AutoLogoSource() };
+        var root       = Root(definition) with { Children = [new ChildSlot { Node = omitted }] };
         Assert.Empty(_validator.Validate(WithRoot(definition, root)));
 
         var dualContent = omitted with
         {
             Size = new NodeSize { Width = new ContentAxisSize(), Height = new ContentAxisSize() }
         };
-        Assert.Empty(_validator.Validate(WithRoot(definition, root with
-        {
-            Children = [new ChildSlot { Node = dualContent }]
-        })));
+        Assert.Empty(_validator.Validate(WithRoot(definition,
+            root with { Children = [new ChildSlot { Node = dualContent }] })));
 
         var invalidSize = omitted with
         {
             Size = new NodeSize
             {
-                Width = new FixedAxisSize { Value = new AbsoluteLength(-5) },
+                Width  = new FixedAxisSize { Value = new AbsoluteLength(-5) },
                 Height = new ContentAxisSize { Min = new AbsoluteLength(40), Max = new AbsoluteLength(20) },
             }
         };
-        AssertError(WithRoot(definition, root with
-        {
-            Children = [new ChildSlot { Node = invalidSize }]
-        }), ".size.width", ".size.height");
+        AssertError(WithRoot(definition, root with { Children = [new ChildSlot { Node = invalidSize }] }),
+            ".size.width", ".size.height");
     }
 
     [Fact]
     public void Disabled_subtrees_still_validate_declarations_and_unicode()
     {
         var definition = Example();
-        var root = Root(definition);
-        var text = (TextNode)root.Children[0].Node;
+        var root       = Root(definition);
+        var text       = (TextNode)root.Children[0].Node;
         var invalid = text with
         {
             Enabled = false,
             Visibility = new MetadataPresentVisibility("EXIF:ISO"),
             Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "\ud800" }] },
         };
-        AssertError(WithRoot(definition, root with
-        {
-            Children = [new ChildSlot { Node = invalid }]
-        }), ".visibility.field", ".segments[0].value");
+        AssertError(WithRoot(definition, root with { Children = [new ChildSlot { Node = invalid }] }),
+            ".visibility.field", ".segments[0].value");
     }
 
     [Fact]
     public void Formatter_type_units_and_precision_are_checked_before_evaluation()
     {
         var definition = Example();
-        var root = Root(definition);
-        var text = (TextNode)root.Children[0].Node;
-        TemplateDefinition Bound(string field, MetadataFormatter formatter) => WithRoot(definition, root with
-        {
-            Children = [new ChildSlot { Node = text with { Content = new DesignTextContent {
-                Segments = [new MetadataBinding { Field = field, Formatter = formatter }],
-            } } }],
-        });
+        var root       = Root(definition);
+        var text       = (TextNode)root.Children[0].Node;
+
+        TemplateDefinition Bound(string field, MetadataFormatter formatter) => WithRoot(definition,
+            root with
+            {
+                Children =
+                [
+                    new ChildSlot
+                    {
+                        Node = text with
+                        {
+                            Content = new DesignTextContent
+                            {
+                                Segments =
+                                [
+                                    new MetadataBinding { Field = field, Formatter = formatter }
+                                ],
+                            }
+                        }
+                    }
+                ],
+            });
+
         AssertError(Bound("camera.model", new NumberFormatter()), ".formatter");
-        AssertError(Bound("exposure.iso", new NumberFormatter { Unit = "mm" }), ".formatter.unit");
-        AssertError(Bound("exposure.iso", new NumberFormatter { Format = "F999999999" }), ".formatter.format");
+        AssertError(Bound("exposure.iso", new NumberFormatter { Unit     = "mm" }), ".formatter.unit");
+        AssertError(Bound("exposure.iso", new NumberFormatter { Format   = "F999999999" }), ".formatter.format");
         AssertError(Bound("exposure.iso", new DateTimeFormatter { Format = "yyyy" }), ".formatter");
-        AssertError(Bound("exposure.shutterSpeed", new ShutterSpeedFormatter { Precision = 16 }), ".formatter.precision");
-        Assert.Empty(_validator.Validate(Bound("exposure.focalLength", new NumberFormatter { Format = "F1", Unit = "mm" })));
+        AssertError(Bound("exposure.shutterSpeed", new ShutterSpeedFormatter { Precision = 16 }),
+            ".formatter.precision");
+        Assert.Empty(_validator.Validate(Bound("exposure.focalLength",
+            new NumberFormatter { Format = "F1", Unit = "mm" })));
     }
 
     private void AssertError(TemplateDefinition definition, params string[] paths)

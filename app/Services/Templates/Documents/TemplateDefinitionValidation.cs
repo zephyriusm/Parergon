@@ -11,7 +11,8 @@ public sealed partial class TemplateDocumentValidator
     {
         private static bool NestedCard(ContainerNode card)
         {
-            var pending = new Stack<DesignNode>(card.Children.Where(slot => slot?.Node is not null).Select(slot => slot.Node));
+            var pending =
+                new Stack<DesignNode>(card.Children.Where(slot => slot?.Node is not null).Select(slot => slot.Node));
             while (pending.TryPop(out var node))
             {
                 if (node is not ContainerNode container)
@@ -32,6 +33,7 @@ public sealed partial class TemplateDocumentValidator
                     }
                 }
             }
+
             return false;
         }
 
@@ -42,10 +44,12 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "A complete definition is required.");
                 return;
             }
+
             if (definition.FormatVersion != 9)
             {
                 Error(path + ".formatVersion", "Only definition format version 9 is supported.");
             }
+
             if (definition.Canvas is { } canvas)
             {
                 Nonnegative(canvas.PhotoCornerRadius, path + ".canvas.photoCornerRadius");
@@ -59,6 +63,7 @@ public sealed partial class TemplateDocumentValidator
             {
                 Error(path + ".canvas", "A canvas declaration is required.");
             }
+
             Background(definition.Background, path + ".background");
             Style(definition.RootTextStyle, path + ".rootTextStyle", complete: true);
             Formatting(definition.Formatting, path + ".formatting");
@@ -67,19 +72,22 @@ public sealed partial class TemplateDocumentValidator
                 for (var i = 0; i < definition.TextStyles.Length; i++)
                 {
                     var stylePath = $"{path}.textStyles[{i}]";
-                    var style = definition.TextStyles[i];
+                    var style     = definition.TextStyles[i];
                     if (style is null)
                     {
                         Error(stylePath, "A shared text style is required.");
                         continue;
                     }
+
                     if (Id(style.StyleId, stylePath + ".styleId") && !_styles.Add(style.StyleId))
                     {
                         Error(stylePath + ".styleId", "The style ID is duplicated.");
                     }
+
                     Style(style, stylePath, allowShared: true);
                 }
             }
+
             var ownedNodes = new HashSet<DesignNode>(ReferenceEqualityComparer.Instance);
             Frame(definition.Frame, definition.Canvas, path, ownedNodes);
             if (Array(definition.Overlays, path + ".overlays"))
@@ -87,12 +95,13 @@ public sealed partial class TemplateDocumentValidator
                 for (var i = 0; i < definition.Overlays.Length; i++)
                 {
                     var overlayPath = $"{path}.overlays[{i}]";
-                    var overlay = definition.Overlays[i];
+                    var overlay     = definition.Overlays[i];
                     if (overlay is null)
                     {
                         Error(overlayPath, "An overlay InfoBar is required.");
                         continue;
                     }
+
                     Bar(overlay, overlayPath, ownedNodes);
                     Axis(overlay.Width, overlayPath + ".width");
                     Axis(overlay.Height, overlayPath + ".height");
@@ -110,6 +119,7 @@ public sealed partial class TemplateDocumentValidator
             {
                 Error(path + ".id", "The InfoBar ID is duplicated.");
             }
+
             Insets(bar.Inset, path + ".inset");
             EnumValue(bar.EmptyBehavior, path + ".emptyBehavior");
             Background(bar.Background, path + ".background");
@@ -123,6 +133,7 @@ public sealed partial class TemplateDocumentValidator
             {
                 Error(path + ".root", "An InfoBar must own a container root.");
             }
+
             Nodes(bar.Root, bar.Id ?? "", path + ".root", ownedNodes);
         }
 
@@ -133,6 +144,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path + ".frame", "All four frame sides must be declared.");
                 return;
             }
+
             var edges = new[] { frame.Top, frame.Right, frame.Bottom, frame.Left };
             var names = new[] { "top", "right", "bottom", "left" };
             for (var i = 0; i < edges.Length; i++)
@@ -154,6 +166,7 @@ public sealed partial class TemplateDocumentValidator
                         {
                             Error(edgePath + ".bar.span", "Only left and right InfoBars may span the canvas.");
                         }
+
                         break;
                     case InfoBarFrameEdge:
                         Error(edgePath + ".bar", "An InfoBar side must own its InfoBar.");
@@ -163,12 +176,14 @@ public sealed partial class TemplateDocumentValidator
                         break;
                 }
             }
+
             if (canvas?.MinimumAspectRatio is not null)
             {
                 var target = canvas.WidthExpansionSide == WidthExpansionSide.Left ? frame.Left : frame.Right;
                 if (target is not InfoBarFrameEdge { Bar.Thickness: ContentAxisSize })
                 {
-                    Error(path + ".canvas.widthExpansionSide", "Aspect-ratio expansion requires a content-sized InfoBar on the selected side.");
+                    Error(path + ".canvas.widthExpansionSide",
+                        "Aspect-ratio expansion requires a content-sized InfoBar on the selected side.");
                 }
             }
         }
@@ -185,34 +200,42 @@ public sealed partial class TemplateDocumentValidator
                     Error(item.Path, "The tree exceeds the supported document nesting depth.");
                     continue;
                 }
+
                 if (node is null)
                 {
                     Error(item.Path, "A node is required.");
                     continue;
                 }
+
                 if (!owned.Add(node))
                 {
                     Error(item.Path, "A node is owned more than once or forms a cycle.");
                     continue;
                 }
+
                 if (Id(node.NodeId, item.Path + ".nodeId")
                     && !_nodes.TryAdd(node.NodeId, new(node, infoBarId, item.IsRoot, item.Path)))
                 {
                     Error(item.Path + ".nodeId", "Node IDs must be unique across all InfoBars.");
                 }
+
                 if (node.DisplayName is { } displayName
                     && (string.IsNullOrWhiteSpace(displayName) || displayName.Any(char.IsControl)))
                 {
-                    Error(item.Path + ".displayName", "A display name must contain visible text without control characters.");
+                    Error(item.Path + ".displayName",
+                        "A display name must contain visible text without control characters.");
                 }
+
                 if (item.IsRoot && node.Size is not null)
                 {
-                    Error(item.Path + ".size", "The root receives its size from its placement and cannot declare size.");
+                    Error(item.Path + ".size",
+                        "The root receives its size from its placement and cannot declare size.");
                 }
                 else if (node.Size is not null)
                 {
                     Size(node.Size, item.Path + ".size");
                 }
+
                 EnumValue(node.EmptyBehavior, item.Path + ".emptyBehavior");
                 StyleReference(node.StyleId, item.Path + ".styleId");
                 if (node.TextStyle is not null)
@@ -241,23 +264,26 @@ public sealed partial class TemplateDocumentValidator
                         {
                             Error(item.Path + ".asCard", "A card container cannot contain another card container.");
                         }
+
                         Layout(container.Layout, item.Path + ".layout");
                         if (Array(container.Children, item.Path + ".children"))
                         {
                             var cells = new HashSet<(int, int)>();
                             for (var i = container.Children.Length - 1; i >= 0; i--)
                             {
-                                var slot = container.Children[i];
+                                var slot     = container.Children[i];
                                 var slotPath = $"{item.Path}.children[{i}]";
                                 if (slot is null)
                                 {
                                     Error(slotPath, "A child slot is required.");
                                     continue;
                                 }
+
                                 Child(slot.Layout, container.Layout, slotPath + ".layout", cells);
                                 pending.Push((slot.Node, false, slotPath + ".node", item.Depth + 1));
                             }
                         }
+
                         break;
                     case TextNode text:
                         Content(text.Content, item.Path + ".content");
@@ -265,7 +291,8 @@ public sealed partial class TemplateDocumentValidator
                         {
                             if (string.IsNullOrWhiteSpace(label.Text) || label.Text.Any(char.IsControl))
                             {
-                                Error(item.Path + ".label.text", "A label must contain visible text without control characters.");
+                                Error(item.Path + ".label.text",
+                                    "A label must contain visible text without control characters.");
                             }
                             else
                             {
@@ -274,6 +301,7 @@ public sealed partial class TemplateDocumentValidator
 
                             EnumValue(label.Box, item.Path + ".label.box");
                         }
+
                         break;
                     case LogoNode logo:
                         LogoSource(logo.Source, item.Path + ".source");
@@ -346,6 +374,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "A child layout cannot be null.");
                 return;
             }
+
             if (child.AlignSelf is { } alignSelf)
             {
                 EnumValue(alignSelf, path + ".alignSelf");
@@ -363,7 +392,8 @@ public sealed partial class TemplateDocumentValidator
 
             if (parent is StackLayout)
             {
-                if (child.Row is not null || child.Column is not null || child.HorizontalAlign is not null || child.VerticalAlign is not null)
+                if (child.Row is not null || child.Column is not null || child.HorizontalAlign is not null ||
+                    child.VerticalAlign is not null)
                 {
                     Error(path, "Stack children cannot carry Grid cell parameters.");
                 }
@@ -379,10 +409,13 @@ public sealed partial class TemplateDocumentValidator
                 {
                     Error(path + ".row", "A Grid child must specify an existing row.");
                 }
-                if (child.Column is not { } column || column < 0 || grid.Columns.IsDefault || column >= grid.Columns.Length)
+
+                if (child.Column is not { } column || column < 0 || grid.Columns.IsDefault ||
+                    column >= grid.Columns.Length)
                 {
                     Error(path + ".column", "A Grid child must specify an existing column.");
                 }
+
                 if (child.Row is { } r && child.Column is { } c && !cells.Add((r, c)))
                 {
                     Error(path, "A Grid cell cannot contain more than one child.");
@@ -397,6 +430,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "An axis size is required.");
                 return;
             }
+
             Length(axis.Min, path + ".min", photoOnly: photoOnly);
             if (axis.Max is not null)
             {
@@ -416,6 +450,7 @@ public sealed partial class TemplateDocumentValidator
                     {
                         Error(path + ".value", "A fixed value must lie within its declared bounds.");
                     }
+
                     break;
                 case ContentAxisSize:
                     break;
@@ -447,19 +482,24 @@ public sealed partial class TemplateDocumentValidator
                 case AbsoluteLength absolute:
                     if (!double.IsFinite(absolute.Value) || (!signed && absolute.Value < 0))
                     {
-                        Error(path, signed ? "A finite offset is required." : "A finite nonnegative length is required.");
+                        Error(path,
+                            signed ? "A finite offset is required." : "A finite nonnegative length is required.");
                     }
+
                     break;
                 case RelativeLength relative:
                     if (!double.IsFinite(relative.Ratio) || (!signed && relative.Ratio < 0))
                     {
-                        Error(path + ".ratio", signed ? "A finite offset ratio is required." : "A finite nonnegative ratio is required.");
+                        Error(path + ".ratio",
+                            signed ? "A finite offset ratio is required." : "A finite nonnegative ratio is required.");
                     }
+
                     EnumValue(relative.Reference, path + ".reference");
                     if (photoOnly && relative.Reference is LengthReference.ParentWidth or LengthReference.ParentHeight)
                     {
                         Error(path + ".reference", "Structural thicknesses may reference only photo dimensions.");
                     }
+
                     break;
                 default:
                     Error(path, "A du length or explicit relative length is required.");
@@ -474,6 +514,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "A node size is required.");
                 return;
             }
+
             Axis(size.Width, path + ".width");
             Axis(size.Height, path + ".height");
         }
@@ -485,6 +526,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "Insets cannot be null.");
                 return;
             }
+
             Nonnegative(insets.Top, path + ".top");
             Nonnegative(insets.Right, path + ".right");
             Nonnegative(insets.Bottom, path + ".bottom");
@@ -498,6 +540,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "An offset cannot be null.");
                 return;
             }
+
             Length(offset.X, path + ".x", signed: true);
             Length(offset.Y, path + ".y", signed: true);
         }
@@ -514,6 +557,7 @@ public sealed partial class TemplateDocumentValidator
                     {
                         Error(path + ".side", "An Overlay may reference only a frame side that holds an InfoBar.");
                     }
+
                     break;
                 default:
                     Error(path, "A photo, canvas, or frame side reference is required.");
@@ -536,10 +580,12 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "A text style is required.");
                 return;
             }
+
             if (!allowShared && style.GetType() != typeof(TextStyle))
             {
                 Error(path, "A shared style identity belongs in textStyles, not an inline style.");
             }
+
             if (style.Font is { } font)
             {
                 Declaration(font.FamilyId, path + ".font.familyId", complete, ResourceId);
@@ -557,6 +603,7 @@ public sealed partial class TemplateDocumentValidator
             {
                 Error(path + ".font", "The root style must explicitly declare its complete font request.");
             }
+
             Declaration(style.FontSize, path + ".fontSize", complete, FontSize);
             Declaration(style.LineHeight, path + ".lineHeight", complete, LineHeight);
             Declaration(style.Foreground, path + ".foreground", complete, Foreground);
@@ -578,6 +625,7 @@ public sealed partial class TemplateDocumentValidator
 
                 return;
             }
+
             if (value.Inherit)
             {
                 if (complete)
@@ -607,6 +655,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "A font size is required.");
                 return;
             }
+
             Positive(size.Value, path);
         }
 
@@ -617,6 +666,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "A line height is required.");
                 return;
             }
+
             if (height.Multiplier is { } multiplier)
             {
                 Positive(multiplier, path);
@@ -635,6 +685,7 @@ public sealed partial class TemplateDocumentValidator
                     {
                         Error(path + ".blur", "Blur must be finite and between 0 and 100.");
                     }
+
                     break;
                 default:
                     Error(path, "A supported background declaration is required.");
@@ -665,6 +716,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "An internal border is required.");
                 return;
             }
+
             Nonnegative(border.Width, path + ".width");
             Color(border.Color, path + ".color");
         }
@@ -744,6 +796,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "An explicit formatting policy is required.");
                 return;
             }
+
             Locale(formatting.Locale, path + ".locale");
             Missing(formatting.OnMissing, path + ".onMissing");
         }
@@ -770,6 +823,7 @@ public sealed partial class TemplateDocumentValidator
                 Error(path, "Typed text content is required.");
                 return;
             }
+
             Text(content.Separator, path + ".separator");
             if (!Array(content.Segments, path + ".segments"))
             {
@@ -825,6 +879,7 @@ public sealed partial class TemplateDocumentValidator
                     {
                         Error(path, "The text formatter requires a textual metadata field.");
                     }
+
                     break;
                 case NumberFormatter number:
                     if (!NumericField(field))
@@ -835,7 +890,8 @@ public sealed partial class TemplateDocumentValidator
                     Text(number.Format, path + ".format");
                     if (!SafeNumberFormat(number.Format))
                     {
-                        Error(path + ".format", "Use a numeric format of at most 64 characters and standard precision at most 99.");
+                        Error(path + ".format",
+                            "Use a numeric format of at most 64 characters and standard precision at most 99.");
                     }
                     else
                     {
@@ -843,12 +899,17 @@ public sealed partial class TemplateDocumentValidator
                         {
                             _ = 1.5.ToString(number.Format, CultureInfo.InvariantCulture);
                         }
-                        catch (FormatException) { Error(path + ".format", "The numeric format is invalid."); }
+                        catch (FormatException)
+                        {
+                            Error(path + ".format", "The numeric format is invalid.");
+                        }
                     }
+
                     if (!ValidUnit(field, number.Unit))
                     {
                         Error(path + ".unit", "The unit is not supported for this metadata field.");
                     }
+
                     break;
                 case DateTimeFormatter dateTime:
                     if (field != MetadataFieldNames.CaptureDateTimeOriginal)
@@ -867,8 +928,12 @@ public sealed partial class TemplateDocumentValidator
                         {
                             _ = new DateTime(2000, 1, 1).ToString(dateTime.Format, CultureInfo.InvariantCulture);
                         }
-                        catch (FormatException) { Error(path + ".format", "The date-time format is invalid."); }
+                        catch (FormatException)
+                        {
+                            Error(path + ".format", "The date-time format is invalid.");
+                        }
                     }
+
                     break;
                 case ShutterSpeedFormatter shutter:
                     if (field != MetadataFieldNames.ExposureShutterSpeed)
@@ -903,10 +968,11 @@ public sealed partial class TemplateDocumentValidator
             }
 
             if (char.IsAsciiLetter(format[0]) && format.AsSpan(1).IndexOfAnyExceptInRange('0', '9') < 0
-                && format.Length > 1)
+                                              && format.Length > 1)
             {
                 return int.TryParse(format.AsSpan(1), out var precision) && precision <= 99;
             }
+
             return true;
         }
 
@@ -917,7 +983,8 @@ public sealed partial class TemplateDocumentValidator
             (MetadataFieldNames.ExposureShutterSpeed, "s") => true,
             (MetadataFieldNames.ExposureCompensation, "ev") => true,
             (MetadataFieldNames.GpsAltitude, "m") => true,
-            (MetadataFieldNames.GpsLatitude or MetadataFieldNames.GpsLongitude or MetadataFieldNames.GpsDirection, "degree") => true,
+            (MetadataFieldNames.GpsLatitude or MetadataFieldNames.GpsLongitude
+                or MetadataFieldNames.GpsDirection, "degree") => true,
             _ => false,
         };
     }

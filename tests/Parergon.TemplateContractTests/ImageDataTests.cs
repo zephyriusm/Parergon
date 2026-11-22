@@ -17,14 +17,14 @@ public sealed class ImageDataTests
         var formatter = new ImageDataFormatter(_colorProfileResolver);
         var metadata = new ImageMetadata
         {
-            CameraMake = "SONY",
-            CameraModel = "ILCE-7RM5",
-            LensModel = "FE 24-70mm F2.8 GM II",
+            CameraMake             = "SONY",
+            CameraModel            = "ILCE-7RM5",
+            LensModel              = "FE 24-70mm F2.8 GM II",
             FocalLengthMillimeters = 70d,
-            Aperture = 8d,
-            ShutterSpeedSeconds = 0.01m,
-            Iso = 50,
-            DateTimeOriginal = new DateTime(2026, 8, 23, 1, 23, 54),
+            Aperture               = 8d,
+            ShutterSpeedSeconds    = 0.01m,
+            Iso                    = 50,
+            DateTimeOriginal       = new DateTime(2026, 8, 23, 1, 23, 54),
         };
         var image = CreateImage(
             ImageFileFormat.Png,
@@ -65,7 +65,8 @@ public sealed class ImageDataTests
         Assert.Equal("1/100s · ISO 50", shooting.SecondaryValue);
         Assert.DoesNotContain('\n', shooting.Value);
         Assert.True(GetField(presentation, "Captured").WrapValue);
-        Assert.All(presentation.Fields.Where(field => field.Label != "Captured"), field => Assert.False(field.WrapValue));
+        Assert.All(presentation.Fields.Where(field => field.Label != "Captured"),
+            field => Assert.False(field.WrapValue));
     }
 
     [Fact]
@@ -76,14 +77,14 @@ public sealed class ImageDataTests
             new LocalizationService(LocalizationService.ChineseCultureName, preferencePath: null));
         var metadata = new ImageMetadata
         {
-            CameraMake = "SONY",
-            CameraModel = "ILCE-7M4",
-            LensModel = "24-70mm F2.8 DG DN | Art 019",
+            CameraMake             = "SONY",
+            CameraModel            = "ILCE-7M4",
+            LensModel              = "24-70mm F2.8 DG DN | Art 019",
             FocalLengthMillimeters = 70d,
-            Aperture = 2.8d,
-            ShutterSpeedSeconds = 0.02m,
-            Iso = 200,
-            DateTimeOriginal = new DateTime(2026, 5, 2, 19, 17, 17),
+            Aperture               = 2.8d,
+            ShutterSpeedSeconds    = 0.02m,
+            Iso                    = 200,
+            DateTimeOriginal       = new DateTime(2026, 5, 2, 19, 17, 17),
         };
         var presentation = formatter.Format(
             "_DSC8013-编辑.png",
@@ -143,10 +144,7 @@ public sealed class ImageDataTests
     {
         var metadata = new ImageMetadata
         {
-            FocalLengthMillimeters = 69.5,
-            Aperture = 7.95,
-            ShutterSpeedSeconds = 0.00800001m,
-            Iso = 50,
+            FocalLengthMillimeters = 69.5, Aperture = 7.95, ShutterSpeedSeconds = 0.00800001m, Iso = 50,
         };
         var presentation = new ImageDataFormatter(_colorProfileResolver).Format(
             "rounded.jpg", CreateImage(ImageFileFormat.Jpeg, 1200, 800, metadata));
@@ -191,10 +189,7 @@ public sealed class ImageDataTests
     {
         var metadata = new ImageMetadata
         {
-            FocalLengthMillimeters = double.PositiveInfinity,
-            Aperture = double.NaN,
-            ShutterSpeedSeconds = 0m,
-            Iso = 0,
+            FocalLengthMillimeters = double.PositiveInfinity, Aperture = double.NaN, ShutterSpeedSeconds = 0m, Iso = 0,
         };
         var presentation = new ImageDataFormatter(_colorProfileResolver).Format(
             "invalid.jpg", CreateImage(ImageFileFormat.Jpeg, 1200, 800, metadata));
@@ -207,11 +202,7 @@ public sealed class ImageDataTests
     public void Formatter_omits_missing_shooting_parts_and_uses_em_dash_for_empty_values()
     {
         var formatter = new ImageDataFormatter(_colorProfileResolver);
-        var metadata = new ImageMetadata
-        {
-            FocalLengthMillimeters = 35d,
-            Iso = 200,
-        };
+        var metadata  = new ImageMetadata { FocalLengthMillimeters = 35d, Iso = 200, };
 
         var presentation = formatter.Format(
             "partial.jpg",
@@ -231,11 +222,7 @@ public sealed class ImageDataTests
     public void Formatter_de_duplicates_and_normalizes_a_camera_make_already_in_the_model()
     {
         var formatter = new ImageDataFormatter(_colorProfileResolver);
-        var metadata = new ImageMetadata
-        {
-            CameraMake = "NIKON CORPORATION",
-            CameraModel = "NIKON Z 30",
-        };
+        var metadata  = new ImageMetadata { CameraMake = "NIKON CORPORATION", CameraModel = "NIKON Z 30", };
 
         var presentation = formatter.Format(
             "nikon.jpg",
@@ -280,10 +267,7 @@ public sealed class ImageDataTests
     {
         var metadata = new ImageMetadata
         {
-            RawTags = new Dictionary<string, string>
-            {
-                ["InteropIFD:InteropIndex"] = interoperabilityIndex,
-            },
+            RawTags = new Dictionary<string, string> { ["InteropIFD:InteropIndex"] = interoperabilityIndex, },
         };
 
         Assert.Equal(expected, _colorProfileResolver.Resolve(null, metadata));

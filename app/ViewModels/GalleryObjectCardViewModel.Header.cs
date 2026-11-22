@@ -28,8 +28,12 @@ public sealed partial class GalleryObjectCardViewModel
 
     public GalleryFieldEditorViewModel? ContentField => Fields.FirstOrDefault(editor => editor.IsTextContent);
     public GalleryFieldEditorViewModel? GraphicField => Fields.FirstOrDefault(editor => editor.IsGraphicSource);
-    public GalleryFieldEditorViewModel? VisibilityField => Fields.FirstOrDefault(editor => editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean);
+
+    public GalleryFieldEditorViewModel? VisibilityField => Fields.FirstOrDefault(editor =>
+        editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean);
+
     public bool HasVisibilityToggle => VisibilityField is not null;
+
     public bool IsObjectVisible
     {
         get => VisibilityField?.BooleanValue ?? true;
@@ -41,6 +45,7 @@ public sealed partial class GalleryObjectCardViewModel
             }
         }
     }
+
     public bool IsObjectHidden => HasVisibilityToggle && !IsObjectVisible;
 
     /// <summary>What the object shows on this photo and how: "ILCE-7M4 · Montserrat · 9.6 pt", "Automatic · SONY".</summary>
@@ -57,6 +62,7 @@ public sealed partial class GalleryObjectCardViewModel
                     parts.Add(size + " " + FontSizeUnitLabel);
                 }
             }
+
             var summary = string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
             return summary.Length != 0 ? summary : Position;
         }
@@ -75,10 +81,13 @@ public sealed partial class GalleryObjectCardViewModel
             {
                 // The photo's values, or the field names when there is no photo to read.
                 return Shorten(GalleryMetadataPreview.Format(_metadata, chips, _localization.Culture))
-                    ?? Shorten(string.Join(" ", content.TextChips.Select(chip => chip.IsLiteral ? chip.Text : chip.Label)));
+                       ?? Shorten(string.Join(" ",
+                           content.TextChips.Select(chip => chip.IsLiteral ? chip.Text : chip.Label)));
             }
+
             return Target is NodeCapabilityTarget target && FindNode(target.NodeId) is TextNode text
-                ? Shorten(GalleryMetadataPreview.Format(_metadata, text.Content, _localization.Culture)) : null;
+                ? Shorten(GalleryMetadataPreview.Format(_metadata, text.Content, _localization.Culture))
+                : null;
         }
     }
 
@@ -110,7 +119,8 @@ public sealed partial class GalleryObjectCardViewModel
 
     /// <summary>The text color without its "#", as RRGGBB (or AARRGGBB when translucent).</summary>
     public string ForegroundHex => Color.TryParse(ForegroundColor, out var color)
-        ? color.A == 255 ? $"{color.R:X2}{color.G:X2}{color.B:X2}" : $"{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}" : "";
+        ? color.A == 255 ? $"{color.R:X2}{color.G:X2}{color.B:X2}" : $"{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}"
+        : "";
 
     /// <summary>Accepts RGB, RRGGBB or AARRGGBB with or without "#"; returns false and changes nothing otherwise.</summary>
     public bool TrySetForegroundHex(string? text)
@@ -126,7 +136,8 @@ public sealed partial class GalleryObjectCardViewModel
             value = "FF" + value;
         }
 
-        if (value.Length != 8 || !uint.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _))
+        if (value.Length != 8 ||
+            !uint.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _))
         {
             return false;
         }
@@ -140,9 +151,11 @@ public sealed partial class GalleryObjectCardViewModel
         return true;
     }
 
-    private IReadOnlyList<GalleryFieldEditorViewModel> ObjectResetFields => CardFields.Where(editor => editor.IsEditable && editor.ShowReset).ToArray();
+    private IReadOnlyList<GalleryFieldEditorViewModel> ObjectResetFields =>
+        CardFields.Where(editor => editor.IsEditable && editor.ShowReset).ToArray();
 
-    private bool CanResetObject() => _resetAppearance is not null && ObjectResetFields.Count != 0 && (_canResetAppearance?.Invoke() ?? true);
+    private bool CanResetObject() => _resetAppearance is not null && ObjectResetFields.Count != 0 &&
+                                     (_canResetAppearance?.Invoke() ?? true);
 
     private Task ResetObjectAsync() => !CanResetObject() ? Task.CompletedTask : _resetAppearance!(ObjectResetFields);
 

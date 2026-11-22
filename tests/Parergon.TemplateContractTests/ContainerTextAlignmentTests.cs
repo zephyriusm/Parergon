@@ -22,8 +22,8 @@ public sealed class ContainerTextAlignmentTests
     public void Each_line_aligns_inside_its_assigned_fixed_or_fill_box_without_moving_the_box(
         TextAlignment alignment, bool fill, double firstX, double secondX)
     {
-        var plan = Build(alignment, fill);
-        var box = Assert.Single(Assert.Single(plan.Layout.Placements).Root.Children);
+        var plan  = Build(alignment, fill);
+        var box   = Assert.Single(Assert.Single(plan.Layout.Placements).Root.Children);
         var texts = Texts(plan);
 
         Assert.Equal(100, box.Bounds.Width, 6);
@@ -43,8 +43,8 @@ public sealed class ContainerTextAlignmentTests
     public void Alignment_reserves_negative_bearings_and_right_overhang(TextAlignment alignment, double inkLeft)
     {
         var metrics = new TextMeasurement(20, 8, -2, 10, 1, new TextInkBounds(true, -3, -8, 24, 2));
-        var plan = Build(alignment, false, "overhang", 30, new Measurement(metrics));
-        var text = Assert.Single(Texts(plan));
+        var plan    = Build(alignment, false, "overhang", 30, new Measurement(metrics));
+        var text    = Assert.Single(Texts(plan));
 
         Assert.Equal(inkLeft, text.Bounds.X + metrics.InkBounds.LeftPx, 6);
         Assert.Equal(inkLeft + 27, text.Bounds.X + metrics.InkBounds.RightPx, 6);
@@ -76,16 +76,31 @@ public sealed class ContainerTextAlignmentTests
         {
             Layout = new ContainerLayoutDocument
             {
-                InfoBars = [new("bar", new LayoutContainer("root") {
-                    CrossAlignment = LayoutAlignment.Start,
-                    Children = [new(new LayoutLeaf("text")) {
-                        Width = fill ? LayoutAxisSize.Fill() : LayoutAxisSize.Fixed(width),
-                    }],
-                })],
-                Placements = [new OverlayContainerPlacement("placement", "bar") {
-                    Anchor = OverlayAnchor.TopLeft, Width = LayoutAxisSize.Fixed(width),
-                    Height = LayoutAxisSize.Fixed(80), Clip = LayoutOverlayClip.Reference,
-                }],
+                InfoBars =
+                [
+                    new("bar",
+                        new LayoutContainer("root")
+                        {
+                            CrossAlignment = LayoutAlignment.Start,
+                            Children =
+                            [
+                                new(new LayoutLeaf("text"))
+                                {
+                                    Width = fill ? LayoutAxisSize.Fill() : LayoutAxisSize.Fixed(width),
+                                }
+                            ],
+                        })
+                ],
+                Placements =
+                [
+                    new OverlayContainerPlacement("placement", "bar")
+                    {
+                        Anchor = OverlayAnchor.TopLeft,
+                        Width  = LayoutAxisSize.Fixed(width),
+                        Height = LayoutAxisSize.Fixed(80),
+                        Clip   = LayoutOverlayClip.Reference,
+                    }
+                ],
             },
             Leaves = new Dictionary<string, ContainerLeafPaint>
             {
@@ -96,7 +111,8 @@ public sealed class ContainerTextAlignmentTests
                 },
             },
         };
-        return new ContainerNativePlanBuilder(new(new()), new FontRegistry(), new LogoRegistry(), measurement ?? new Measurement())
+        return new ContainerNativePlanBuilder(new(new()), new FontRegistry(), new LogoRegistry(),
+                measurement ?? new Measurement())
             .Build(document, new(new(1000, 600), new(1000, 600)));
     }
 

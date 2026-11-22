@@ -19,8 +19,8 @@ namespace Parergon.TemplateContractTests;
 
 public sealed class ContainerNativeRenderTests
 {
-    private static readonly ArgbColor White = new(255, 255, 255, 255);
-    private static readonly ArgbColor Black = new(255, 20, 28, 35);
+    private static readonly ArgbColor    White     = new(255, 255, 255, 255);
+    private static readonly ArgbColor    Black     = new(255, 20, 28, 35);
     private static readonly Lazy<string> Artifacts = new(CreateArtifactDirectory);
 
     [Theory]
@@ -35,14 +35,19 @@ public sealed class ContainerNativeRenderTests
             var root = new LayoutContainer("root")
             {
                 CrossAlignment = LayoutAlignment.Start,
-                Children = [new LayoutChildSlot(new LayoutLeaf("text")) {
-                    Width = LayoutAxisSize.Fill(), Height = LayoutAxisSize.Fixed(80),
-                }],
+                Children =
+                [
+                    new LayoutChildSlot(new LayoutLeaf("text"))
+                    {
+                        Width = LayoutAxisSize.Fill(), Height = LayoutAxisSize.Fixed(80),
+                    }
+                ],
             };
-            var document = OverlayDocument(root, new Dictionary<string, ContainerLeafPaint>
-            {
-                ["text"] = Text("WATERMARK\nHI", 24) with { Alignment = alignment },
-            });
+            var document = OverlayDocument(root,
+                new Dictionary<string, ContainerLeafPaint>
+                {
+                    ["text"] = Text("WATERMARK\nHI", 24) with { Alignment = alignment },
+                });
             var placement = Assert.IsType<OverlayContainerPlacement>(Assert.Single(document.Layout.Placements));
             document = document with
             {
@@ -53,19 +58,21 @@ public sealed class ContainerNativeRenderTests
                 Decorations = new Dictionary<string, ContainerDecoration> { ["root"] = new(White) },
             };
             var source = CreateSource("alignment-" + alignment, 1000, 600);
-            var plan = CreateBuilder().Build(document, Context(1000, 600));
-            var box = Find(Assert.Single(plan.Layout.Placements).Root, "text").Bounds;
+            var plan   = CreateBuilder().Build(document, Context(1000, 600));
+            var box    = Find(Assert.Single(plan.Layout.Placements).Root, "text").Bounds;
             Assert.Equal(0, box.X);
             Assert.Equal(400, box.Width);
-            var runs = plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>().ToArray();
-            var renderer = CreateRenderer();
-            using var preview = renderer.RenderPreview(plan, source, TestContext.Current.CancellationToken);
-            var first = InkExtent(runs[0]);
-            var second = InkExtent(runs[1]);
+            var runs = plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>()
+                .ToArray();
+            var       renderer = CreateRenderer();
+            using var preview  = renderer.RenderPreview(plan, source, TestContext.Current.CancellationToken);
+            var       first    = InkExtent(runs[0]);
+            var       second   = InkExtent(runs[1]);
             var edgeDifference = alignment switch
             {
                 Parergon.App.Models.Templates.Documents.TextAlignment.Left => first.Left - second.Left,
-                Parergon.App.Models.Templates.Documents.TextAlignment.Center => (first.Left + first.Right - second.Left - second.Right) / 2d,
+                Parergon.App.Models.Templates.Documents.TextAlignment.Center => (first.Left + first.Right -
+                    second.Left - second.Right) / 2d,
                 _ => first.Right - second.Right,
             };
             Assert.InRange(Math.Abs(edgeDifference), 0, 2);
@@ -77,20 +84,23 @@ public sealed class ContainerNativeRenderTests
             (int Left, int Right) InkExtent(NativeTextInfoBarItem run)
             {
                 var pixels = Pixels(preview);
-                var left = preview.PixelSize.Width;
-                var right = -1;
-                for (var y = Math.Max(0, (int)Math.Floor(run.Bounds.Y)); y < Math.Ceiling(run.Bounds.Y + run.Bounds.Height); y++)
+                var left   = preview.PixelSize.Width;
+                var right  = -1;
+                for (var y = Math.Max(0, (int)Math.Floor(run.Bounds.Y));
+                     y < Math.Ceiling(run.Bounds.Y + run.Bounds.Height);
+                     y++)
                 {
                     for (var x = 0; x < 400; x++)
                     {
                         var offset = (y * preview.PixelSize.Width + x) * 4;
                         if (pixels[offset] < 60 && pixels[offset + 1] < 60 && pixels[offset + 2] < 60)
                         {
-                            left = Math.Min(left, x);
+                            left  = Math.Min(left, x);
                             right = Math.Max(right, x);
                         }
                     }
                 }
+
                 Assert.True(right >= left, "Every text line must contain rendered dark ink.");
                 return (left, right);
             }
@@ -105,7 +115,7 @@ public sealed class ContainerNativeRenderTests
     {
         return AvaloniaTestRuntime.RunAsync(() =>
         {
-            var source = CreateSource(name + "-source", 1200, 800);
+            var source  = CreateSource(name + "-source", 1200, 800);
             var builder = CreateBuilder();
             var document = name switch
             {
@@ -113,10 +123,10 @@ public sealed class ContainerNativeRenderTests
                 "impression" => Impression(),
                 _ => Overlay()
             };
-            var plan = builder.Build(document, new ContainerOutputContext(source.PixelSize, source.PixelSize));
-            var renderer = CreateRenderer();
+            var plan       = builder.Build(document, new ContainerOutputContext(source.PixelSize, source.PixelSize));
+            var renderer   = CreateRenderer();
             var outputPath = Path.Combine(Artifacts.Value, name + ".png");
-            var output = new NativeOutputImage(outputPath, NativeImageFormat.Png);
+            var output     = new NativeOutputImage(outputPath, NativeImageFormat.Png);
 
             Assert.Same(plan.Composition, renderer.CreateExportRequest(plan, source, output).Composition);
             using var preview = renderer.RenderPreview(plan, source, TestContext.Current.CancellationToken);
@@ -124,14 +134,18 @@ public sealed class ContainerNativeRenderTests
             renderer.Export(plan, source, output);
             using var exported = DecodeBitmap(outputPath);
 
-            Assert.Equal(new PixelSize(plan.Layout.CanvasPixelSize.Width, plan.Layout.CanvasPixelSize.Height), preview.PixelSize);
+            Assert.Equal(new PixelSize(plan.Layout.CanvasPixelSize.Width, plan.Layout.CanvasPixelSize.Height),
+                preview.PixelSize);
             Assert.Equal(preview.PixelSize, exported.PixelSize);
             Assert.Equal(Pixels(preview), Pixels(exported));
-            Assert.NotEmpty(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>());
+            Assert.NotEmpty(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
+                .OfType<NativeTextInfoBarItem>());
             if (name != "overlay")
             {
-                Assert.NotEmpty(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeLogoInfoBarItem>());
+                Assert.NotEmpty(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
+                    .OfType<NativeLogoInfoBarItem>());
             }
+
             if (name == "impression")
             {
                 Assert.True(plan.Layout.Canvas.Width > plan.Layout.Photo.Width);
@@ -142,6 +156,7 @@ public sealed class ContainerNativeRenderTests
                     AssertFourBorderPixels(preview, Find(root, label).Bounds, plan.OutputContext.PixelsPerDu);
                 }
             }
+
             if (name == "overlay")
             {
                 Assert.Equal(source.PixelSize, plan.Layout.CanvasPixelSize);
@@ -153,18 +168,26 @@ public sealed class ContainerNativeRenderTests
     public void Registered_graphics_are_contained_inside_the_design_box_without_changing_its_layout_size()
     {
         var design = new DuSize(120, 60);
-        var document = OverlayDocument(new LayoutContainer("root")
-        {
-            Children = [new LayoutChildSlot(new LayoutLeaf("logo")) {
-                Width = LayoutAxisSize.Fixed(design.Width), Height = LayoutAxisSize.Fixed(design.Height),
-            }],
-        }, new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
-        {
-            ["logo"] = new ContainerGraphicPaint("brand.nikon", design),
-        });
+        var document = OverlayDocument(
+            new LayoutContainer("root")
+            {
+                Children =
+                [
+                    new LayoutChildSlot(new LayoutLeaf("logo"))
+                    {
+                        Width  = LayoutAxisSize.Fixed(design.Width),
+                        Height = LayoutAxisSize.Fixed(design.Height),
+                    }
+                ],
+            },
+            new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
+            {
+                ["logo"] = new ContainerGraphicPaint("brand.nikon", design),
+            });
         var plan = CreateBuilder().Build(document, Context(1000, 600));
-        var box = Find(Assert.Single(plan.Layout.Placements).Root, "logo").Bounds;
-        var logo = Assert.Single(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeLogoInfoBarItem>());
+        var box  = Find(Assert.Single(plan.Layout.Placements).Root, "logo").Bounds;
+        var logo = Assert.Single(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
+            .OfType<NativeLogoInfoBarItem>());
         var k = plan.OutputContext.PixelsPerDu;
 
         Assert.Equal(design.Width, box.Width);
@@ -183,29 +206,36 @@ public sealed class ContainerNativeRenderTests
         return AvaloniaTestRuntime.RunAsync(() =>
         {
             var strokeColor = new ArgbColor(128, 255, 0, 0);
-            var childColor = new ArgbColor(255, 0, 80, 255);
+            var childColor  = new ArgbColor(255, 0, 80, 255);
             var root = new LayoutContainer("root")
             {
-                Padding = DuInsets.Uniform(16),
+                Padding        = DuInsets.Uniform(16),
                 CrossAlignment = LayoutAlignment.Start,
-                Children = [new LayoutChildSlot(new LayoutLeaf("child")) {
-                    Width = LayoutAxisSize.Fixed(20), Height = LayoutAxisSize.Fixed(10),
-                }],
+                Children =
+                [
+                    new LayoutChildSlot(new LayoutLeaf("child"))
+                    {
+                        Width = LayoutAxisSize.Fixed(20), Height = LayoutAxisSize.Fixed(10),
+                    }
+                ],
             };
-            var document = OverlayDocument(root, new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
-            {
-                ["child"] = new ContainerRectanglePaint(new DuSize(20, 10), childColor),
-            }) with
-            {
-                Decorations = new Dictionary<string, ContainerDecoration>(StringComparer.Ordinal)
-                {
-                    ["root"] = new(White, strokeColor, 10),
-                },
-            };
+            var document =
+                OverlayDocument(root,
+                        new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
+                        {
+                            ["child"] = new ContainerRectanglePaint(new DuSize(20, 10), childColor),
+                        }) with
+                    {
+                        Decorations = new Dictionary<string, ContainerDecoration>(StringComparer.Ordinal)
+                        {
+                            ["root"] = new(White, strokeColor, 10),
+                        },
+                    };
             var source = CreateSource("stroke-source", 1000, 600);
             var plan = CreateBuilder().Build(document, new ContainerOutputContext(source.PixelSize, source.PixelSize));
             var items = Assert.Single(plan.Composition.InfoBarPlacements).Items;
-            var stroke = Assert.Single(items.OfType<NativeDividerInfoBarItem>(), item => item.Decoration?.StrokeColor == strokeColor);
+            var stroke = Assert.Single(items.OfType<NativeDividerInfoBarItem>(),
+                item => item.Decoration?.StrokeColor == strokeColor);
             Assert.Equal(10, stroke.Decoration!.StrokeWidthPx);
             var lastStrokeIndex = items.Select((item, index) => (item, index))
                 .Single(pair => ReferenceEquals(pair.item, stroke)).index;
@@ -214,8 +244,8 @@ public sealed class ContainerNativeRenderTests
             Assert.True(lastStrokeIndex < childIndex);
 
             using var preview = CreateRenderer().RenderPreview(plan, source, TestContext.Current.CancellationToken);
-            var corner = Pixel(preview, 2, 2);
-            var edge = Pixel(preview, 50, 2);
+            var       corner  = Pixel(preview, 2, 2);
+            var       edge    = Pixel(preview, 50, 2);
             Assert.Equal(edge, corner);
             Assert.InRange(corner.Red, 254, 255);
             // The compositor blends in linear light: one half-red layer over
@@ -236,9 +266,13 @@ public sealed class ContainerNativeRenderTests
             var root = new LayoutContainer("root")
             {
                 CrossAlignment = LayoutAlignment.Start,
-                Children = [new LayoutChildSlot(label) {
-                    Width = LayoutAxisSize.Fixed(21.5), Height = LayoutAxisSize.Fixed(32.7),
-                }],
+                Children =
+                [
+                    new LayoutChildSlot(label)
+                    {
+                        Width = LayoutAxisSize.Fixed(21.5), Height = LayoutAxisSize.Fixed(32.7),
+                    }
+                ],
             };
             var document = OverlayDocument(root, new Dictionary<string, ContainerLeafPaint>()) with
             {
@@ -250,10 +284,7 @@ public sealed class ContainerNativeRenderTests
             var overlay = Assert.IsType<OverlayContainerPlacement>(Assert.Single(document.Layout.Placements));
             document = document with
             {
-                Layout = document.Layout with
-                {
-                    Placements = [overlay with { OffsetX = 0.3, OffsetY = 0.7 }],
-                }
+                Layout = document.Layout with { Placements = [overlay with { OffsetX = 0.3, OffsetY = 0.7 }], }
             };
             var source = CreateSource("fractional-stroke-source", 1000, 600);
             var plan = CreateBuilder().Build(document, new ContainerOutputContext(source.PixelSize, source.PixelSize));
@@ -270,36 +301,54 @@ public sealed class ContainerNativeRenderTests
         {
             var textSlot = new LayoutChildSlot(new LayoutLeaf("text"))
             {
-                Width = LayoutAxisSize.Fixed(10),
-                Height = LayoutAxisSize.Fixed(60),
+                Width = LayoutAxisSize.Fixed(10), Height = LayoutAxisSize.Fixed(60),
             };
             var leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
             {
                 ["text"] = Text("WATERMARK", 30),
             };
-            var visible = OverlayDocument(new LayoutContainer("root")
-            {
-                Overflow = LayoutOverflow.Visible,
-                CrossAlignment = LayoutAlignment.Start,
-                Children = [textSlot],
-            }, leaves);
+            var visible =
+                OverlayDocument(
+                    new LayoutContainer("root")
+                    {
+                        Overflow       = LayoutOverflow.Visible,
+                        CrossAlignment = LayoutAlignment.Start,
+                        Children       = [textSlot],
+                    }, leaves);
             var clipped = visible with
             {
                 Layout = visible.Layout with
                 {
-                    InfoBars = [new LayoutInfoBar("bar", new LayoutContainer("root") {
-                    Overflow = LayoutOverflow.Visible, CrossAlignment = LayoutAlignment.Start,
-                    Children = [new LayoutChildSlot(new LayoutContainer("clip") {
-                        Overflow = LayoutOverflow.Clip, CrossAlignment = LayoutAlignment.Start, Children = [textSlot],
-                    }) { Width = LayoutAxisSize.Fixed(10), Height = LayoutAxisSize.Fixed(60) }],
-                })],
+                    InfoBars =
+                    [
+                        new LayoutInfoBar("bar",
+                            new LayoutContainer("root")
+                            {
+                                Overflow       = LayoutOverflow.Visible,
+                                CrossAlignment = LayoutAlignment.Start,
+                                Children =
+                                [
+                                    new LayoutChildSlot(new LayoutContainer("clip")
+                                    {
+                                        Overflow       = LayoutOverflow.Clip,
+                                        CrossAlignment = LayoutAlignment.Start,
+                                        Children       = [textSlot],
+                                    })
+                                    {
+                                        Width = LayoutAxisSize.Fixed(10), Height = LayoutAxisSize.Fixed(60)
+                                    }
+                                ],
+                            })
+                    ],
                 }
             };
-            var source = CreateSource("clip-source", 1000, 600);
-            var context = new ContainerOutputContext(source.PixelSize, source.PixelSize);
+            var source   = CreateSource("clip-source", 1000, 600);
+            var context  = new ContainerOutputContext(source.PixelSize, source.PixelSize);
             var renderer = CreateRenderer();
-            using var overflowing = renderer.RenderPreview(CreateBuilder().Build(visible, context), source, TestContext.Current.CancellationToken);
-            using var restricted = renderer.RenderPreview(CreateBuilder().Build(clipped, context), source, TestContext.Current.CancellationToken);
+            using var overflowing = renderer.RenderPreview(CreateBuilder().Build(visible, context), source,
+                TestContext.Current.CancellationToken);
+            using var restricted = renderer.RenderPreview(CreateBuilder().Build(clipped, context), source,
+                TestContext.Current.CancellationToken);
 
             Assert.True(CountDarkPixels(overflowing, 20, 0, 75, 75) > 0);
             Assert.Equal(0, CountDarkPixels(restricted, 20, 0, 75, 75));
@@ -333,9 +382,14 @@ public sealed class ContainerNativeRenderTests
         {
             Layout = document.Layout with
             {
-                InfoBars = [new LayoutInfoBar("bar", new LayoutContainer("root") {
-                Children = [new LayoutChildSlot(new LayoutLeaf("text") { Enabled = false })],
-            })],
+                InfoBars =
+                [
+                    new LayoutInfoBar("bar",
+                        new LayoutContainer("root")
+                        {
+                            Children = [new LayoutChildSlot(new LayoutLeaf("text") { Enabled = false })],
+                        })
+                ],
             }
         };
 
@@ -385,23 +439,37 @@ public sealed class ContainerNativeRenderTests
         {
             Leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
             {
-                ["text"] = new ContainerTextPaint(" \t ", "font.not-registered", new ContainerFontSize(24, ContainerFontSizeUnit.Pt), Black),
+                ["text"] = new ContainerTextPaint(" \t ", "font.not-registered",
+                    new ContainerFontSize(24, ContainerFontSizeUnit.Pt), Black),
             },
         };
         var collapsed = CreateBuilder().Build(blank, Context(1000, 600));
-        Assert.Empty(collapsed.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>());
+        Assert.Empty(collapsed.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
+            .OfType<NativeTextInfoBarItem>());
 
         var kept = blank with
         {
             Layout = blank.Layout with
             {
-                InfoBars = [new LayoutInfoBar("bar", new LayoutContainer("root") {
-                    Children = [new LayoutChildSlot(new LayoutLeaf("text") { EmptyBehavior = LayoutEmptyBehavior.Keep })],
-                })],
+                InfoBars =
+                [
+                    new LayoutInfoBar("bar",
+                        new LayoutContainer("root")
+                        {
+                            Children =
+                            [
+                                new LayoutChildSlot(new LayoutLeaf("text")
+                                {
+                                    EmptyBehavior = LayoutEmptyBehavior.Keep
+                                })
+                            ],
+                        })
+                ],
             },
             Leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
             {
-                ["text"] = new ContainerTextPaint(" \t ", "font.montserrat.regular", new ContainerFontSize(24, ContainerFontSizeUnit.Pt), Black),
+                ["text"] = new ContainerTextPaint(" \t ", "font.montserrat.regular",
+                    new ContainerFontSize(24, ContainerFontSizeUnit.Pt), Black),
             },
         };
         var error = Assert.Throws<ContainerLayoutException>(() => CreateBuilder().Build(kept, Context(1000, 600)));
@@ -411,29 +479,45 @@ public sealed class ContainerNativeRenderTests
     private static ContainerPaintDocument Classic()
     {
         var textGroup = Vertical("text-group", 4, Leaf("title"), Leaf("camera"));
-        var metadata = Vertical("metadata", 4, Leaf("settings"), Leaf("date"));
+        var metadata  = Vertical("metadata", 4, Leaf("settings"), Leaf("date"));
         var logoGroup = new LayoutContainer("logo-group")
         {
             Gap = 12,
-            Children = [Leaf("logo") with { Width = LayoutAxisSize.Fixed(56), Height = LayoutAxisSize.Fixed(56) }, new(metadata)],
+            Children =
+            [
+                Leaf("logo") with { Width = LayoutAxisSize.Fixed(56), Height = LayoutAxisSize.Fixed(56) },
+                new(metadata)
+            ],
         };
         return new ContainerPaintDocument
         {
             Layout = new ContainerLayoutDocument
             {
-                InfoBars = [new("bar", new LayoutContainer("root") {
-                    Gap = 18, Children = [new(textGroup) { Width = LayoutAxisSize.Fill() }, new(logoGroup)],
-                })],
-                Placements = [new FrameContainerPlacement("bottom", "bar", LayoutAxisSize.Fixed(120)) { Inset = DuInsets.Uniform(18) }],
+                InfoBars =
+                [
+                    new("bar",
+                        new LayoutContainer("root")
+                        {
+                            Gap      = 18,
+                            Children = [new(textGroup) { Width = LayoutAxisSize.Fill() }, new(logoGroup)],
+                        })
+                ],
+                Placements =
+                [
+                    new FrameContainerPlacement("bottom", "bar", LayoutAxisSize.Fixed(120))
+                    {
+                        Inset = DuInsets.Uniform(18)
+                    }
+                ],
                 Frame = new ContainerFrame { Bottom = ContainerFrameEdge.InfoBar("bottom") },
             },
             Leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
             {
-                ["title"] = Text("NIKON Z 8", 28),
-                ["camera"] = Text("NIKKOR Z 24-70mm f/2.8 S", 14),
+                ["title"]    = Text("NIKON Z 8", 28),
+                ["camera"]   = Text("NIKKOR Z 24-70mm f/2.8 S", 14),
                 ["settings"] = Text("f/2.8   1/250s   ISO 100", 14),
-                ["date"] = Text("2026.10.26", 12),
-                ["logo"] = new ContainerGraphicPaint("brand.nikon", new DuSize(56, 56)),
+                ["date"]     = Text("2026.10.26", 12),
+                ["logo"]     = new ContainerGraphicPaint("brand.nikon", new DuSize(56, 56)),
             },
             SurfaceColors = new Dictionary<string, ArgbColor>(StringComparer.Ordinal) { ["bottom"] = White },
         };
@@ -441,55 +525,63 @@ public sealed class ContainerNativeRenderTests
 
     private static ContainerPaintDocument Impression()
     {
-        string[] keys = ["aperture", "shutter", "iso"];
-        var cells = new List<LayoutChildSlot>();
-        var decorations = new Dictionary<string, ContainerDecoration>(StringComparer.Ordinal);
+        string[] keys        = ["aperture", "shutter", "iso"];
+        var      cells       = new List<LayoutChildSlot>();
+        var      decorations = new Dictionary<string, ContainerDecoration>(StringComparer.Ordinal);
         for (var row = 0; row < keys.Length; row++)
         {
             var key = keys[row];
-            var label = new LayoutContainer(key + "-label") { Padding = DuInsets.Uniform(5), Children = [Leaf(key + "-text")] };
-            cells.Add(new(label)
+            var label = new LayoutContainer(key + "-label")
             {
-                Row = row,
-                Column = 0
-            });
-            cells.Add(Leaf(key + "-value") with
-            {
-                Row = row,
-                Column = 1
-            });
+                Padding = DuInsets.Uniform(5), Children = [Leaf(key + "-text")]
+            };
+            cells.Add(new(label) { Row = row, Column = 0 });
+            cells.Add(Leaf(key + "-value") with { Row = row, Column = 1 });
             decorations.Add(key + "-label", new(White, Black, 1));
         }
+
         var grid = new LayoutContainer("parameters")
         {
-            Kind = LayoutContainerKind.Grid,
-            Gap = 10,
-            Columns = [LayoutAxisSize.Content(), LayoutAxisSize.Content()],
-            Rows = [LayoutAxisSize.Content(), LayoutAxisSize.Content(), LayoutAxisSize.Content()],
+            Kind     = LayoutContainerKind.Grid,
+            Gap      = 10,
+            Columns  = [LayoutAxisSize.Content(), LayoutAxisSize.Content()],
+            Rows     = [LayoutAxisSize.Content(), LayoutAxisSize.Content(), LayoutAxisSize.Content()],
             Children = cells,
         };
         return new ContainerPaintDocument
         {
             Layout = new ContainerLayoutDocument
             {
-                InfoBars = [new("bar", Vertical("root", 14,
-                    Leaf("logo") with { Width = LayoutAxisSize.Fixed(110), Height = LayoutAxisSize.Fixed(55) },
-                    Leaf("title"), new(grid)) with { Padding = DuInsets.Uniform(8) })],
-                Placements = [new FrameContainerPlacement("left", "bar", LayoutAxisSize.Content(max: 420)) { Inset = DuInsets.Uniform(18) }],
+                InfoBars =
+                [
+                    new("bar", Vertical("root", 14,
+                            Leaf("logo") with { Width = LayoutAxisSize.Fixed(110), Height = LayoutAxisSize.Fixed(55) },
+                            Leaf("title"), new(grid)) with
+                        {
+                            Padding = DuInsets.Uniform(8)
+                        })
+                ],
+                Placements =
+                [
+                    new FrameContainerPlacement("left", "bar", LayoutAxisSize.Content(max: 420))
+                    {
+                        Inset = DuInsets.Uniform(18)
+                    }
+                ],
                 Frame = new ContainerFrame { Left = ContainerFrameEdge.InfoBar("left") },
             },
             Leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
             {
-                ["logo"] = new ContainerGraphicPaint("brand.nikon", new DuSize(110, 55)),
-                ["title"] = Text("ACROSS THE MOUNTAINS", 17),
-                ["aperture-text"] = Text("F", 14),
+                ["logo"]           = new ContainerGraphicPaint("brand.nikon", new DuSize(110, 55)),
+                ["title"]          = Text("ACROSS THE MOUNTAINS", 17),
+                ["aperture-text"]  = Text("F", 14),
                 ["aperture-value"] = Text("2.8", 18),
-                ["shutter-text"] = Text("S", 14),
-                ["shutter-value"] = Text("1/250s", 18),
-                ["iso-text"] = Text("ISO", 14),
-                ["iso-value"] = Text("100", 18),
+                ["shutter-text"]   = Text("S", 14),
+                ["shutter-value"]  = Text("1/250s", 18),
+                ["iso-text"]       = Text("ISO", 14),
+                ["iso-value"]      = Text("100", 18),
             },
-            Decorations = decorations,
+            Decorations   = decorations,
             SurfaceColors = new Dictionary<string, ArgbColor>(StringComparer.Ordinal) { ["left"] = White },
         };
     }
@@ -499,14 +591,18 @@ public sealed class ContainerNativeRenderTests
         Layout = new ContainerLayoutDocument
         {
             InfoBars = [new("bar", Vertical("root", 5, Leaf("camera"), Leaf("lens"), Leaf("settings")))],
-            Placements = [new OverlayContainerPlacement("overlay", "bar") {
-                Anchor = OverlayAnchor.BottomRight, OffsetX = -24, OffsetY = -24, Inset = DuInsets.Uniform(10),
-            }],
+            Placements =
+            [
+                new OverlayContainerPlacement("overlay", "bar")
+                {
+                    Anchor = OverlayAnchor.BottomRight, OffsetX = -24, OffsetY = -24, Inset = DuInsets.Uniform(10),
+                }
+            ],
         },
         Leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
         {
-            ["camera"] = Text("FUJIFILM X-T5", 24, White),
-            ["lens"] = Text("XF 23mm F1.4 R LM WR", 14, White),
+            ["camera"]   = Text("FUJIFILM X-T5", 24, White),
+            ["lens"]     = Text("XF 23mm F1.4 R LM WR", 14, White),
             ["settings"] = Text("f/1.4   1/500s   ISO 125", 14, White),
         },
         Decorations = new Dictionary<string, ContainerDecoration>(StringComparer.Ordinal)
@@ -522,14 +618,21 @@ public sealed class ContainerNativeRenderTests
             ["text"] = new ContainerTextPaint("Container text", "font.montserrat.regular", size, Black),
         });
 
-    private static ContainerPaintDocument OverlayDocument(LayoutContainer root, IReadOnlyDictionary<string, ContainerLeafPaint> leaves) => new()
+    private static ContainerPaintDocument
+        OverlayDocument(LayoutContainer root, IReadOnlyDictionary<string, ContainerLeafPaint> leaves) => new()
     {
         Layout = new ContainerLayoutDocument
         {
             InfoBars = [new("bar", root)],
-            Placements = [new OverlayContainerPlacement("overlay", "bar") {
-                Width = LayoutAxisSize.Fixed(100), Height = LayoutAxisSize.Fixed(80), Anchor = OverlayAnchor.TopLeft,
-            }],
+            Placements =
+            [
+                new OverlayContainerPlacement("overlay", "bar")
+                {
+                    Width  = LayoutAxisSize.Fixed(100),
+                    Height = LayoutAxisSize.Fixed(80),
+                    Anchor = OverlayAnchor.TopLeft,
+                }
+            ],
         },
         Leaves = leaves,
     };
@@ -541,15 +644,14 @@ public sealed class ContainerNativeRenderTests
 
     private static LayoutContainer Vertical(string id, double gap, params LayoutChildSlot[] children) => new(id)
     {
-        Direction = LayoutStackDirection.Vertical,
-        Gap = gap,
-        Children = children,
+        Direction = LayoutStackDirection.Vertical, Gap = gap, Children = children,
     };
 
     private static ContainerOutputContext Context(int width, int height) =>
         new(new RasterImageSize(width, height), new RasterImageSize(width, height));
 
-    private static ContainerNativePlanBuilder CreateBuilder() => new(new ContainerPlacementResolver(new ContainerLayoutEngine()),
+    private static ContainerNativePlanBuilder CreateBuilder() => new(
+        new ContainerPlacementResolver(new ContainerLayoutEngine()),
         new FontRegistry(), new LogoRegistry(), new NativeTextMeasurementService());
 
     private static ContainerNativeRenderer CreateRenderer()
@@ -567,6 +669,7 @@ public sealed class ContainerNativeRenderTests
         {
             return root;
         }
+
         foreach (var child in root.Children)
         {
             var found = FindOrNull(child, id);
@@ -575,16 +678,19 @@ public sealed class ContainerNativeRenderTests
                 return found;
             }
         }
+
         throw new InvalidOperationException("Missing fixture node " + id);
     }
 
-    private static LayoutBox? FindOrNull(LayoutBox root, string id) => root.NodeId == id ? root
+    private static LayoutBox? FindOrNull(LayoutBox root, string id) => root.NodeId == id
+        ? root
         : root.Children.Select(child => FindOrNull(child, id)).FirstOrDefault(child => child is not null);
 
     private static LoadedImage CreateSource(string name, int width, int height)
     {
         var path = Path.Combine(Artifacts.Value, name + ".png");
-        using (var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul))
+        using (var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888,
+                   AlphaFormat.Premul))
         {
             using (var frame = bitmap.Lock())
             {
@@ -593,18 +699,21 @@ public sealed class ContainerNativeRenderTests
                 {
                     for (var x = 0; x < width; x++)
                     {
-                        var offset = x * 4;
+                        var offset   = x * 4;
                         var hillside = y > height * 0.66 + Math.Sin(x * 0.009) * height * 0.07;
-                        row[offset] = (byte)(hillside ? 62 : 110 + y * 60 / height);
+                        row[offset]     = (byte)(hillside ? 62 : 110 + y * 60 / height);
                         row[offset + 1] = (byte)(hillside ? 83 : 132 + y * 45 / height);
                         row[offset + 2] = (byte)(hillside ? 70 : 105 + x * 55 / width);
                         row[offset + 3] = 255;
                     }
+
                     Marshal.Copy(row, 0, IntPtr.Add(frame.Address, y * frame.RowBytes), row.Length);
                 }
             }
+
             bitmap.Save(path, PngBitmapEncoderOptions.Default);
         }
+
         return new ImageService(new NormalMetadata()).Open(path);
     }
 
@@ -616,25 +725,26 @@ public sealed class ContainerNativeRenderTests
     private static string CreateArtifactDirectory()
     {
         var requested = Environment.GetEnvironmentVariable("PARERGON_CONTAINER_RENDER_ARTIFACT_DIR");
-        var root = string.IsNullOrWhiteSpace(requested) ? Path.GetTempPath() : requested;
-        return Directory.CreateDirectory(Path.Combine(root, "container-render-" + Guid.NewGuid().ToString("N"))).FullName;
+        var root      = string.IsNullOrWhiteSpace(requested) ? Path.GetTempPath() : requested;
+        return Directory.CreateDirectory(Path.Combine(root, "container-render-" + Guid.NewGuid().ToString("N")))
+            .FullName;
     }
 
     private static WriteableBitmap DecodeBitmap(string path)
     {
-        var size = ImageDimensionReader.Read(File.ReadAllBytes(path), ImageFileFormat.Png);
+        var size      = ImageDimensionReader.Read(File.ReadAllBytes(path), ImageFileFormat.Png);
         var pathBytes = Encoding.UTF8.GetBytes(path);
-        var pin = GCHandle.Alloc(pathBytes, GCHandleType.Pinned);
+        var pin       = GCHandle.Alloc(pathBytes, GCHandleType.Pinned);
         try
         {
             var request = new NativeThumbnailRequestRaw
             {
-                SourceImageFormat = NativePreviewSourceImageFormat.Png,
-                Orientation = NativePreviewImageOrientation.Normal,
+                SourceImageFormat  = NativePreviewSourceImageFormat.Png,
+                Orientation        = NativePreviewImageOrientation.Normal,
                 ColorConfiguration = NativePreviewColorConfiguration.SourceIccToSrgb,
-                TargetLongEdge = checked((uint)Math.Max(size.Width, size.Height)),
-                SourcePathUtf8 = pin.AddrOfPinnedObject(),
-                SourcePathSize = checked((ulong)pathBytes.Length),
+                TargetLongEdge     = checked((uint)Math.Max(size.Width, size.Height)),
+                SourcePathUtf8     = pin.AddrOfPinnedObject(),
+                SourcePathSize     = checked((ulong)pathBytes.Length),
             };
             using var frame = ManagedNativePreviewFrameFactory.CreateThumbnailFrameFromFile(in request);
             return NativePreviewFrameBitmapBridge.Create(frame);
@@ -647,13 +757,14 @@ public sealed class ContainerNativeRenderTests
 
     private static byte[] Pixels(WriteableBitmap bitmap)
     {
-        using var frame = bitmap.Lock();
-        var rowLength = bitmap.PixelSize.Width * 4;
-        var result = new byte[rowLength * bitmap.PixelSize.Height];
+        using var frame     = bitmap.Lock();
+        var       rowLength = bitmap.PixelSize.Width * 4;
+        var       result    = new byte[rowLength * bitmap.PixelSize.Height];
         for (var row = 0; row < bitmap.PixelSize.Height; row++)
         {
             Marshal.Copy(IntPtr.Add(frame.Address, row * frame.RowBytes), result, row * rowLength, rowLength);
         }
+
         return result;
     }
 
@@ -661,17 +772,19 @@ public sealed class ContainerNativeRenderTests
 
     private static void AssertFourBorderPixels(WriteableBitmap bitmap, DuRect box, double scale)
     {
-        var left = (int)Math.Ceiling(box.X * scale);
-        var top = (int)Math.Ceiling(box.Y * scale);
-        var right = (int)Math.Floor(box.Right * scale);
-        var bottom = (int)Math.Floor(box.Bottom * scale);
+        var left    = (int)Math.Ceiling(box.X * scale);
+        var top     = (int)Math.Ceiling(box.Y * scale);
+        var right   = (int)Math.Floor(box.Right * scale);
+        var bottom  = (int)Math.Floor(box.Bottom * scale);
         var centerX = (left + right - 1) / 2;
         var centerY = (top + bottom - 1) / 2;
-        var samples = new[] {
+        var samples = new[]
+        {
             (X: left, Y: centerY, Coverage: Overlap(left, box.X * scale, (box.X + 1) * scale)),
             (X: right - 1, Y: centerY, Coverage: Overlap(right - 1, (box.Right - 1) * scale, box.Right * scale)),
             (X: centerX, Y: top, Coverage: Overlap(top, box.Y * scale, (box.Y + 1) * scale)),
-            (X: centerX, Y: bottom - 1, Coverage: Overlap(bottom - 1, (box.Bottom - 1) * scale, box.Bottom * scale)),
+            (X: centerX, Y: bottom - 1,
+                Coverage: Overlap(bottom - 1, (box.Bottom - 1) * scale, box.Bottom * scale)),
         };
         foreach (var (x, y, coverage) in samples)
         {
@@ -682,20 +795,23 @@ public sealed class ContainerNativeRenderTests
             Assert.InRange((int)color.Blue, Blend(Black.Blue, coverage) - 2, Blend(Black.Blue, coverage) + 2);
         }
 
-        static double Overlap(int pixel, double start, double end) => Math.Max(0, Math.Min(pixel + 1, end) - Math.Max(pixel, start));
+        static double Overlap(int pixel, double start, double end) =>
+            Math.Max(0, Math.Min(pixel + 1, end) - Math.Max(pixel, start));
+
         static int Blend(byte channel, double coverage)
         {
             var encoded = channel / 255d;
-            var linear = encoded <= 0.04045 ? encoded / 12.92 : Math.Pow((encoded + 0.055) / 1.055, 2.4);
-            var mixed = linear * coverage + 1 - coverage;
-            return (int)Math.Round(255 * (mixed <= 0.0031308 ? 12.92 * mixed : 1.055 * Math.Pow(mixed, 1 / 2.4) - 0.055));
+            var linear  = encoded <= 0.04045 ? encoded / 12.92 : Math.Pow((encoded + 0.055) / 1.055, 2.4);
+            var mixed   = linear * coverage + 1 - coverage;
+            return (int)Math.Round(
+                255 * (mixed <= 0.0031308 ? 12.92 * mixed : 1.055 * Math.Pow(mixed, 1 / 2.4) - 0.055));
         }
     }
 
     private static Rgba Pixel(WriteableBitmap bitmap, int x, int y)
     {
         using var frame = bitmap.Lock();
-        var pixel = new byte[4];
+        var       pixel = new byte[4];
         Marshal.Copy(IntPtr.Add(frame.Address, y * frame.RowBytes + x * 4), pixel, 0, 4);
         return new(pixel[2], pixel[1], pixel[0], pixel[3]);
     }
@@ -715,6 +831,7 @@ public sealed class ContainerNativeRenderTests
                 }
             }
         }
+
         return count;
     }
 }

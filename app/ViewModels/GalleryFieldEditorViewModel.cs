@@ -21,28 +21,33 @@ public sealed record GalleryFieldOption(string Value, string Label, string? Deta
 public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
 {
     private GalleryOverrideValue _original;
-    private string _originalSignature;
+    private string               _originalSignature;
+
     internal enum ScalarEditorKind
     {
-        Typed, Boolean, Number, String
+        Typed,
+        Boolean,
+        Number,
+        String
     }
-    private ScalarEditorKind _scalarEditorKind;
+
+    private          ScalarEditorKind     _scalarEditorKind;
     private readonly ILocalizationService _localization;
-    private readonly LogoRegistry? _logos;
-    private DesignTextContent? _textContent;
-    private GalleryFieldOption _selectedMode;
-    private string _fontSizeText = "24";
-    private string _assetId = "";
-    private bool _booleanValue;
-    private string _numberText = "0";
-    private string _stringValue = "";
+    private readonly LogoRegistry?        _logos;
+    private          DesignTextContent?   _textContent;
+    private          GalleryFieldOption   _selectedMode;
+    private          string               _fontSizeText = "24";
+    private          string               _assetId      = "";
+    private          bool                 _booleanValue;
+    private          string               _numberText  = "0";
+    private          string               _stringValue = "";
 
     public GalleryFieldEditorViewModel(GalleryEditableField field, GalleryOverrideValue current,
         Func<GalleryFieldEditorViewModel, Task> apply, Func<GalleryFieldEditorViewModel, Task> reset,
         ILocalizationService localization, LogoRegistry? logos = null, TemplateDefinition? definition = null,
         FontRegistry? fonts = null, IFontFallbackHintService? fontHints = null)
     {
-        Field = field ?? throw new ArgumentNullException(nameof(field));
+        Field     = field ?? throw new ArgumentNullException(nameof(field));
         _original = current ?? throw new ArgumentNullException(nameof(current));
         _scalarEditorKind = current switch
         {
@@ -53,10 +58,10 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         };
         ArgumentNullException.ThrowIfNull(apply);
         ArgumentNullException.ThrowIfNull(reset);
-        _localization = localization ?? throw new ArgumentNullException(nameof(localization));
-        _logos = logos;
+        _localization      = localization ?? throw new ArgumentNullException(nameof(localization));
+        _logos             = logos;
         _originalSignature = Signature(current);
-        _textContent = (current as GalleryValue<DesignTextContent>)?.Value;
+        _textContent       = (current as GalleryValue<DesignTextContent>)?.Value;
         if (IsTextContent)
         {
             LoadChips(_textContent);
@@ -64,12 +69,28 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
 
         ModeOptions = IsFontSize
             ? current is GalleryMissingValue
-                ? [Option("template", "Gallery_FieldTemplateStyle", "Use template style"), Option("inherit", "Gallery_FieldInherit", "Inherit"), Option("explicit", "Gallery_FieldExplicit", "Specify")]
-                : [Option("inherit", "Gallery_FieldInherit", "Inherit"), Option("explicit", "Gallery_FieldExplicit", "Specify")]
-            : IsGraphicSource ? [Option("auto", "Gallery_FieldAutomatic", "Automatic"), Option("none", "Gallery_FieldNone", "None"),
-                Option("registered", "Gallery_FieldRegistered", "Choose logo")] : [];
-        var mode = IsFontSize && current is GalleryMissingValue ? "template" : IsFontSize && current is GalleryInheritValue ? "inherit"
-            : IsFontSize ? "explicit" : current is GalleryValue<LogoSourceSpec> logo ? logo.Value switch
+                ?
+                [
+                    Option("template", "Gallery_FieldTemplateStyle", "Use template style"),
+                    Option("inherit", "Gallery_FieldInherit", "Inherit"),
+                    Option("explicit", "Gallery_FieldExplicit", "Specify")
+                ]
+                :
+                [
+                    Option("inherit", "Gallery_FieldInherit", "Inherit"),
+                    Option("explicit", "Gallery_FieldExplicit", "Specify")
+                ]
+            : IsGraphicSource
+                ?
+                [
+                    Option("auto", "Gallery_FieldAutomatic", "Automatic"), Option("none", "Gallery_FieldNone", "None"),
+                    Option("registered", "Gallery_FieldRegistered", "Choose logo")
+                ]
+                : [];
+        var mode = IsFontSize && current is GalleryMissingValue ? "template"
+            : IsFontSize && current is GalleryInheritValue ? "inherit"
+            : IsFontSize ? "explicit"
+            : current is GalleryValue<LogoSourceSpec> logo ? logo.Value switch
             {
                 AutoLogoSource => "auto",
                 NoLogoSource => "none",
@@ -114,28 +135,37 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
     {
         get;
     }
-    public bool IsTextContent => Field.Rule.Property == "text.content";
-    public bool IsFontSize => Field.Rule.Property == "text.fontSize";
-    public bool IsGraphicSource => Field.Rule.Property == "graphic.source";
-    public bool IsBoolean => _scalarEditorKind == ScalarEditorKind.Boolean;
-    public bool IsNumber => _scalarEditorKind == ScalarEditorKind.Number;
-    public bool IsString => _scalarEditorKind == ScalarEditorKind.String;
-    public bool IsSupported => StudioPropertySchema.Properties.ContainsKey(Field.Rule.Property);
-    public bool IsEditable => IsSupported && Field.Rule.Mode == CapabilityMode.Editable;
-    public bool IsExplicitFontSize => IsFontSize && SelectedMode.Value == "explicit";
+
+    public bool IsTextContent       => Field.Rule.Property == "text.content";
+    public bool IsFontSize          => Field.Rule.Property == "text.fontSize";
+    public bool IsGraphicSource     => Field.Rule.Property == "graphic.source";
+    public bool IsBoolean           => _scalarEditorKind == ScalarEditorKind.Boolean;
+    public bool IsNumber            => _scalarEditorKind == ScalarEditorKind.Number;
+    public bool IsString            => _scalarEditorKind == ScalarEditorKind.String;
+    public bool IsSupported         => StudioPropertySchema.Properties.ContainsKey(Field.Rule.Property);
+    public bool IsEditable          => IsSupported && Field.Rule.Mode == CapabilityMode.Editable;
+    public bool IsExplicitFontSize  => IsFontSize && SelectedMode.Value == "explicit";
     public bool IsRegisteredGraphic => IsGraphicSource && SelectedMode.Value == "registered";
+
     public IReadOnlyList<GalleryFieldOption> ModeOptions
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public bool HasModeOptions => ModeOptions.Count != 0;
+
     public IReadOnlyList<GalleryFieldOption> AssetOptions
     {
         get;
     }
+
     public IReadOnlyList<string> MetadataFields => MetadataFieldNames.All;
-    public IReadOnlyList<GalleryFieldOption> MetadataOptions => MetadataFields.Select(name => new GalleryFieldOption(name,
-        GalleryCardNames.MetadataLabel(name, _localization))).ToArray();
+
+    public IReadOnlyList<GalleryFieldOption> MetadataOptions => MetadataFields.Select(name =>
+        new GalleryFieldOption(name,
+            GalleryCardNames.MetadataLabel(name, _localization))).ToArray();
+
     public GalleryFieldOption? SelectedMetadata
     {
         get => MetadataOptions.FirstOrDefault(option => option.Value == MetadataField);
@@ -147,10 +177,12 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
             }
         }
     }
+
     public AsyncRelayCommand ApplyCommand
     {
         get;
     }
+
     public AsyncRelayCommand ResetCommand
     {
         get;
@@ -168,6 +200,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
             }
         }
     }
+
     private string? _labelOverride;
 
     public string Label => _labelOverride ?? Field.Rule.Property switch
@@ -185,23 +218,29 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         "formatting.cameraModelSymbols" => Text("Gallery_FieldCameraSymbols", "Camera model symbols"),
         "text.font.familyId" => Text("Gallery_FieldFontFamily", "Font family"),
         "formatting.locale" => Text("Gallery_FieldLocale", "Formatting language"),
-        _ => StudioPropertySchema.Label(char.ToUpperInvariant(Field.Rule.Property.Split('.').Last()[0]) + Field.Rule.Property.Split('.').Last()[1..]),
+        _ => StudioPropertySchema.Label(char.ToUpperInvariant(Field.Rule.Property.Split('.').Last()[0]) +
+                                        Field.Rule.Property.Split('.').Last()[1..]),
     };
 
-    public string TargetLabel => !string.IsNullOrWhiteSpace(Field.Rule.DisplayGroup) ? Field.Rule.DisplayGroup : Field.Target switch
-    {
-        TemplateCapabilityTarget => Text("Gallery_TargetWatermark", "Photo watermark"),
-        // An InfoBar's own position and size read as its placement; its text defaults as the bar itself.
-        InfoBarCapabilityTarget when Field.Rule.Property.StartsWith("placement.", StringComparison.Ordinal)
-            => Text("Gallery_TargetPlacement", "Placement"),
-        InfoBarCapabilityTarget => Text("Gallery_TargetInfoBar", "Information bar"),
-        NodeCapabilityTarget node => ReadableName(node.NodeId, Text("Gallery_TargetElement", "Element")),
-        _ => Text("Gallery_TargetElement", "Element"),
-    };
+    public string TargetLabel => !string.IsNullOrWhiteSpace(Field.Rule.DisplayGroup)
+        ? Field.Rule.DisplayGroup
+        : Field.Target switch
+        {
+            TemplateCapabilityTarget => Text("Gallery_TargetWatermark", "Photo watermark"),
+            // An InfoBar's own position and size read as its placement; its text defaults as the bar itself.
+            InfoBarCapabilityTarget when Field.Rule.Property.StartsWith("placement.", StringComparison.Ordinal)
+                => Text("Gallery_TargetPlacement", "Placement"),
+            InfoBarCapabilityTarget => Text("Gallery_TargetInfoBar", "Information bar"),
+            NodeCapabilityTarget node => ReadableName(node.NodeId, Text("Gallery_TargetElement", "Element")),
+            _ => Text("Gallery_TargetElement", "Element"),
+        };
 
-    public string ContentSummary => ChipContent is not { } content ? "" : string.Join(content.Separator,
-        content.Segments.Select(segment => segment is LiteralSegment literal ? literal.Value
-            : segment is MetadataBinding metadata ? "{" + GalleryTextFieldCatalog.SelectionField(metadata) + "}" : ""));
+    public string ContentSummary => ChipContent is not { } content
+        ? ""
+        : string.Join(content.Separator,
+            content.Segments.Select(segment => segment is LiteralSegment literal ? literal.Value
+                : segment is MetadataBinding metadata ? "{" + GalleryTextFieldCatalog.SelectionField(metadata) + "}"
+                : ""));
 
     /// <summary>True when the photo overrides the template's value for this field.</summary>
     public bool IsOverridden
@@ -215,6 +254,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
             }
         }
     }
+
     private bool _isOverridden;
 
     /// <summary>Reset appears only where it would change something: an override or pending input.</summary>
@@ -226,6 +266,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         get => _isMixed;
         internal set => SetProperty(ref _isMixed, value);
     }
+
     private bool _isMixed;
 
     public bool IsDirty
@@ -241,7 +282,11 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
             {
                 return Signature(CandidateValue()) != _originalSignature;
             }
-            catch (Exception exception) when (exception is InvalidOperationException or JsonException or ArgumentException) { return true; }
+            catch (Exception exception) when (exception is InvalidOperationException or JsonException
+                                                  or ArgumentException)
+            {
+                return true;
+            }
         }
     }
 
@@ -250,7 +295,8 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         get => _selectedMode;
         set
         {
-            if (!IsEditable || value is null || ModeOptions.FirstOrDefault(option => option.Value == value.Value) is not { } option)
+            if (!IsEditable || value is null || ModeOptions.FirstOrDefault(option => option.Value == value.Value) is not
+                    { } option)
             {
                 return;
             }
@@ -260,7 +306,11 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
                 return;
             }
 
-            foreach (var name in new[] { nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowTypedEditor), nameof(SelectedLogo), nameof(ShowAssetSelector) })
+            foreach (var name in new[]
+                     {
+                         nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowTypedEditor),
+                         nameof(SelectedLogo), nameof(ShowAssetSelector)
+                     })
             {
                 OnPropertyChanged(name);
             }
@@ -375,6 +425,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         {
             throw new InvalidOperationException(Text("Gallery_InvalidLogo", "Choose an available logo."));
         }
+
         return new GalleryFieldOverride(Field.Target, Field.Rule.Property, value);
     }
 
@@ -415,11 +466,13 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
             var size = ParseNumber(FontSizeText);
             if (size <= 0)
             {
-                throw new InvalidOperationException(Text("Gallery_InvalidFontSize", "Enter a positive finite font size."));
+                throw new InvalidOperationException(Text("Gallery_InvalidFontSize",
+                    "Enter a positive finite font size."));
             }
 
             return new GalleryValue<DesignFontSize>(new DesignFontSize { Value = size });
         }
+
         if (IsGraphicSource)
         {
             return new GalleryValue<LogoSourceSpec>(SelectedMode.Value switch
@@ -454,15 +507,18 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         {
             throw new InvalidOperationException(Text("Gallery_InvalidLogo", "Choose an available logo."));
         }
+
         return new RegisteredLogoSource { AssetId = AssetId };
     }
 
     private double ParseNumber(string input)
     {
-        if (!double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || !double.IsFinite(number))
+        if (!double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ||
+            !double.IsFinite(number))
         {
             throw new InvalidOperationException(Text("Gallery_InvalidNumber", "Enter a finite number."));
         }
+
         return number;
     }
 
@@ -470,14 +526,21 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
     {
         if ((range?.Min is { } minimum && value < minimum) || (range?.Max is { } maximum && value > maximum))
         {
-            throw new InvalidOperationException(Text("Gallery_FieldOutOfRange", "The value is outside this template's allowed range."));
+            throw new InvalidOperationException(Text("Gallery_FieldOutOfRange",
+                "The value is outside this template's allowed range."));
         }
     }
 
     private GalleryFieldOption Option(string value, string key, string fallback) => new(value, Text(key, fallback));
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
-    private static string Signature(GalleryOverrideValue value) => value.GetType().FullName + ":" + JsonSerializer.Serialize(value, value.GetType(), TemplateDocumentSerializer.Options);
-    private static string ReadableName(string identity, string fallback) => Guid.TryParse(identity, out _) ? fallback : identity.Replace('-', ' ').Replace('_', ' ');
+
+    private static string Signature(GalleryOverrideValue value) => value.GetType().FullName + ":" +
+                                                                   JsonSerializer.Serialize(value, value.GetType(),
+                                                                       TemplateDocumentSerializer.Options);
+
+    private static string ReadableName(string identity, string fallback) => Guid.TryParse(identity, out _)
+        ? fallback
+        : identity.Replace('-', ' ').Replace('_', ' ');
 
     private void Changed()
     {

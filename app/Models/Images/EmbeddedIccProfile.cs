@@ -17,9 +17,9 @@ public sealed class EmbeddedIccProfile
             throw new ArgumentException("An ICC profile cannot be empty.", nameof(data));
         }
 
-        _data = data.ToArray();
+        _data       = data.ToArray();
         Description = description;
-        ColorSpace = colorSpace;
+        ColorSpace  = colorSpace;
     }
 
     private EmbeddedIccProfile(
@@ -27,9 +27,9 @@ public sealed class EmbeddedIccProfile
         string? description,
         string? colorSpace)
     {
-        _data = ownedData;
+        _data       = ownedData;
         Description = description;
-        ColorSpace = colorSpace;
+        ColorSpace  = colorSpace;
     }
 
     /// <summary>

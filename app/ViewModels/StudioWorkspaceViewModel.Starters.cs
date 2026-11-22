@@ -7,12 +7,17 @@ namespace Parergon.App.ViewModels;
 /// <summary>One rectangle of a starting layout's small picture, on a 64 × 44 tile: the photo, a bar or border, or an overlay.</summary>
 public sealed record StudioStarterShape(double X, double Y, double Width, double Height, string Kind)
 {
-    public bool IsPhoto => Kind == "photo";
+    public bool IsPhoto   => Kind == "photo";
     public bool IsOverlay => Kind == "overlay";
 }
 
 /// <summary>A starting layout offered for a new template, named like the template category it belongs to.</summary>
-public sealed record StudioStarterOption(string Key, string Label, string Description, IReadOnlyList<StudioStarterShape> Shapes, RelayCommand Command);
+public sealed record StudioStarterOption(
+    string Key,
+    string Label,
+    string Description,
+    IReadOnlyList<StudioStarterShape> Shapes,
+    RelayCommand Command);
 
 /// <summary>
 /// A new template starts from one of five layouts: a bar under the photo, a bar beside it, text over it, a plain
@@ -25,10 +30,13 @@ public sealed partial class StudioWorkspaceViewModel
     /// <summary>Raised after an object is added, so its name can be typed straight away.</summary>
     public event Action? NameFocusRequested;
 
-    public IReadOnlyList<StudioStarterOption> StarterOptions => _starterOptions ??= [.. StudioStarterLayouts.All.Select(starter =>
-        new StudioStarterOption(starter.Key, Text("Gallery_Filter" + starter.Category, starter.Category.ToString()),
-            Text("Studio_Starter_" + starter.Category, ""), Shapes(starter.Category),
-            new RelayCommand(() => BeginNew(starter.Key), () => CanChangeDraft)))];
+    public IReadOnlyList<StudioStarterOption> StarterOptions => _starterOptions ??=
+    [
+        .. StudioStarterLayouts.All.Select(starter =>
+            new StudioStarterOption(starter.Key, Text("Gallery_Filter" + starter.Category, starter.Category.ToString()),
+                Text("Studio_Starter_" + starter.Category, ""), Shapes(starter.Category),
+                new RelayCommand(() => BeginNew(starter.Key), () => CanChangeDraft)))
+    ];
 
     private static IReadOnlyList<StudioStarterShape> Shapes(TemplateCategory category) => category switch
     {

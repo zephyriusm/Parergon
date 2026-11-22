@@ -5,7 +5,8 @@ namespace Parergon.App.Services.Rendering;
 /// <summary>The unit a font size is shown and typed in. A template always stores du.</summary>
 public enum FontSizeUnit
 {
-    Du, Pt
+    Du,
+    Pt
 }
 
 /// <summary>
@@ -18,12 +19,19 @@ public static class FontSizeDisplay
     /// The unit the size boxes use. It is du today; a setting will choose between du and pt later, and
     /// everything that reads a size box goes through this value, so the points rules are kept in place.
     /// </summary>
-    public static FontSizeUnit Unit { get; set; } = FontSizeUnit.Du;
+    public static FontSizeUnit Unit
+    {
+        get;
+        set;
+    } = FontSizeUnit.Du;
 
     public static string Label(FontSizeUnit unit) => unit == FontSizeUnit.Pt ? "pt" : "du";
 
-    public static double Minimum(FontSizeUnit unit) => unit == FontSizeUnit.Pt ? GalleryFontSizeInputPolicy.Minimum : DuFontSizeInputPolicy.Minimum;
-    public static double Maximum(FontSizeUnit unit) => unit == FontSizeUnit.Pt ? GalleryFontSizeInputPolicy.Maximum : DuFontSizeInputPolicy.Maximum;
+    public static double Minimum(FontSizeUnit unit) =>
+        unit == FontSizeUnit.Pt ? GalleryFontSizeInputPolicy.Minimum : DuFontSizeInputPolicy.Minimum;
+
+    public static double Maximum(FontSizeUnit unit) =>
+        unit == FontSizeUnit.Pt ? GalleryFontSizeInputPolicy.Maximum : DuFontSizeInputPolicy.Maximum;
 
     /// <summary>The sizes offered in the drop-down list.</summary>
     public static IReadOnlyList<string> Presets(FontSizeUnit unit) => unit == FontSizeUnit.Pt
@@ -37,7 +45,8 @@ public static class FontSizeDisplay
 
     /// <summary>A computed size as a typed one would be accepted: a whole number of du, or points to one decimal.</summary>
     public static string Format(FontSizeUnit unit, double value) => unit == FontSizeUnit.Pt
-        ? GalleryFontSizeInputPolicy.Format(value) : DuFontSizeInputPolicy.Format(value);
+        ? GalleryFontSizeInputPolicy.Format(value)
+        : DuFontSizeInputPolicy.Format(value);
 }
 
 /// <summary>
@@ -83,14 +92,18 @@ public static class DuFontSizeInputPolicy
         {
             return false;
         }
+
         // Decimal first, so that 16.5 written in text rounds as written rather than as its binary neighbour.
         if (decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
         {
-            var rounded = decimal.Round(Math.Clamp(number, (decimal)Minimum, (decimal)Maximum), 0, MidpointRounding.AwayFromZero);
+            var rounded = decimal.Round(Math.Clamp(number, (decimal)Minimum, (decimal)Maximum), 0,
+                MidpointRounding.AwayFromZero);
             normalized = rounded.ToString("0", CultureInfo.InvariantCulture);
             return true;
         }
-        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value))
+
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+            !double.IsFinite(value))
         {
             return false;
         }

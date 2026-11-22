@@ -29,10 +29,16 @@ public sealed class GalleryFieldEditorTests
         var content = new DesignTextContent
         {
             Separator = " | ",
-            Segments = [new MetadataBinding {
-            Field = MetadataFieldNames.CameraModel, Prefix = "Camera: ", Suffix = "!",
-            OnMissing = new FallbackTextPolicy { Text = "Unknown camera" },
-        }]
+            Segments =
+            [
+                new MetadataBinding
+                {
+                    Field     = MetadataFieldNames.CameraModel,
+                    Prefix    = "Camera: ",
+                    Suffix    = "!",
+                    OnMissing = new FallbackTextPolicy { Text = "Unknown camera" },
+                }
+            ]
         };
         var editor = Editor("text.content", new GalleryValue<DesignTextContent>(content));
         Assert.True(editor.IsMetadataText);
@@ -40,7 +46,7 @@ public sealed class GalleryFieldEditorTests
 
         editor.MetadataField = MetadataFieldNames.LensModel;
         var candidate = Assert.IsType<GalleryValue<DesignTextContent>>(editor.Capture().Value).Value;
-        var binding = Assert.IsType<MetadataBinding>(Assert.Single(candidate.Segments));
+        var binding   = Assert.IsType<MetadataBinding>(Assert.Single(candidate.Segments));
 
         Assert.Equal(MetadataFieldNames.LensModel, binding.Field);
         Assert.Equal("Camera: ", binding.Prefix);
@@ -57,11 +63,16 @@ public sealed class GalleryFieldEditorTests
         var content = new DesignTextContent
         {
             Separator = " · ",
-            Segments = [
-            new LiteralSegment { Value = "Captured " },
-            new MetadataBinding { Field = MetadataFieldNames.CaptureDateTimeOriginal,
-                Formatter = new DateTimeFormatter { Format = "yyyy/MM/dd" }, Suffix = " UTC" },
-        ]
+            Segments =
+            [
+                new LiteralSegment { Value = "Captured " },
+                new MetadataBinding
+                {
+                    Field     = MetadataFieldNames.CaptureDateTimeOriginal,
+                    Formatter = new DateTimeFormatter { Format = "yyyy/MM/dd" },
+                    Suffix    = " UTC"
+                },
+            ]
         };
         var editor = Editor("text.content", new GalleryValue<DesignTextContent>(content));
         Assert.True(editor.IsComplexText);
@@ -81,9 +92,14 @@ public sealed class GalleryFieldEditorTests
     {
         var content = new DesignTextContent
         {
-            Segments = [new MetadataBinding {
-            Field = MetadataFieldNames.ExposureShutterSpeed, Formatter = new ShutterSpeedFormatter { Precision = 3 },
-        }]
+            Segments =
+            [
+                new MetadataBinding
+                {
+                    Field     = MetadataFieldNames.ExposureShutterSpeed,
+                    Formatter = new ShutterSpeedFormatter { Precision = 3 },
+                }
+            ]
         };
         var editor = Editor("text.content", new GalleryValue<DesignTextContent>(content));
         Assert.True(editor.IsMetadataText);
@@ -93,7 +109,8 @@ public sealed class GalleryFieldEditorTests
         Assert.Throws<InvalidOperationException>(() => editor.Capture());
         Assert.Equal("unsupported-field", editor.MetadataField);
         editor.MetadataField = MetadataFieldNames.ExposureIso;
-        var converted = Assert.IsType<MetadataBinding>(Assert.Single(Assert.IsType<GalleryValue<DesignTextContent>>(editor.Capture().Value).Value.Segments));
+        var converted = Assert.IsType<MetadataBinding>(
+            Assert.Single(Assert.IsType<GalleryValue<DesignTextContent>>(editor.Capture().Value).Value.Segments));
         Assert.Equal("0", Assert.IsType<NumberFormatter>(converted.Formatter).Format);
         Assert.Equal("ISO ", converted.Prefix);
         Assert.IsType<ShutterSpeedFormatter>(Assert.IsType<MetadataBinding>(content.Segments[0]).Formatter);
@@ -118,6 +135,7 @@ public sealed class GalleryFieldEditorTests
             Assert.Throws<InvalidOperationException>(() => editor.Capture());
             Assert.Equal(invalid, editor.FontSizeText);
         }
+
         editor.SelectedMode = editor.ModeOptions.Single(option => option.Value == "inherit");
         Assert.False(editor.IsDirty);
         Assert.IsType<GalleryInheritValue>(editor.Capture().Value);
@@ -138,7 +156,8 @@ public sealed class GalleryFieldEditorTests
     public void Logo_modes_capture_complete_atomic_values_and_the_picker_uses_registered_display_names()
     {
         var logos = new LogoRegistry();
-        var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "camera-logo" }, Rule("graphic.source")),
+        var editor = new GalleryFieldEditorViewModel(
+            new(new NodeCapabilityTarget { NodeId = "camera-logo" }, Rule("graphic.source")),
             new GalleryValue<LogoSourceSpec>(new AutoLogoSource()), _ => Task.CompletedTask, _ => Task.CompletedTask,
             Localization(), logos);
         Assert.False(editor.IsDirty);
@@ -149,7 +168,9 @@ public sealed class GalleryFieldEditorTests
         var nikon = editor.AssetOptions.Single(option => option.Value == "brand.nikon");
         Assert.DoesNotContain("brand.", nikon.Label, StringComparison.Ordinal);
         editor.SelectedAsset = nikon;
-        var registered = Assert.IsType<RegisteredLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value).Value);
+        var registered =
+            Assert.IsType<RegisteredLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value)
+                .Value);
         Assert.Equal("brand.nikon", registered.AssetId);
         editor.AssetId = "missing.logo";
         Assert.True(editor.IsDirty);
@@ -161,18 +182,17 @@ public sealed class GalleryFieldEditorTests
     public void Logo_picker_offers_automatic_for_the_photo_brand_none_and_every_logo_as_one_step_choices()
     {
         var logos = new LogoRegistry();
-        var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "camera-logo" }, Rule("graphic.source")),
+        var editor = new GalleryFieldEditorViewModel(
+            new(new NodeCapabilityTarget { NodeId = "camera-logo" }, Rule("graphic.source")),
             new GalleryValue<LogoSourceSpec>(new AutoLogoSource()), _ => Task.CompletedTask, _ => Task.CompletedTask,
-            Localization(), logos)
-        {
-            CameraMake = "SONY"
-        };
+            Localization(), logos) { CameraMake = "SONY" };
         Assert.True(editor.IsLogoPicker);
         Assert.False(editor.ShowModeSelector);
         Assert.False(editor.ShowAssetSelector);
         var options = editor.LogoOptions;
         Assert.Equal(["auto", "none"], options.Take(2).Select(option => option.Mode));
-        Assert.Equal(editor.AssetOptions.Select(option => option.Value), options.Skip(2).Select(option => option.AssetId));
+        Assert.Equal(editor.AssetOptions.Select(option => option.Value),
+            options.Skip(2).Select(option => option.AssetId));
         Assert.Equal("Sony", options[0].Detail);
         Assert.Equal("Automatic · Sony", options[0].Description);
         Assert.NotNull(options[0].Thumbnail);
@@ -182,14 +202,17 @@ public sealed class GalleryFieldEditorTests
 
         // The first level groups each brand: one tile per brand, several logos behind a brand tile.
         var tiles = editor.LogoTiles;
-        Assert.Equal(logos.Resources.Where(resource => resource.IsAvailable).Select(resource => resource.BrandId).Distinct().Count() + 2, tiles.Count);
+        Assert.Equal(
+            logos.Resources.Where(resource => resource.IsAvailable).Select(resource => resource.BrandId).Distinct()
+                .Count() + 2, tiles.Count);
         var sony = tiles.Single(tile => tile.BrandId == "brand.sony");
         Assert.True(sony.HasChildren);
         Assert.Equal("Sony", sony.Label);
         Assert.Equal("4", sony.ChildCount);
         Assert.Same(sony.Children[0].Thumbnail, sony.Thumbnail);
         Assert.All(sony.Children, child => Assert.Contains(child, options));
-        Assert.Same(options.Single(option => option.AssetId == "brand.canon"), tiles.Single(tile => tile.BrandId == "brand.canon"));
+        Assert.Same(options.Single(option => option.AssetId == "brand.canon"),
+            tiles.Single(tile => tile.BrandId == "brand.canon"));
         editor.BrowsedBrand = sony;
         Assert.Same(sony.Children, editor.VisibleLogoTiles);
         editor.BrowsedBrand = tiles.Single(tile => tile.BrandId == "brand.canon");
@@ -210,7 +233,9 @@ public sealed class GalleryFieldEditorTests
         var revision = editor.InputRevision;
         editor.SelectedLogo = options.Single(option => option.AssetId == "brand.canon");
         Assert.Equal(revision + 1, editor.InputRevision);
-        Assert.Equal("brand.canon", Assert.IsType<RegisteredLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value).Value).AssetId);
+        Assert.Equal("brand.canon",
+            Assert.IsType<RegisteredLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value)
+                .Value).AssetId);
         Assert.Equal("brand.canon", editor.SelectedLogo!.AssetId);
         Assert.Equal(["brand.canon"], options.Where(option => option.IsSelected).Select(option => option.AssetId));
         editor.SelectedLogo = options[1];
@@ -222,7 +247,8 @@ public sealed class GalleryFieldEditorTests
         editor.CameraMake = "Canon";
         Assert.Equal("Canon", editor.LogoOptions[0].Detail);
         editor.CameraMake = "Unknown maker";
-        Assert.Equal(logos.Resources.Single(resource => resource.Id == logos.TryGetFallbackAssetId()).BrandName, editor.LogoOptions[0].Detail);
+        Assert.Equal(logos.Resources.Single(resource => resource.Id == logos.TryGetFallbackAssetId()).BrandName,
+            editor.LogoOptions[0].Detail);
     }
 
     [Fact]
@@ -256,9 +282,18 @@ public sealed class GalleryFieldEditorTests
         GalleryFieldEditorViewModel? applied = null;
         GalleryFieldEditorViewModel? reset = null;
         var content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Original" }] };
-        var editor = new GalleryFieldEditorViewModel(new(new NodeCapabilityTarget { NodeId = "caption" }, Rule("text.content")),
-            new GalleryValue<DesignTextContent>(content), field => { applied = field; return Task.CompletedTask; },
-            field => { reset = field; return Task.CompletedTask; }, Localization());
+        var editor = new GalleryFieldEditorViewModel(
+            new(new NodeCapabilityTarget { NodeId = "caption" }, Rule("text.content")),
+            new GalleryValue<DesignTextContent>(content), field =>
+            {
+                applied = field;
+                return Task.CompletedTask;
+            },
+            field =>
+            {
+                reset = field;
+                return Task.CompletedTask;
+            }, Localization());
         Assert.False(editor.ApplyCommand.CanExecute(null));
         editor.LiteralText = "Edited";
         Assert.True(editor.ApplyCommand.CanExecute(null));
@@ -267,11 +302,9 @@ public sealed class GalleryFieldEditorTests
         Assert.Same(editor, applied);
         Assert.Same(editor, reset);
 
-        var readonlyEditor = Editor(Rule("text.content") with
-        {
-            Mode = CapabilityMode.Readonly
-        }, new GalleryValue<DesignTextContent>(content));
-        readonlyEditor.LiteralText = "Ignored";
+        var readonlyEditor = Editor(Rule("text.content") with { Mode = CapabilityMode.Readonly },
+            new GalleryValue<DesignTextContent>(content));
+        readonlyEditor.LiteralText   = "Ignored";
         readonlyEditor.MetadataField = "lens.model";
         Assert.False(readonlyEditor.IsEditable);
         Assert.Equal("Original", readonlyEditor.LiteralText);
@@ -300,14 +333,19 @@ public sealed class GalleryFieldEditorTests
         Assert.Equal("", Assert.IsType<GalleryValue<string>>(text.Capture().Value).Value);
     }
 
-    private static GalleryFieldEditorViewModel Editor(string property, GalleryOverrideValue current) => Editor(Rule(property), current);
+    private static GalleryFieldEditorViewModel Editor(string property, GalleryOverrideValue current) =>
+        Editor(Rule(property), current);
+
     private static GalleryFieldEditorViewModel Editor(CapabilityRule rule, GalleryOverrideValue current) => new(
-        new GalleryEditableField(rule.Target, rule), current, _ => Task.CompletedTask, _ => Task.CompletedTask, Localization());
+        new GalleryEditableField(rule.Target, rule), current, _ => Task.CompletedTask, _ => Task.CompletedTask,
+        Localization());
+
     private static CapabilityRule Rule(string property) => new()
     {
-        Target = new NodeCapabilityTarget { NodeId = "camera-model" },
+        Target   = new NodeCapabilityTarget { NodeId = "camera-model" },
         Property = property,
-        Mode = CapabilityMode.Editable,
+        Mode     = CapabilityMode.Editable,
     };
+
     private static ILocalizationService Localization() => new LocalizationService("en-US", preferencePath: null);
 }

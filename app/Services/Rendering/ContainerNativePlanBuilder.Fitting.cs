@@ -25,7 +25,8 @@ public sealed partial class ContainerNativePlanBuilder
     /// </summary>
     public bool FitsText
     {
-        get; init;
+        get;
+        init;
     }
 
     private (ContainerCompositionLayout Layout, PaintMeasurer Measurer) ResolveRaw(ContainerLayoutDocument document,
@@ -34,11 +35,13 @@ public sealed partial class ContainerNativePlanBuilder
         var measurer = new PaintMeasurer(leaves, output, _fonts, _logos, _text);
         return (_placements.Resolve(document, output.TargetPhotoSize, measurer), measurer);
     }
-    private const double FitTolerance = 0.25;
-    private const int ScaleSearchSteps = 7;
-    private const string Ellipsis = "…";
 
-    [GeneratedRegex(@"\s*\b(?:back|front|rear)\s+(?:(?:dual|triple|quad|ultra\s+wide|wide|telephoto)\s+)*camera\b", RegexOptions.IgnoreCase)]
+    private const double FitTolerance     = 0.25;
+    private const int    ScaleSearchSteps = 7;
+    private const string Ellipsis         = "…";
+
+    [GeneratedRegex(@"\s*\b(?:back|front|rear)\s+(?:(?:dual|triple|quad|ultra\s+wide|wide|telephoto)\s+)*camera\b",
+        RegexOptions.IgnoreCase)]
     private static partial Regex FillerWords();
 
     /// <summary>Text leaves of each placement whose content is wider or taller than the box it was given, by how much (du).</summary>
@@ -66,20 +69,24 @@ public sealed partial class ContainerNativePlanBuilder
 
                 var allowed = box.Bounds.Intersect(room);
                 if (leaves.TryGetValue(box.NodeId, out var paint) && paint is ContainerTextPaint text
-                    && !string.IsNullOrWhiteSpace(text.Text) && natural(box.NodeId) is { } size)
+                                                                  && !string.IsNullOrWhiteSpace(text.Text) &&
+                                                                  natural(box.NodeId) is { } size)
                 {
-                    var amount = Math.Max(size.Width - Math.Max(allowed.Width, 0), size.Height - Math.Max(allowed.Height, 0));
+                    var amount = Math.Max(size.Width - Math.Max(allowed.Width, 0),
+                        size.Height - Math.Max(allowed.Height, 0));
                     if (amount > FitTolerance)
                     {
                         result[box.NodeId] = amount;
                     }
                 }
+
                 foreach (var child in box.Children)
                 {
                     Visit(child, box.ContentBounds.Intersect(room));
                 }
             }
         }
+
         return result;
     }
 
@@ -91,10 +98,11 @@ public sealed partial class ContainerNativePlanBuilder
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(output);
-        var leaves = new Dictionary<string, ContainerLeafPaint>(document.Leaves, StringComparer.Ordinal);
+        var leaves   = new Dictionary<string, ContainerLeafPaint>(document.Leaves, StringComparer.Ordinal);
         var measurer = new PaintMeasurer(leaves, output, _fonts, _logos, _text);
-        var layout = _placements.Resolve(document.Layout, output.TargetPhotoSize, measurer);
-        var over = Overflows(layout, leaves, id => measurer.Texts.TryGetValue(id, out var text) ? text.NaturalSize : null);
+        var layout   = _placements.Resolve(document.Layout, output.TargetPhotoSize, measurer);
+        var over = Overflows(layout, leaves,
+            id => measurer.Texts.TryGetValue(id, out var text) ? text.NaturalSize : null);
         var trace = new FitTrace();
         ResolveFitting(document.Layout, output, leaves, trace);
         return new(over.Count == 0 ? 0 : over.Values.Max(), trace.Scale, trace.Simplified, trace.Truncated);
@@ -102,14 +110,22 @@ public sealed partial class ContainerNativePlanBuilder
 
     private sealed class FitTrace
     {
-        public double Scale { get; set; } = 1;
+        public double Scale
+        {
+            get;
+            set;
+        } = 1;
+
         public bool Simplified
         {
-            get; set;
+            get;
+            set;
         }
+
         public bool Truncated
         {
-            get; set;
+            get;
+            set;
         }
     }
 
@@ -121,10 +137,12 @@ public sealed partial class ContainerNativePlanBuilder
             var measurer = new PaintMeasurer(leaves, output, _fonts, _logos, _text);
             return (_placements.Resolve(document, output.TargetPhotoSize, measurer), measurer);
         }
-        IReadOnlyDictionary<string, double> Over((ContainerCompositionLayout Layout, PaintMeasurer Measurer) state) =>
-            Overflows(state.Layout, leaves, id => state.Measurer.Texts.TryGetValue(id, out var text) ? text.NaturalSize : null);
 
-        var current = Resolve();
+        IReadOnlyDictionary<string, double> Over((ContainerCompositionLayout Layout, PaintMeasurer Measurer) state) =>
+            Overflows(state.Layout, leaves,
+                id => state.Measurer.Texts.TryGetValue(id, out var text) ? text.NaturalSize : null);
+
+        var current     = Resolve();
         var overflowing = Over(current);
         if (overflowing.Count == 0)
         {
@@ -132,29 +150,28 @@ public sealed partial class ContainerNativePlanBuilder
         }
 
         // Shrink every text of each affected placement together, to the largest scale that fits.
-        var groups = current.Item1.Placements.Where(placement => Boxes(placement.Root).Any(box => overflowing.ContainsKey(box.NodeId)))
+        var groups = current.Item1.Placements
+            .Where(placement => Boxes(placement.Root).Any(box => overflowing.ContainsKey(box.NodeId)))
             .SelectMany(placement => Boxes(placement.Root).Select(box => box.NodeId))
-            .Where(id => leaves.TryGetValue(id, out var paint) && paint is ContainerTextPaint).ToHashSet(StringComparer.Ordinal);
+            .Where(id => leaves.TryGetValue(id, out var paint) && paint is ContainerTextPaint)
+            .ToHashSet(StringComparer.Ordinal);
         var originals = groups.ToDictionary(id => id, id => (ContainerTextPaint)leaves[id], StringComparer.Ordinal);
+
         void Scale(double factor)
         {
             foreach (var (id, text) in originals)
             {
-                leaves[id] = text with
-                {
-                    FontSize = text.FontSize with
-                    {
-                        Value = text.FontSize.Value * factor
-                    }
-                };
+                leaves[id] = text with { FontSize = text.FontSize with { Value = text.FontSize.Value * factor } };
             }
         }
+
         bool Fits(double factor)
         {
             Scale(factor);
             var state = Resolve();
             return !Over(state).Keys.Any(groups.Contains);
         }
+
         double low = MinimumTextScale, high = 1;
         if (Fits(low))
         {
@@ -170,6 +187,7 @@ public sealed partial class ContainerNativePlanBuilder
                     high = middle;
                 }
             }
+
             Scale(low);
             if (trace is not null)
             {
@@ -178,6 +196,7 @@ public sealed partial class ContainerNativePlanBuilder
 
             return Resolve();
         }
+
         if (trace is not null)
         {
             trace.Scale = MinimumTextScale;
@@ -187,20 +206,18 @@ public sealed partial class ContainerNativePlanBuilder
         current = Resolve();
         foreach (var id in Over(current).Keys.Where(groups.Contains).ToArray())
         {
-            var text = (ContainerTextPaint)leaves[id];
+            var text       = (ContainerTextPaint)leaves[id];
             var simplified = FillerWords().Replace(text.Text, "").Trim();
             if (simplified.Length != 0 && simplified != text.Text)
             {
-                leaves[id] = text with
-                {
-                    Text = simplified
-                };
+                leaves[id] = text with { Text = simplified };
                 if (trace is not null)
                 {
                     trace.Simplified = true;
                 }
             }
         }
+
         current = Resolve();
         foreach (var (id, _) in Over(current).Where(pair => groups.Contains(pair.Key)).ToArray())
         {
@@ -209,10 +226,7 @@ public sealed partial class ContainerNativePlanBuilder
             while (keep < limit)
             {
                 var middle = (keep + limit + 1) / 2;
-                leaves[id] = text with
-                {
-                    Text = text.Text[..middle].TrimEnd() + Ellipsis
-                };
+                leaves[id] = text with { Text = text.Text[..middle].TrimEnd() + Ellipsis };
                 if (Over(Resolve()).ContainsKey(id))
                 {
                     limit = middle - 1;
@@ -222,15 +236,14 @@ public sealed partial class ContainerNativePlanBuilder
                     keep = middle;
                 }
             }
-            leaves[id] = text with
-            {
-                Text = keep == 0 ? Ellipsis : text.Text[..keep].TrimEnd() + Ellipsis
-            };
+
+            leaves[id] = text with { Text = keep == 0 ? Ellipsis : text.Text[..keep].TrimEnd() + Ellipsis };
             if (trace is not null)
             {
                 trace.Truncated = true;
             }
         }
+
         return Resolve();
     }
 

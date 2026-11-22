@@ -17,41 +17,62 @@ public sealed class FontAssetIntegrationTests
         Assert.Equal("font.pingfang-sc.regular", registry.ResolveDefault().Resource.Id);
         Assert.All(registry.Resources, font => Assert.True(font.IsAvailable, font.RelativePath));
         Assert.Equal(
-            ["Alibaba PuHuiTi 3.0", "EB Garamond", "Italianno", "Montserrat", "Noto Sans Math", "Oxanium", "PingFang SC", "Source Han Sans SC", "Source Han Serif SC", "Tangerine"],
+            [
+                "Alibaba PuHuiTi 3.0", "EB Garamond", "Italianno", "Montserrat", "Noto Sans Math", "Oxanium",
+                "PingFang SC", "Source Han Sans SC", "Source Han Serif SC", "Tangerine"
+            ],
             registry.Resources.Select(font => font.Family).Distinct().Order(StringComparer.Ordinal).ToArray());
         Assert.DoesNotContain(registry.Resources, font => font.Id.StartsWith("font.roboto.", StringComparison.Ordinal)
-            || font.Id.StartsWith("font.alibaba-puhuiti-2.", StringComparison.Ordinal));
+                                                          || font.Id.StartsWith("font.alibaba-puhuiti-2.",
+                                                              StringComparison.Ordinal));
     }
 
     [Fact]
     public void Bundled_registry_preserves_all_file_weight_and_instance_mappings()
     {
-        var registry = new FontRegistry();
+        var registry   = new FontRegistry();
         var checkedIds = new HashSet<string>(StringComparer.Ordinal);
         CheckFamily("alibaba-puhuiti-3", "Alibaba PuHuiTi 3.0", null, null, 0,
-            [("regular", "Regular", 400, 0, "AlibabaPuHuiTi-3-55-Regular.otf"),
-                ("bold", "Bold", 700, 0, "AlibabaPuHuiTi-3-85-Bold.otf")]);
+        [
+            ("regular", "Regular", 400, 0, "AlibabaPuHuiTi-3-55-Regular.otf"),
+            ("bold", "Bold", 700, 0, "AlibabaPuHuiTi-3-85-Bold.otf")
+        ]);
         CheckFamily("pingfang-sc", "PingFang SC", null, null, 0,
-            [("regular", "Regular", 400, 0, "PingFangSC-Regular.ttf"),
-                ("semibold", "SemiBold", 600, 0, "PingFangSC-Semibold.ttf")]);
-        CheckFamily("eb-garamond", "EB Garamond", "EBGaramond-VariableFont_wght.ttf", "EBGaramond-Italic-VariableFont_wght.ttf", 0,
-            [("regular", "Regular", 400, 1, null), ("semibold", "SemiBold", 600, 3, null), ("bold", "Bold", 700, 4, null)]);
-        CheckFamily("montserrat", "Montserrat", "Montserrat-VariableFont_wght.ttf", "Montserrat-Italic-VariableFont_wght.ttf", 0,
-            [("light", "Light", 300, 3, null), ("regular", "Regular", 400, 4, null),
-                ("semibold", "SemiBold", 600, 6, null), ("bold", "Bold", 700, 7, null)]);
+        [
+            ("regular", "Regular", 400, 0, "PingFangSC-Regular.ttf"),
+            ("semibold", "SemiBold", 600, 0, "PingFangSC-Semibold.ttf")
+        ]);
+        CheckFamily("eb-garamond", "EB Garamond", "EBGaramond-VariableFont_wght.ttf",
+            "EBGaramond-Italic-VariableFont_wght.ttf", 0,
+            [
+                ("regular", "Regular", 400, 1, null), ("semibold", "SemiBold", 600, 3, null),
+                ("bold", "Bold", 700, 4, null)
+            ]);
+        CheckFamily("montserrat", "Montserrat", "Montserrat-VariableFont_wght.ttf",
+            "Montserrat-Italic-VariableFont_wght.ttf", 0,
+            [
+                ("light", "Light", 300, 3, null), ("regular", "Regular", 400, 4, null),
+                ("semibold", "SemiBold", 600, 6, null), ("bold", "Bold", 700, 7, null)
+            ]);
         CheckFamily("source-han-sans-sc", "Source Han Sans SC", "SourceHanSans-VF.otf.ttc", null, 2,
             [("light", "Light", 300, 2, null), ("regular", "Regular", 400, 4, null), ("bold", "Bold", 700, 6, null)]);
         CheckFamily("source-han-serif-sc", "Source Han Serif SC", "SourceHanSerif-VF.otf.ttc", null, 2,
-            [("light", "Light", 300, 2, null), ("regular", "Regular", 400, 3, null),
-                ("semibold", "SemiBold", 600, 5, null), ("bold", "Bold", 700, 6, null)]);
+        [
+            ("light", "Light", 300, 2, null), ("regular", "Regular", 400, 3, null),
+            ("semibold", "SemiBold", 600, 5, null), ("bold", "Bold", 700, 6, null)
+        ]);
         CheckFamily("italianno", "Italianno", null, null, 0,
             [("regular", "Regular", 400, 0, "Italianno-Regular.ttf")]);
         CheckFamily("oxanium", "Oxanium", null, null, 0,
-            [("regular", "Regular", 400, 0, "Oxanium-Regular.ttf"),
-                ("bold", "Bold", 700, 0, "Oxanium-Bold.ttf")]);
+        [
+            ("regular", "Regular", 400, 0, "Oxanium-Regular.ttf"),
+            ("bold", "Bold", 700, 0, "Oxanium-Bold.ttf")
+        ]);
         CheckFamily("tangerine", "Tangerine", null, null, 0,
-            [("regular", "Regular", 400, 0, "Tangerine-Regular.ttf"),
-                ("bold", "Bold", 700, 0, "Tangerine-Bold.ttf")]);
+        [
+            ("regular", "Regular", 400, 0, "Tangerine-Regular.ttf"),
+            ("bold", "Bold", 700, 0, "Tangerine-Bold.ttf")
+        ]);
         CheckFamily("noto-sans-math", "Noto Sans Math", null, null, 0,
             [("regular", "Regular", 400, 0, "NotoSansMath-Regular.ttf")]);
         Assert.Equal(registry.Count, checkedIds.Count);
@@ -69,7 +90,7 @@ public sealed class FontAssetIntegrationTests
                 CheckFace($"font.{key}.{variant.Key}", variant.Style, variant.File ?? file!);
                 if (italicFile is not null)
                 {
-                    var italicKey = variant.Key == "regular" ? "italic" : variant.Key + "-italic";
+                    var italicKey   = variant.Key == "regular" ? "italic" : variant.Key + "-italic";
                     var italicStyle = variant.Style == "Regular" ? "Italic" : variant.Style + " Italic";
                     CheckFace($"font.{key}.{italicKey}", italicStyle, italicFile);
                 }
@@ -96,14 +117,14 @@ public sealed class FontAssetIntegrationTests
     public void Regular_and_bold_instances_in_one_file_produce_different_native_metrics(string familyId)
     {
         var registry = new FontRegistry();
-        var regular = registry.ResolveRequired(familyId + ".regular");
-        var bold = registry.ResolveRequired(familyId + ".bold");
-        var service = new NativeTextMeasurementService();
+        var regular  = registry.ResolveRequired(familyId + ".regular");
+        var bold     = registry.ResolveRequired(familyId + ".bold");
+        var service  = new NativeTextMeasurementService();
 
         Assert.Equal(regular.AbsolutePath, bold.AbsolutePath);
         Assert.NotEqual(regular.FreeTypeFaceIndex, bold.FreeTypeFaceIndex);
         var regularMetrics = service.Measure(regular.AbsolutePath, "Watermark 012345", 32, regular.FreeTypeFaceIndex);
-        var boldMetrics = service.Measure(bold.AbsolutePath, "Watermark 012345", 32, bold.FreeTypeFaceIndex);
+        var boldMetrics    = service.Measure(bold.AbsolutePath, "Watermark 012345", 32, bold.FreeTypeFaceIndex);
 
         Assert.NotEqual(regularMetrics.AdvanceWidthPx, boldMetrics.AdvanceWidthPx);
     }
@@ -157,10 +178,10 @@ public sealed class FontAssetIntegrationTests
     [InlineData("font.source-han-serif-sc.bold")]
     public void Synthetic_italic_changes_real_ink_bounds_and_preserves_shaped_advances(string fontId)
     {
-        var font = new FontRegistry().ResolveRequired(fontId);
-        var service = new NativeTextMeasurementService();
-        var upright = service.Measure(font.AbsolutePath, "照片水印 HHHH", 48, font.FreeTypeFaceIndex);
-        var oblique = service.Measure(font.AbsolutePath, "照片水印 HHHH", 48, font.FreeTypeFaceIndex, true);
+        var font         = new FontRegistry().ResolveRequired(fontId);
+        var service      = new NativeTextMeasurementService();
+        var upright      = service.Measure(font.AbsolutePath, "照片水印 HHHH", 48, font.FreeTypeFaceIndex);
+        var oblique      = service.Measure(font.AbsolutePath, "照片水印 HHHH", 48, font.FreeTypeFaceIndex, true);
         var uprightAgain = service.Measure(font.AbsolutePath, "照片水印 HHHH", 48, font.FreeTypeFaceIndex);
 
         Assert.Equal(upright.AdvanceWidthPx, oblique.AdvanceWidthPx);

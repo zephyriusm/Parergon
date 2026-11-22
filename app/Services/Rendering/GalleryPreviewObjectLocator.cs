@@ -39,6 +39,7 @@ public static class GalleryPreviewObjectLocator
                 }
             }
         }
+
         return regions.AsReadOnly();
 
         void Add(DuRect bounds)
@@ -71,7 +72,7 @@ public static class GalleryPreviewObjectLocator
             }
 
             foreach (var item in Boxes(placement.Root).Select((item, index) => (item.Box, item.Depth, Index: index))
-                .OrderByDescending(item => item.Depth).ThenByDescending(item => item.Index))
+                         .OrderByDescending(item => item.Depth).ThenByDescending(item => item.Index))
             {
                 if (!Contains(VisibleBounds(plan, placement, item.Box), xDu, yDu)
                     || !plan.Occurrences.TryGetValue(item.Box.NodeId, out var occurrence)
@@ -80,24 +81,28 @@ public static class GalleryPreviewObjectLocator
                     continue;
                 }
 
-                var target = candidates.OfType<NodeCapabilityTarget>().FirstOrDefault(target => target.NodeId == occurrence.NodeId);
+                var target = candidates.OfType<NodeCapabilityTarget>()
+                    .FirstOrDefault(target => target.NodeId == occurrence.NodeId);
                 if (target is not null)
                 {
                     return target;
                 }
             }
+
             var bounds = placement.Bounds.Intersect(placement.Clip).Intersect(plan.Layout.Canvas);
             if (!Contains(bounds, xDu, yDu))
             {
                 continue;
             }
 
-            var bar = candidates.OfType<InfoBarCapabilityTarget>().FirstOrDefault(target => target.InfoBarId == placement.Id);
+            var bar = candidates.OfType<InfoBarCapabilityTarget>()
+                .FirstOrDefault(target => target.InfoBarId == placement.Id);
             if (bar is not null)
             {
                 return bar;
             }
         }
+
         // The template card can highlight the canvas, but the photo and empty
         // canvas space are not objects to select merely because it exists.
         return null;
@@ -110,7 +115,8 @@ public static class GalleryPreviewObjectLocator
         box.VisibleBounds.Intersect(placement.Clip).Intersect(plan.Layout.Canvas);
 
     private static bool Contains(DuRect bounds, double x, double y) => bounds.HasArea
-        && x >= bounds.X && x < bounds.Right && y >= bounds.Y && y < bounds.Bottom;
+                                                                       && x >= bounds.X && x < bounds.Right &&
+                                                                       y >= bounds.Y && y < bounds.Bottom;
 
     private static IEnumerable<(LayoutBox Box, int Depth)> Boxes(LayoutBox box, int depth = 0)
     {

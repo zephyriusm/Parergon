@@ -24,11 +24,11 @@ public sealed class ManagedNativePreviewProxy : IDisposable
             throw new ArgumentException($"Native preview proxy violates the ABI contract: {error}", nameof(raw));
         }
 
-        Width = raw.Width;
-        Height = raw.Height;
-        SourceImageFormat = raw.SourceImageFormat;
+        Width              = raw.Width;
+        Height             = raw.Height;
+        SourceImageFormat  = raw.SourceImageFormat;
         ColorConfiguration = raw.ColorConfiguration;
-        _proxyHandle = proxyHandle;
+        _proxyHandle       = proxyHandle;
     }
 
     public uint Width
@@ -70,7 +70,7 @@ public sealed class ManagedNativePreviewProxy : IDisposable
         IntPtr compositionJsonUtf8, ulong compositionJsonSize, bool useLayeredPreview, bool collectDiagnostics,
         out NativePreviewLayerStatisticsRaw statistics, out NativePreviewDiagnosticsV2Raw diagnostics)
     {
-        statistics = default;
+        statistics  = default;
         diagnostics = default;
         if (compositionJsonUtf8 == IntPtr.Zero || compositionJsonSize == 0)
         {
@@ -78,7 +78,7 @@ public sealed class ManagedNativePreviewProxy : IDisposable
         }
 
         var proxyHandle = Volatile.Read(ref _proxyHandle)
-            ?? throw new ObjectDisposedException(nameof(ManagedNativePreviewProxy));
+                          ?? throw new ObjectDisposedException(nameof(ManagedNativePreviewProxy));
         var addReferenceSucceeded = false;
         try
         {
@@ -90,7 +90,7 @@ public sealed class ManagedNativePreviewProxy : IDisposable
 
             var request = new NativePreviewProxyRenderRequestRaw
             {
-                ProxyHandle = proxyHandle.DangerousGetHandle(),
+                ProxyHandle         = proxyHandle.DangerousGetHandle(),
                 CompositionJsonUtf8 = compositionJsonUtf8,
                 CompositionJsonSize = compositionJsonSize,
             };
@@ -101,6 +101,7 @@ public sealed class ManagedNativePreviewProxy : IDisposable
                 statistics = diagnostics.Preview.Layers;
                 return frame;
             }
+
             return useLayeredPreview
                 ? ManagedNativePreviewFrameFactory.CreateLayeredPreviewFrameFromProxy(in request, out statistics)
                 : ManagedNativePreviewFrameFactory.CreatePreviewFrameFromProxy(in request);

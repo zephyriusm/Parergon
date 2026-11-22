@@ -5,7 +5,7 @@ namespace Parergon.App.ViewModels;
 public sealed partial class GalleryObjectCardViewModel
 {
     private readonly Func<IReadOnlyList<GalleryFieldEditorViewModel>, Task>? _resetAppearance;
-    private readonly Func<bool>? _canResetAppearance;
+    private readonly Func<bool>?                                             _canResetAppearance;
 
     public AsyncRelayCommand ResetAppearanceCommand
     {
@@ -16,9 +16,10 @@ public sealed partial class GalleryObjectCardViewModel
         && editor.Field.Rule.Property.StartsWith("text.", StringComparison.Ordinal) && !editor.IsTextContent).ToArray();
 
     private bool CanResetAppearance() => _resetAppearance is not null && AppearanceResetFields.Count != 0
-        && (_canResetAppearance?.Invoke() ?? true);
+                                                                      && (_canResetAppearance?.Invoke() ?? true);
 
-    private Task ResetAppearanceAsync() => !CanResetAppearance() ? Task.CompletedTask : _resetAppearance!(AppearanceResetFields);
+    private Task ResetAppearanceAsync() =>
+        !CanResetAppearance() ? Task.CompletedTask : _resetAppearance!(AppearanceResetFields);
 
     internal void RefreshAppearanceResetCommand()
     {

@@ -98,7 +98,7 @@ internal static class ImageDimensionReader
             }
 
             var height = BinaryPrimitives.ReadUInt16BigEndian(payload.Slice(1, 2));
-            var width = BinaryPrimitives.ReadUInt16BigEndian(payload.Slice(3, 2));
+            var width  = BinaryPrimitives.ReadUInt16BigEndian(payload.Slice(3, 2));
             return new RasterImageSize(width, height);
         }
 
@@ -152,7 +152,7 @@ internal static class ImageDimensionReader
 
                 _ = ReadRequiredByte(stream);
                 var height = ReadUInt16BigEndian(stream);
-                var width = ReadUInt16BigEndian(stream);
+                var width  = ReadUInt16BigEndian(stream);
                 return new RasterImageSize(width, height);
             }
 
@@ -175,7 +175,7 @@ internal static class ImageDimensionReader
             throw new InvalidDataException("The PNG IHDR chunk is missing.");
         }
 
-        var width = BinaryPrimitives.ReadUInt32BigEndian(source.Slice(16, 4));
+        var width  = BinaryPrimitives.ReadUInt32BigEndian(source.Slice(16, 4));
         var height = BinaryPrimitives.ReadUInt32BigEndian(source.Slice(20, 4));
         if (width > int.MaxValue || height > int.MaxValue)
         {
@@ -228,8 +228,8 @@ internal static class ImageDimensionReader
             return;
         }
 
-        Span<byte> buffer = stackalloc byte[512];
-        var remaining = bytesToSkip;
+        Span<byte> buffer    = stackalloc byte[512];
+        var        remaining = bytesToSkip;
         while (remaining > 0)
         {
             var read = stream.Read(buffer[..Math.Min(buffer.Length, remaining)]);

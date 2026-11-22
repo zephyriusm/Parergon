@@ -8,7 +8,9 @@ namespace Parergon.TemplateContractTests;
 
 public sealed class TemplateLibraryRepositoryTests : IDisposable
 {
-    private readonly string _directoryPath = Path.Combine(Path.GetTempPath(), "Parergon.LibraryRepositoryTests", Guid.NewGuid().ToString("N"));
+    private readonly string _directoryPath = Path.Combine(Path.GetTempPath(), "Parergon.LibraryRepositoryTests",
+        Guid.NewGuid().ToString("N"));
+
     private readonly TemplateDocumentSerializer _serializer = new();
 
     [Fact]
@@ -16,7 +18,8 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     {
         var repository = Repository();
         Assert.Empty(await repository.LoadAllAsync(TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => repository.LoadAsync(Guid.NewGuid().ToString("N"), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() =>
+            repository.LoadAsync(Guid.NewGuid().ToString("N"), TestContext.Current.CancellationToken));
         Assert.False(Directory.Exists(_directoryPath));
     }
 
@@ -24,20 +27,37 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     public async Task Create_and_structure_update_round_trip_with_owned_versions()
     {
         var repository = Repository();
-        var created = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
+        var created    = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
         Assert.Equal(1, created.EntryVersion);
         Assert.Equal(1, created.CurrentRevision.ContentRevision);
         Assert.Equal(TemplateSourceKind.User, created.Source);
         Assert.Equal(created.TemplateId, Guid.ParseExact(created.TemplateId, "N").ToString("N"));
-        var original = created.CurrentRevision.Snapshot;
+        var original   = created.CurrentRevision.Snapshot;
         var definition = original.Definition;
-        var bar = definition.InfoBars[0];
-        var root = (ContainerNode)bar.Root;
+        var bar        = definition.InfoBars[0];
+        var root       = (ContainerNode)bar.Root;
         var updatedSnapshot = _serializer.CreateSnapshot(definition with
         {
-            InfoBars = [bar with { Root = root with { Children = root.Children.Add(new ChildSlot {
-                Node = new TextNode { NodeId = "added-node", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Added" }] } },
-            }) } }],
+            InfoBars =
+            [
+                bar with
+                {
+                    Root = root with
+                    {
+                        Children = root.Children.Add(new ChildSlot
+                        {
+                            Node = new TextNode
+                            {
+                                NodeId = "added-node",
+                                Content = new DesignTextContent
+                                {
+                                    Segments = [new LiteralSegment { Value = "Added" }]
+                                }
+                            },
+                        })
+                    }
+                }
+            ],
         });
         var updated = await repository.SaveAsync(created.TemplateId, created.EntryVersion,
             TemplateEntryMetadata.FromDocument(created), updatedSnapshot, TestContext.Current.CancellationToken);
@@ -55,12 +75,17 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     {
         var created = await Repository().CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
         var commits = 0;
-        var repository = Repository((temporary, path, replace) => { commits++; Commit(temporary, path, replace); });
+        var repository = Repository((temporary, path, replace) =>
+        {
+            commits++;
+            Commit(temporary, path, replace);
+        });
         var unchanged = await repository.SaveAsync(created.TemplateId, 1, TemplateEntryMetadata.FromDocument(created),
             created.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
         Assert.Equal(0, commits);
         Assert.Equal(_serializer.Serialize(created), _serializer.Serialize(unchanged));
-        var renamed = await repository.RenameAsync(created.TemplateId, 1, "Renamed", TestContext.Current.CancellationToken);
+        var renamed =
+            await repository.RenameAsync(created.TemplateId, 1, "Renamed", TestContext.Current.CancellationToken);
         Assert.Equal(1, commits);
         Assert.Equal(2, renamed.EntryVersion);
         Assert.Equal(1, renamed.CurrentRevision.ContentRevision);
@@ -71,14 +96,12 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     public async Task Independent_repository_instances_cannot_both_commit_one_expected_version()
     {
         var created = await Repository().CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
+
         async Task<bool> Save(TemplateLibraryRepository repository, string name)
         {
             try
             {
-                await repository.SaveAsync(created.TemplateId, 1, Metadata() with
-                {
-                    Name = name
-                },
+                await repository.SaveAsync(created.TemplateId, 1, Metadata() with { Name = name },
                     created.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
                 return true;
             }
@@ -88,6 +111,7 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
                 return false;
             }
         }
+
         var results = await Task.WhenAll(Save(Repository(), "One"), Save(Repository(), "Two"));
         Assert.Single(results, result => result);
         Assert.Single(results, result => !result);
@@ -97,28 +121,34 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     public async Task Stale_noop_and_delete_report_the_latest_document_without_overwriting_it()
     {
         var repository = Repository();
-        var created = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
-        var renamed = await repository.RenameAsync(created.TemplateId, 1, "New name", TestContext.Current.CancellationToken);
-        var conflict = await Assert.ThrowsAsync<TemplateLibraryConflictException>(() => repository.SaveAsync(created.TemplateId, 1,
-            TemplateEntryMetadata.FromDocument(renamed), renamed.CurrentRevision.Snapshot, TestContext.Current.CancellationToken));
+        var created    = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
+        var renamed =
+            await repository.RenameAsync(created.TemplateId, 1, "New name", TestContext.Current.CancellationToken);
+        var conflict = await Assert.ThrowsAsync<TemplateLibraryConflictException>(() =>
+            repository.SaveAsync(created.TemplateId, 1,
+                TemplateEntryMetadata.FromDocument(renamed), renamed.CurrentRevision.Snapshot,
+                TestContext.Current.CancellationToken));
         Assert.Equal(2, conflict.Latest!.EntryVersion);
-        await Assert.ThrowsAsync<TemplateLibraryConflictException>(() => repository.DeleteAsync(created.TemplateId, 1, TestContext.Current.CancellationToken));
-        Assert.Equal("New name", (await repository.LoadAsync(created.TemplateId, TestContext.Current.CancellationToken)).Name);
+        await Assert.ThrowsAsync<TemplateLibraryConflictException>(() =>
+            repository.DeleteAsync(created.TemplateId, 1, TestContext.Current.CancellationToken));
+        Assert.Equal("New name",
+            (await repository.LoadAsync(created.TemplateId, TestContext.Current.CancellationToken)).Name);
     }
 
     [Fact]
     public async Task Missing_targets_report_a_conflict_with_no_latest_document()
     {
         var repository = Repository();
-        var id = Guid.NewGuid().ToString("N");
+        var id         = Guid.NewGuid().ToString("N");
         var conflict = await Assert.ThrowsAsync<TemplateLibraryConflictException>(() => repository.SaveAsync(id, 1,
             Metadata(), Snapshot(), TestContext.Current.CancellationToken));
         Assert.Null(conflict.Latest);
         Assert.False(Directory.Exists(_directoryPath));
         var created = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
         await repository.DeleteAsync(created.TemplateId, 1, TestContext.Current.CancellationToken);
-        conflict = await Assert.ThrowsAsync<TemplateLibraryConflictException>(() => repository.RenameAsync(created.TemplateId, 1,
-            "Name", TestContext.Current.CancellationToken));
+        conflict = await Assert.ThrowsAsync<TemplateLibraryConflictException>(() =>
+            repository.RenameAsync(created.TemplateId, 1,
+                "Name", TestContext.Current.CancellationToken));
         Assert.Null(conflict.Latest);
     }
 
@@ -128,18 +158,19 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     public async Task Flush_and_commit_failures_keep_the_original_bytes_and_clean_temporary_files(bool failFlush)
     {
         var created = await Repository().CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
-        var bytes = await File.ReadAllBytesAsync(DocumentPath(created.TemplateId), TestContext.Current.CancellationToken);
+        var bytes = await File.ReadAllBytesAsync(DocumentPath(created.TemplateId),
+            TestContext.Current.CancellationToken);
         var failing = failFlush
             ? Repository(Commit, _ => throw new IOException("Flush failed"))
             : Repository((_, _, _) => throw new IOException("Commit failed"));
-        await Assert.ThrowsAsync<IOException>(() => failing.SaveAsync(created.TemplateId, 1, Metadata() with
-        {
-            Name = "Rejected"
-        },
+        await Assert.ThrowsAsync<IOException>(() => failing.SaveAsync(created.TemplateId, 1,
+            Metadata() with { Name = "Rejected" },
             created.CurrentRevision.Snapshot, TestContext.Current.CancellationToken));
-        Assert.Equal(bytes, await File.ReadAllBytesAsync(DocumentPath(created.TemplateId), TestContext.Current.CancellationToken));
+        Assert.Equal(bytes,
+            await File.ReadAllBytesAsync(DocumentPath(created.TemplateId), TestContext.Current.CancellationToken));
         Assert.Empty(Directory.GetFiles(_directoryPath, "*.tmp"));
-        Assert.Equal(1, (await Repository().LoadAsync(created.TemplateId, TestContext.Current.CancellationToken)).EntryVersion);
+        Assert.Equal(1,
+            (await Repository().LoadAsync(created.TemplateId, TestContext.Current.CancellationToken)).EntryVersion);
     }
 
     [Fact]
@@ -155,35 +186,41 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     public async Task Cancellation_before_commit_keeps_old_data_and_after_commit_reports_success()
     {
         var created = await Repository().CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
-        var bytes = await File.ReadAllBytesAsync(DocumentPath(created.TemplateId), TestContext.Current.CancellationToken);
+        var bytes = await File.ReadAllBytesAsync(DocumentPath(created.TemplateId),
+            TestContext.Current.CancellationToken);
         using var before = new CancellationTokenSource();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Repository(Commit, _ => before.Cancel()).SaveAsync(
-            created.TemplateId, 1, Metadata() with
-            {
-                Name = "Before"
-            }, created.CurrentRevision.Snapshot, before.Token));
-        Assert.Equal(bytes, await File.ReadAllBytesAsync(DocumentPath(created.TemplateId), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Repository(Commit, _ => before.Cancel())
+            .SaveAsync(
+                created.TemplateId, 1, Metadata() with { Name = "Before" }, created.CurrentRevision.Snapshot,
+                before.Token));
+        Assert.Equal(bytes,
+            await File.ReadAllBytesAsync(DocumentPath(created.TemplateId), TestContext.Current.CancellationToken));
         using var after = new CancellationTokenSource();
-        var committed = await Repository((temporary, path, replace) => { Commit(temporary, path, replace); after.Cancel(); }).SaveAsync(
-            created.TemplateId, 1, Metadata() with
-            {
-                Name = "After"
-            }, created.CurrentRevision.Snapshot, after.Token);
+        var committed = await Repository((temporary, path, replace) =>
+        {
+            Commit(temporary, path, replace);
+            after.Cancel();
+        }).SaveAsync(
+            created.TemplateId, 1, Metadata() with { Name = "After" }, created.CurrentRevision.Snapshot, after.Token);
         Assert.Equal(2, committed.EntryVersion);
-        Assert.Equal("After", (await Repository().LoadAsync(created.TemplateId, TestContext.Current.CancellationToken)).Name);
+        Assert.Equal("After",
+            (await Repository().LoadAsync(created.TemplateId, TestContext.Current.CancellationToken)).Name);
     }
 
     [Fact]
     public async Task Waiting_for_another_process_lease_is_cancelable_and_the_lock_file_is_retained()
     {
-        var created = await Repository().CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
+        var created  = await Repository().CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
         var lockPath = Path.Combine(_directoryPath, TemplateLibraryRepository.LockFileName);
         using (var lease = new FileStream(lockPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
             using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Repository().RenameAsync(created.TemplateId, 1, "Waiting", cancellation.Token));
-            Assert.Equal("Camera", (await Repository().LoadAsync(created.TemplateId, TestContext.Current.CancellationToken)).Name);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                Repository().RenameAsync(created.TemplateId, 1, "Waiting", cancellation.Token));
+            Assert.Equal("Camera",
+                (await Repository().LoadAsync(created.TemplateId, TestContext.Current.CancellationToken)).Name);
         }
+
         Assert.True(File.Exists(lockPath));
     }
 
@@ -191,19 +228,19 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     public async Task Deleting_an_entry_preserves_other_entries_resources_and_captured_snapshots()
     {
         var repository = Repository();
-        var created = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
-        var other = await repository.CreateAsync(Metadata() with
-        {
-            Name = "Other"
-        }, Snapshot(), TestContext.Current.CancellationToken);
+        var created    = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
+        var other = await repository.CreateAsync(Metadata() with { Name = "Other" }, Snapshot(),
+            TestContext.Current.CancellationToken);
         var resourcePath = Path.Combine(_directoryPath, "personal.svg");
         await File.WriteAllTextAsync(resourcePath, "resource", TestContext.Current.CancellationToken);
         await repository.DeleteAsync(created.TemplateId, 1, TestContext.Current.CancellationToken);
         Assert.False(File.Exists(DocumentPath(created.TemplateId)));
-        Assert.Equal("Other", (await repository.LoadAsync(other.TemplateId, TestContext.Current.CancellationToken)).Name);
+        Assert.Equal("Other",
+            (await repository.LoadAsync(other.TemplateId, TestContext.Current.CancellationToken)).Name);
         Assert.Equal("resource", await File.ReadAllTextAsync(resourcePath, TestContext.Current.CancellationToken));
         Assert.Equal(created.CurrentRevision.Snapshot.ContentHash,
-            _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(created.CurrentRevision.Snapshot)).ContentHash);
+            _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(created.CurrentRevision.Snapshot))
+                .ContentHash);
     }
 
     [Fact]
@@ -212,19 +249,23 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(_directoryPath)!);
         await File.WriteAllTextAsync(_directoryPath, "not a store", TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<IOException>(() => Repository().LoadAllAsync(TestContext.Current.CancellationToken));
-        await Assert.ThrowsAnyAsync<IOException>(() => Repository().RenameAsync(Guid.NewGuid().ToString("N"), 1, "Rename", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<IOException>(() =>
+            Repository().RenameAsync(Guid.NewGuid().ToString("N"), 1, "Rename", TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task Invalid_candidates_are_rejected_before_store_creation()
     {
         var snapshot = Snapshot();
-        await Assert.ThrowsAsync<JsonException>(() => Repository().CreateAsync(Metadata() with { Name = "" }, snapshot, TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<JsonException>(() => Repository().CreateAsync(Metadata(), snapshot with { ContentHash = new string('0', 64) }, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<JsonException>(() =>
+            Repository().CreateAsync(Metadata() with { Name = "" }, snapshot, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<JsonException>(() => Repository().CreateAsync(Metadata(),
+            snapshot with { ContentHash = new string('0', 64) }, TestContext.Current.CancellationToken));
         Assert.False(Directory.Exists(_directoryPath));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Repository().CreateAsync(Metadata(), snapshot, cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Repository().CreateAsync(Metadata(), snapshot, cancellation.Token));
         Assert.False(Directory.Exists(_directoryPath));
     }
 
@@ -232,38 +273,53 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     public async Task Damaged_mismatched_legacy_and_invalid_utf8_entries_are_isolated()
     {
         var repository = Repository();
-        var created = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), "{}", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), _serializer.Serialize(created), TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), "{\"schemaVersion\":1}", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), "{\"schemaVersion\":2,\"templateId\":\"deadbeef\"}", TestContext.Current.CancellationToken);
-        await File.WriteAllBytesAsync(DocumentPath(Guid.NewGuid().ToString("N")), [0xff, 0xfe, 0x00, 0xd8], TestContext.Current.CancellationToken);
+        var created    = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), "{}",
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), _serializer.Serialize(created),
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")), "{\"schemaVersion\":1}",
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(DocumentPath(Guid.NewGuid().ToString("N")),
+            "{\"schemaVersion\":2,\"templateId\":\"deadbeef\"}", TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(DocumentPath(Guid.NewGuid().ToString("N")), [0xff, 0xfe, 0x00, 0xd8],
+            TestContext.Current.CancellationToken);
         var results = await repository.LoadAllAsync(TestContext.Current.CancellationToken);
         Assert.Equal(6, results.Count);
         Assert.Single(results, result => result.IsSuccess);
-        Assert.All(results.Where(result => !result.IsSuccess), result => Assert.IsAssignableFrom<JsonException>(result.Error));
+        Assert.All(results.Where(result => !result.IsSuccess),
+            result => Assert.IsAssignableFrom<JsonException>(result.Error));
     }
 
     [Fact]
     public async Task Saved_user_template_file_uses_compact_format_and_accepts_direct_edits()
     {
-        var repository = Repository();
+        var repository     = Repository();
         var baseDefinition = Snapshot().Definition;
-        var bar = baseDefinition.InfoBars[0];
-        var root = (ContainerNode)bar.Root;
+        var bar            = baseDefinition.InfoBars[0];
+        var root           = (ContainerNode)bar.Root;
         var snapshot = _serializer.CreateSnapshot(baseDefinition with
         {
-            InfoBars = [bar with {
-                Root = root with {
-                    Children = root.Children.Add(new ChildSlot {
-                        Node = new LogoNode { NodeId = "auto-logo", Source = new AutoLogoSource(), Size = null },
-                    }),
-                },
-            }],
+            InfoBars =
+            [
+                bar with
+                {
+                    Root = root with
+                    {
+                        Children = root.Children.Add(new ChildSlot
+                        {
+                            Node = new LogoNode
+                            {
+                                NodeId = "auto-logo", Source = new AutoLogoSource(), Size = null
+                            },
+                        }),
+                    },
+                }
+            ],
         });
 
-        var created = await repository.CreateAsync(Metadata(), snapshot, TestContext.Current.CancellationToken);
-        var path = DocumentPath(created.TemplateId);
+        var created  = await repository.CreateAsync(Metadata(), snapshot, TestContext.Current.CancellationToken);
+        var path     = DocumentPath(created.TemplateId);
         var diskText = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
         Assert.DoesNotContain("\"schemaVersion\"", diskText, StringComparison.Ordinal);
         Assert.DoesNotContain("\"currentRevision\"", diskText, StringComparison.Ordinal);
@@ -286,10 +342,8 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
         Assert.NotEqual(created.CurrentRevision.Snapshot.ContentHash, reloaded.CurrentRevision.Snapshot.ContentHash);
 
         var savedAfterHandEdit = await repository.SaveAsync(reloaded.TemplateId, reloaded.EntryVersion,
-            Metadata() with
-            {
-                Name = "Hand edited"
-            }, reloaded.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
+            Metadata() with { Name = "Hand edited" }, reloaded.CurrentRevision.Snapshot,
+            TestContext.Current.CancellationToken);
         Assert.Equal(2, savedAfterHandEdit.EntryVersion);
         Assert.Equal("Hand edited", savedAfterHandEdit.Name);
     }
@@ -298,21 +352,23 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     public async Task Built_in_entries_load_but_all_write_commands_are_rejected()
     {
         var repository = Repository();
-        var created = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
+        var created    = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
         var builtin = created with
         {
             TemplateId = "builtin_sample",
             Source = TemplateSourceKind.BuiltIn,
-            CurrentRevision = created.CurrentRevision with
-            {
-                TemplateId = "builtin_sample"
-            },
+            CurrentRevision = created.CurrentRevision with { TemplateId = "builtin_sample" },
         };
-        await File.WriteAllTextAsync(DocumentPath(builtin.TemplateId), _serializer.Serialize(builtin), TestContext.Current.CancellationToken);
-        Assert.Equal(TemplateSourceKind.BuiltIn, (await repository.LoadAsync(builtin.TemplateId, TestContext.Current.CancellationToken)).Source);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => repository.SaveAsync(builtin.TemplateId, 1, Metadata(), Snapshot(), TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => repository.RenameAsync(builtin.TemplateId, 1, "Denied", TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => repository.DeleteAsync(builtin.TemplateId, 1, TestContext.Current.CancellationToken));
+        await File.WriteAllTextAsync(DocumentPath(builtin.TemplateId), _serializer.Serialize(builtin),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(TemplateSourceKind.BuiltIn,
+            (await repository.LoadAsync(builtin.TemplateId, TestContext.Current.CancellationToken)).Source);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            repository.SaveAsync(builtin.TemplateId, 1, Metadata(), Snapshot(), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            repository.RenameAsync(builtin.TemplateId, 1, "Denied", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            repository.DeleteAsync(builtin.TemplateId, 1, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -328,11 +384,13 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     [InlineData("LPT9.old")]
     public async Task Paths_cannot_be_used_as_template_identities(string id)
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => Repository().LoadAsync(id, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            Repository().LoadAsync(id, TestContext.Current.CancellationToken));
         Assert.False(Directory.Exists(_directoryPath));
     }
 
-    private TemplateLibraryRepository Repository(Action<string, string, bool>? commit = null, Action<FileStream>? flush = null) =>
+    private TemplateLibraryRepository Repository(Action<string, string, bool>? commit = null,
+        Action<FileStream>? flush = null) =>
         new(_serializer, new TemplateLibraryStoreOptions { DirectoryPath = _directoryPath }, commit ?? Commit, flush);
 
     private static void Commit(string temporary, string path, bool replace)
@@ -352,18 +410,24 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
 
     private TemplateSnapshot Snapshot()
     {
-        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
-        return _serializer.CreateSnapshot(_serializer.DeserializeStoredDefinition(json.RootElement.GetProperty("definition").GetRawText()));
+        using var json =
+            JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures",
+                "template_v8_minimal.json")));
+        return _serializer.CreateSnapshot(
+            _serializer.DeserializeStoredDefinition(json.RootElement.GetProperty("definition").GetRawText()));
     }
 
     public void Dispose()
     {
         var fullPath = Path.GetFullPath(_directoryPath);
-        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.LibraryRepositoryTests")) + Path.DirectorySeparatorChar;
-        if (!fullPath.StartsWith(testRoot, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.LibraryRepositoryTests")) +
+                       Path.DirectorySeparatorChar;
+        if (!fullPath.StartsWith(testRoot,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
         {
             throw new InvalidOperationException("Refusing to clean a directory outside this test's temporary root.");
         }
+
         if (Directory.Exists(fullPath))
         {
             Directory.Delete(fullPath, recursive: true);

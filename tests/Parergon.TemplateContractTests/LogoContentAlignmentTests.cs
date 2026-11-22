@@ -24,8 +24,8 @@ public sealed class LogoContentAlignmentTests
     public void Raster_measurement_handles_white_matte_and_transparent_white_artwork(
         bool transparent, bool whiteArtwork, bool jpeg)
     {
-        var fixture = CreateRaster(20, 40, transparent, whiteArtwork, jpeg);
-        var logo = fixture.ResolveRequired("fixture.logo");
+        var fixture  = CreateRaster(20, 40, transparent, whiteArtwork, jpeg);
+        var logo     = fixture.ResolveRequired("fixture.logo");
         var original = File.ReadAllBytes(logo.AbsolutePath);
 
         var status = Measure(logo, out var top, out var bottom);
@@ -74,15 +74,12 @@ public sealed class LogoContentAlignmentTests
     [Fact]
     public void Content_cache_ignores_tint_and_refreshes_when_the_source_changes()
     {
-        var logo = CreateRaster(20, 40).ResolveRequired("fixture.logo");
+        var logo   = CreateRaster(20, 40).ResolveRequired("fixture.logo");
         var reader = new LogoContentBoundsReader();
-        var first = reader.Read(logo);
+        var first  = reader.Read(logo);
         Assert.Equal(new LogoVerticalContentBounds(0.2d, 0.4d), first);
-        Assert.Equal(first, reader.Read(logo with
-        {
-            TintColor = new ArgbColor(255, 255, 255, 255),
-            AutoForeground = true,
-        }));
+        Assert.Equal(first,
+            reader.Read(logo with { TintColor = new ArgbColor(255, 255, 255, 255), AutoForeground = true, }));
 
         var previousWrite = File.GetLastWriteTimeUtc(logo.AbsolutePath);
         WriteRaster(logo.AbsolutePath, 60, 80, false, false, false, SKColors.White);
@@ -94,14 +91,11 @@ public sealed class LogoContentAlignmentTests
     [Fact]
     public void Unreadable_or_mismatched_sources_fall_back_to_canvas_center()
     {
-        var logo = CreateRaster(20, 40).ResolveRequired("fixture.logo");
+        var logo   = CreateRaster(20, 40).ResolveRequired("fixture.logo");
         var reader = new LogoContentBoundsReader();
 
         Assert.Equal(LogoVerticalContentBounds.Full,
-            reader.Read(logo with
-            {
-                IntrinsicSize = new LogoIntrinsicSize(50, 100)
-            }));
+            reader.Read(logo with { IntrinsicSize = new LogoIntrinsicSize(50, 100) }));
         Assert.Equal(LogoVerticalContentBounds.Full,
             reader.Read(logo with
             {
@@ -132,7 +126,7 @@ public sealed class LogoContentAlignmentTests
         bool whiteArtwork = false, bool jpeg = false, SKColor? background = null)
     {
         var directory = Directory.CreateTempSubdirectory("ParergonLogoContent-").FullName;
-        var path = Path.Combine(directory, jpeg ? "图形.jpg" : "图形.png");
+        var path      = Path.Combine(directory, jpeg ? "图形.jpg" : "图形.png");
         WriteRaster(path, top, bottom, transparent, whiteArtwork, jpeg,
             background ?? (transparent ? SKColors.Transparent : new SKColor(250, 250, 250)));
         return CreateRegistry(directory, jpeg ? LogoFormat.Jpeg : LogoFormat.Png);
@@ -151,40 +145,32 @@ public sealed class LogoContentAlignmentTests
                 bitmap.SetPixel(x, y, whiteArtwork ? SKColors.White : SKColors.DarkRed);
             }
         }
+
         if (transparent)
         {
             // Hidden RGB and almost-transparent specks must not move the reference.
             bitmap.SetPixel(0, 99, new SKColor(0, 255, 0, 1));
         }
-        using var data = bitmap.Encode(jpeg ? SKEncodedImageFormat.Jpeg : SKEncodedImageFormat.Png, 100);
+
+        using var data   = bitmap.Encode(jpeg ? SKEncodedImageFormat.Jpeg : SKEncodedImageFormat.Png, 100);
         using var stream = File.Create(path);
         data.SaveTo(stream);
     }
 
     private static LogoRegistry CreateRegistry(string directory, LogoFormat format, bool includeSecond = false)
     {
-        var file = format == LogoFormat.Svg ? "图形.svg" : format == LogoFormat.Jpeg ? "图形.jpg" : "图形.png";
-        var entries = new List<object> {
-            new { id = "fixture.logo", name = "Logo", variants = new { color = file } },
-        };
+        var file    = format == LogoFormat.Svg ? "图形.svg" : format == LogoFormat.Jpeg ? "图形.jpg" : "图形.png";
+        var entries = new List<object> { new { id = "fixture.logo", name = "Logo", variants = new { color = file } }, };
         if (includeSecond)
         {
-            entries.Add(new
-            {
-                id = "fixture.second",
-                name = "Second",
-                variants = new
-                {
-                    color = "second.png"
-                }
-            });
+            entries.Add(new { id = "fixture.second", name = "Second", variants = new { color = "second.png" } });
         }
-        File.WriteAllText(Path.Combine(directory, "logos.json"), JsonSerializer.Serialize(new
-        {
-            version = 3,
-            brands = new[] { new { id = "brand.fixture", name = "Fixture", logos = entries } },
-        }));
+
+        File.WriteAllText(Path.Combine(directory, "logos.json"),
+            JsonSerializer.Serialize(new
+            {
+                version = 3, brands = new[] { new { id = "brand.fixture", name = "Fixture", logos = entries } },
+            }));
         return new LogoRegistry(new LogoRegistryOptions(directory));
     }
-
 }

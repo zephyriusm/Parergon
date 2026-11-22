@@ -17,50 +17,67 @@ public sealed class LogoGroupSeparatorTests
 {
     private readonly TemplateDocumentSerializer _serializer = new();
 
-    private static ContainerNode Group(StackDirection direction = StackDirection.Horizontal, SeparatorSpec? separator = null, int logos = 2) => new()
-    {
-        NodeId = "brand",
-        Layout = new StackLayout { Direction = direction, Gap = 12, Separator = separator },
-        Children = [.. Enumerable.Range(0, logos).Select(index => new ChildSlot {
-            Node = new LogoNode { NodeId = "logo-" + index, Source = index == 0 ? new AutoLogoSource() : new NoLogoSource(),
-                Size = new NodeSize { Height = new FixedAxisSize { Value = new AbsoluteLength(32) } } },
-        })],
-    };
+    private static ContainerNode
+        Group(StackDirection direction = StackDirection.Horizontal, SeparatorSpec? separator = null, int logos = 2) =>
+        new()
+        {
+            NodeId = "brand",
+            Layout = new StackLayout { Direction = direction, Gap = 12, Separator = separator },
+            Children =
+            [
+                .. Enumerable.Range(0, logos).Select(index => new ChildSlot
+                {
+                    Node = new LogoNode
+                    {
+                        NodeId = "logo-" + index,
+                        Source = index == 0 ? new AutoLogoSource() : new NoLogoSource(),
+                        Size = new NodeSize
+                        {
+                            Height = new FixedAxisSize { Value = new AbsoluteLength(32) }
+                        }
+                    },
+                })
+            ],
+        };
 
     private static TextNode Text(string id) => new()
     {
-        NodeId = id,
-        Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Caption" }] },
+        NodeId = id, Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Caption" }] },
     };
 
     private static LogoNode Logo(string id = "logo") => new()
     {
         NodeId = id,
         Source = new AutoLogoSource(),
-        Size = new NodeSize { Height = new FixedAxisSize { Value = new AbsoluteLength(32) } },
+        Size   = new NodeSize { Height = new FixedAxisSize { Value = new AbsoluteLength(32) } },
     };
 
     private static ContainerNode Card(int gap, params DesignNode[] children) => new()
     {
-        NodeId = "card",
-        AsCard = true,
-        Layout = new StackLayout { Direction = StackDirection.Horizontal, Gap = gap },
+        NodeId   = "card",
+        AsCard   = true,
+        Layout   = new StackLayout { Direction = StackDirection.Horizontal, Gap = gap },
         Children = [.. children.Select(child => new ChildSlot { Node = child })],
     };
 
     private static TemplateDefinition With(ContainerNode group)
     {
         var source = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var bar = Assert.IsType<InfoBarFrameEdge>(source.Frame.Bottom).Bar;
-        var root = (ContainerNode)bar.Root;
+        var bar    = Assert.IsType<InfoBarFrameEdge>(source.Frame.Bottom).Bar;
+        var root   = (ContainerNode)bar.Root;
         return source with
         {
-            InfoBars = [bar with { Root = root with { Children = [.. root.Children, new ChildSlot { Node = group }] } }]
+            InfoBars =
+            [
+                bar with { Root = root with { Children = [.. root.Children, new ChildSlot { Node = group }] } }
+            ]
         };
     }
 
-    private static string[] Of(TemplateDefinition definition, string nodeId) => TemplateCapabilityCatalog.Derive(definition).Rules
-        .Where(rule => rule.Target is NodeCapabilityTarget target && target.NodeId == nodeId).Select(rule => rule.Property).ToArray();
+    private static string[] Of(TemplateDefinition definition, string nodeId) => TemplateCapabilityCatalog
+        .Derive(definition).Rules
+        .Where(rule => rule.Target is NodeCapabilityTarget target && target.NodeId == nodeId)
+        .Select(rule => rule.Property).ToArray();
 
     [Fact]
     public void A_logo_group_offers_its_separator_even_without_one()
@@ -90,10 +107,7 @@ public sealed class LogoGroupSeparatorTests
         Assert.DoesNotContain("stack.separator", Of(With(textCard), textCard.NodeId));
         Assert.False(TemplateCapabilityCatalog.IsLogoCard(textCard));
 
-        var nonCard = Card(12, Text("caption"), Logo()) with
-        {
-            AsCard = false
-        };
+        var nonCard = Card(12, Text("caption"), Logo()) with { AsCard = false };
         Assert.DoesNotContain("stack.separator", Of(With(nonCard), nonCard.NodeId));
 
         var vertical = Card(12, Text("caption"), Logo()) with
@@ -110,20 +124,18 @@ public sealed class LogoGroupSeparatorTests
     public void A_logo_card_shows_its_separator_only_while_it_has_spacing_or_one()
     {
         var definition = With(Card(0, Text("caption"), Logo()));
-        var snapshot = _serializer.CreateSnapshot(definition);
+        var snapshot   = _serializer.CreateSnapshot(definition);
         var document = StudioTestFixtures.Document() with
         {
-            CurrentRevision = StudioTestFixtures.Document().CurrentRevision with
-            {
-                Snapshot = snapshot
-            }
+            CurrentRevision = StudioTestFixtures.Document().CurrentRevision with { Snapshot = snapshot }
         };
-        var service = new GalleryInstanceService(_serializer);
-        var instance = service.Apply(document, "photo");
+        var service      = new GalleryInstanceService(_serializer);
+        var instance     = service.Apply(document, "photo");
         var localization = new LocalizationService("en-US", preferencePath: null);
-        var logos = new LogoRegistry();
+        var logos        = new LogoRegistry();
         var fields = service.GetFields(instance).Select(field => new GalleryFieldEditorViewModel(field,
-            service.GetDeclaredValue(instance, field.Target, field.Rule.Property), _ => Task.CompletedTask, _ => Task.CompletedTask,
+            service.GetDeclaredValue(instance, field.Target, field.Rule.Property), _ => Task.CompletedTask,
+            _ => Task.CompletedTask,
             localization, logos, definition)).ToArray();
         using var card = new GalleryObjectCardViewModel(fields, fields, definition, null, localization,
             target: new NodeCapabilityTarget { NodeId = "card" });
@@ -133,7 +145,8 @@ public sealed class LogoGroupSeparatorTests
         Assert.False(card.CardSeparatorField!.IsCardSeparatorVisible);
 
         var gap = fields.Single(field => field.Field.Rule.Property == "stack.gap"
-            && field.Field.Target is NodeCapabilityTarget target && target.NodeId == "card");
+                                         && field.Field.Target is NodeCapabilityTarget target &&
+                                         target.NodeId == "card");
         gap.NumberText = "12";
         Assert.True(card.ShowCardSeparator);
         Assert.True(card.CardSeparatorField.IsCardSeparatorVisible);
@@ -142,7 +155,8 @@ public sealed class LogoGroupSeparatorTests
         Assert.False(card.ShowCardSeparator);
 
         // A separator already chosen stays reachable even when the card is closed up again.
-        card.CardSeparatorField.SelectedSeparator = card.CardSeparatorField.SeparatorOptions.Single(option => option.Glyph == "|");
+        card.CardSeparatorField.SelectedSeparator =
+            card.CardSeparatorField.SeparatorOptions.Single(option => option.Glyph == "|");
         Assert.True(card.ShowCardSeparator);
         Assert.True(card.CardSeparatorField.IsCardSeparatorVisible);
 
@@ -162,23 +176,24 @@ public sealed class LogoGroupSeparatorTests
     {
         var cardNode = Card(0, Text("caption"), Logo()) with
         {
-            Layout = new StackLayout { Direction = StackDirection.Horizontal, Gap = 0, Separator = new GlyphSeparator { Text = "|" } },
+            Layout = new StackLayout
+            {
+                Direction = StackDirection.Horizontal, Gap = 0, Separator = new GlyphSeparator { Text = "|" }
+            },
         };
         var definition = With(cardNode);
-        var snapshot = _serializer.CreateSnapshot(definition);
+        var snapshot   = _serializer.CreateSnapshot(definition);
         var document = StudioTestFixtures.Document() with
         {
-            CurrentRevision = StudioTestFixtures.Document().CurrentRevision with
-            {
-                Snapshot = snapshot
-            }
+            CurrentRevision = StudioTestFixtures.Document().CurrentRevision with { Snapshot = snapshot }
         };
-        var service = new GalleryInstanceService(_serializer);
-        var instance = service.Apply(document, "photo");
+        var service      = new GalleryInstanceService(_serializer);
+        var instance     = service.Apply(document, "photo");
         var localization = new LocalizationService("en-US", preferencePath: null);
-        var logos = new LogoRegistry();
+        var logos        = new LogoRegistry();
         var fields = service.GetFields(instance).Select(field => new GalleryFieldEditorViewModel(field,
-            service.GetDeclaredValue(instance, field.Target, field.Rule.Property), _ => Task.CompletedTask, _ => Task.CompletedTask,
+            service.GetDeclaredValue(instance, field.Target, field.Rule.Property), _ => Task.CompletedTask,
+            _ => Task.CompletedTask,
             localization, logos, definition)).ToArray();
         using var card = new GalleryObjectCardViewModel(fields, fields, definition, null, localization,
             target: new NodeCapabilityTarget { NodeId = "card" });
@@ -192,8 +207,14 @@ public sealed class LogoGroupSeparatorTests
     [Fact]
     public void No_separator_shows_as_plain_space()
     {
-        var rule = new CapabilityRule { Target = new NodeCapabilityTarget { NodeId = "brand" }, Property = "stack.separator", Mode = CapabilityMode.Editable };
-        var editor = new GalleryFieldEditorViewModel(new GalleryEditableField(rule.Target, rule), new GalleryMissingValue(),
+        var rule = new CapabilityRule
+        {
+            Target   = new NodeCapabilityTarget { NodeId = "brand" },
+            Property = "stack.separator",
+            Mode     = CapabilityMode.Editable
+        };
+        var editor = new GalleryFieldEditorViewModel(new GalleryEditableField(rule.Target, rule),
+            new GalleryMissingValue(),
             _ => Task.CompletedTask, _ => Task.CompletedTask, new LocalizationService("en-US", preferencePath: null));
         Assert.True(editor.IsSeparatorPicker);
         Assert.Equal("␣", editor.SelectedSeparator!.Glyph);
@@ -207,17 +228,14 @@ public sealed class LogoGroupSeparatorTests
     {
         var document = StudioTestFixtures.Document();
         var snapshot = _serializer.CreateSnapshot(With(Card(0, Text("caption"), Logo())));
-        document = document with
-        {
-            CurrentRevision = document.CurrentRevision with
-            {
-                Snapshot = snapshot
-            }
-        };
-        var service = new GalleryInstanceService(_serializer);
+        document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+        var service  = new GalleryInstanceService(_serializer);
         var instance = service.Apply(document, "photo");
         var target = Assert.Single(service.GetFields(instance), field => field.Rule.Property == "stack.separator"
-            && field.Target is NodeCapabilityTarget { NodeId: "card" }).Target;
+                                                                         && field.Target is NodeCapabilityTarget
+                                                                         {
+                                                                             NodeId: "card"
+                                                                         }).Target;
 
         service.Commit(instance, service.CaptureCandidate(instance,
             [new(target, "stack.separator", new GalleryValue<SeparatorSpec>(new GlyphSeparator { Text = "|" }))]));
@@ -237,16 +255,11 @@ public sealed class LogoGroupSeparatorTests
     {
         var document = StudioTestFixtures.Document();
         var snapshot = _serializer.CreateSnapshot(With(Group()));
-        document = document with
-        {
-            CurrentRevision = document.CurrentRevision with
-            {
-                Snapshot = snapshot
-            }
-        };
-        var service = new GalleryInstanceService(_serializer);
+        document = document with { CurrentRevision = document.CurrentRevision with { Snapshot = snapshot } };
+        var service  = new GalleryInstanceService(_serializer);
         var instance = service.Apply(document, "photo");
-        var target = Assert.Single(service.GetFields(instance), field => field.Rule.Property == "stack.separator").Target;
+        var target = Assert.Single(service.GetFields(instance), field => field.Rule.Property == "stack.separator")
+            .Target;
         Assert.IsType<GalleryMissingValue>(service.GetDeclaredValue(instance, target, "stack.separator"));
 
         service.Commit(instance, service.CaptureCandidate(instance,
@@ -259,6 +272,7 @@ public sealed class LogoGroupSeparatorTests
         Assert.Equal(snapshot.ContentHash, service.Materialize(instance).Snapshot.ContentHash);
     }
 
-    private static StackLayout Layout(TemplateSnapshot snapshot) => (StackLayout)((ContainerNode)((ContainerNode)Assert.IsType<InfoBarFrameEdge>(
-        snapshot.Definition.Frame.Bottom).Bar.Root).Children[^1].Node).Layout;
+    private static StackLayout Layout(TemplateSnapshot snapshot) => (StackLayout)((ContainerNode)((ContainerNode)Assert
+        .IsType<InfoBarFrameEdge>(
+            snapshot.Definition.Frame.Bottom).Bar.Root).Children[^1].Node).Layout;
 }

@@ -11,13 +11,14 @@ public sealed record TemplatePreviewGenerationCommand(
 
 internal static class TemplatePreviewGenerationCommandOptions
 {
-    public const string Usage = "Usage: Parergon generate-template-previews --source-map <library-previews.json> --templates <templates-directory> --output <preview-directory> [--source <photo.png|photo.jpg>] [--source-manifest <source.json>] [--exiftool <exiftool.exe>] [--force]";
+    public const string Usage =
+        "Usage: Parergon generate-template-previews --source-map <library-previews.json> --templates <templates-directory> --output <preview-directory> [--source <photo.png|photo.jpg>] [--source-manifest <source.json>] [--exiftool <exiftool.exe>] [--force]";
 
     public static bool IsCommand(IReadOnlyList<string> arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         return arguments.Count > 0
-            && string.Equals(arguments[0], "generate-template-previews", StringComparison.OrdinalIgnoreCase);
+               && string.Equals(arguments[0], "generate-template-previews", StringComparison.OrdinalIgnoreCase);
     }
 
     public static TemplatePreviewGenerationCommand Parse(IReadOnlyList<string> arguments)
@@ -28,7 +29,7 @@ internal static class TemplatePreviewGenerationCommandOptions
         }
 
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        var force = false;
+        var force  = false;
         for (var index = 1; index < arguments.Count; index++)
         {
             var option = arguments[index];
@@ -38,18 +39,23 @@ internal static class TemplatePreviewGenerationCommandOptions
                 {
                     throw new ArgumentException("Option '--force' may only be specified once.", nameof(arguments));
                 }
+
                 force = true;
                 continue;
             }
-            if (option is not ("--source" or "--templates" or "--output" or "--source-manifest" or "--source-map" or "--exiftool"))
+
+            if (option is not ("--source" or "--templates" or "--output" or "--source-manifest" or "--source-map"
+                or "--exiftool"))
             {
                 throw new ArgumentException($"Unknown template preview option '{option}'.", nameof(arguments));
             }
+
             if (++index >= arguments.Count || string.IsNullOrWhiteSpace(arguments[index])
-                || arguments[index].StartsWith("--", StringComparison.Ordinal))
+                                           || arguments[index].StartsWith("--", StringComparison.Ordinal))
             {
                 throw new ArgumentException($"Option '{option}' requires a value.", nameof(arguments));
             }
+
             if (!values.TryAdd(option, arguments[index]))
             {
                 throw new ArgumentException($"Option '{option}' may only be specified once.", nameof(arguments));
@@ -59,13 +65,19 @@ internal static class TemplatePreviewGenerationCommandOptions
         if ((!values.ContainsKey("--source") && !values.ContainsKey("--source-map"))
             || !values.ContainsKey("--templates") || !values.ContainsKey("--output"))
         {
-            throw new ArgumentException("The command requires --templates, --output, and either --source-map or --source.", nameof(arguments));
+            throw new ArgumentException(
+                "The command requires --templates, --output, and either --source-map or --source.", nameof(arguments));
         }
+
         if (values.ContainsKey("--source-manifest") && !values.ContainsKey("--source"))
         {
-            throw new ArgumentException("--source-manifest requires --source; mapped images declare their own optional manifest.", nameof(arguments));
+            throw new ArgumentException(
+                "--source-manifest requires --source; mapped images declare their own optional manifest.",
+                nameof(arguments));
         }
-        return new TemplatePreviewGenerationCommand(values.GetValueOrDefault("--source"), values["--templates"], values["--output"],
+
+        return new TemplatePreviewGenerationCommand(values.GetValueOrDefault("--source"), values["--templates"],
+            values["--output"],
             values.GetValueOrDefault("--source-manifest"), values.GetValueOrDefault("--source-map"),
             values.GetValueOrDefault("--exiftool"), force);
     }

@@ -31,11 +31,8 @@ public partial class App : Application
             localizationService.Initialize();
             _serviceProvider.GetRequiredService<IThemeService>().Initialize();
             var workspace = _serviceProvider.GetRequiredService<WorkspaceViewModel>();
-            desktop.MainWindow = new MainWindow(localizationService)
-            {
-                DataContext = workspace,
-            };
-            desktop.Exit += OnDesktopExit;
+            desktop.MainWindow =  new MainWindow(localizationService) { DataContext = workspace, };
+            desktop.Exit       += OnDesktopExit;
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -46,5 +43,4 @@ public partial class App : Application
         _serviceProvider?.Dispose();
         _serviceProvider = null;
     }
-
 }

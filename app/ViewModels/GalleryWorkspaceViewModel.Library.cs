@@ -5,7 +5,7 @@ namespace Parergon.App.ViewModels;
 public sealed partial class GalleryWorkspaceViewModel
 {
     private GalleryTemplateLibraryViewModel? _galleryLibrary;
-    private ICommand? _libraryEditInStudioCommand;
+    private ICommand?                        _libraryEditInStudioCommand;
 
     public ICommand? LibraryEditInStudioCommand
     {

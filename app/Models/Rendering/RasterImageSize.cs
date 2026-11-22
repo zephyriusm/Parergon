@@ -17,7 +17,7 @@ public readonly record struct RasterImageSize
             throw new ArgumentOutOfRangeException(nameof(height), "Image height must be greater than zero.");
         }
 
-        Width = width;
+        Width  = width;
         Height = height;
     }
 

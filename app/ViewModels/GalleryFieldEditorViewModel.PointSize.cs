@@ -9,28 +9,32 @@ public sealed partial class GalleryFieldEditorViewModel
 {
     /// <summary>The points text as typed, with the du value and photo context it was converted for.</summary>
     internal sealed record PointSizeInput(string Text, string BackendText, string Mode, double PixelsPerDu, double Ppi);
+
     private PointSizeInput? _pointSizeInput;
-    private bool _settingPointSize;
+    private bool            _settingPointSize;
 
     /// <summary>The size in points for this photo. The stored value is always du.</summary>
     internal string GetFontSizePointsText(ContainerOutputContext context, DesignFontSize? effective)
     {
         if (_pointSizeInput is { } input && (_settingPointSize || input.BackendText == FontSizeText
-            && input.Mode == SelectedMode.Value
-            && input.PixelsPerDu == context.PixelsPerDu && input.Ppi == context.OutputPpi))
+                && input.Mode == SelectedMode.Value
+                && input.PixelsPerDu == context.PixelsPerDu && input.Ppi == context.OutputPpi))
         {
             return GalleryFontSizeInputPolicy.TryNormalize(input.Text, out var normalized) ? normalized : input.Text;
         }
+
         var size = effective;
         if (IsExplicitFontSize)
         {
-            if (!double.TryParse(FontSizeText, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || !double.IsFinite(number) || number <= 0)
+            if (!double.TryParse(FontSizeText, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ||
+                !double.IsFinite(number) || number <= 0)
             {
                 return FontSizeText;
             }
 
             size = new DesignFontSize { Value = number };
         }
+
         if (size is null)
         {
             return "";
@@ -40,7 +44,10 @@ public sealed partial class GalleryFieldEditorViewModel
         {
             return GalleryFontSizeInputPolicy.Format(GalleryFontSizeConverter.ToPoints(size, context));
         }
-        catch (ArgumentException) { return ""; }
+        catch (ArgumentException)
+        {
+            return "";
+        }
     }
 
     /// <summary>The size in du, as stored. An explicit size shows as it is held; anything else shows the size in effect.</summary>
@@ -48,9 +55,12 @@ public sealed partial class GalleryFieldEditorViewModel
     {
         if (IsExplicitFontSize)
         {
-            return double.TryParse(FontSizeText, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number) && number > 0
-                ? DuFontSizeInputPolicy.Display(number) : FontSizeText;
+            return double.TryParse(FontSizeText, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) &&
+                   double.IsFinite(number) && number > 0
+                ? DuFontSizeInputPolicy.Display(number)
+                : FontSizeText;
         }
+
         return effective is null ? "" : DuFontSizeInputPolicy.Display(effective.Value);
     }
 
@@ -68,8 +78,8 @@ public sealed partial class GalleryFieldEditorViewModel
         }
 
         _pointSizeInput = null;
-        FontSizeText = text ?? "";
-        SelectedMode = ModeOptions.First(option => option.Value == "explicit");
+        FontSizeText    = text ?? "";
+        SelectedMode    = ModeOptions.First(option => option.Value == "explicit");
     }
 
     /// <summary>Takes points typed for this photo and keeps the equivalent du value as the field's value.</summary>
@@ -87,21 +97,30 @@ public sealed partial class GalleryFieldEditorViewModel
         }
 
         var backend = text;
-        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var points) && double.IsFinite(points) && points > 0)
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var points) &&
+            double.IsFinite(points) && points > 0)
         {
             try
             {
-                backend = GalleryFontSizeConverter.FromPoints(points, context).ToString("G17", CultureInfo.InvariantCulture);
+                backend = GalleryFontSizeConverter.FromPoints(points, context)
+                    .ToString("G17", CultureInfo.InvariantCulture);
             }
-            catch (ArgumentException) { backend = "NaN"; }
+            catch (ArgumentException)
+            {
+                backend = "NaN";
+            }
         }
-        _pointSizeInput = new(text, backend, "explicit", context.PixelsPerDu, ppi);
+
+        _pointSizeInput   = new(text, backend, "explicit", context.PixelsPerDu, ppi);
         _settingPointSize = true;
         try
         {
             FontSizeText = backend;
             SelectedMode = ModeOptions.First(option => option.Value == "explicit");
         }
-        finally { _settingPointSize = false; }
+        finally
+        {
+            _settingPointSize = false;
+        }
     }
 }

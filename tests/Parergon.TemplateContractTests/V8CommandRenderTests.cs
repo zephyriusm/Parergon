@@ -26,22 +26,24 @@ public sealed class V8CommandRenderTests
     [InlineData("impression_frame")]
     [InlineData("overlay_frame")]
     [InlineData("travel_journal")]
-    public Task Native_review_accepts_every_production_v8_template_and_preserves_the_published_design(string directory) =>
+    public Task
+        Native_review_accepts_every_production_v8_template_and_preserves_the_published_design(string directory) =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
-            using var fixture = new Fixture();
-            var templatePath = fixture.Template(directory);
-            var original = File.ReadAllBytes(templatePath);
+            using var fixture      = new Fixture();
+            var       templatePath = fixture.Template(directory);
+            var       original     = File.ReadAllBytes(templatePath);
             var command = NativeReviewRequestCommandOptions.Parse([
                 "native-review-request", "--input", fixture.Sample.FilePath, "--template", templatePath,
                 "--output", fixture.Path("review.png"), "--request", fixture.Path("review.json"), "--ppi", "300",
             ]);
-            var result = fixture.Services.GetRequiredService<NativeReviewRequestService>().Generate(command);
-            var serializer = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
-            using var request = JsonDocument.Parse(File.ReadAllBytes(result.RequestPath));
-            var root = request.RootElement;
-            var source = fixture.Services.GetRequiredService<ImageService>().Open(fixture.Sample.FilePath);
-            var productionPlan = fixture.Services.GetRequiredService<TemplateFileRenderService>().BuildPlan(templatePath, source, 300);
+            var       result     = fixture.Services.GetRequiredService<NativeReviewRequestService>().Generate(command);
+            var       serializer = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
+            using var request    = JsonDocument.Parse(File.ReadAllBytes(result.RequestPath));
+            var       root       = request.RootElement;
+            var       source     = fixture.Services.GetRequiredService<ImageService>().Open(fixture.Sample.FilePath);
+            var productionPlan = fixture.Services.GetRequiredService<TemplateFileRenderService>()
+                .BuildPlan(templatePath, source, 300);
 
             Assert.Equal(NativeRenderContract.Version, root.GetProperty("contractVersion").GetInt32());
             var output = root.GetProperty("output");
@@ -56,7 +58,8 @@ public sealed class V8CommandRenderTests
             Assert.True(JsonElement.DeepEquals(production.RootElement, root.GetProperty("composition")));
             Assert.False(File.Exists(result.OutputPath));
             Assert.Equal(original, File.ReadAllBytes(templatePath));
-            Assert.Throws<IOException>(() => fixture.Services.GetRequiredService<NativeReviewRequestService>().Generate(command));
+            Assert.Throws<IOException>(() =>
+                fixture.Services.GetRequiredService<NativeReviewRequestService>().Generate(command));
         });
 
     [Theory]
@@ -70,9 +73,9 @@ public sealed class V8CommandRenderTests
                 "render", "--input", fixture.Sample.FilePath, "--template", fixture.Template(directory),
                 "--output", fixture.Path("render.jpg"), "--ppi", "300",
             ]);
-            var pipeline = fixture.Services.GetRequiredService<MinimalImageRenderPipeline>();
-            var result = pipeline.Render(request);
-            using var image = new Bitmap(result.OutputPath);
+            var       pipeline = fixture.Services.GetRequiredService<MinimalImageRenderPipeline>();
+            var       result   = pipeline.Render(request);
+            using var image    = new Bitmap(result.OutputPath);
             Assert.Equal(new PixelSize(result.OutputImageSize.Width, result.OutputImageSize.Height), image.PixelSize);
             Assert.Equal(result.SourceImageSize.Width + result.FrameThickness.Horizontal, result.OutputImageSize.Width);
             Assert.Equal(result.SourceImageSize.Height + result.FrameThickness.Vertical, result.OutputImageSize.Height);
@@ -88,12 +91,14 @@ public sealed class V8CommandRenderTests
             using var fixture = new Fixture(new ImageMetadata { Orientation = 6 });
             var command = new NativeReviewRequestCommand(fixture.Sample.FilePath, fixture.Template("minimal"),
                 fixture.Path("rotated.png"), fixture.Path("rotated.json"));
-            var error = Assert.Throws<NotSupportedException>(() => fixture.Services.GetRequiredService<NativeReviewRequestService>().Generate(command));
+            var error = Assert.Throws<NotSupportedException>(() =>
+                fixture.Services.GetRequiredService<NativeReviewRequestService>().Generate(command));
             Assert.Contains("Use the render command", error.Message);
             Assert.False(File.Exists(command.RequestPath));
             Assert.False(File.Exists(command.OutputPath));
 
-            var render = new MinimalRenderRequest(fixture.Sample.FilePath, fixture.Template("minimal"), fixture.Path("rotated.jpg"));
+            var render = new MinimalRenderRequest(fixture.Sample.FilePath, fixture.Template("minimal"),
+                fixture.Path("rotated.jpg"));
             var result = fixture.Services.GetRequiredService<MinimalImageRenderPipeline>().Render(render);
             var source = fixture.Services.GetRequiredService<ImageService>().Open(fixture.Sample.FilePath);
             Assert.Equal(new RasterImageSize(source.PixelSize.Height, source.PixelSize.Width), result.SourceImageSize);
@@ -110,13 +115,16 @@ public sealed class V8CommandRenderTests
     public Task File_loading_preserves_path_aware_diagnostics_for_invalid_template_json(string json) =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
-            using var fixture = new Fixture();
-            var template = fixture.Path("invalid.json");
+            using var fixture  = new Fixture();
+            var       template = fixture.Path("invalid.json");
             File.WriteAllText(template, json);
             var render = new MinimalRenderRequest(fixture.Sample.FilePath, template, fixture.Path("render.jpg"));
-            var renderError = Assert.Throws<JsonException>(() => fixture.Services.GetRequiredService<MinimalImageRenderPipeline>().Render(render));
-            var review = new NativeReviewRequestCommand(fixture.Sample.FilePath, template, fixture.Path("review.png"), fixture.Path("review.json"));
-            var reviewError = Assert.Throws<JsonException>(() => fixture.Services.GetRequiredService<NativeReviewRequestService>().Generate(review));
+            var renderError = Assert.Throws<JsonException>(() =>
+                fixture.Services.GetRequiredService<MinimalImageRenderPipeline>().Render(render));
+            var review = new NativeReviewRequestCommand(fixture.Sample.FilePath, template, fixture.Path("review.png"),
+                fixture.Path("review.json"));
+            var reviewError = Assert.Throws<JsonException>(() =>
+                fixture.Services.GetRequiredService<NativeReviewRequestService>().Generate(review));
             Assert.NotNull(renderError.InnerException);
             Assert.NotNull(reviewError.InnerException);
             Assert.Contains(template, renderError.Message);
@@ -129,12 +137,13 @@ public sealed class V8CommandRenderTests
     public Task File_loading_preserves_the_read_error_wrapper_for_an_unreadable_template() =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
-            using var fixture = new Fixture();
-            var template = fixture.Path("locked.json");
+            using var fixture  = new Fixture();
+            var       template = fixture.Path("locked.json");
             File.Copy(fixture.Template("minimal"), template);
             using var locked = new FileStream(template, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            var render = new MinimalRenderRequest(fixture.Sample.FilePath, template, fixture.Path("render.jpg"));
-            var error = Assert.Throws<IOException>(() => fixture.Services.GetRequiredService<MinimalImageRenderPipeline>().Render(render));
+            var       render = new MinimalRenderRequest(fixture.Sample.FilePath, template, fixture.Path("render.jpg"));
+            var error = Assert.Throws<IOException>(() =>
+                fixture.Services.GetRequiredService<MinimalImageRenderPipeline>().Render(render));
             Assert.Contains(template, error.Message);
             Assert.IsType<IOException>(error.InnerException);
             Assert.Contains("Unable to read template file", error.Message);
@@ -155,7 +164,8 @@ public sealed class V8CommandRenderTests
         Assert.Equal(300.5, review.OutputPpi);
         Assert.Equal(95, render.JpegQuality);
         Assert.Throws<ArgumentException>(() => RenderCommandOptions.Parse([
-            "render", "--input", "input.png", "--template", "template.json", "--output", "out.jpg", "--ppi", "300", "--ppi", "72",
+            "render", "--input", "input.png", "--template", "template.json", "--output", "out.jpg", "--ppi", "300",
+            "--ppi", "72",
         ]));
         Assert.Throws<ArgumentException>(() => NativeReviewRequestCommandOptions.Parse([
             "native-review-request", "--input", "input.png", "--template", "template.json", "--output", "out.png",
@@ -165,13 +175,14 @@ public sealed class V8CommandRenderTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly string _directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Parergon.V8Commands", Guid.NewGuid().ToString("N"));
+        private readonly string _directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Parergon.V8Commands",
+            Guid.NewGuid().ToString("N"));
 
         public Fixture(ImageMetadata? metadata = null)
         {
             Directory.CreateDirectory(_directory);
             Sample = new TemplatePreviewRegistry().TryGetSample("v8.classic-camera")
-                ?? throw new InvalidOperationException("The registered v8 sample is missing.");
+                     ?? throw new InvalidOperationException("The registered v8 sample is missing.");
             Services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<IImageMetadataSource>(new SampleMetadataSource(metadata ?? Sample.Registration.Metadata))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
@@ -182,12 +193,17 @@ public sealed class V8CommandRenderTests
         {
             get;
         }
+
         public ServiceProvider Services
         {
             get;
         }
+
         public string Path(string name) => System.IO.Path.Combine(_directory, name);
-        public string Template(string name) => System.IO.Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json");
+
+        public string Template(string name) =>
+            System.IO.Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json");
+
         public void Dispose() => Services.Dispose();
     }
 

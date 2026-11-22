@@ -11,15 +11,16 @@ namespace Parergon.TemplateContractTests;
 
 public sealed class StudioDraftFactoryTests : IDisposable
 {
-    private readonly string _directory = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "parergon-studio-factory-" + Guid.NewGuid().ToString("N")));
+    private readonly string _directory =
+        Path.GetFullPath(Path.Combine(Path.GetTempPath(), "parergon-studio-factory-" + Guid.NewGuid().ToString("N")));
 
     [Fact]
     public void New_design_is_complete_detached_dirty_and_has_unique_design_identities()
     {
         var serializer = new TemplateDocumentSerializer();
-        var factory = new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null));
-        var first = factory.Create("  First  ");
-        var second = factory.Create("Second");
+        var factory    = new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null));
+        var first      = factory.Create("  First  ");
+        var second     = factory.Create("Second");
         Assert.Equal("First", first.Metadata.Name);
         Assert.Equal("v8.minimal", first.Metadata.ThumbnailId);
         Assert.True(first.HasUnsavedChanges);
@@ -28,7 +29,8 @@ public sealed class StudioDraftFactoryTests : IDisposable
         Assert.Equal(first.DraftId, first.Source.DraftId);
         Assert.NotEqual(first.DraftId, second.DraftId);
         Assert.NotEqual(first.WorkingDefinition.InfoBars[0].Id, second.WorkingDefinition.InfoBars[0].Id);
-        Assert.NotEqual(first.WorkingDefinition.InfoBars[0].Root.NodeId, second.WorkingDefinition.InfoBars[0].Root.NodeId);
+        Assert.NotEqual(first.WorkingDefinition.InfoBars[0].Root.NodeId,
+            second.WorkingDefinition.InfoBars[0].Root.NodeId);
         Assert.Null(first.WorkingDefinition.InfoBars[0].Root.Size);
         Assert.Equal(9, first.WorkingDefinition.FormatVersion);
         Assert.Empty(new TemplateDocumentValidator().Validate(first.WorkingDefinition));
@@ -37,37 +39,40 @@ public sealed class StudioDraftFactoryTests : IDisposable
     }
 
     [Fact]
-    public Task New_design_uses_a_registered_card_that_releases_its_bitmap_without_affecting_other_cards() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        var serializer = new TemplateDocumentSerializer();
-        var draft = new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)).Create("New design");
-        var original = StudioTestFixtures.Document();
-        var document = original with
+    public Task New_design_uses_a_registered_card_that_releases_its_bitmap_without_affecting_other_cards() =>
+        AvaloniaTestRuntime.RunAsync(() =>
         {
-            Name = draft.Metadata.Name,
-            ThumbnailId = draft.Metadata.ThumbnailId,
-            CurrentRevision = original.CurrentRevision with
+            var serializer = new TemplateDocumentSerializer();
+            var draft =
+                new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null))
+                    .Create("New design");
+            var original = StudioTestFixtures.Document();
+            var document = original with
             {
-                Snapshot = serializer.CreateSnapshot(draft.WorkingDefinition),
-            },
-        };
-        var registry = new TemplatePreviewRegistry();
-        using var first = new StudioLibraryEntryViewModel(document, registry);
-        using var second = new StudioLibraryEntryViewModel(document, registry);
-        var bitmap = first.Thumbnail;
-        Assert.NotNull(bitmap);
-        Assert.NotNull(second.Thumbnail);
-        Assert.Same(bitmap, first.Thumbnail);
-        Assert.NotSame(bitmap, second.Thumbnail);
-        Assert.Empty(registry.Warnings);
-        first.Dispose();
-        Assert.Null(first.Thumbnail);
-        first.Dispose();
-        Assert.Null(first.Thumbnail);
-        using var readable = new MemoryStream();
-        second.Thumbnail!.Save(readable, PngBitmapEncoderOptions.Default);
-        Assert.True(readable.Length > 8);
-    });
+                Name = draft.Metadata.Name,
+                ThumbnailId = draft.Metadata.ThumbnailId,
+                CurrentRevision = original.CurrentRevision with
+                {
+                    Snapshot = serializer.CreateSnapshot(draft.WorkingDefinition),
+                },
+            };
+            var       registry = new TemplatePreviewRegistry();
+            using var first    = new StudioLibraryEntryViewModel(document, registry);
+            using var second   = new StudioLibraryEntryViewModel(document, registry);
+            var       bitmap   = first.Thumbnail;
+            Assert.NotNull(bitmap);
+            Assert.NotNull(second.Thumbnail);
+            Assert.Same(bitmap, first.Thumbnail);
+            Assert.NotSame(bitmap, second.Thumbnail);
+            Assert.Empty(registry.Warnings);
+            first.Dispose();
+            Assert.Null(first.Thumbnail);
+            first.Dispose();
+            Assert.Null(first.Thumbnail);
+            using var readable = new MemoryStream();
+            second.Thumbnail!.Save(readable, PngBitmapEncoderOptions.Default);
+            Assert.True(readable.Length > 8);
+        });
 
     [Fact]
     public void Creation_captures_the_model_symbol_setting_once()
@@ -78,7 +83,7 @@ public sealed class StudioDraftFactoryTests : IDisposable
         var configuration = new ApplicationConfigurationService(path, null);
         Assert.Empty(configuration.Warnings);
         var factory = new StudioDraftFactory(new TemplateDocumentSerializer(), configuration);
-        var first = factory.Create("First");
+        var first   = factory.Create("First");
         Assert.True(first.WorkingDefinition.Formatting.CameraModelSymbols);
         Assert.IsType<HideSegmentPolicy>(first.WorkingDefinition.Formatting.OnMissing);
         Assert.Equal("montserrat", first.WorkingDefinition.RootTextStyle.Font!.FamilyId!.Value);

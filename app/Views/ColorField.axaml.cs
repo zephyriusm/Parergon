@@ -17,10 +17,13 @@ public partial class ColorField : UserControl
 {
     public static readonly StyledProperty<string> ColorTextProperty = AvaloniaProperty.Register<ColorField, string>(
         nameof(ColorText), "", defaultBindingMode: BindingMode.TwoWay);
+
     /// <summary>What the swatch shows while <see cref="ColorText"/> is empty.</summary>
     public static readonly StyledProperty<string> EmptyColorProperty = AvaloniaProperty.Register<ColorField, string>(
         nameof(EmptyColor), "#FF000000");
-    public static readonly StyledProperty<string?> PlaceholderTextProperty = AvaloniaProperty.Register<ColorField, string?>(nameof(PlaceholderText));
+
+    public static readonly StyledProperty<string?> PlaceholderTextProperty =
+        AvaloniaProperty.Register<ColorField, string?>(nameof(PlaceholderText));
 
     private bool _syncing;
 
@@ -42,16 +45,19 @@ public partial class ColorField : UserControl
         get => GetValue(ColorTextProperty);
         set => SetValue(ColorTextProperty, value);
     }
+
     public string EmptyColor
     {
         get => GetValue(EmptyColorProperty);
         set => SetValue(EmptyColorProperty, value);
     }
+
     public string? PlaceholderText
     {
         get => GetValue(PlaceholderTextProperty);
         set => SetValue(PlaceholderTextProperty, value);
     }
+
     public TextBox HexInput => ColorFieldHex;
 
     /// <summary>RGB, RRGGBB or AARRGGBB, with or without “#”, as #AARRGGBB; six digits are opaque.</summary>
@@ -93,12 +99,14 @@ public partial class ColorField : UserControl
             Sync();
             return true;
         }
+
         if (!TryNormalize(text, out var argb))
         {
             Sync();
             ColorFieldFrame.Classes.Set("invalid", true);
             return false;
         }
+
         SetCurrentValue(ColorTextProperty, argb);
         Sync();
         return true;
@@ -131,9 +139,13 @@ public partial class ColorField : UserControl
             ColorFieldHex.SetCurrentValue(TextBox.TextProperty, Shorten(ColorText));
             // No “#” before the placeholder of an automatic colour; the box gets a little room instead.
             ColorFieldHash.IsVisible = ColorFieldHex.Text is { Length: > 0 };
-            ColorFieldHex.Margin = new Thickness(ColorFieldHash.IsVisible ? 0 : 3, 0, 0, 0);
+            ColorFieldHex.Margin     = new Thickness(ColorFieldHash.IsVisible ? 0 : 3, 0, 0, 0);
         }
-        finally { _syncing = false; }
+        finally
+        {
+            _syncing = false;
+        }
+
         ColorFieldFrame.Classes.Set("invalid", false);
     }
 

@@ -9,8 +9,8 @@ namespace Parergon.App.Services.Images;
 /// </summary>
 public sealed class ThumbnailLease : IDisposable
 {
-    private readonly ThumbnailCache _owner;
-    private ThumbnailCache.Entry? _entry;
+    private readonly ThumbnailCache        _owner;
+    private          ThumbnailCache.Entry? _entry;
 
     internal ThumbnailLease(ThumbnailCache owner, ThumbnailCache.Entry entry)
     {
@@ -19,7 +19,7 @@ public sealed class ThumbnailLease : IDisposable
     }
 
     public WriteableBitmap Bitmap => Volatile.Read(ref _entry)?.Bitmap
-        ?? throw new ObjectDisposedException(nameof(ThumbnailLease));
+                                     ?? throw new ObjectDisposedException(nameof(ThumbnailLease));
 
     public void Dispose()
     {

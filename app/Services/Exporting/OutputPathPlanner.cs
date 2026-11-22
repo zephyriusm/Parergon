@@ -13,10 +13,11 @@ public enum FileNameSuffixValidationError
 
 public sealed class OutputPathPlanner
 {
-    public const string DefaultFileNameSuffix = "_watermarked";
-    public const int MaxFileNameSuffixLength = 64;
+    public const string DefaultFileNameSuffix   = "_watermarked";
+    public const int    MaxFileNameSuffixLength = 64;
 
-    private static readonly char[] ForbiddenFileNameCharacters = [
+    private static readonly char[] ForbiddenFileNameCharacters =
+    [
         '/', '\\', ':', '*', '?', '"', '<', '>', '|',
     ];
 
@@ -56,7 +57,8 @@ public sealed class OutputPathPlanner
         NativeImageFormat outputFormat,
         OutputFormatMode formatMode,
         ISet<string> reservedPaths) =>
-        CreateAvailablePath(destinationFolder, sourcePath, sourceFormat, outputFormat, formatMode, reservedPaths, DefaultFileNameSuffix);
+        CreateAvailablePath(destinationFolder, sourcePath, sourceFormat, outputFormat, formatMode, reservedPaths,
+            DefaultFileNameSuffix);
 
     public string CreateAvailablePath(
         string destinationFolder,
@@ -72,11 +74,13 @@ public sealed class OutputPathPlanner
         ArgumentNullException.ThrowIfNull(reservedPaths);
         if (!IsValidFileNameSuffix(fileNameSuffix))
         {
-            throw new ArgumentException("The output file name suffix contains invalid characters or exceeds the maximum length.", nameof(fileNameSuffix));
+            throw new ArgumentException(
+                "The output file name suffix contains invalid characters or exceeds the maximum length.",
+                nameof(fileNameSuffix));
         }
 
-        var extension = ResolveExtension(sourcePath, sourceFormat, outputFormat, formatMode);
-        var stem = Path.GetFileNameWithoutExtension(sourcePath);
+        var extension      = ResolveExtension(sourcePath, sourceFormat, outputFormat, formatMode);
+        var stem           = Path.GetFileNameWithoutExtension(sourcePath);
         var resolvedSuffix = fileNameSuffix ?? string.Empty;
         for (var suffix = 0; suffix < int.MaxValue; suffix++)
         {

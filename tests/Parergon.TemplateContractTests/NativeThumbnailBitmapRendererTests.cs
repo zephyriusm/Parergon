@@ -19,7 +19,7 @@ public sealed class NativeThumbnailBitmapRendererTests
         ImageFileFormat format,
         int orientation)
     {
-        var renderer = new NativeThumbnailBitmapRenderer();
+        var renderer   = new NativeThumbnailBitmapRenderer();
         var sourcePath = Path.Combine(AppContext.BaseDirectory, "photos", fileName);
 
         using var bitmap = renderer.Render(sourcePath, format, orientation, 128);

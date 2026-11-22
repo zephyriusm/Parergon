@@ -9,8 +9,8 @@ public sealed class StudioWorkspaceTests
     [Fact]
     public void Opening_and_refreshing_present_an_isolated_draft_without_editing_it()
     {
-        var source = StudioTestFixtures.Document();
-        var draft = StudioDraft.FromLibrary(source);
+        var       source    = StudioTestFixtures.Document();
+        var       draft     = StudioDraft.FromLibrary(source);
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         Assert.False(workspace.HasDraft);
         Assert.False(workspace.HasUnsavedChanges);
@@ -26,11 +26,7 @@ public sealed class StudioWorkspaceTests
         Assert.Equal(0, draft.EditRevision);
         Assert.Equal(source.EntryVersion, draft.SaveTarget!.ExpectedEntryVersion);
 
-        draft.UpdateMetadata(draft.Metadata with
-        {
-            Name = "Studio edit",
-            Description = "Updated description"
-        });
+        draft.UpdateMetadata(draft.Metadata with { Name = "Studio edit", Description = "Updated description" });
         workspace.RefreshDraftState();
         Assert.Equal("Studio edit", workspace.DraftDisplayName);
         Assert.Equal("Updated description", workspace.DraftDescription);
@@ -42,8 +38,8 @@ public sealed class StudioWorkspaceTests
     [Fact]
     public void An_open_session_cannot_be_replaced_without_explicitly_closing_it()
     {
-        var first = StudioDraft.FromLibrary(StudioTestFixtures.Document());
-        var second = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+        var       first     = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+        var       second    = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.OpenDraft(first);
 
@@ -61,7 +57,7 @@ public sealed class StudioWorkspaceTests
     [Fact]
     public void Closed_drafts_are_rejected_and_input_buffers_participate_in_close_protection()
     {
-        var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+        var       draft     = StudioDraft.FromLibrary(StudioTestFixtures.Document());
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         workspace.OpenDraft(draft);
         draft.SetInputBuffer("name", "pending");

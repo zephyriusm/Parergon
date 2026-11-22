@@ -28,13 +28,14 @@ public sealed class WorkspaceNavigationTests
     [Fact]
     public Task Navigation_preserves_photo_instance_and_independent_studio_draft() => AvaloniaTestRuntime.RunAsync(() =>
     {
-        using var services = CreateServices();
-        var workspace = services.GetRequiredService<WorkspaceViewModel>();
-        var gallery = workspace.Gallery.Session;
-        var size = new RasterImageSize(100, 100);
+        using var services  = CreateServices();
+        var       workspace = services.GetRequiredService<WorkspaceViewModel>();
+        var       gallery   = workspace.Gallery.Session;
+        var       size      = new RasterImageSize(100, 100);
         var photo = new ImageItemViewModel(new ImageProbe("photo.jpg", new ImageFileVersion(1, 1), "photo.jpg",
             ImageFileFormat.Jpeg, size, size, 1), 100);
-        var instance = services.GetRequiredService<GalleryInstanceService>().Apply(StudioTestFixtures.Document(), photo.PhotoId);
+        var instance = services.GetRequiredService<GalleryInstanceService>()
+            .Apply(StudioTestFixtures.Document(), photo.PhotoId);
         photo.WatermarkInstance = instance;
         gallery.Images.Add(photo);
         gallery.SelectedImage = photo;
@@ -59,46 +60,47 @@ public sealed class WorkspaceNavigationTests
     });
 
     [Fact]
-    public Task Saving_allows_workspace_switches_but_blocks_exit_and_never_switches_back_on_completion() => AvaloniaTestRuntime.RunAsync(async () =>
-    {
-        var source = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(source) { PauseWrites = true };
-        using var services = CreateServices(repository);
-        var workspace = services.GetRequiredService<WorkspaceViewModel>();
-        workspace.Studio.OpenDraft(StudioDraft.FromLibrary(source));
-        workspace.ShowStudioCommand.Execute(null);
-        workspace.Studio.SaveAsCommand.Execute(null);
-        Assert.False(workspace.CanSwitchWorkspace);
-        workspace.Studio.SaveName = "Published copy";
-        var saving = workspace.Studio.ConfirmNameCommand.ExecuteAsync(null);
-        await repository.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        Assert.True(workspace.Studio.IsSaving);
-        Assert.False(workspace.Studio.IsModalOpen);
-        Assert.False(workspace.RequestClose());
-        Assert.False(workspace.IsCloseConfirmationOpen);
-        Assert.True(workspace.ShowGalleryCommand.CanExecute(null));
-        workspace.ShowGalleryCommand.Execute(null);
-        repository.Release.TrySetResult();
-        await saving;
-        Assert.True(workspace.IsGalleryActive);
-        Assert.False(workspace.Studio.IsSaving);
-        Assert.Equal("Published copy", workspace.Studio.DraftDisplayName);
-        if (workspace.Gallery.RefreshLibraryCommand.ExecutionTask is { } refresh)
+    public Task Saving_allows_workspace_switches_but_blocks_exit_and_never_switches_back_on_completion() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
         {
-            await refresh;
-        }
+            var       source     = StudioTestFixtures.Document();
+            var       repository = new ControlledStudioRepository(source) { PauseWrites = true };
+            using var services   = CreateServices(repository);
+            var       workspace  = services.GetRequiredService<WorkspaceViewModel>();
+            workspace.Studio.OpenDraft(StudioDraft.FromLibrary(source));
+            workspace.ShowStudioCommand.Execute(null);
+            workspace.Studio.SaveAsCommand.Execute(null);
+            Assert.False(workspace.CanSwitchWorkspace);
+            workspace.Studio.SaveName = "Published copy";
+            var saving = workspace.Studio.ConfirmNameCommand.ExecuteAsync(null);
+            await repository.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.True(workspace.Studio.IsSaving);
+            Assert.False(workspace.Studio.IsModalOpen);
+            Assert.False(workspace.RequestClose());
+            Assert.False(workspace.IsCloseConfirmationOpen);
+            Assert.True(workspace.ShowGalleryCommand.CanExecute(null));
+            workspace.ShowGalleryCommand.Execute(null);
+            repository.Release.TrySetResult();
+            await saving;
+            Assert.True(workspace.IsGalleryActive);
+            Assert.False(workspace.Studio.IsSaving);
+            Assert.Equal("Published copy", workspace.Studio.DraftDisplayName);
+            if (workspace.Gallery.RefreshLibraryCommand.ExecutionTask is { } refresh)
+            {
+                await refresh;
+            }
 
-        Assert.Contains(workspace.Gallery.LibraryEntries, entry => entry.Name == "Published copy");
-        Assert.True(workspace.RequestClose());
-    });
+            Assert.Contains(workspace.Gallery.LibraryEntries, entry => entry.Name == "Published copy");
+            Assert.True(workspace.RequestClose());
+        });
 
     [Fact]
     public Task Returning_to_gallery_refreshes_entries_published_in_studio() => AvaloniaTestRuntime.RunAsync(async () =>
     {
-        var source = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(source);
-        using var services = CreateServices(repository);
-        var workspace = services.GetRequiredService<WorkspaceViewModel>();
+        var       source     = StudioTestFixtures.Document();
+        var       repository = new ControlledStudioRepository(source);
+        using var services   = CreateServices(repository);
+        var       workspace  = services.GetRequiredService<WorkspaceViewModel>();
         await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
         workspace.ShowStudioCommand.Execute(null);
         workspace.Studio.OpenDraft(StudioDraft.FromLibrary(source));
@@ -118,19 +120,20 @@ public sealed class WorkspaceNavigationTests
     });
 
     [Fact]
-    public Task Empty_gallery_cannot_open_an_invisible_template_edit_session_or_manage_library_entries() => AvaloniaTestRuntime.RunAsync(async () =>
-    {
-        using var services = CreateServices();
-        var workspace = services.GetRequiredService<WorkspaceViewModel>();
-        var gallery = workspace.Gallery.Session;
-        Assert.Empty(gallery.Images);
-        Assert.Null(workspace.Gallery.ActiveInstance);
-        Assert.False(workspace.Gallery.CreateStudioDraftCommand.CanExecute(null));
-        await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
-        Assert.NotEmpty(workspace.Gallery.LibraryEntries);
-        Assert.Empty(gallery.Images);
-        Assert.Null(workspace.Gallery.ActiveInstance);
-    });
+    public Task Empty_gallery_cannot_open_an_invisible_template_edit_session_or_manage_library_entries() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var services  = CreateServices();
+            var       workspace = services.GetRequiredService<WorkspaceViewModel>();
+            var       gallery   = workspace.Gallery.Session;
+            Assert.Empty(gallery.Images);
+            Assert.Null(workspace.Gallery.ActiveInstance);
+            Assert.False(workspace.Gallery.CreateStudioDraftCommand.CanExecute(null));
+            await workspace.Gallery.InitializeAsync(TestContext.Current.CancellationToken);
+            Assert.NotEmpty(workspace.Gallery.LibraryEntries);
+            Assert.Empty(gallery.Images);
+            Assert.Null(workspace.Gallery.ActiveInstance);
+        });
 
     [Theory]
     [InlineData(false)]
@@ -138,9 +141,9 @@ public sealed class WorkspaceNavigationTests
     public Task Studio_exit_protection_runs_in_either_workspace_and_cancel_preserves_the_draft(bool showStudio) =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
-            using var services = CreateServices();
-            var workspace = services.GetRequiredService<WorkspaceViewModel>();
-            var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+            using var services  = CreateServices();
+            var       workspace = services.GetRequiredService<WorkspaceViewModel>();
+            var       draft     = StudioDraft.FromLibrary(StudioTestFixtures.Document());
             workspace.Studio.OpenDraft(draft);
             draft.SetInputBuffer("name", "pending");
             if (showStudio)
@@ -167,76 +170,78 @@ public sealed class WorkspaceNavigationTests
         });
 
     [Fact]
-    public Task Window_close_cancels_for_dirty_studio_and_closes_the_session_only_after_confirmation() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        using var services = CreateServices();
-        var workspace = services.GetRequiredService<WorkspaceViewModel>();
-        var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
-        workspace.Studio.OpenDraft(draft);
-        draft.SetInputBuffer("name", "pending");
-        var window = new MainWindow { DataContext = workspace };
-        window.Close();
-        Assert.True(workspace.IsCloseConfirmationOpen);
-        Assert.False(draft.IsClosed);
-        workspace.CancelCloseCommand.Execute(null);
-        Assert.False(draft.IsClosed);
-        window.Close();
-        workspace.DiscardAndCloseCommand.Execute(null);
-        Assert.True(draft.IsClosed);
-    });
-
-    [Fact]
-    public Task Shell_tabs_keep_both_views_alive_and_close_confirmation_is_global() => AvaloniaTestRuntime.RunAsync(() =>
-    {
-        using var services = CreateServices();
-        var workspace = services.GetRequiredService<WorkspaceViewModel>();
-        services.GetRequiredService<ILocalizationService>().Initialize();
-        var window = new MainWindow { DataContext = workspace };
-        try
+    public Task Window_close_cancels_for_dirty_studio_and_closes_the_session_only_after_confirmation() =>
+        AvaloniaTestRuntime.RunAsync(() =>
         {
-            Arrange(window);
-            var gallery = window.FindControl<GalleryView>("GalleryWorkspaceView")!;
-            var studio = window.FindControl<StudioView>("StudioWorkspaceView")!;
-            var studioTab = window.FindControl<RadioButton>("StudioWorkspaceTab")!;
-            Assert.True(gallery.IsVisible);
-            Assert.False(studio.IsVisible);
-            Assert.Same(workspace.Gallery, gallery.DataContext);
-            Assert.Same(workspace.Studio, studio.DataContext);
-            Capture(window, "gallery");
-
-            studioTab.Command!.Execute(studioTab.CommandParameter);
-            Arrange(window);
-            Assert.True(workspace.IsStudioActive);
-            Assert.False(gallery.IsVisible);
-            Assert.True(studio.IsVisible);
-            Assert.True(studio.Bounds.Height > 0d);
-            Assert.Same(gallery, window.FindControl<GalleryView>("GalleryWorkspaceView"));
-            Assert.Same(studio, window.FindControl<StudioView>("StudioWorkspaceView"));
-            Capture(window, "studio");
-
-            var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+            using var services  = CreateServices();
+            var       workspace = services.GetRequiredService<WorkspaceViewModel>();
+            var       draft     = StudioDraft.FromLibrary(StudioTestFixtures.Document());
             workspace.Studio.OpenDraft(draft);
             draft.SetInputBuffer("name", "pending");
-            workspace.Studio.RefreshDraftState();
-            workspace.ShowGalleryCommand.Execute(null);
-            Assert.False(workspace.RequestClose());
-            Arrange(window);
-            Assert.True(window.FindControl<Border>("StudioExitConfirmation")!.IsVisible);
-            Capture(window, "studio-exit");
-            workspace.CancelCloseCommand.Execute(null);
-        }
-        finally
-        {
-            window.DataContext = null;
+            var window = new MainWindow { DataContext = workspace };
             window.Close();
-        }
-    });
+            Assert.True(workspace.IsCloseConfirmationOpen);
+            Assert.False(draft.IsClosed);
+            workspace.CancelCloseCommand.Execute(null);
+            Assert.False(draft.IsClosed);
+            window.Close();
+            workspace.DiscardAndCloseCommand.Execute(null);
+            Assert.True(draft.IsClosed);
+        });
+
+    [Fact]
+    public Task Shell_tabs_keep_both_views_alive_and_close_confirmation_is_global() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var services  = CreateServices();
+            var       workspace = services.GetRequiredService<WorkspaceViewModel>();
+            services.GetRequiredService<ILocalizationService>().Initialize();
+            var window = new MainWindow { DataContext = workspace };
+            try
+            {
+                Arrange(window);
+                var gallery   = window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+                var studio    = window.FindControl<StudioView>("StudioWorkspaceView")!;
+                var studioTab = window.FindControl<RadioButton>("StudioWorkspaceTab")!;
+                Assert.True(gallery.IsVisible);
+                Assert.False(studio.IsVisible);
+                Assert.Same(workspace.Gallery, gallery.DataContext);
+                Assert.Same(workspace.Studio, studio.DataContext);
+                Capture(window, "gallery");
+
+                studioTab.Command!.Execute(studioTab.CommandParameter);
+                Arrange(window);
+                Assert.True(workspace.IsStudioActive);
+                Assert.False(gallery.IsVisible);
+                Assert.True(studio.IsVisible);
+                Assert.True(studio.Bounds.Height > 0d);
+                Assert.Same(gallery, window.FindControl<GalleryView>("GalleryWorkspaceView"));
+                Assert.Same(studio, window.FindControl<StudioView>("StudioWorkspaceView"));
+                Capture(window, "studio");
+
+                var draft = StudioDraft.FromLibrary(StudioTestFixtures.Document());
+                workspace.Studio.OpenDraft(draft);
+                draft.SetInputBuffer("name", "pending");
+                workspace.Studio.RefreshDraftState();
+                workspace.ShowGalleryCommand.Execute(null);
+                Assert.False(workspace.RequestClose());
+                Arrange(window);
+                Assert.True(window.FindControl<Border>("StudioExitConfirmation")!.IsVisible);
+                Capture(window, "studio-exit");
+                workspace.CancelCloseCommand.Execute(null);
+            }
+            finally
+            {
+                window.DataContext = null;
+                window.Close();
+            }
+        });
 
     private static ServiceProvider CreateServices(ITemplateLibraryRepository? repository = null)
     {
         var registrations = new ServiceCollection().AddWatermarkApplication()
-            .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
-            .AddSingleton(new ApplicationConfigurationService(null, null))
+                .AddSingleton<ILocalizationService>(new LocalizationService("en-US", preferencePath: null))
+                .AddSingleton(new ApplicationConfigurationService(null, null))
             ;
         if (repository is not null)
         {
@@ -258,6 +263,7 @@ public sealed class WorkspaceNavigationTests
             child.InvalidateMeasure();
             child.InvalidateArrange();
         }
+
         content.InvalidateMeasure();
         content.InvalidateArrange();
         content.Measure(new Size(1280, 780));

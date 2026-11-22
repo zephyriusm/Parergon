@@ -79,9 +79,9 @@ public sealed record NativeCompositionPlan
     {
         Layout = layout ?? throw new ArgumentNullException(nameof(layout));
         InfoBarPlacements = infoBarPlacements
-            ?? throw new ArgumentNullException(nameof(infoBarPlacements));
+                            ?? throw new ArgumentNullException(nameof(infoBarPlacements));
         Background = background ?? NativeBackgroundPlan.Default;
-        Photo = photo;
+        Photo      = photo;
     }
 
     public NativeResolvedLayout Layout
@@ -108,7 +108,8 @@ public sealed record NativeCompositionPlan
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AutoForegroundPalette? ForegroundPalette
     {
-        get; init;
+        get;
+        init;
     }
 }
 
@@ -123,7 +124,8 @@ public sealed record NativeBackgroundPlan(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArgbColor? SolidColor
     {
-        get; init;
+        get;
+        init;
     }
 
     public static NativeBackgroundPlan Default
@@ -188,19 +190,27 @@ public sealed record NativeTextInfoBarItem(
     string FontPath,
     ArgbColor Color,
     double FontSizePx,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int FontFaceIndex = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticItalic = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticBold = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AutoForeground = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NativeFontFallbacks? FontFallbacks = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    int FontFaceIndex = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool SyntheticItalic = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool SyntheticBold = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool AutoForeground = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    NativeFontFallbacks? FontFallbacks = null)
     : NativeInfoBarItem(Id, Bounds, ClipBounds);
 
 /// <summary>One registered face in a script-specific glyph fallback queue.</summary>
 public sealed record NativeFontFace(
     string FontPath,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int FontFaceIndex = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticItalic = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SyntheticBold = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    int FontFaceIndex = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool SyntheticItalic = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool SyntheticBold = false);
 
 public sealed record NativeFontFallbacks(
     IReadOnlyList<NativeFontFace> Chinese,
@@ -217,11 +227,16 @@ public sealed record NativeConnectorInfoBarItem(
     ContentPixelRect ClipBounds,
     NativeConnectorRenderKind RenderKind,
     ArgbColor Color,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Symbol,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FontPath,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? FontSizePx,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int FontFaceIndex = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AutoForeground = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Symbol,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? FontPath,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    double? FontSizePx,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    int FontFaceIndex = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool AutoForeground = false)
     : NativeInfoBarItem(Id, Bounds, ClipBounds);
 
 public sealed record NativeDividerInfoBarItem(
@@ -229,14 +244,16 @@ public sealed record NativeDividerInfoBarItem(
     ContentPixelRect Bounds,
     ContentPixelRect ClipBounds,
     ArgbColor Color,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NativeRectangleDecoration? Decoration = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    NativeRectangleDecoration? Decoration = null)
     : NativeInfoBarItem(Id, Bounds, ClipBounds);
 
 /// <summary>Optional internal rectangle paint; stroke lies wholly inside Bounds.</summary>
 public sealed record NativeRectangleDecoration(
     double CornerRadiusPx = 0,
     double StrokeWidthPx = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ArgbColor? StrokeColor = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    ArgbColor? StrokeColor = null);
 
 /// <summary>
 /// Native's immutable Logo input. The resource path, format, and intrinsic
@@ -252,37 +269,43 @@ public sealed record NativeResolvedLogo(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Opacity
     {
-        get; init;
+        get;
+        init;
     }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArgbColor? TintColor
     {
-        get; init;
+        get;
+        init;
     }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool AutoForeground
     {
-        get; init;
+        get;
+        init;
     }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool PreserveColor
     {
-        get; init;
+        get;
+        init;
     }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public NativeLogoResource? BlackVariant
     {
-        get; init;
+        get;
+        init;
     }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public NativeLogoResource? WhiteVariant
     {
-        get; init;
+        get;
+        init;
     }
 }
 

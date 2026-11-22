@@ -43,8 +43,8 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             var templateIds = fixture.Gallery.LibraryEntries.Where(entry => !entry.IsUserTemplate)
                 .Select(entry => entry.TemplateId).Order(StringComparer.Ordinal).ToArray();
             Assert.Equal(7, templateIds.Length);
-            var contracts = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
-            var probes = fixture.Services.GetRequiredService<ImageProbeService>();
+            var contracts   = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
+            var probes      = fixture.Services.GetRequiredService<ImageProbeService>();
             var instanceIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var templateId in templateIds)
             {
@@ -57,17 +57,20 @@ public sealed class GalleryV8WorkspaceIntegrationTests
                 Assert.Equal(photo.PhotoId, instance.PhotoId);
                 Assert.Equal(published.Document.CurrentRevision.Snapshot.ContentHash, instance.Snapshot.ContentHash);
                 Assert.Empty(instance.Overrides);
-                var snapshot = instance.Snapshot;
+                var snapshot    = instance.Snapshot;
                 var previewPlan = fixture.Gallery.PreviewPlan!;
                 var composition = contracts.SerializeCompositionUtf8(previewPlan.Composition);
-                var validated = await fixture.Renderer.ValidateAsync(new(photo.PhotoId, photo.SourcePath, snapshot, OutputPpi: 300),
+                var validated = await fixture.Renderer.ValidateAsync(
+                    new(photo.PhotoId, photo.SourcePath, snapshot, OutputPpi: 300),
                     TestContext.Current.CancellationToken);
                 Assert.Equal(composition, contracts.SerializeCompositionUtf8(validated.Plan.Composition));
 
-                fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.First(entry => entry.TemplateId != templateId);
+                fixture.Gallery.SelectedTemplate =
+                    fixture.Gallery.LibraryEntries.First(entry => entry.TemplateId != templateId);
                 Assert.NotSame(instance, fixture.Gallery.ActiveInstance);
                 await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
-                fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == templateId);
+                fixture.Gallery.SelectedTemplate =
+                    fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == templateId);
                 await fixture.WaitForPreviewAsync();
                 Assert.Same(instance, fixture.Gallery.ActiveInstance);
                 Assert.Same(snapshot, instance.Snapshot);
@@ -89,14 +92,18 @@ public sealed class GalleryV8WorkspaceIntegrationTests
         });
 
     [Fact]
-    public Task Published_snapshots_photo_overrides_metadata_preview_export_and_studio_capture_share_the_real_gallery_route() =>
+    public Task
+        Published_snapshots_photo_overrides_metadata_preview_export_and_studio_capture_share_the_real_gallery_route() =>
         AvaloniaTestRuntime.RunAsync(async () =>
         {
             using var fixture = new Fixture();
             await fixture.InitializeAsync("DSC_0411-3.jpg", "_DSC9219-2.png");
-            var first = fixture.Session.Images.Single(photo => photo.Format == Parergon.App.Models.Images.ImageFileFormat.Jpeg);
-            var second = fixture.Session.Images.Single(photo => photo.Format == Parergon.App.Models.Images.ImageFileFormat.Png);
-            var published = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
+            var first = fixture.Session.Images.Single(photo =>
+                photo.Format == Parergon.App.Models.Images.ImageFileFormat.Jpeg);
+            var second = fixture.Session.Images.Single(photo =>
+                photo.Format == Parergon.App.Models.Images.ImageFileFormat.Png);
+            var published =
+                fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
             fixture.Gallery.SelectedTemplate = published;
             Assert.All(fixture.Session.Images, photo => Assert.NotNull(photo.WatermarkInstance));
             foreach (var photo in fixture.Session.Images)
@@ -107,7 +114,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             await fixture.SelectAsync(second);
             Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
             await fixture.SelectAsync(first);
-            var firstInstance = first.WatermarkInstance!;
+            var firstInstance  = first.WatermarkInstance!;
             var secondInstance = second.WatermarkInstance!;
             Assert.NotEqual(firstInstance.InstanceId, secondInstance.InstanceId);
             Assert.NotSame(firstInstance.Snapshot, secondInstance.Snapshot);
@@ -118,17 +125,24 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             Assert.Empty(firstInstance.Overrides);
             Assert.Empty(secondInstance.Overrides);
 
-            var size = fixture.Instances.GetFields(firstInstance).Single(field => field.Rule.Property == "text.fontSize" && field.Target is NodeCapabilityTarget { NodeId: "camera-model" });
-            var candidate = fixture.Instances.CaptureCandidate(firstInstance, [new GalleryFieldOverride(size.Target, "text.fontSize",
-                new GalleryValue<DesignFontSize>(new() { Value = 18 }))]);
-            await fixture.Renderer.ValidateAsync(new(first.PhotoId, first.SourcePath, candidate.Materialized.Snapshot, OutputPpi: 300),
+            var size = fixture.Instances.GetFields(firstInstance).Single(field =>
+                field.Rule.Property == "text.fontSize" && field.Target is NodeCapabilityTarget
+                {
+                    NodeId: "camera-model"
+                });
+            var candidate = fixture.Instances.CaptureCandidate(firstInstance, [
+                new GalleryFieldOverride(size.Target, "text.fontSize",
+                    new GalleryValue<DesignFontSize>(new() { Value = 18 }))
+            ]);
+            await fixture.Renderer.ValidateAsync(
+                new(first.PhotoId, first.SourcePath, candidate.Materialized.Snapshot, OutputPpi: 300),
                 TestContext.Current.CancellationToken);
             fixture.Instances.Commit(firstInstance, candidate);
             fixture.RefreshPreview();
             await fixture.WaitForPreviewAsync();
             var displayModel = CameraModelFormatter.Format(first.Metadata.CameraMake, first.Metadata.CameraModel);
-            var firstTexts = Texts(fixture.Gallery.PreviewPlan!);
-            var firstFont = firstTexts.Single(item => item.Text == displayModel).FontSizePx;
+            var firstTexts   = Texts(fixture.Gallery.PreviewPlan!);
+            var firstFont    = firstTexts.Single(item => item.Text == displayModel).FontSizePx;
             // The bar's text may be fitted as a whole, so compare with the untouched 16 du capture time beside it.
             Assert.Equal(18d / 16, firstFont / firstTexts.Min(item => item.FontSizePx), 6);
             Assert.Single(firstInstance.Overrides);
@@ -142,14 +156,16 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             Assert.False(fixture.Session.ImageData.IsEditing);
             await fixture.WaitForPreviewAsync();
             Assert.Equal("NIKON GALLERY CUSTOM CAMERA", first.Metadata.CameraModel);
-            Assert.Contains(Texts(fixture.Gallery.PreviewPlan!), item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
+            Assert.Contains(Texts(fixture.Gallery.PreviewPlan!),
+                item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
             Assert.Equal(1, firstInstance.EditRevision);
             fixture.Capture("gallery-v8-first-photo");
 
             await fixture.SelectAsync(second);
             Assert.Equal("ILCE-7M4", second.Metadata.CameraModel);
             Assert.Contains(Texts(fixture.Gallery.PreviewPlan!), item => item.Text == "ILCE-7M4");
-            Assert.DoesNotContain(Texts(fixture.Gallery.PreviewPlan!), item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
+            Assert.DoesNotContain(Texts(fixture.Gallery.PreviewPlan!),
+                item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
             Assert.Empty(secondInstance.Overrides);
             Assert.Equal(0, secondInstance.EditRevision);
             var secondPlan = fixture.Gallery.PreviewPlan!;
@@ -157,16 +173,23 @@ public sealed class GalleryV8WorkspaceIntegrationTests
 
             await fixture.SelectAsync(first);
             Assert.Same(firstInstance, fixture.Gallery.ActiveInstance);
-            Assert.Contains(Texts(fixture.Gallery.PreviewPlan!), item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
+            Assert.Contains(Texts(fixture.Gallery.PreviewPlan!),
+                item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
             var firstPlan = fixture.Gallery.PreviewPlan!;
-            var fitted = fixture.Session.PreviewBitmap;
-            fixture.Session.UpdatePreviewViewport(new PreviewViewportState { Mode = PreviewZoomMode.ActualSize }, new Size(700, 500), 1);
+            var fitted    = fixture.Session.PreviewBitmap;
+            fixture.Session.UpdatePreviewViewport(new PreviewViewportState { Mode = PreviewZoomMode.ActualSize },
+                new Size(700, 500), 1);
             await fixture.WaitForPreviewAsync();
             Assert.NotSame(fitted, fixture.Session.PreviewBitmap);
-            Assert.True(Math.Max(fixture.Session.PreviewBitmap!.PixelSize.Width, fixture.Session.PreviewBitmap.PixelSize.Height) > 1280);
-            Assert.Equal(18d / 16, Texts(fixture.Gallery.PreviewPlan!).Single(item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal)).FontSizePx / Texts(fixture.Gallery.PreviewPlan!).Min(item => item.FontSizePx), 6);
+            Assert.True(Math.Max(fixture.Session.PreviewBitmap!.PixelSize.Width,
+                fixture.Session.PreviewBitmap.PixelSize.Height) > 1280);
+            Assert.Equal(18d / 16,
+                Texts(fixture.Gallery.PreviewPlan!)
+                    .Single(item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal)).FontSizePx /
+                Texts(fixture.Gallery.PreviewPlan!).Min(item => item.FontSizePx), 6);
             Assert.Equal(firstPlan.Layout.CanvasPixelSize, fixture.Gallery.PreviewPlan!.Layout.CanvasPixelSize);
-            fixture.Session.UpdatePreviewViewport(new PreviewViewportState { Mode = PreviewZoomMode.Fit }, new Size(700, 500), 1);
+            fixture.Session.UpdatePreviewViewport(new PreviewViewportState { Mode = PreviewZoomMode.Fit },
+                new Size(700, 500), 1);
             await fixture.WaitForPreviewAsync();
             fixture.Session.OutputEditor.DestinationFolder = fixture.Output;
             Assert.True(fixture.Session.ExportSelectedCommand.CanExecute(null));
@@ -174,7 +197,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             Assert.False(fixture.Session.IsExporting);
             Assert.Equal(2, Directory.GetFiles(fixture.Output).Length);
             var jpegOutput = Path.Combine(fixture.Output, "DSC_0411-3_watermarked.jpg");
-            var pngOutput = Path.Combine(fixture.Output, "_DSC9219-2_watermarked.png");
+            var pngOutput  = Path.Combine(fixture.Output, "_DSC9219-2_watermarked.png");
             Assert.True(File.Exists(jpegOutput), fixture.Session.ExportSummaryToolTip);
             Assert.True(File.Exists(pngOutput), fixture.Session.ExportSummaryToolTip);
             var probes = fixture.Services.GetRequiredService<ImageProbeService>();
@@ -190,14 +213,20 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             Assert.Null(draft.SaveTarget);
             Assert.True(draft.HasUnsavedChanges);
             Assert.Equal(firstInstance.InstanceId, draft.Source.InstanceId);
-            var camera = Flatten(draft.WorkingDefinition.InfoBars[0].Root).OfType<TextNode>().Single(node => node.NodeId == "camera-model");
+            var camera = Flatten(draft.WorkingDefinition.InfoBars[0].Root).OfType<TextNode>()
+                .Single(node => node.NodeId == "camera-model");
             Assert.IsType<MetadataBinding>(Assert.Single(camera.Content.Segments));
             Assert.Equal(18, camera.TextStyle!.FontSize!.Value!.Value);
-            await fixture.Workspace.Studio.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            await fixture.Workspace.Studio.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30),
+                TestContext.Current.CancellationToken);
             Assert.False(fixture.Workspace.Studio.HasPreviewError, fixture.Workspace.Studio.PreviewError);
             Assert.Equal(300, fixture.Workspace.Studio.PreviewPlan!.OutputContext.OutputPpi);
-            Assert.Contains(Texts(fixture.Workspace.Studio.PreviewPlan!), item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
-            Assert.Equal(18d / 16, Texts(fixture.Workspace.Studio.PreviewPlan!).Single(item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal)).FontSizePx / Texts(fixture.Workspace.Studio.PreviewPlan!).Min(item => item.FontSizePx), 6);
+            Assert.Contains(Texts(fixture.Workspace.Studio.PreviewPlan!),
+                item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
+            Assert.Equal(18d / 16,
+                Texts(fixture.Workspace.Studio.PreviewPlan!).Single(item =>
+                    item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal)).FontSizePx /
+                Texts(fixture.Workspace.Studio.PreviewPlan!).Min(item => item.FontSizePx), 6);
             Assert.Single(firstInstance.Overrides);
             Assert.Empty(secondInstance.Overrides);
             fixture.Capture("gallery-v8-photo-effect-in-studio");
@@ -209,20 +238,21 @@ public sealed class GalleryV8WorkspaceIntegrationTests
         {
             using var fixture = new Fixture();
             await fixture.InitializeAsync("DSC_0411-3.jpg");
-            var builtIn = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8").Document;
-            var created = await fixture.Repository.CreateAsync(TemplateEntryMetadata.FromDocument(builtIn) with
-            {
-                Name = "Temporary published design"
-            },
+            var builtIn = fixture.Gallery.LibraryEntries
+                .Single(entry => entry.TemplateId == "builtin.classic-camera-v8").Document;
+            var created = await fixture.Repository.CreateAsync(
+                TemplateEntryMetadata.FromDocument(builtIn) with { Name = "Temporary published design" },
                 builtIn.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
             await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
-            fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == created.TemplateId);
+            fixture.Gallery.SelectedTemplate =
+                fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == created.TemplateId);
             Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
             await fixture.WaitForPreviewAsync();
-            var instance = fixture.Gallery.ActiveInstance!;
-            var snapshot = instance.Snapshot;
+            var instance     = fixture.Gallery.ActiveInstance!;
+            var snapshot     = instance.Snapshot;
             var originalPlan = fixture.Gallery.PreviewPlan!;
-            await fixture.Repository.DeleteAsync(created.TemplateId, created.EntryVersion, TestContext.Current.CancellationToken);
+            await fixture.Repository.DeleteAsync(created.TemplateId, created.EntryVersion,
+                TestContext.Current.CancellationToken);
             await fixture.Gallery.RefreshLibraryCommand.ExecuteAsync(null);
             Assert.DoesNotContain(fixture.Gallery.LibraryEntries, entry => entry.TemplateId == created.TemplateId);
             Assert.Same(instance, fixture.Gallery.ActiveInstance);
@@ -230,7 +260,8 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             await fixture.WaitForPreviewAsync();
             Assert.Equal(snapshot.ContentHash, instance.Snapshot.ContentHash);
             Assert.Equal("Temporary published design", fixture.Gallery.ActiveTemplateName);
-            var captured = await fixture.Renderer.ValidateAsync(new(instance.PhotoId, fixture.Session.SelectedImage!.SourcePath, snapshot, OutputPpi: 300),
+            var captured = await fixture.Renderer.ValidateAsync(
+                new(instance.PhotoId, fixture.Session.SelectedImage!.SourcePath, snapshot, OutputPpi: 300),
                 TestContext.Current.CancellationToken);
             var contracts = fixture.Services.GetRequiredService<NativeRenderContractSerializer>();
             Assert.Equal(contracts.SerializeCompositionUtf8(originalPlan.Composition),
@@ -239,37 +270,41 @@ public sealed class GalleryV8WorkspaceIntegrationTests
         });
 
     [Fact]
-    public Task Opening_a_photo_effect_respects_the_existing_studio_draft_discard_guard() => AvaloniaTestRuntime.RunAsync(async () =>
-    {
-        using var fixture = new Fixture();
-        await fixture.InitializeAsync("DSC_0411-3.jpg");
-        fixture.Gallery.SelectedTemplate = fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
-        Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
-        await fixture.WaitForPreviewAsync();
-        fixture.Workspace.ShowStudioCommand.Execute(null);
-        fixture.Workspace.Studio.NewCommand.Execute(null);
-        var oldDraft = fixture.Workspace.Studio.ActiveDraft!;
-        Assert.True(oldDraft.HasUnsavedChanges);
-        fixture.Workspace.ShowGalleryCommand.Execute(null);
-        fixture.Gallery.CreateStudioDraftCommand.Execute(null);
-        Assert.True(fixture.Workspace.IsStudioActive);
-        Assert.True(fixture.Workspace.Studio.IsDraftChangeConfirmationOpen);
-        Assert.Same(oldDraft, fixture.Workspace.Studio.ActiveDraft);
-        Assert.False(oldDraft.IsClosed);
-        fixture.Workspace.Studio.CancelDialogCommand.Execute(null);
-        Assert.Same(oldDraft, fixture.Workspace.Studio.ActiveDraft);
-        Assert.False(oldDraft.IsClosed);
-        fixture.Workspace.ShowGalleryCommand.Execute(null);
-        fixture.Gallery.CreateStudioDraftCommand.Execute(null);
-        fixture.Workspace.Studio.ConfirmDiscardCommand.Execute(null);
-        Assert.True(oldDraft.IsClosed);
-        Assert.NotSame(oldDraft, fixture.Workspace.Studio.ActiveDraft);
-        Assert.Equal(fixture.Gallery.ActiveInstance!.InstanceId, fixture.Workspace.Studio.ActiveDraft!.Source.InstanceId);
-        Assert.Null(fixture.Workspace.Studio.ActiveDraft.Baseline);
-        Assert.Null(fixture.Workspace.Studio.ActiveDraft.SaveTarget);
-        await fixture.Workspace.Studio.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-        Assert.False(fixture.Workspace.Studio.HasPreviewError, fixture.Workspace.Studio.PreviewError);
-    });
+    public Task Opening_a_photo_effect_respects_the_existing_studio_draft_discard_guard() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var fixture = new Fixture();
+            await fixture.InitializeAsync("DSC_0411-3.jpg");
+            fixture.Gallery.SelectedTemplate =
+                fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
+            Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
+            await fixture.WaitForPreviewAsync();
+            fixture.Workspace.ShowStudioCommand.Execute(null);
+            fixture.Workspace.Studio.NewCommand.Execute(null);
+            var oldDraft = fixture.Workspace.Studio.ActiveDraft!;
+            Assert.True(oldDraft.HasUnsavedChanges);
+            fixture.Workspace.ShowGalleryCommand.Execute(null);
+            fixture.Gallery.CreateStudioDraftCommand.Execute(null);
+            Assert.True(fixture.Workspace.IsStudioActive);
+            Assert.True(fixture.Workspace.Studio.IsDraftChangeConfirmationOpen);
+            Assert.Same(oldDraft, fixture.Workspace.Studio.ActiveDraft);
+            Assert.False(oldDraft.IsClosed);
+            fixture.Workspace.Studio.CancelDialogCommand.Execute(null);
+            Assert.Same(oldDraft, fixture.Workspace.Studio.ActiveDraft);
+            Assert.False(oldDraft.IsClosed);
+            fixture.Workspace.ShowGalleryCommand.Execute(null);
+            fixture.Gallery.CreateStudioDraftCommand.Execute(null);
+            fixture.Workspace.Studio.ConfirmDiscardCommand.Execute(null);
+            Assert.True(oldDraft.IsClosed);
+            Assert.NotSame(oldDraft, fixture.Workspace.Studio.ActiveDraft);
+            Assert.Equal(fixture.Gallery.ActiveInstance!.InstanceId,
+                fixture.Workspace.Studio.ActiveDraft!.Source.InstanceId);
+            Assert.Null(fixture.Workspace.Studio.ActiveDraft.Baseline);
+            Assert.Null(fixture.Workspace.Studio.ActiveDraft.SaveTarget);
+            await fixture.Workspace.Studio.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30),
+                TestContext.Current.CancellationToken);
+            Assert.False(fixture.Workspace.Studio.HasPreviewError, fixture.Workspace.Studio.PreviewError);
+        });
 
     private static NativeTextInfoBarItem[] Texts(Parergon.App.Models.Rendering.Containers.ContainerNativePlan plan) =>
         plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items).OfType<NativeTextInfoBarItem>().ToArray();
@@ -296,12 +331,15 @@ public sealed class GalleryV8WorkspaceIntegrationTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly string _parent = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.GalleryV8Workspace"));
-        private readonly string _root;
+        private readonly string _parent =
+            Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Parergon.GalleryV8Workspace"));
+
+        private readonly string     _root;
         private readonly MainWindow _window;
+
         public Fixture(IImageMetadataSource? metadata = null)
         {
-            _root = Path.Combine(_parent, Guid.NewGuid().ToString("N"));
+            _root  = Path.Combine(_parent, Guid.NewGuid().ToString("N"));
             Output = Path.Combine(_root, "output");
             Directory.CreateDirectory(Output);
             var localization = new LocalizationService("en-US", preferencePath: null);
@@ -309,31 +347,34 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             var registrations = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<ILocalizationService>(localization)
                 .AddSingleton(new ApplicationConfigurationService(null, null))
-
                 .AddSingleton(new TemplateLibraryStoreOptions { DirectoryPath = Path.Combine(_root, "library") });
             if (metadata is not null)
             {
                 registrations.AddSingleton(metadata);
             }
 
-            Services = registrations.BuildServiceProvider();
+            Services  = registrations.BuildServiceProvider();
             Workspace = Services.GetRequiredService<WorkspaceViewModel>();
-            _window = new MainWindow(localization) { DataContext = Workspace };
+            _window   = new MainWindow(localization) { DataContext = Workspace };
             Arrange();
         }
+
         public ServiceProvider Services
         {
             get;
         }
+
         public WorkspaceViewModel Workspace
         {
             get;
         }
-        public GalleryWorkspaceViewModel Gallery => Workspace.Gallery;
-        public GalleryPhotoSessionViewModel Session => Gallery.Session;
-        public ITemplateLibraryRepository Repository => Services.GetRequiredService<ITemplateLibraryRepository>();
-        public GalleryInstanceService Instances => Services.GetRequiredService<GalleryInstanceService>();
-        public GalleryTemplateRenderService Renderer => Services.GetRequiredService<GalleryTemplateRenderService>();
+
+        public GalleryWorkspaceViewModel    Gallery    => Workspace.Gallery;
+        public GalleryPhotoSessionViewModel Session    => Gallery.Session;
+        public ITemplateLibraryRepository   Repository => Services.GetRequiredService<ITemplateLibraryRepository>();
+        public GalleryInstanceService       Instances  => Services.GetRequiredService<GalleryInstanceService>();
+        public GalleryTemplateRenderService Renderer   => Services.GetRequiredService<GalleryTemplateRenderService>();
+
         public string Output
         {
             get;
@@ -364,9 +405,11 @@ public sealed class GalleryV8WorkspaceIntegrationTests
         private async Task WaitForSourceAsync(ImageItemViewModel photo)
         {
             var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
-            while (!Session.HasSourceImage || !ReferenceEquals(Session.SelectedImage, photo) || photo.Metadata.CameraModel is null)
+            while (!Session.HasSourceImage || !ReferenceEquals(Session.SelectedImage, photo) ||
+                   photo.Metadata.CameraModel is null)
             {
-                Assert.True(DateTime.UtcNow < deadline, "The selected real photo did not finish loading: " + Session.StatusMessage);
+                Assert.True(DateTime.UtcNow < deadline,
+                    "The selected real photo did not finish loading: " + Session.StatusMessage);
                 await Task.Delay(20, TestContext.Current.CancellationToken);
             }
         }
@@ -390,6 +433,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
                 child.InvalidateMeasure();
                 child.InvalidateArrange();
             }
+
             content.InvalidateMeasure();
             content.InvalidateArrange();
             content.Measure(new Size(1280, 780));
@@ -420,8 +464,10 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             var resolved = Path.GetFullPath(_root);
             if (!resolved.StartsWith(_parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException("The Gallery workspace test directory escaped its temporary boundary.");
+                throw new InvalidOperationException(
+                    "The Gallery workspace test directory escaped its temporary boundary.");
             }
+
             if (Directory.Exists(resolved))
             {
                 Directory.Delete(resolved, recursive: true);

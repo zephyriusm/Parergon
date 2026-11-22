@@ -17,10 +17,13 @@ public sealed class ContainerNativeRenderer(
     NativeRenderContractSerializer serializer,
     NativeImageExportWriter exporter)
 {
-    private readonly NativeRenderContractSerializer _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+    private readonly NativeRenderContractSerializer _serializer =
+        serializer ?? throw new ArgumentNullException(nameof(serializer));
+
     private readonly NativeImageExportWriter _exporter = exporter ?? throw new ArgumentNullException(nameof(exporter));
 
-    public WriteableBitmap RenderPreview(ContainerNativePlan plan, LoadedImage source, CancellationToken cancellationToken = default)
+    public WriteableBitmap RenderPreview(ContainerNativePlan plan, LoadedImage source,
+        CancellationToken cancellationToken = default)
     {
         return RenderPreview(plan, source, maximumLongEdge: 0, cancellationToken);
     }
@@ -49,8 +52,8 @@ public sealed class ContainerNativeRenderer(
             plan.Composition, maximumLongEdge, plan.OutputContext.OrientedSourceSize));
         // Proxies apply the captured EXIF orientation and ICC conversion before
         // consuming the already resolved composition. Display resolution does not enter layout.
-        using var proxy = CreateOrientedProxy(source);
-        GCHandle compositionPin = default;
+        using var proxy          = CreateOrientedProxy(source);
+        GCHandle  compositionPin = default;
         try
         {
             compositionPin = GCHandle.Alloc(composition, GCHandleType.Pinned);
@@ -71,7 +74,7 @@ public sealed class ContainerNativeRenderer(
     private static ManagedNativePreviewProxy CreateOrientedProxy(LoadedImage source)
     {
         var path = Encoding.UTF8.GetBytes(Path.GetFullPath(source.SourcePath));
-        var pin = GCHandle.Alloc(path, GCHandleType.Pinned);
+        var pin  = GCHandle.Alloc(path, GCHandleType.Pinned);
         try
         {
             var request = new NativePreviewProxyRequestRaw
@@ -82,11 +85,11 @@ public sealed class ContainerNativeRenderer(
                     ImageFileFormat.Jpeg => NativePreviewSourceImageFormat.Jpeg,
                     _ => throw new ContainerLayoutException("source.format", "Unsupported source format."),
                 },
-                Orientation = NativeImageOrientationMapper.Map(source.Metadata.Orientation),
+                Orientation        = NativeImageOrientationMapper.Map(source.Metadata.Orientation),
                 ColorConfiguration = NativePreviewColorConfiguration.SourceIccToSrgb,
-                TargetLongEdge = (uint)PreviewProxyLevel.Original,
-                SourcePathUtf8 = pin.AddrOfPinnedObject(),
-                SourcePathSize = (ulong)path.Length,
+                TargetLongEdge     = (uint)PreviewProxyLevel.Original,
+                SourcePathUtf8     = pin.AddrOfPinnedObject(),
+                SourcePathSize     = (ulong)path.Length,
             };
             return ManagedNativePreviewProxyFactory.CreatePreviewProxy(in request);
         }
@@ -96,7 +99,8 @@ public sealed class ContainerNativeRenderer(
         }
     }
 
-    public NativeRenderRequest CreateExportRequest(ContainerNativePlan plan, LoadedImage source, NativeOutputImage output)
+    public NativeRenderRequest CreateExportRequest(ContainerNativePlan plan, LoadedImage source,
+        NativeOutputImage output)
     {
         ValidateSource(plan, source);
         ArgumentNullException.ThrowIfNull(output);
@@ -106,10 +110,8 @@ public sealed class ContainerNativeRenderer(
                 ImageFileFormat.Png => NativeImageFormat.Png,
                 ImageFileFormat.Jpeg => NativeImageFormat.Jpeg,
                 _ => throw new ContainerLayoutException("source.format", "Unsupported source format."),
-            }, plan.OutputContext.OrientedSourceSize), output with
-            {
-                Path = Path.GetFullPath(output.Path)
-            }, plan.Composition);
+            }, plan.OutputContext.OrientedSourceSize), output with { Path = Path.GetFullPath(output.Path) },
+            plan.Composition);
     }
 
     /// <summary>
@@ -144,8 +146,10 @@ public sealed class ContainerNativeRenderer(
         catch (EntryPointNotFoundException error)
         {
             throw new NotSupportedException(
-                $"Container rendering requires Native render contract version {minimum} or later; the loaded renderer does not expose its contract version.", error);
+                $"Container rendering requires Native render contract version {minimum} or later; the loaded renderer does not expose its contract version.",
+                error);
         }
+
         if (version < minimum)
         {
             throw new NotSupportedException(
@@ -159,11 +163,14 @@ public sealed class ContainerNativeRenderer(
         ArgumentNullException.ThrowIfNull(source);
         if (source.Metadata.Orientation is not (null or >= 1 and <= 8))
         {
-            throw new ContainerLayoutException("source.orientation", "Source orientation must be EXIF 1 through 8 or absent.");
+            throw new ContainerLayoutException("source.orientation",
+                "Source orientation must be EXIF 1 through 8 or absent.");
         }
+
         if (PreviewImageGeometry.GetOrientedPixelSize(source) != plan.OutputContext.OrientedSourceSize)
         {
-            throw new ContainerLayoutException("source.pixelSize", "The source does not match the captured output context.");
+            throw new ContainerLayoutException("source.pixelSize",
+                "The source does not match the captured output context.");
         }
     }
 }

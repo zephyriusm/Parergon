@@ -18,10 +18,7 @@ public static class GalleryLogoGroup
         }
 
         var group = GroupOf(definition, node.NodeId);
-        return group is null || group.NodeId == node.NodeId ? target : node with
-        {
-            NodeId = group.NodeId
-        };
+        return group is null || group.NodeId == node.NodeId ? target : node with { NodeId = group.NodeId };
     }
 
     /// <summary>The brand group containing (or being) the node, if any.</summary>
@@ -34,6 +31,7 @@ public static class GalleryLogoGroup
                 return group;
             }
         }
+
         return null;
     }
 
@@ -56,6 +54,7 @@ public static class GalleryLogoGroup
                 return found;
             }
         }
+
         return null;
     }
 
@@ -69,23 +68,32 @@ public sealed partial class GalleryObjectCardViewModel
     /// <summary>The first logo of a brand group; for a single logo this is null and the logo is a normal graphic field.</summary>
     public GalleryFieldEditorViewModel? PrimaryLogoField
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public GalleryFieldEditorViewModel? SecondaryLogoField
     {
-        get; private set;
+        get;
+        private set;
     }
+
     public GalleryFieldEditorViewModel? LogoSeparatorField
     {
-        get; private set;
+        get;
+        private set;
     }
-    public bool HasLogoPair => PrimaryLogoField is not null && SecondaryLogoField is not null;
+
+    public bool HasLogoPair      => PrimaryLogoField is not null && SecondaryLogoField is not null;
     public bool HasLogoSeparator => HasLogoPair && LogoSeparatorField is not null;
+
     /// <summary>The separator only shows between two logos, so it is idle while the second one is off.</summary>
     public bool IsLogoSeparatorActive => SecondaryLogoField?.SelectedLogo is { IsNone: false };
+
     public RelayCommand? SwapLogosCommand
     {
-        get; private set;
+        get;
+        private set;
     }
 
     private void InitializeLogoPair(IReadOnlyList<GalleryFieldEditorViewModel> fields)
@@ -102,17 +110,21 @@ public sealed partial class GalleryObjectCardViewModel
         }
 
         GalleryFieldEditorViewModel? Source(int index) => fields.FirstOrDefault(editor => editor.IsLogoPicker
-            && editor.Field.Target is NodeCapabilityTarget node && node.NodeId == _logoGroup.Children[index].Node.NodeId);
-        PrimaryLogoField = Source(0);
+            && editor.Field.Target is NodeCapabilityTarget node &&
+            node.NodeId == _logoGroup.Children[index].Node.NodeId);
+
+        PrimaryLogoField   = Source(0);
         SecondaryLogoField = Source(1);
         if (!HasLogoPair)
         {
             PrimaryLogoField = SecondaryLogoField = null;
             return;
         }
+
         LogoSeparatorField = fields.FirstOrDefault(editor => editor.IsSeparatorPicker
-            && editor.Field.Target is NodeCapabilityTarget node && node.NodeId == _logoGroup.NodeId);
-        PrimaryLogoField!.LabelOverride = Text("Gallery_FieldLogoPrimary", "Logo 1");
+                                                             && editor.Field.Target is NodeCapabilityTarget node &&
+                                                             node.NodeId == _logoGroup.NodeId);
+        PrimaryLogoField!.LabelOverride   = Text("Gallery_FieldLogoPrimary", "Logo 1");
         SecondaryLogoField!.LabelOverride = Text("Gallery_FieldLogoSecondary", "Logo 2");
         if (LogoSeparatorField is not null)
         {
@@ -123,10 +135,13 @@ public sealed partial class GalleryObjectCardViewModel
     }
 
     private bool IsLogoPairField(GalleryFieldEditorViewModel editor) =>
-        ReferenceEquals(editor, PrimaryLogoField) || ReferenceEquals(editor, SecondaryLogoField) || ReferenceEquals(editor, LogoSeparatorField);
+        ReferenceEquals(editor, PrimaryLogoField) || ReferenceEquals(editor, SecondaryLogoField) ||
+        ReferenceEquals(editor, LogoSeparatorField);
 
-    private bool CanSwapLogos() => PrimaryLogoField is { IsEditable: true } first && SecondaryLogoField is { IsEditable: true } second
-        && first.SelectedLogo is { } a && second.SelectedLogo is { } b && (a.Mode != b.Mode || a.AssetId != b.AssetId);
+    private bool CanSwapLogos() => PrimaryLogoField is { IsEditable: true } first &&
+                                   SecondaryLogoField is { IsEditable: true } second
+                                   && first.SelectedLogo is { } a && second.SelectedLogo is { } b &&
+                                   (a.Mode != b.Mode || a.AssetId != b.AssetId);
 
     /// <summary>Exchanges the two logo values; the layout keeps its order, so "automatic" can sit on either side.</summary>
     private void SwapLogos()
@@ -136,10 +151,12 @@ public sealed partial class GalleryObjectCardViewModel
             return;
         }
 
-        var first = PrimaryLogoField!.SelectedLogo!;
+        var first  = PrimaryLogoField!.SelectedLogo!;
         var second = SecondaryLogoField!.SelectedLogo!;
-        PrimaryLogoField.SelectedLogo = PrimaryLogoField.LogoOptions.FirstOrDefault(option => option.Mode == second.Mode && option.AssetId == second.AssetId);
-        SecondaryLogoField.SelectedLogo = SecondaryLogoField.LogoOptions.FirstOrDefault(option => option.Mode == first.Mode && option.AssetId == first.AssetId);
+        PrimaryLogoField.SelectedLogo = PrimaryLogoField.LogoOptions.FirstOrDefault(option =>
+            option.Mode == second.Mode && option.AssetId == second.AssetId);
+        SecondaryLogoField.SelectedLogo = SecondaryLogoField.LogoOptions.FirstOrDefault(option =>
+            option.Mode == first.Mode && option.AssetId == first.AssetId);
     }
 
     /// <summary>"Automatic · Sony | ZEISS": both logos joined by the chosen separator.</summary>
@@ -158,7 +175,9 @@ public sealed partial class GalleryObjectCardViewModel
                 return first;
             }
 
-            var glyph = LogoSeparatorField?.SelectedSeparator?.Value is GlyphSeparator { Text: var text } ? " " + text + " " : " ";
+            var glyph = LogoSeparatorField?.SelectedSeparator?.Value is GlyphSeparator { Text: var text }
+                ? " " + text + " "
+                : " ";
             return first + glyph + (second.IsAutomatic ? LogoPreview(SecondaryLogoField) : second.Label);
         }
     }

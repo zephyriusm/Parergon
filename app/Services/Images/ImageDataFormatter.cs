@@ -11,18 +11,18 @@ namespace Parergon.App.Services.Images;
 /// </summary>
 public sealed class ImageDataFormatter
 {
-    private const string MissingValue = "—";
-    private const int ClipboardLabelWidth = 13;
+    private const string MissingValue        = "—";
+    private const int    ClipboardLabelWidth = 13;
 
     private readonly ImageColorProfileResolver _colorProfileResolver;
-    private readonly ILocalizationService _localizationService;
+    private readonly ILocalizationService      _localizationService;
 
     public ImageDataFormatter(
         ImageColorProfileResolver colorProfileResolver,
         ILocalizationService? localizationService = null)
     {
         _colorProfileResolver = colorProfileResolver
-            ?? throw new ArgumentNullException(nameof(colorProfileResolver));
+                                ?? throw new ArgumentNullException(nameof(colorProfileResolver));
         _localizationService = localizationService ?? LocalizationService.English;
     }
 
@@ -33,7 +33,8 @@ public sealed class ImageDataFormatter
 
         var metadata = image.Metadata;
         var shooting = FormatShooting(metadata);
-        ImageDataField[] fields = [
+        ImageDataField[] fields =
+        [
             new(_localizationService.Get("ImageData_LabelFile", "File"), fileName),
             new(_localizationService.Get("ImageData_LabelImage", "Image"), FormatImage(image)),
             new(_localizationService.Get("ImageData_LabelLens", "Lens"), FormatLens(metadata)),
@@ -43,7 +44,8 @@ public sealed class ImageDataFormatter
                 shooting.Value,
                 shooting.PrimaryValue,
                 shooting.SecondaryValue),
-            new(_localizationService.Get("ImageData_LabelCaptured", "Captured"), FormatCaptured(metadata)) {
+            new(_localizationService.Get("ImageData_LabelCaptured", "Captured"), FormatCaptured(metadata))
+            {
                 WrapValue = true,
             },
             new(
@@ -77,7 +79,7 @@ public sealed class ImageDataFormatter
     {
         ArgumentNullException.ThrowIfNull(metadata);
 
-        var model = NormalizeText(metadata.CameraModel);
+        var model   = NormalizeText(metadata.CameraModel);
         var rawMake = NormalizeText(metadata.CameraMake);
         if (rawMake is null)
         {
@@ -106,13 +108,21 @@ public sealed class ImageDataFormatter
     private static ShootingPresentation FormatShooting(ImageMetadata metadata)
     {
         var focalLength = ShootingParameterValueFormatter.FormatFocalLength(metadata.FocalLengthMillimeters)
-            is { } focalNumber ? $"{focalNumber}mm" : null;
+            is { } focalNumber
+            ? $"{focalNumber}mm"
+            : null;
         var aperture = ShootingParameterValueFormatter.FormatAperture(metadata.Aperture)
-            is { } apertureNumber ? $"f/{apertureNumber}" : null;
+            is { } apertureNumber
+            ? $"f/{apertureNumber}"
+            : null;
         var shutterSpeed = ShootingParameterValueFormatter.FormatShutterSpeed(metadata.ShutterSpeedSeconds)
-            is { } shutterNumber ? $"{shutterNumber}s" : null;
+            is { } shutterNumber
+            ? $"{shutterNumber}s"
+            : null;
         var iso = ShootingParameterValueFormatter.FormatIso(metadata.Iso)
-            is { } isoNumber ? $"ISO {isoNumber}" : null;
+            is { } isoNumber
+            ? $"ISO {isoNumber}"
+            : null;
         var value = JoinAvailable(focalLength, aperture, shutterSpeed, iso);
         if (value is null)
         {
@@ -161,7 +171,7 @@ public sealed class ImageDataFormatter
     private static bool StartsWithWord(string value, string prefix)
     {
         return value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-            && (value.Length == prefix.Length || char.IsWhiteSpace(value[prefix.Length]));
+               && (value.Length == prefix.Length || char.IsWhiteSpace(value[prefix.Length]));
     }
 
     private static string? FirstNonBlank(params string?[] values)

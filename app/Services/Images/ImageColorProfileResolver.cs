@@ -8,32 +8,37 @@ namespace Parergon.App.Services.Images;
 /// </summary>
 public sealed class ImageColorProfileResolver
 {
-    private static readonly string[] ProfileDescriptionKeys = [
+    private static readonly string[] ProfileDescriptionKeys =
+    [
         "ICC_Profile:ProfileDescription",
         "ICC_Profile:ProfileDescriptionML",
         "ICC Profile.Profile Description",
     ];
 
-    private static readonly string[] ProfileColorSpaceKeys = [
+    private static readonly string[] ProfileColorSpaceKeys =
+    [
         "ICC-header:ColorSpaceData",
         "ICC_Profile:ColorSpaceData",
         "ICC Profile.Profile Color Space",
         "ICC Profile.Color Space",
     ];
 
-    private static readonly string[] ExifColorSpaceKeys = [
+    private static readonly string[] ExifColorSpaceKeys =
+    [
         "ExifIFD:ColorSpace",
         "XMP-exif:ColorSpace",
         "Exif SubIFD.Color Space",
     ];
 
-    private static readonly string[] InteroperabilityIndexKeys = [
+    private static readonly string[] InteroperabilityIndexKeys =
+    [
         "InteropIFD:InteropIndex",
         "ExifIFD:InteropIndex",
         "Exif Interop.Interoperability Index",
     ];
 
-    private static readonly string[] SrgbRenderingKeys = [
+    private static readonly string[] SrgbRenderingKeys =
+    [
         "PNG:sRGBRendering",
         "PNG-sRGB.Rendering Intent",
     ];
@@ -51,7 +56,7 @@ public sealed class ImageColorProfileResolver
                 profile.ColorSpace,
                 FindRawValue(metadata.RawTags, ProfileColorSpaceKeys));
             var canonicalName = ResolveCanonicalName(description)
-                ?? ResolveCanonicalName(colorSpace);
+                                ?? ResolveCanonicalName(colorSpace);
             if (canonicalName is not null)
             {
                 return canonicalName;
@@ -73,7 +78,7 @@ public sealed class ImageColorProfileResolver
             return "Adobe RGB";
         }
 
-        var exifColorSpace = FindRawValue(metadata.RawTags, ExifColorSpaceKeys);
+        var exifColorSpace    = FindRawValue(metadata.RawTags, ExifColorSpaceKeys);
         var exifCanonicalName = ResolveCanonicalName(exifColorSpace);
         if (exifCanonicalName is not null)
         {

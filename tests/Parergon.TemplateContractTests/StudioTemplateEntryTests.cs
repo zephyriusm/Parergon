@@ -19,9 +19,9 @@ public sealed class StudioTemplateEntryTests
     [Fact]
     public async Task A_built_in_template_opens_as_a_clean_copy_whose_first_save_prompts_and_allows_the_suggested_name()
     {
-        var builtIn = StudioTestFixtures.Document(builtIn: true);
-        var repository = new ControlledStudioRepository(builtIn);
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       builtIn    = StudioTestFixtures.Document(builtIn: true);
+        var       repository = new ControlledStudioRepository(builtIn);
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
 
         await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
@@ -62,8 +62,8 @@ public sealed class StudioTemplateEntryTests
     [Fact]
     public async Task Closing_an_untouched_copy_asks_nothing_and_writes_nothing()
     {
-        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
         await workspace.OpenTemplateCommand.ExecuteAsync(workspace.LibraryEntries[0]);
 
@@ -77,8 +77,8 @@ public sealed class StudioTemplateEntryTests
     [Fact]
     public async Task A_user_template_opens_in_place_and_create_from_this_starts_a_copy()
     {
-        var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       repository = new ControlledStudioRepository(StudioTestFixtures.Document());
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
         var entry = workspace.LibraryEntries[0];
 
@@ -97,8 +97,8 @@ public sealed class StudioTemplateEntryTests
     [Fact]
     public async Task Duplicate_writes_a_based_on_copy_into_my_templates()
     {
-        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
         Assert.Empty(workspace.MyTemplates);
 
@@ -115,7 +115,8 @@ public sealed class StudioTemplateEntryTests
     public void The_grid_lists_my_templates_newest_first_then_built_in_ones_and_search_narrows_both()
     {
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
-        var basis = StudioTestFixtures.Document();
+        var       basis     = StudioTestFixtures.Document();
+
         StudioLibraryEntryViewModel Entry(string name, int day, bool builtIn) => new(basis with
         {
             TemplateId = builtIn ? "builtin." + name.ToLowerInvariant() : Guid.NewGuid().ToString("N"),
@@ -123,6 +124,7 @@ public sealed class StudioTemplateEntryTests
             Source = builtIn ? TemplateSourceKind.BuiltIn : TemplateSourceKind.User,
             UpdatedAt = basis.CreatedAt.AddDays(day),
         });
+
         foreach (var entry in new[] { Entry("Older", 1, false), Entry("Newer", 5, false), Entry("Classic", 0, true) })
         {
             workspace.LibraryEntries.Add(entry);
@@ -143,18 +145,20 @@ public sealed class StudioTemplateEntryTests
     public async Task Saving_a_user_template_renders_its_thumbnail_on_the_sample_and_a_failure_is_silent()
     {
         var directory = Path.Combine(Path.GetTempPath(), "parergon-thumbs-" + Guid.NewGuid().ToString("N"));
-        var sample = Path.Combine(directory, "sample.png");
+        var sample    = Path.Combine(directory, "sample.png");
         Directory.CreateDirectory(directory);
         await File.WriteAllBytesAsync(sample, [0], TestContext.Current.CancellationToken);
         try
         {
             var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
-            var previews = new RecordingPreviews();
+            var previews   = new RecordingPreviews();
             var serializer = new TemplateDocumentSerializer();
             using var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
                 new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)),
-                new StudioStructureEditor(serializer), serializer, new LocalizationService("en-US", preferencePath: null),
-                previews, samplePhoto: new StudioSamplePhoto { Path = sample }, thumbnails: new UserTemplateThumbnailStore(Path.Combine(directory, "thumbs")));
+                new StudioStructureEditor(serializer), serializer,
+                new LocalizationService("en-US", preferencePath: null),
+                previews, samplePhoto: new StudioSamplePhoto { Path = sample },
+                thumbnails: new UserTemplateThumbnailStore(Path.Combine(directory, "thumbs")));
             workspace.OpenDraft(StudioDraft.FromLibrary(repository.Latest));
             workspace.MetadataDescription = "Changed";
             await workspace.SaveCommand.ExecuteAsync(null);
@@ -183,7 +187,10 @@ public sealed class StudioTemplateEntryTests
         Assert.ThrowsAny<Exception>(() => serializer.Serialize(document));
         var named = StudioTestFixtures.Document() with
         {
-            Origin = new TemplateOrigin { TemplateId = "classic_camera", TemplateName = "Classic", ContentRevision = 6 }
+            Origin = new TemplateOrigin
+            {
+                TemplateId = "classic_camera", TemplateName = "Classic", ContentRevision = 6
+            }
         };
         Assert.Equal("Classic", serializer.Deserialize(serializer.Serialize(named)).Origin!.TemplateName);
     }
@@ -191,8 +198,8 @@ public sealed class StudioTemplateEntryTests
     [Fact]
     public async Task Saving_an_untitled_new_template_prompts_for_a_name_and_then_saves_under_that_name()
     {
-        var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       repository = new ControlledStudioRepository(StudioTestFixtures.Document());
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         workspace.NewCommand.Execute(null);
         Assert.Equal("Untitled template", workspace.DraftDisplayName);
         Assert.Null(workspace.ActiveDraft!.SaveTarget);
@@ -217,10 +224,11 @@ public sealed class StudioTemplateEntryTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Renaming_an_unsaved_draft_away_and_back_to_its_generated_name_still_prompts_on_save(bool copyFromBuiltIn)
+    public async Task Renaming_an_unsaved_draft_away_and_back_to_its_generated_name_still_prompts_on_save(
+        bool copyFromBuiltIn)
     {
-        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
 
         string initialName;
@@ -234,6 +242,7 @@ public sealed class StudioTemplateEntryTests
             workspace.NewCommand.Execute(null);
             initialName = "Untitled template";
         }
+
         Assert.Equal(initialName, workspace.DraftDisplayName);
 
         // Manually rename away and then change back to the generated name.
@@ -264,8 +273,8 @@ public sealed class StudioTemplateEntryTests
     [Fact]
     public async Task A_copy_with_a_custom_name_skips_the_naming_prompt_on_save()
     {
-        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
         await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
 
@@ -282,15 +291,12 @@ public sealed class StudioTemplateEntryTests
     [Fact]
     public async Task A_photo_effect_draft_keeping_its_initial_name_prompts_on_save_and_accepts_prefilled_name()
     {
-        var source = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(source);
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
-        var origin = new TemplateOrigin { InstanceId = "source-photo-instance" };
+        var       source     = StudioTestFixtures.Document();
+        var       repository = new ControlledStudioRepository(source);
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       origin     = new TemplateOrigin { InstanceId = "source-photo-instance" };
         var draft = StudioDraft.Create(source.CurrentRevision.Snapshot,
-            TemplateEntryMetadata.FromDocument(source) with
-            {
-                Origin = origin
-            }, origin);
+            TemplateEntryMetadata.FromDocument(source) with { Origin = origin }, origin);
         workspace.OpenDraft(draft);
         Assert.Equal("Camera", workspace.DraftDisplayName);
 
@@ -310,8 +316,8 @@ public sealed class StudioTemplateEntryTests
     [Fact]
     public async Task Delete_current_template_is_locked_for_built_in_and_unsaved_drafts_until_saved()
     {
-        var repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       repository = new ControlledStudioRepository(StudioTestFixtures.Document(builtIn: true));
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
 
         Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
@@ -320,19 +326,22 @@ public sealed class StudioTemplateEntryTests
         // 内置模板打开为副本，应提示内置模板与未保存副本不可删除并置灰。
         await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
         Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
-        Assert.Equal("Built-in templates and unsaved copies cannot be deleted.", workspace.DeleteCurrentTemplateToolTip);
+        Assert.Equal("Built-in templates and unsaved copies cannot be deleted.",
+            workspace.DeleteCurrentTemplateToolTip);
 
         // 新建未保存草稿，应提示未保存的模板不可删除，可直接关闭草稿。
         workspace.NewCommand.Execute(null);
         Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
-        Assert.Equal("Unsaved templates cannot be deleted. Close the draft to discard it.", workspace.DeleteCurrentTemplateToolTip);
+        Assert.Equal("Unsaved templates cannot be deleted. Close the draft to discard it.",
+            workspace.DeleteCurrentTemplateToolTip);
 
         // 再次从内置模板派生并在保存入库后，删除当前模板变为可用（先确认放弃上面新建的未保存草稿）。
         await workspace.OpenTemplateCommand.ExecuteAsync(workspace.BuiltInTemplates[0].Entry);
         Assert.True(workspace.IsDraftChangeConfirmationOpen);
         workspace.ConfirmDiscardCommand.Execute(null);
         Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
-        Assert.Equal("Built-in templates and unsaved copies cannot be deleted.", workspace.DeleteCurrentTemplateToolTip);
+        Assert.Equal("Built-in templates and unsaved copies cannot be deleted.",
+            workspace.DeleteCurrentTemplateToolTip);
         await workspace.SaveCommand.ExecuteAsync(null);
         Assert.True(workspace.IsNamingDialogOpen);
         await workspace.ConfirmNameCommand.ExecuteAsync(null);
@@ -347,21 +356,23 @@ public sealed class StudioTemplateEntryTests
         Directory.CreateDirectory(directory);
         try
         {
-            var document = StudioTestFixtures.Document();
+            var document   = StudioTestFixtures.Document();
             var repository = new ControlledStudioRepository(document);
             var serializer = new TemplateDocumentSerializer();
-            var thumbPath = Path.Combine(directory, document.TemplateId + ".png");
+            var thumbPath  = Path.Combine(directory, document.TemplateId + ".png");
             await File.WriteAllBytesAsync(thumbPath, [1, 2, 3], TestContext.Current.CancellationToken);
             using var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
                 new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)),
-                new StudioStructureEditor(serializer), serializer, new LocalizationService("en-US", preferencePath: null),
+                new StudioStructureEditor(serializer), serializer,
+                new LocalizationService("en-US", preferencePath: null),
                 thumbnails: new UserTemplateThumbnailStore(directory));
             await workspace.InitializeAsync(TestContext.Current.CancellationToken);
 
             // 从我的模板派生未保存副本同样不可删除。
             await workspace.DeriveTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
             Assert.False(workspace.DeleteCurrentTemplateCommand.CanExecute(null));
-            Assert.Equal("Unsaved templates cannot be deleted. Close the draft to discard it.", workspace.DeleteCurrentTemplateToolTip);
+            Assert.Equal("Unsaved templates cannot be deleted. Close the draft to discard it.",
+                workspace.DeleteCurrentTemplateToolTip);
             workspace.CloseDraftCommand.Execute(null);
 
             // 打开已保存用户模板并制造未保存修改，顶栏删除仍可执行并弹出二次确认。
@@ -412,9 +423,9 @@ public sealed class StudioTemplateEntryTests
     [Fact]
     public async Task Conflict_when_deleting_active_template_keeps_open_draft_and_reports_error()
     {
-        var document = StudioTestFixtures.Document();
-        var repository = new ControlledStudioRepository(document) { ConflictOnDelete = true };
-        using var workspace = StudioMinimumLoopTests.CreateWorkspace(repository);
+        var       document   = StudioTestFixtures.Document();
+        var       repository = new ControlledStudioRepository(document) { ConflictOnDelete = true };
+        using var workspace  = StudioMinimumLoopTests.CreateWorkspace(repository);
         await workspace.InitializeAsync(TestContext.Current.CancellationToken);
         await workspace.OpenTemplateCommand.ExecuteAsync(Assert.Single(workspace.LibraryEntries));
         var draft = workspace.ActiveDraft!;
@@ -432,10 +443,15 @@ public sealed class StudioTemplateEntryTests
 
     private sealed class RecordingPreviews : ITemplatePreviewService
     {
-        public List<(string Path, ImageMetadataOverride? Metadata, int LongEdge)> Requests { get; } = [];
+        public List<(string Path, ImageMetadataOverride? Metadata, int LongEdge)> Requests
+        {
+            get;
+        } = [];
 
-        public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
-            int previewLongEdge = 1280, CancellationToken cancellationToken = default) => Record(photoPath, null, previewLongEdge);
+        public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath,
+            double? outputPpi = null,
+            int previewLongEdge = 1280, CancellationToken cancellationToken = default) =>
+            Record(photoPath, null, previewLongEdge);
 
         public Task<TemplatePreviewResult> RenderWithMetadataAsync(TemplateSnapshot snapshot, string photoPath,
             ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280,

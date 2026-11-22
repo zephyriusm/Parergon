@@ -10,8 +10,8 @@ namespace Parergon.App.Services.Logos;
 /// </summary>
 public sealed class LogoContentBoundsReader
 {
-    private const int MaximumCacheEntries = 128;
-    private readonly ConcurrentDictionary<CacheKey, Lazy<LogoVerticalContentBounds>> _cache = new();
+    private const    int                                                             MaximumCacheEntries = 128;
+    private readonly ConcurrentDictionary<CacheKey, Lazy<LogoVerticalContentBounds>> _cache              = new();
 
     public LogoVerticalContentBounds Read(ResolvedLogo logo)
     {
@@ -25,6 +25,7 @@ public sealed class LogoContentBoundsReader
             {
                 _cache.Clear();
             }
+
             return _cache.GetOrAdd(key, static entry => new Lazy<LogoVerticalContentBounds>(
                 () => Measure(entry), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
         }
@@ -42,17 +43,21 @@ public sealed class LogoContentBoundsReader
                 decimal.ToDouble(key.Size.WidthPx), decimal.ToDouble(key.Size.HeightPx),
                 out var top, out var bottom);
             return status == 0 && double.IsFinite(top) && double.IsFinite(bottom)
-                && top >= 0d && bottom <= 1d && top < bottom
+                   && top >= 0d && bottom <= 1d && top < bottom
                 ? new LogoVerticalContentBounds(top, bottom)
                 : LogoVerticalContentBounds.Full;
         }
         catch (Exception exception) when (exception is DllNotFoundException
-            or EntryPointNotFoundException or BadImageFormatException)
+                                              or EntryPointNotFoundException or BadImageFormatException)
         {
             return LogoVerticalContentBounds.Full;
         }
     }
 
-    private sealed record CacheKey(string Path, LogoFormat Format, LogoIntrinsicSize Size,
-        long Length, long LastWriteTicks);
+    private sealed record CacheKey(
+        string Path,
+        LogoFormat Format,
+        LogoIntrinsicSize Size,
+        long Length,
+        long LastWriteTicks);
 }

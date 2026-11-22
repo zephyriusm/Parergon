@@ -25,10 +25,15 @@ public sealed partial class ContainerNativePlanBuilder(
     // Legacy evaluated fixtures omit fallback declarations. Preserve their
     // explicit empty policy; v8 carries its resolved ordered faces in paint.
     private static readonly NativeFontFallbacks RequiredGlyphs = new([], []);
-    private readonly ContainerPlacementResolver _placements = placementResolver ?? throw new ArgumentNullException(nameof(placementResolver));
+
+    private readonly ContainerPlacementResolver _placements =
+        placementResolver ?? throw new ArgumentNullException(nameof(placementResolver));
+
     private readonly FontRegistry _fonts = fonts ?? throw new ArgumentNullException(nameof(fonts));
     private readonly LogoRegistry _logos = logos ?? throw new ArgumentNullException(nameof(logos));
-    private readonly ITextMeasurementService _text = textMeasurement ?? throw new ArgumentNullException(nameof(textMeasurement));
+
+    private readonly ITextMeasurementService _text =
+        textMeasurement ?? throw new ArgumentNullException(nameof(textMeasurement));
 
     public ContainerNativePlan Build(ContainerPaintDocument document, ContainerOutputContext output)
     {
@@ -38,50 +43,64 @@ public sealed partial class ContainerNativePlanBuilder(
         {
             throw new ContainerLayoutException("photo.cornerRadius", "Photo radius must be non-negative and finite.");
         }
-        var leaves = new Dictionary<string, ContainerLeafPaint>(document.Leaves, StringComparer.Ordinal);
+
+        var leaves      = new Dictionary<string, ContainerLeafPaint>(document.Leaves, StringComparer.Ordinal);
         var decorations = new Dictionary<string, ContainerDecoration>(document.Decorations, StringComparer.Ordinal);
-        var surfaces = new Dictionary<string, ArgbColor>(document.SurfaceColors, StringComparer.Ordinal);
-        var separators = new Dictionary<string, ArgbColor>(document.SeparatorColors, StringComparer.Ordinal);
-        var glyphs = new Dictionary<string, ContainerTextPaint>(document.GlyphSeparators, StringComparer.Ordinal);
+        var surfaces    = new Dictionary<string, ArgbColor>(document.SurfaceColors, StringComparer.Ordinal);
+        var separators  = new Dictionary<string, ArgbColor>(document.SeparatorColors, StringComparer.Ordinal);
+        var glyphs      = new Dictionary<string, ContainerTextPaint>(document.GlyphSeparators, StringComparer.Ordinal);
         foreach (var side in document.FrameColors.Keys)
         {
             if (!Enum.IsDefined(side) || document.Layout.Frame.GetSide(side).Kind != FrameSideType.Border)
             {
-                throw new ContainerLayoutException("paint.frameColors", "Frame colors require an existing border side.");
+                throw new ContainerLayoutException("paint.frameColors",
+                    "Frame colors require an existing border side.");
             }
         }
-        var (layout, measurer) = FitsText ? ResolveFitting(document.Layout, output, leaves) : ResolveRaw(document.Layout, output, leaves);
-        ValidatePaintTargets(document.Layout, leaves.Keys, decorations.Keys, surfaces.Keys, separators.Keys.Concat(glyphs.Keys));
+
+        var (layout, measurer) = FitsText
+            ? ResolveFitting(document.Layout, output, leaves)
+            : ResolveRaw(document.Layout, output, leaves);
+        ValidatePaintTargets(document.Layout, leaves.Keys, decorations.Keys, surfaces.Keys,
+            separators.Keys.Concat(glyphs.Keys));
         var commands = new List<NativeInfoBarItem>();
-        var k = output.PixelsPerDu;
+        var k        = output.PixelsPerDu;
         foreach (var placement in layout.Placements)
         {
             if (!placement.Bounds.HasArea || !placement.Clip.HasArea)
             {
                 continue;
             }
+
             var path = $"placements[{placement.Id}]";
             if (surfaces.TryGetValue(placement.Id, out var surface))
             {
                 Rectangle(placement.Bounds, placement.Clip, surface, path + ".surface");
             }
+
             Paint(placement.Root, path);
         }
 
         // The legacy Native contract names its physical content layer an
         // overlay. All semantic frame/overlay rules were resolved above.
         const string paintLayer = "container-paint";
-        var canvasRect = new PixelRect(0, 0, layout.CanvasPixelSize.Width, layout.CanvasPixelSize.Height);
-        var none = new NativeResolvedFrameSide(FrameSideType.None, PixelRect.Empty, null, null);
-        var photoPixels = new PixelRect(checked((int)Math.Floor(layout.Photo.X * k)), checked((int)Math.Floor(layout.Photo.Y * k)),
+        var          canvasRect = new PixelRect(0, 0, layout.CanvasPixelSize.Width, layout.CanvasPixelSize.Height);
+        var          none       = new NativeResolvedFrameSide(FrameSideType.None, PixelRect.Empty, null, null);
+        var photoPixels = new PixelRect(checked((int)Math.Floor(layout.Photo.X * k)),
+            checked((int)Math.Floor(layout.Photo.Y * k)),
             output.TargetPhotoSize.Width, output.TargetPhotoSize.Height);
         var nativeLayout = new NativeResolvedLayout(layout.CanvasPixelSize, photoPixels,
             new NativeResolvedFrame(FrameBorder(CanvasSide.Top), FrameBorder(CanvasSide.Right),
                 FrameBorder(CanvasSide.Bottom), FrameBorder(CanvasSide.Left)),
-            commands.Count == 0 ? [] : Array.AsReadOnly(new[] { new NativeResolvedOverlay(paintLayer, canvasRect, paintLayer) }));
+            commands.Count == 0
+                ? []
+                : Array.AsReadOnly(new[] { new NativeResolvedOverlay(paintLayer, canvasRect, paintLayer) }));
         var composition = new NativeCompositionPlan(nativeLayout,
-            commands.Count == 0 ? [] : Array.AsReadOnly(new[] { new NativeInfoBarPlan(paintLayer, null, commands.AsReadOnly()) }),
-            document.Background ?? new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = document.CanvasColor },
+            commands.Count == 0
+                ? []
+                : Array.AsReadOnly(new[] { new NativeInfoBarPlan(paintLayer, null, commands.AsReadOnly()) }),
+            document.Background ??
+            new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = document.CanvasColor },
             new NativePhotoPlan(Math.Min(document.PhotoCornerRadiusDu * k,
                 Math.Min(output.TargetPhotoSize.Width, output.TargetPhotoSize.Height) / 2d)));
         return new ContainerNativePlan(output, layout, composition);
@@ -94,11 +113,13 @@ public sealed partial class ContainerNativePlanBuilder(
             {
                 return;
             }
+
             path += "/" + box.NodeId;
             if (decorations.TryGetValue(box.NodeId, out var decoration))
             {
                 Decorate(box, decoration, path);
             }
+
             if (leaves.TryGetValue(box.NodeId, out var content))
             {
                 var clip = ToPixels(box.Clip, k);
@@ -108,9 +129,9 @@ public sealed partial class ContainerNativePlanBuilder(
                 }
                 else if (content is ContainerGraphicPaint graphic)
                 {
-                    var logo = measurer.Graphics[box.NodeId];
-                    var ratio = (double)logo.IntrinsicSize.WidthPx / (double)logo.IntrinsicSize.HeightPx;
-                    var width = Math.Min(box.Bounds.Width, box.Bounds.Height * ratio);
+                    var logo   = measurer.Graphics[box.NodeId];
+                    var ratio  = (double)logo.IntrinsicSize.WidthPx / (double)logo.IntrinsicSize.HeightPx;
+                    var width  = Math.Min(box.Bounds.Width, box.Bounds.Height * ratio);
                     var height = width / ratio;
                     var image = new DuRect(box.Bounds.X + (box.Bounds.Width - width) / 2,
                         box.Bounds.Y + (box.Bounds.Height - height) / 2, width, height);
@@ -121,8 +142,8 @@ public sealed partial class ContainerNativePlanBuilder(
                                 new NativeLogoIntrinsicSize(logo.IntrinsicSize.WidthPx, logo.IntrinsicSize.HeightPx))
                             {
                                 PreserveColor = graphic.TintColor is null,
-                                TintColor = graphic.TintColor,
-                                Opacity = graphic.Opacity == 1 ? null : graphic.Opacity,
+                                TintColor     = graphic.TintColor,
+                                Opacity       = graphic.Opacity == 1 ? null : graphic.Opacity,
                             }));
                     }
                 }
@@ -137,16 +158,21 @@ public sealed partial class ContainerNativePlanBuilder(
                         }
 
                         bounds = rectangle.HorizontalRule
-                            ? new DuRect(bounds.X, bounds.Y + (bounds.Height - Math.Min(stroke, bounds.Height)) / 2, bounds.Width, Math.Min(stroke, bounds.Height))
-                            : new DuRect(bounds.X + (bounds.Width - Math.Min(stroke, bounds.Width)) / 2, bounds.Y, Math.Min(stroke, bounds.Width), bounds.Height);
+                            ? new DuRect(bounds.X, bounds.Y + (bounds.Height - Math.Min(stroke, bounds.Height)) / 2,
+                                bounds.Width, Math.Min(stroke, bounds.Height))
+                            : new DuRect(bounds.X + (bounds.Width - Math.Min(stroke, bounds.Width)) / 2, bounds.Y,
+                                Math.Min(stroke, bounds.Width), bounds.Height);
                     }
+
                     Rectangle(bounds, box.Clip, rectangle.Color, path);
                 }
             }
+
             foreach (var child in box.Children)
             {
                 Paint(child, path);
             }
+
             var visibleSeparators = box.Separators.Where(separator => separator.HasArea).ToArray();
             if (visibleSeparators.Length > 0)
             {
@@ -165,8 +191,10 @@ public sealed partial class ContainerNativePlanBuilder(
                 {
                     if (!separators.TryGetValue(box.NodeId, out var color))
                     {
-                        throw new ContainerLayoutException(path, "A generated separator requires evaluated line or glyph paint.");
+                        throw new ContainerLayoutException(path,
+                            "A generated separator requires evaluated line or glyph paint.");
                     }
+
                     foreach (var separator in visibleSeparators)
                     {
                         Rectangle(separator, box.Clip, color, path + ".separator");
@@ -183,19 +211,24 @@ public sealed partial class ContainerNativePlanBuilder(
                 return none;
             }
 
-            var topBottomLeft = photoPixels.X;
+            var topBottomLeft  = photoPixels.X;
             var topBottomRight = photoPixels.X + photoPixels.Width;
             var bounds = side switch
             {
-                CanvasSide.Top => new PixelRect(topBottomLeft, 0, Math.Max(0, topBottomRight - topBottomLeft), photoPixels.Y),
+                CanvasSide.Top => new PixelRect(topBottomLeft, 0, Math.Max(0, topBottomRight - topBottomLeft),
+                    photoPixels.Y),
                 CanvasSide.Bottom => new PixelRect(topBottomLeft, photoPixels.Y + photoPixels.Height,
-                    Math.Max(0, topBottomRight - topBottomLeft), Math.Max(0, layout.CanvasPixelSize.Height - photoPixels.Y - photoPixels.Height)),
+                    Math.Max(0, topBottomRight - topBottomLeft),
+                    Math.Max(0, layout.CanvasPixelSize.Height - photoPixels.Y - photoPixels.Height)),
                 CanvasSide.Left => new PixelRect(0, 0, photoPixels.X, layout.CanvasPixelSize.Height),
                 CanvasSide.Right => new PixelRect(photoPixels.X + photoPixels.Width, 0,
-                    Math.Max(0, layout.CanvasPixelSize.Width - photoPixels.X - photoPixels.Width), layout.CanvasPixelSize.Height),
+                    Math.Max(0, layout.CanvasPixelSize.Width - photoPixels.X - photoPixels.Width),
+                    layout.CanvasPixelSize.Height),
                 _ => throw new ContainerLayoutException("frame", "Unsupported border side."),
             };
-            return bounds.Width == 0 || bounds.Height == 0 ? none : new NativeResolvedFrameSide(FrameSideType.Border, bounds, color, null);
+            return bounds.Width == 0 || bounds.Height == 0
+                ? none
+                : new NativeResolvedFrameSide(FrameSideType.Border, bounds, color, null);
         }
 
         void DrawText(MeasuredText prepared, ContainerTextPaint text, DuRect bounds, DuRect clip)
@@ -207,7 +240,9 @@ public sealed partial class ContainerNativePlanBuilder(
                 {
                     var leftPadding = Math.Max(0, -line.Metrics.InkBounds.LeftPx);
                     var width = line.Metrics.AdvanceWidthPx + leftPadding
-                        + Math.Max(0, line.Metrics.InkBounds.RightPx - line.Metrics.AdvanceWidthPx);
+                                                            + Math.Max(0,
+                                                                line.Metrics.InkBounds.RightPx -
+                                                                line.Metrics.AdvanceWidthPx);
                     if (width > 0)
                     {
                         var freeWidth = bounds.Width * k - width;
@@ -216,15 +251,18 @@ public sealed partial class ContainerNativePlanBuilder(
                             TextAlignment.Left => 0,
                             TextAlignment.Center => freeWidth / 2,
                             TextAlignment.Right => freeWidth,
-                            _ => throw new ContainerLayoutException("text.alignment", "Unsupported paragraph alignment."),
+                            _ => throw new ContainerLayoutException("text.alignment",
+                                "Unsupported paragraph alignment."),
                         };
                         commands.Add(new NativeTextInfoBarItem(CommandId(),
-                            new ContentPixelRect(bounds.X * k + offset + leftPadding, y + line.TopPaddingPx, width, line.Metrics.LineHeightPx),
+                            new ContentPixelRect(bounds.X * k + offset + leftPadding, y + line.TopPaddingPx, width,
+                                line.Metrics.LineHeightPx),
                             ToPixels(clip, k), line.Text, prepared.Font.AbsolutePath, text.Color, prepared.FontSizePx,
                             prepared.Font.FreeTypeFaceIndex, text.SyntheticItalic, text.SyntheticBold,
                             FontFallbacks: text.FontFallbacks ?? RequiredGlyphs));
                     }
                 }
+
                 y += line.HeightPx;
             }
         }
@@ -232,28 +270,33 @@ public sealed partial class ContainerNativePlanBuilder(
         void Decorate(LayoutBox box, ContainerDecoration decoration, string path)
         {
             if (!double.IsFinite(decoration.CornerRadiusDu) || decoration.CornerRadiusDu < 0
-                || !double.IsFinite(decoration.StrokeWidthDu) || decoration.StrokeWidthDu < 0)
+                                                            || !double.IsFinite(decoration.StrokeWidthDu) ||
+                                                            decoration.StrokeWidthDu < 0)
             {
                 throw new ContainerLayoutException(path, "Decoration lengths must be non-negative and finite.");
             }
+
             var transparent = new ArgbColor(0, 0, 0, 0);
-            var fill = decoration.Background ?? transparent;
-            var stroke = decoration.Stroke;
+            var fill        = decoration.Background ?? transparent;
+            var stroke      = decoration.Stroke;
             if (fill.Alpha == 0 && (stroke is null || stroke.Value.Alpha == 0 || decoration.StrokeWidthDu == 0))
             {
                 return;
             }
+
             var limit = Math.Min(box.Bounds.Width, box.Bounds.Height) / 2;
             commands.Add(new NativeDividerInfoBarItem(CommandId(), ToPixels(box.Bounds, k), ToPixels(box.Clip, k), fill,
                 new NativeRectangleDecoration(Math.Min(decoration.CornerRadiusDu, limit) * k,
                     stroke is null ? 0 : Math.Min(decoration.StrokeWidthDu, limit) * k, stroke)));
         }
+
         void Rectangle(DuRect bounds, DuRect clip, ArgbColor color, string path)
         {
             if (color.Alpha == 0 || !bounds.HasArea || !clip.HasArea)
             {
                 return;
             }
+
             var physical = ToPixels(bounds, k);
             commands.Add(new NativeDividerInfoBarItem(CommandId(), physical, ToPixels(clip, k), color,
                 new NativeRectangleDecoration()));
@@ -272,19 +315,22 @@ public sealed partial class ContainerNativePlanBuilder(
     };
 
     private static void ValidatePaintTargets(ContainerLayoutDocument layout,
-        IEnumerable<string> leaves, IEnumerable<string> decorations, IEnumerable<string> surfaces, IEnumerable<string> separators)
+        IEnumerable<string> leaves, IEnumerable<string> decorations, IEnumerable<string> surfaces,
+        IEnumerable<string> separators)
     {
-        var leafIds = new HashSet<string>(StringComparer.Ordinal);
+        var leafIds      = new HashSet<string>(StringComparer.Ordinal);
         var containerIds = new HashSet<string>(StringComparer.Ordinal);
         var separatorIds = new HashSet<string>(StringComparer.Ordinal);
-        var visited = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);
+        var visited      = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);
         foreach (var bar in layout.InfoBars)
         {
             Visit(bar.Root);
         }
+
         Check(leaves, leafIds, "leaves");
         Check(decorations, containerIds, "decorations");
-        Check(surfaces, layout.Placements.Select(placement => placement.Id).ToHashSet(StringComparer.Ordinal), "surfaces");
+        Check(surfaces, layout.Placements.Select(placement => placement.Id).ToHashSet(StringComparer.Ordinal),
+            "surfaces");
         Check(separators, separatorIds, "separators");
         return;
 
@@ -294,6 +340,7 @@ public sealed partial class ContainerNativePlanBuilder(
             {
                 return; // The layout validator reports cycles and ownership paths.
             }
+
             if (node is LayoutContainer container)
             {
                 containerIds.Add(node.Id);
@@ -301,6 +348,7 @@ public sealed partial class ContainerNativePlanBuilder(
                 {
                     separatorIds.Add(node.Id);
                 }
+
                 foreach (var child in container.Children)
                 {
                     Visit(child.Node);
@@ -318,7 +366,8 @@ public sealed partial class ContainerNativePlanBuilder(
             {
                 if (!supported.Contains(id))
                 {
-                    throw new ContainerLayoutException($"paint.{path}[{id}]", "Paint target does not exist or has the wrong node kind.");
+                    throw new ContainerLayoutException($"paint.{path}[{id}]",
+                        "Paint target does not exist or has the wrong node kind.");
                 }
             }
         }
@@ -331,8 +380,15 @@ public sealed partial class ContainerNativePlanBuilder(
         LogoRegistry logos,
         ITextMeasurementService measurement) : ILayoutLeafMeasurer
     {
-        public Dictionary<string, MeasuredText> Texts { get; } = new(StringComparer.Ordinal);
-        public Dictionary<string, ResolvedLogo> Graphics { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, MeasuredText> Texts
+        {
+            get;
+        } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, ResolvedLogo> Graphics
+        {
+            get;
+        } = new(StringComparer.Ordinal);
 
         public LayoutLeafMeasurement Measure(LayoutLeaf leaf)
         {
@@ -341,7 +397,7 @@ public sealed partial class ContainerNativePlanBuilder(
                 return MeasureCore(leaf);
             }
             catch (Exception exception) when (exception is InvalidOperationException
-                || exception is ArgumentException and not ContainerLayoutException)
+                                              || exception is ArgumentException and not ContainerLayoutException)
             {
                 throw new ContainerLayoutException($"nodes[{leaf.Id}]", exception.Message, exception);
             }
@@ -354,29 +410,37 @@ public sealed partial class ContainerNativePlanBuilder(
                 return prepared;
             }
 
-            var path = $"nodes[{id}]";
-            var face = text.ResolvedFont ?? fonts.ResolveRequired(text.FontId);
+            var path       = $"nodes[{id}]";
+            var face       = text.ResolvedFont ?? fonts.ResolveRequired(text.FontId);
             var fontSizePx = output.ResolveFontSizeDu(text.FontSize, path + ".fontSize") * output.PixelsPerDu;
             if (!double.IsFinite(fontSizePx) || fontSizePx <= 0)
             {
-                throw new ContainerLayoutException(path + ".fontSize", "Physical font size must be positive and finite.");
+                throw new ContainerLayoutException(path + ".fontSize",
+                    "Physical font size must be positive and finite.");
             }
+
             if (text.LineHeightMultiplier is { } multiplier && (!double.IsFinite(multiplier) || multiplier <= 0))
             {
-                throw new ContainerLayoutException(path + ".lineHeight", "Line height multiplier must be positive and finite.");
+                throw new ContainerLayoutException(path + ".lineHeight",
+                    "Line height multiplier must be positive and finite.");
             }
+
             if (!Enum.IsDefined(text.Alignment))
             {
                 throw new ContainerLayoutException(path + ".alignment", "Unsupported paragraph alignment.");
             }
+
             var lines = text.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n')
                 .Select(line => new TextLine(line, measurement.Measure(face.AbsolutePath,
-                    line.Length == 0 ? " " : line, fontSizePx, face.FreeTypeFaceIndex,
-                    text.SyntheticItalic, text.SyntheticBold, text.FontFallbacks ?? RequiredGlyphs),
+                        line.Length == 0 ? " " : line, fontSizePx, face.FreeTypeFaceIndex,
+                        text.SyntheticItalic, text.SyntheticBold, text.FontFallbacks ?? RequiredGlyphs),
                     text.LineHeightMultiplier is { } value ? value * fontSizePx : null)).ToArray();
-            var width = string.IsNullOrWhiteSpace(text.Text) ? 0 : lines.Max(line =>
-                line.Metrics.AdvanceWidthPx + Math.Max(0, -line.Metrics.InkBounds.LeftPx)
-                + Math.Max(0, line.Metrics.InkBounds.RightPx - line.Metrics.AdvanceWidthPx));
+            var width = string.IsNullOrWhiteSpace(text.Text)
+                ? 0
+                : lines.Max(line =>
+                    line.Metrics.AdvanceWidthPx + Math.Max(0, -line.Metrics.InkBounds.LeftPx)
+                                                + Math.Max(0,
+                                                    line.Metrics.InkBounds.RightPx - line.Metrics.AdvanceWidthPx));
             prepared = new MeasuredText(face, fontSizePx, Array.AsReadOnly(lines),
                 new DuSize(width / output.PixelsPerDu, lines.Sum(line => line.HeightPx) / output.PixelsPerDu));
             Texts.Add(id, prepared);
@@ -392,33 +456,42 @@ public sealed partial class ContainerNativePlanBuilder(
                 {
                     return new(DuSize.Zero, false);
                 }
+
                 throw new ContainerLayoutException(path, "A visible leaf has no evaluated paint content.");
             }
+
             if (content is ContainerTextPaint text)
             {
                 if (string.IsNullOrWhiteSpace(text.Text) && leaf.EmptyBehavior == LayoutEmptyBehavior.Collapse)
                 {
                     return new(DuSize.Zero, false);
                 }
+
                 var prepared = PrepareText(leaf.Id, text);
                 return new(prepared.NaturalSize, !string.IsNullOrWhiteSpace(text.Text));
             }
+
             if (content is ContainerGraphicPaint graphic)
             {
                 if (!Graphics.ContainsKey(leaf.Id))
                 {
                     if (!double.IsFinite(graphic.Opacity) || graphic.Opacity is < 0 or > 1)
                     {
-                        throw new ContainerLayoutException(path + ".opacity", "Graphic opacity must be finite in 0..1.");
+                        throw new ContainerLayoutException(path + ".opacity",
+                            "Graphic opacity must be finite in 0..1.");
                     }
+
                     Graphics.Add(leaf.Id, graphic.ResolvedResource ?? logos.ResolveRequired(graphic.AssetId));
                 }
+
                 return new(graphic.DesignSize);
             }
+
             if (content is ContainerRectanglePaint rectangle)
             {
                 return new(rectangle.Size, leaf.Kind == LayoutLeafKind.Content);
             }
+
             throw new ContainerLayoutException(path, "Unsupported evaluated leaf paint.");
         }
     }
@@ -426,11 +499,16 @@ public sealed partial class ContainerNativePlanBuilder(
     private sealed record TextLine(string Text, TextMeasurement Metrics, double? ExplicitLineHeight = null)
     {
         public double TopPaddingPx => Metrics.InkBounds.HasInk
-            ? Math.Max(0, -Metrics.InkBounds.TopPx - Metrics.AscenderPx) : 0;
+            ? Math.Max(0, -Metrics.InkBounds.TopPx - Metrics.AscenderPx)
+            : 0;
+
         public double HeightPx => ExplicitLineHeight ?? TopPaddingPx + Math.Max(Metrics.LineHeightPx,
             Metrics.InkBounds.HasInk ? Metrics.AscenderPx + Metrics.InkBounds.BottomPx : 0);
     }
 
-    private sealed record MeasuredText(FontResource Font, double FontSizePx,
-        IReadOnlyList<TextLine> Lines, DuSize NaturalSize);
+    private sealed record MeasuredText(
+        FontResource Font,
+        double FontSizePx,
+        IReadOnlyList<TextLine> Lines,
+        DuSize NaturalSize);
 }

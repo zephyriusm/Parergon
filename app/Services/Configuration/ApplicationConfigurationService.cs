@@ -10,12 +10,12 @@ namespace Parergon.App.Services.Configuration;
 /// <summary>Loads defaults and sparse user overrides without writing during startup.</summary>
 public sealed class ApplicationConfigurationService
 {
-    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
-    private readonly object _sync = new();
-    private readonly string? _settingsPath;
-    private readonly ApplicationConfiguration _defaults;
-    private JsonObject _userOverrides;
-    private bool _settingsNeedBackup;
+    private static readonly JsonSerializerOptions    JsonOptions = CreateJsonOptions();
+    private readonly        object                   _sync       = new();
+    private readonly        string?                  _settingsPath;
+    private readonly        ApplicationConfiguration _defaults;
+    private                 JsonObject               _userOverrides;
+    private                 bool                     _settingsNeedBackup;
 
     public ApplicationConfigurationService()
         : this(Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"),
@@ -26,18 +26,19 @@ public sealed class ApplicationConfigurationService
     public ApplicationConfigurationService(string? defaultsPath, string? settingsPath)
     {
         _settingsPath = settingsPath is null ? null : Path.GetFullPath(settingsPath);
-        var warnings = new List<string>();
-        var builtIn = new ApplicationConfiguration();
+        var warnings         = new List<string>();
+        var builtIn          = new ApplicationConfiguration();
         var defaultOverrides = ReadOverrides(defaultsPath, builtIn, warnings, out _);
-        _defaults = Apply(builtIn, defaultOverrides);
+        _defaults      = Apply(builtIn, defaultOverrides);
         _userOverrides = ReadOverrides(_settingsPath, _defaults, warnings, out _settingsNeedBackup);
-        Configuration = Apply(_defaults, _userOverrides);
-        Warnings = warnings.AsReadOnly();
+        Configuration  = Apply(_defaults, _userOverrides);
+        Warnings       = warnings.AsReadOnly();
     }
 
     public ApplicationConfiguration Configuration
     {
-        get; private set;
+        get;
+        private set;
     }
 
     public IReadOnlyList<string> Warnings
@@ -58,7 +59,7 @@ public sealed class ApplicationConfigurationService
             }
 
             var nextOverrides = (JsonObject)_userOverrides.DeepClone();
-            var global = nextOverrides["global"] as JsonObject ?? new JsonObject();
+            var global        = nextOverrides["global"] as JsonObject ?? new JsonObject();
             if (enabled == _defaults.Global.CameraModelSymbols)
             {
                 global.Remove("cameraModelSymbols");
@@ -80,13 +81,7 @@ public sealed class ApplicationConfigurationService
             nextOverrides["schemaVersion"] = 1;
             Save(nextOverrides);
             _userOverrides = nextOverrides;
-            Configuration = Configuration with
-            {
-                Global = Configuration.Global with
-                {
-                    CameraModelSymbols = enabled
-                },
-            };
+            Configuration = Configuration with { Global = Configuration.Global with { CameraModelSymbols = enabled }, };
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
@@ -106,7 +101,7 @@ public sealed class ApplicationConfigurationService
         }
 
         var normalizedQuality = Math.Clamp(defaultJpegQuality, 0, 100);
-        var normalizedSuffix = outputSuffix ?? string.Empty;
+        var normalizedSuffix  = outputSuffix ?? string.Empty;
         if (!OutputPathPlanner.IsValidFileNameSuffix(normalizedSuffix))
         {
             throw new ArgumentException("The output file name suffix is invalid.", nameof(outputSuffix));
@@ -118,7 +113,9 @@ public sealed class ApplicationConfigurationService
         if (normalizedFolder is not null && _defaults.Export.DefaultOutputFolder is null)
         {
             var systemDefault = DefaultOutputFolderProvider.GetDefaultFolder();
-            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            var comparison = OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
             if (!string.IsNullOrEmpty(systemDefault) && string.Equals(normalizedFolder, systemDefault, comparison))
             {
                 normalizedFolder = null;
@@ -152,7 +149,7 @@ public sealed class ApplicationConfigurationService
             }
 
             var nextOverrides = (JsonObject)_userOverrides.DeepClone();
-            var export = BuildExportOverrides(nextExport, _defaults.Export);
+            var export        = BuildExportOverrides(nextExport, _defaults.Export);
             if (export.Count == 0)
             {
                 nextOverrides.Remove("export");
@@ -165,10 +162,7 @@ public sealed class ApplicationConfigurationService
             nextOverrides["schemaVersion"] = 1;
             Save(nextOverrides);
             _userOverrides = nextOverrides;
-            Configuration = Configuration with
-            {
-                Export = nextExport
-            };
+            Configuration  = Configuration with { Export = nextExport };
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
@@ -177,31 +171,38 @@ public sealed class ApplicationConfigurationService
     private static JsonObject BuildExportOverrides(ExportConfiguration next, ExportConfiguration defaults)
     {
         var export = new JsonObject();
-        var folderComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var folderComparison =
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (!string.Equals(next.DefaultOutputFolder, defaults.DefaultOutputFolder, folderComparison))
         {
             export["defaultOutputFolder"] = next.DefaultOutputFolder;
         }
+
         if (next.DefaultFormatMode != defaults.DefaultFormatMode)
         {
             export["defaultFormatMode"] = JsonSerializer.SerializeToNode(next.DefaultFormatMode, JsonOptions);
         }
+
         if (next.DefaultJpegQuality != defaults.DefaultJpegQuality)
         {
             export["defaultJpegQuality"] = next.DefaultJpegQuality;
         }
+
         if (next.AppendSuffix != defaults.AppendSuffix)
         {
             export["appendSuffix"] = next.AppendSuffix;
         }
+
         if (!string.Equals(next.OutputSuffix, defaults.OutputSuffix, StringComparison.Ordinal))
         {
             export["outputSuffix"] = next.OutputSuffix;
         }
+
         if (next.SkipExportDialog != defaults.SkipExportDialog)
         {
             export["skipExportDialog"] = next.SkipExportDialog;
         }
+
         return export;
     }
 
@@ -231,6 +232,7 @@ public sealed class ApplicationConfigurationService
                     // A removed invalid settings file no longer needs preservation.
                 }
             }
+
             ReplaceWithRetry(temporaryPath, _settingsPath);
             _settingsNeedBackup = false;
         }
@@ -246,12 +248,15 @@ public sealed class ApplicationConfigurationService
     // Windows refuses to replace a file while another process (antivirus or search
     // indexing, typically right after the backup copy reads it) briefly holds it open.
     private static readonly TimeSpan[] ReplaceRetryDelays =
-        [TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200)];
+    [
+        TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(100),
+        TimeSpan.FromMilliseconds(200)
+    ];
 
     /// <summary>Atomically replaces the settings file, retrying briefly while it is transiently locked.</summary>
     internal static void ReplaceWithRetry(string sourcePath, string destinationPath)
     {
-        for (var attempt = 0; ; attempt++)
+        for (var attempt = 0;; attempt++)
         {
             try
             {
@@ -259,8 +264,9 @@ public sealed class ApplicationConfigurationService
                 return;
             }
             catch (Exception exception) when (attempt < ReplaceRetryDelays.Length
-                && exception is UnauthorizedAccessException or IOException
-                && exception is not (FileNotFoundException or DirectoryNotFoundException or PathTooLongException))
+                                              && exception is UnauthorizedAccessException or IOException
+                                              && exception is not (FileNotFoundException or DirectoryNotFoundException
+                                                  or PathTooLongException))
             {
                 Thread.Sleep(ReplaceRetryDelays[attempt]);
             }
@@ -283,10 +289,8 @@ public sealed class ApplicationConfigurationService
 
         try
         {
-            var node = JsonNode.Parse(File.ReadAllText(path), documentOptions: new JsonDocumentOptions
-            {
-                AllowDuplicateProperties = false,
-            });
+            var node = JsonNode.Parse(File.ReadAllText(path),
+                documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false, });
             if (node is not JsonObject overrides)
             {
                 throw new JsonException("Configuration must be a JSON object.");
@@ -310,7 +314,7 @@ public sealed class ApplicationConfigurationService
             return new JsonObject();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-            or JsonException or ArgumentException or InvalidOperationException)
+                                              or JsonException or ArgumentException or InvalidOperationException)
         {
             needsBackup = true;
             var warning = $"Could not load configuration '{path}': {exception.Message}";
@@ -325,7 +329,7 @@ public sealed class ApplicationConfigurationService
         var merged = JsonSerializer.SerializeToNode(baseline, JsonOptions)!.AsObject();
         Merge(merged, overrides);
         return merged.Deserialize<ApplicationConfiguration>(JsonOptions)
-            ?? throw new JsonException("Configuration cannot be null.");
+               ?? throw new JsonException("Configuration cannot be null.");
     }
 
     private static void Merge(JsonObject target, JsonObject overrides)
@@ -349,10 +353,12 @@ public sealed class ApplicationConfigurationService
         {
             throw new JsonException("Configuration schemaVersion must be 1.");
         }
+
         if (configuration.Export.DefaultJpegQuality is < 0 or > 100)
         {
             throw new JsonException("Configuration export.defaultJpegQuality must be between 0 and 100.");
         }
+
         if (configuration.Export.OutputSuffix is null
             || !OutputPathPlanner.IsValidFileNameSuffix(configuration.Export.OutputSuffix))
         {
@@ -365,10 +371,10 @@ public sealed class ApplicationConfigurationService
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
             PropertyNameCaseInsensitive = false,
-            NumberHandling = JsonNumberHandling.Strict,
-            RespectNullableAnnotations = true,
-            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-            WriteIndented = true,
+            NumberHandling              = JsonNumberHandling.Strict,
+            RespectNullableAnnotations  = true,
+            UnmappedMemberHandling      = JsonUnmappedMemberHandling.Disallow,
+            WriteIndented               = true,
         };
         options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         return options;

@@ -7,55 +7,57 @@ namespace Parergon.App.Models.Templates.Studio;
 
 public sealed record StudioSaveTarget(string TemplateId, long ExpectedEntryVersion);
 
-public sealed record StudioSaveBaseline(TemplateSnapshot Snapshot, TemplateEntryMetadata Metadata,
+public sealed record StudioSaveBaseline(
+    TemplateSnapshot Snapshot,
+    TemplateEntryMetadata Metadata,
     TemplateLibraryDocument? PublishedDocument);
 
 /// <summary>An isolated editing session. Saving captures a candidate rather than sharing working state.</summary>
 public sealed partial class StudioDraft
 {
-    private readonly object _sync = new();
-    private readonly TemplateDocumentSerializer _serializer;
-    private readonly bool _openedBuiltIn;
-    private TemplateDefinition _definition;
-    private TemplateEntryMetadata _metadata;
-    private string _contentSignature;
-    private StudioSaveBaseline? _baseline;
-    private StudioSaveTarget? _saveTarget;
-    private ImmutableDictionary<string, string> _inputBuffers = ImmutableDictionary<string, string>.Empty;
-    private long _bindingGeneration;
-    private long _editRevision;
-    private StudioMetadataRevisions _metadataRevisions = new();
-    private bool _isClosed;
+    private readonly object                              _sync = new();
+    private readonly TemplateDocumentSerializer          _serializer;
+    private readonly bool                                _openedBuiltIn;
+    private          TemplateDefinition                  _definition;
+    private          TemplateEntryMetadata               _metadata;
+    private          string                              _contentSignature;
+    private          StudioSaveBaseline?                 _baseline;
+    private          StudioSaveTarget?                   _saveTarget;
+    private          ImmutableDictionary<string, string> _inputBuffers = ImmutableDictionary<string, string>.Empty;
+    private          long                                _bindingGeneration;
+    private          long                                _editRevision;
+    private          StudioMetadataRevisions             _metadataRevisions = new();
+    private          bool                                _isClosed;
 
     private StudioDraft(TemplateSnapshot snapshot, TemplateEntryMetadata metadata, TemplateOrigin? source,
-        TemplateLibraryDocument? published, TemplateDocumentSerializer serializer, bool copy = false, bool derivedFromBuiltIn = false)
+        TemplateLibraryDocument? published, TemplateDocumentSerializer serializer, bool copy = false,
+        bool derivedFromBuiltIn = false)
     {
         _serializer = serializer;
         var captured = serializer.DeserializeSnapshot(serializer.SerializeSnapshot(snapshot));
-        DraftId = Guid.NewGuid().ToString("N");
-        Source = source ?? new TemplateOrigin { DraftId = DraftId };
-        _definition = captured.Definition;
-        _metadata = Capture(metadata) with
-        {
-            Category = TemplateCategoryClassifier.Classify(_definition)
-        };
+        DraftId           = Guid.NewGuid().ToString("N");
+        Source            = source ?? new TemplateOrigin { DraftId = DraftId };
+        _definition       = captured.Definition;
+        _metadata         = Capture(metadata) with { Category = TemplateCategoryClassifier.Classify(_definition) };
         _contentSignature = captured.ContentHash.ToLowerInvariant();
         if (published is not null)
         {
-            _baseline = new(captured, _metadata, published);
+            _baseline      = new(captured, _metadata, published);
             _openedBuiltIn = published.Source == TemplateSourceKind.BuiltIn;
             if (!_openedBuiltIn)
             {
                 _saveTarget = new(published.TemplateId, published.EntryVersion);
             }
         }
+
         IsFromBuiltIn = _openedBuiltIn || derivedFromBuiltIn;
         if (copy)
         {
             // An untouched copy is clean: closing it leaves nothing behind in the library.
             _baseline = new(captured, _metadata, null);
-            IsCopy = true;
+            IsCopy    = true;
         }
+
         if (published is null)
         {
             InitialGeneratedName = _metadata.Name.Trim();
@@ -66,22 +68,19 @@ public sealed partial class StudioDraft
     /// Opens a library design as a new template of the user's, named <paramref name="copyName"/> and based on the
     /// source. Nothing is written until the first save, which creates the entry; later changes to the source are not followed.
     /// </summary>
-    public static StudioDraft CopyFromLibrary(TemplateLibraryDocument document, string copyName, TemplateDocumentSerializer? serializer = null)
+    public static StudioDraft CopyFromLibrary(TemplateLibraryDocument document, string copyName,
+        TemplateDocumentSerializer? serializer = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(copyName);
         serializer ??= new TemplateDocumentSerializer();
         var captured = serializer.Deserialize(serializer.Serialize(document));
         var origin = new TemplateOrigin
         {
-            TemplateId = captured.TemplateId,
-            TemplateName = captured.Name,
+            TemplateId      = captured.TemplateId,
+            TemplateName    = captured.Name,
             ContentRevision = captured.CurrentRevision.ContentRevision,
         };
-        var metadata = TemplateEntryMetadata.FromDocument(captured) with
-        {
-            Name = copyName.Trim(),
-            Origin = origin
-        };
+        var metadata = TemplateEntryMetadata.FromDocument(captured) with { Name = copyName.Trim(), Origin = origin };
         return new(captured.CurrentRevision.Snapshot, metadata, origin, null, serializer, copy: true,
             derivedFromBuiltIn: captured.Source == TemplateSourceKind.BuiltIn);
     }
@@ -91,22 +90,25 @@ public sealed partial class StudioDraft
     {
         get;
     }
+
     /// <summary>草稿最初是否来自内置模板（用于尚未保存入库前识别只读内置来源）。</summary>
     public bool IsFromBuiltIn
     {
         get;
     }
 
-    public static StudioDraft FromLibrary(TemplateLibraryDocument document, TemplateDocumentSerializer? serializer = null)
+    public static StudioDraft FromLibrary(TemplateLibraryDocument document,
+        TemplateDocumentSerializer? serializer = null)
     {
         serializer ??= new TemplateDocumentSerializer();
         var captured = serializer.Deserialize(serializer.Serialize(document));
-        return new(captured.CurrentRevision.Snapshot, TemplateEntryMetadata.FromDocument(captured), new TemplateOrigin
-        {
-            TemplateId = captured.TemplateId,
-            TemplateName = captured.Name,
-            ContentRevision = captured.CurrentRevision.ContentRevision,
-        }, captured, serializer);
+        return new(captured.CurrentRevision.Snapshot, TemplateEntryMetadata.FromDocument(captured),
+            new TemplateOrigin
+            {
+                TemplateId      = captured.TemplateId,
+                TemplateName    = captured.Name,
+                ContentRevision = captured.CurrentRevision.ContentRevision,
+            }, captured, serializer);
     }
 
     public static StudioDraft Create(TemplateSnapshot snapshot, TemplateEntryMetadata metadata,
@@ -117,15 +119,18 @@ public sealed partial class StudioDraft
     {
         get;
     }
+
     public TemplateOrigin Source
     {
         get;
     }
+
     /// <summary>创建未入库草稿时自动生成的初始名称，用于判断保存前是否仍保留了自动命名。</summary>
     public string? InitialGeneratedName
     {
         get;
     }
+
     public bool UsesInitialGeneratedName
     {
         get
@@ -133,10 +138,11 @@ public sealed partial class StudioDraft
             lock (_sync)
             {
                 return _saveTarget is null && InitialGeneratedName is { Length: > 0 } initial
-                && string.Equals(_metadata.Name.Trim(), initial, StringComparison.Ordinal);
+                                           && string.Equals(_metadata.Name.Trim(), initial, StringComparison.Ordinal);
             }
         }
     }
+
     public TemplateDefinition WorkingDefinition
     {
         get
@@ -147,8 +153,10 @@ public sealed partial class StudioDraft
             }
         }
     }
+
     /// <summary>The fields Gallery would offer for the working design; derived, never edited.</summary>
     public TemplateCapabilities WorkingCapabilities => TemplateCapabilityCatalog.Derive(WorkingDefinition);
+
     public TemplateEntryMetadata Metadata
     {
         get
@@ -159,6 +167,7 @@ public sealed partial class StudioDraft
             }
         }
     }
+
     public StudioSaveBaseline? Baseline
     {
         get
@@ -169,6 +178,7 @@ public sealed partial class StudioDraft
             }
         }
     }
+
     public StudioSaveTarget? SaveTarget
     {
         get
@@ -179,6 +189,7 @@ public sealed partial class StudioDraft
             }
         }
     }
+
     public long BindingGeneration
     {
         get
@@ -189,6 +200,7 @@ public sealed partial class StudioDraft
             }
         }
     }
+
     public long EditRevision
     {
         get
@@ -199,6 +211,7 @@ public sealed partial class StudioDraft
             }
         }
     }
+
     public bool IsClosed
     {
         get
@@ -209,6 +222,7 @@ public sealed partial class StudioDraft
             }
         }
     }
+
     public ImmutableDictionary<string, string> InputBuffers
     {
         get
@@ -219,6 +233,7 @@ public sealed partial class StudioDraft
             }
         }
     }
+
     public bool HasUnsavedChanges
     {
         get
@@ -226,18 +241,22 @@ public sealed partial class StudioDraft
             lock (_sync)
             {
                 return _inputBuffers.Count != 0 || _baseline is null
-                || !string.Equals(_contentSignature, _baseline.Snapshot.ContentHash, StringComparison.OrdinalIgnoreCase)
-                || !_metadata.HasSameValues(_baseline.Metadata);
+                                                || !string.Equals(_contentSignature, _baseline.Snapshot.ContentHash,
+                                                    StringComparison.OrdinalIgnoreCase)
+                                                || !_metadata.HasSameValues(_baseline.Metadata);
             }
         }
     }
 
-    internal SemaphoreSlim SaveGate { get; } = new(1, 1);
+    internal SemaphoreSlim SaveGate
+    {
+        get;
+    } = new(1, 1);
 
     public void UpdateContent(TemplateDefinition definition)
     {
         var capturedDefinition = Capture(definition);
-        var signature = ContentSignature(capturedDefinition);
+        var signature          = ContentSignature(capturedDefinition);
         lock (_sync)
         {
             EnsureOpen();
@@ -248,14 +267,11 @@ public sealed partial class StudioDraft
 
             var nextRevision = checked(_editRevision + 1);
             _definition = capturedDefinition;
-            var metadata = _metadata with
-            {
-                Category = TemplateCategoryClassifier.Classify(capturedDefinition)
-            };
+            var metadata = _metadata with { Category = TemplateCategoryClassifier.Classify(capturedDefinition) };
             TrackMetadataChanges(metadata, nextRevision);
-            _metadata = metadata;
+            _metadata         = metadata;
             _contentSignature = signature;
-            _editRevision = nextRevision;
+            _editRevision     = nextRevision;
             ClearHistory();
         }
     }
@@ -266,10 +282,7 @@ public sealed partial class StudioDraft
         lock (_sync)
         {
             EnsureOpen();
-            captured = captured with
-            {
-                Category = TemplateCategoryClassifier.Classify(_definition)
-            };
+            captured = captured with { Category = TemplateCategoryClassifier.Classify(_definition) };
             if (_metadata.HasSameValues(captured))
             {
                 return;
@@ -277,7 +290,7 @@ public sealed partial class StudioDraft
 
             var nextRevision = checked(_editRevision + 1);
             TrackMetadataChanges(captured, nextRevision);
-            _metadata = captured;
+            _metadata     = captured;
             _editRevision = nextRevision;
             ClearHistory();
         }
@@ -296,7 +309,7 @@ public sealed partial class StudioDraft
             }
 
             var nextInputRevision = checked(_inputRevision + 1);
-            _inputBuffers = _inputBuffers.SetItem(key, text);
+            _inputBuffers  = _inputBuffers.SetItem(key, text);
             _inputRevision = nextInputRevision;
         }
     }
@@ -313,7 +326,7 @@ public sealed partial class StudioDraft
             }
 
             var nextInputRevision = checked(_inputRevision + 1);
-            _inputBuffers = _inputBuffers.Remove(key);
+            _inputBuffers  = _inputBuffers.Remove(key);
             _inputRevision = nextInputRevision;
         }
     }
@@ -322,16 +335,18 @@ public sealed partial class StudioDraft
     public void RebindSaveTarget(StudioSaveTarget? target)
     {
         if (target is not null && (target.ExpectedEntryVersion < 1
-            || !Guid.TryParseExact(target.TemplateId, "N", out var id) || id == Guid.Empty
-            || id.ToString("N") != target.TemplateId))
+                                   || !Guid.TryParseExact(target.TemplateId, "N", out var id) || id == Guid.Empty
+                                   || id.ToString("N") != target.TemplateId))
         {
-            throw new ArgumentException("A save target requires a user template identity and a positive entry version.", nameof(target));
+            throw new ArgumentException("A save target requires a user template identity and a positive entry version.",
+                nameof(target));
         }
+
         lock (_sync)
         {
             EnsureOpen();
             _bindingGeneration = checked(_bindingGeneration + 1);
-            _saveTarget = target;
+            _saveTarget        = target;
         }
     }
 
@@ -345,7 +360,7 @@ public sealed partial class StudioDraft
             }
 
             _bindingGeneration = checked(_bindingGeneration + 1);
-            _isClosed = true;
+            _isClosed          = true;
             ClearHistory();
         }
     }
@@ -365,9 +380,13 @@ public sealed partial class StudioDraft
                 ? new TemplateOrigin
                 {
                     TemplateId = target.TemplateId,
-                    TemplateName = _baseline?.PublishedDocument?.TemplateId == target.TemplateId ? _baseline.PublishedDocument.Name : null,
+                    TemplateName =
+                        _baseline?.PublishedDocument?.TemplateId == target.TemplateId
+                            ? _baseline.PublishedDocument.Name
+                            : null,
                     ContentRevision = _baseline?.PublishedDocument?.TemplateId == target.TemplateId
-                        ? _baseline.PublishedDocument.CurrentRevision.ContentRevision : null,
+                        ? _baseline.PublishedDocument.CurrentRevision.ContentRevision
+                        : null,
                 }
                 : Source;
             return new(DraftId, _bindingGeneration, _saveTarget, snapshot, Capture(_metadata), origin,
@@ -382,7 +401,8 @@ public sealed partial class StudioDraft
             EnsureOpen();
             if (!MatchesBinding(capture))
             {
-                throw new InvalidOperationException("The captured save binding is stale. Save again from the current draft.");
+                throw new InvalidOperationException(
+                    "The captured save binding is stale. Save again from the current draft.");
             }
         }
     }
@@ -398,20 +418,22 @@ public sealed partial class StudioDraft
 
             var writtenMetadata = TemplateEntryMetadata.FromDocument(document);
             var nextGeneration = _saveTarget?.TemplateId == document.TemplateId
-                ? _bindingGeneration : checked(_bindingGeneration + 1);
+                ? _bindingGeneration
+                : checked(_bindingGeneration + 1);
             _metadata = MergeMetadata(_metadata, writtenMetadata, _metadataRevisions, capture.MetadataRevisions) with
             {
                 Category = TemplateCategoryClassifier.Classify(_definition),
             };
-            _baseline = new(document.CurrentRevision.Snapshot, writtenMetadata, document);
-            _saveTarget = new(document.TemplateId, document.EntryVersion);
+            _baseline          = new(document.CurrentRevision.Snapshot, writtenMetadata, document);
+            _saveTarget        = new(document.TemplateId, document.EntryVersion);
             _bindingGeneration = nextGeneration;
             return true;
         }
     }
 
     private bool MatchesBinding(StudioSaveCapture capture) => capture.DraftId == DraftId
-        && capture.BindingGeneration == _bindingGeneration && capture.Target == _saveTarget;
+                                                              && capture.BindingGeneration == _bindingGeneration &&
+                                                              capture.Target == _saveTarget;
 
     private void EnsureOpen()
     {
@@ -444,44 +466,63 @@ public sealed partial class StudioDraft
 
     private static TemplateEntryMetadata MergeMetadata(TemplateEntryMetadata current, TemplateEntryMetadata written,
         StudioMetadataRevisions currentRevisions, StudioMetadataRevisions capturedRevisions) => current with
-        {
-            Name = currentRevisions.Name == capturedRevisions.Name ? written.Name : current.Name,
-            Description = currentRevisions.Description == capturedRevisions.Description ? written.Description : current.Description,
-            Tags = currentRevisions.Tags == capturedRevisions.Tags ? written.Tags : current.Tags,
-            Category = currentRevisions.Category == capturedRevisions.Category ? written.Category : current.Category,
-            ThumbnailId = currentRevisions.ThumbnailId == capturedRevisions.ThumbnailId ? written.ThumbnailId : current.ThumbnailId,
-            Origin = currentRevisions.Origin == capturedRevisions.Origin ? written.Origin : current.Origin,
-        };
+    {
+        Name = currentRevisions.Name == capturedRevisions.Name ? written.Name : current.Name,
+        Description =
+        currentRevisions.Description == capturedRevisions.Description ? written.Description : current.Description,
+        Tags = currentRevisions.Tags == capturedRevisions.Tags ? written.Tags : current.Tags,
+        Category = currentRevisions.Category == capturedRevisions.Category ? written.Category : current.Category,
+        ThumbnailId =
+        currentRevisions.ThumbnailId == capturedRevisions.ThumbnailId ? written.ThumbnailId : current.ThumbnailId,
+        Origin = currentRevisions.Origin == capturedRevisions.Origin ? written.Origin : current.Origin,
+    };
 }
 
-internal sealed record StudioSaveCapture(string DraftId, long BindingGeneration, StudioSaveTarget? Target,
-    TemplateSnapshot Snapshot, TemplateEntryMetadata Metadata, TemplateOrigin NewEntryOrigin, bool RequiresSaveAs,
+internal sealed record StudioSaveCapture(
+    string DraftId,
+    long BindingGeneration,
+    StudioSaveTarget? Target,
+    TemplateSnapshot Snapshot,
+    TemplateEntryMetadata Metadata,
+    TemplateOrigin NewEntryOrigin,
+    bool RequiresSaveAs,
     StudioMetadataRevisions MetadataRevisions);
 
 internal sealed record StudioMetadataRevisions
 {
     public long Name
     {
-        get; init;
+        get;
+        init;
     }
+
     public long Description
     {
-        get; init;
+        get;
+        init;
     }
+
     public long Tags
     {
-        get; init;
+        get;
+        init;
     }
+
     public long Category
     {
-        get; init;
+        get;
+        init;
     }
+
     public long ThumbnailId
     {
-        get; init;
+        get;
+        init;
     }
+
     public long Origin
     {
-        get; init;
+        get;
+        init;
     }
 }

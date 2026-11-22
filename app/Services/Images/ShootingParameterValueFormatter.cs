@@ -13,7 +13,8 @@ public static class ShootingParameterValueFormatter
     public static string? FormatAperture(double? value) => FormatPositiveDouble(value, 1, "0.0");
 
     public static string? FormatIso(int? value) => value is > 0
-        ? value.Value.ToString(CultureInfo.InvariantCulture) : null;
+        ? value.Value.ToString(CultureInfo.InvariantCulture)
+        : null;
 
     public static string? FormatShutterSpeed(decimal? seconds)
     {
@@ -25,7 +26,7 @@ public static class ShootingParameterValueFormatter
         var value = seconds.Value;
         if (value < 1m)
         {
-            var reciprocal = 1m / value;
+            var reciprocal  = 1m / value;
             var denominator = decimal.Round(reciprocal, 0, MidpointRounding.AwayFromZero);
             if (decimal.Abs(reciprocal - denominator) / reciprocal <= 0.005m)
             {
