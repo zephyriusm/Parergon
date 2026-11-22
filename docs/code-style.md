@@ -8,7 +8,7 @@
 
 | 语言 / 文件类型 | 版本 / 标准基线 | 缩进 / 行宽 / 换行 | 大括号与核心风格 | 配置真源 | 检查 / 格式化工具 |
 | --- | --- | --- | --- | --- | --- |
-| **C#**（`.cs`） | **C# 14.0** / **.NET 10**（`net10.0`，SDK `10.0.100`） | 4 空格 / LF | **Allman**（全换行，强制大括号，file-scoped `namespace`） | [`.editorconfig`](../.editorconfig)、[`Directory.Build.props`](../Directory.Build.props) | `dotnet format` |
+| **C#**（`.cs`） | **C# 14.0** / **.NET 10**（`net10.0`，SDK `10.0.100`） | 4 空格 / LF | **Allman**（全换行，强制大括号，file-scoped `namespace`，ReSharper 纵列对齐） | [`.editorconfig`](../.editorconfig)、[`Directory.Build.props`](../Directory.Build.props) | `jb cleanupcode`、ReSharper（VS Code）、`dotnet format` |
 | **Avalonia XAML**（`.axaml`） | **Avalonia 12.1.0** + **Semi.Avalonia 12.1.0.1** | 4 空格 / 100 列 / LF | 编译绑定（`x:DataType`）、按组排序属性、`/>` 前留空格 | [`Settings.XamlStyler`](../Settings.XamlStyler)、[`.editorconfig`](../.editorconfig) | `dotnet xstyler` |
 | **C++**（`.cpp` / `.h`） | **C++20**（`cxx_std_20`，关闭编译器扩展） | 4 空格 / 100 列 / LF | **K&R 拓展**（函数 `{` 换行，其余同行）；`*`/`&` 右对齐；纵列对齐 | [`.clang-format`](../.clang-format)、[`.clang-tidy`](../.clang-tidy) | `clang-format`、`clang-tidy` |
 | **C**（`.c` / `.h`） | **C11**（`C_STANDARD 11`，严格模式） | 4 空格 / 100 列 / LF | **K&R 拓展**（函数 `{` 换行，其余同行）；`*` 右对齐；纵列对齐 | [`.clang-format`](../.clang-format)、[`.clang-tidy`](../.clang-tidy) | `clang-format`、`clang-tidy` |
@@ -48,6 +48,9 @@
 - **命名空间与 `using`**：
     - 统一使用文件范围命名空间（`namespace Parergon.App...;`）。
     - `using` 指令置于命名空间外部，`System.*` 命名空间排在最前（`dotnet_sort_system_directives_first = true`），不留空行分隔组。
+- **ReSharper 纵列对齐（对应 [`.editorconfig`](../.editorconfig)）**：
+    - 通过 JetBrains ReSharper 引擎（VS Code ReSharper 扩展与命令行 `jb cleanupcode` 共用）开启相邻行的**字段、属性、局部变量及赋值/初始化器**列对齐（`resharper_csharp_int_align_fields/properties/variables/assignments = true` 及 `fix_in_adjacent = true`）；**遇空行自动断开对齐组**。
+    - 方法参数、行尾注释与 `switch` 分支列对齐暂不启用；为避免 `dotnet format` 冲掉 ReSharper 排出的列对齐空格，Roslyn 的 `csharp_space_around_binary_operators` 与 `csharp_space_around_declaration_statements` 设为 `ignore`。
 - **`var` 使用**：类型在右侧明显可见时（如 `new Foo()`、字面量转换或显式构造）使用 `var`；内置基础类型及右侧不明显时优先写明具体类型。
 
 ### 3. 命名规范
@@ -241,7 +244,7 @@ inline void process(const PixelBuffer &buffer, std::span<const std::byte> extra)
 ### 3. Inno Setup / JSON / YAML / XML / Markdown
 
 - **Inno Setup（`packaging/windows/Parergon.iss`）**：使用 4 空格缩进与 LF 换行，版本号、路径与签名开关全部由 CMake 打包阶段通过 `/D` 参数注入。
-- **JSON 与 XML/Plist/MSBuild**：统一 **4 空格缩进**与 LF 换行；模板定义遵循 [`templates/template.schema.json`](../templates/template.schema.json)（该 Schema 由模板表生成，禁止手改）。
+- **JSON 与 XML/Plist/MSBuild**：统一 **4 空格缩进**与 LF 换行（模板文件与 Schema 由 [`PositionedJson`](../app/Services/Templates/Documents/Compact/PositionedJson.cs) 按 4 空格紧凑输出）；模板定义遵循 [`templates/template.schema.json`](../templates/template.schema.json)（该 Schema 由模板表生成，禁止手改）。
 - **Markdown（`docs/`）**：按稳定主题维护（见[构建指南](building.md#阅读入口)），4 空格列表/代码块缩进，保持相对链接有效。
 
 ## 七、本地校验与存量格式化流程
@@ -250,11 +253,14 @@ inline void process(const PixelBuffer &buffer, std::span<const std::byte> extra)
 
 以下示例均在仓库根目录通过 Git Bash（Windows）或终端（macOS / Linux）执行，且始终避开 `third_party/` 与 `build/`：
 
-- **C#（只检不改 / 自动格式化）**：
+- **C#（ReSharper 列对齐 + `dotnet format` 空白/大括号校验）**：
+    - 在 VS Code 中将 `.cs` 默认格式化程序设为 **JetBrains ReSharper**，保存或执行格式化时会自动读取 [`.editorconfig`](../.editorconfig) 执行列对齐。
+    - 命令行批量排版与只读基线校验命令如下：
 
 ```sh
-dotnet format Parergon.slnx --no-restore --verify-no-changes
-dotnet format Parergon.slnx --no-restore
+jb cleanupcode --profile="Built-in: Reformat Code" --include="app/**/*.cs;tests/**/*.cs" Parergon.slnx
+dotnet format whitespace Parergon.slnx --no-restore --verify-no-changes
+dotnet format style Parergon.slnx --no-restore --severity warn --diagnostics IDE0011 IDE0161 IDE0065 --verify-no-changes
 ```
 
 - **C / C++（Windows VS 2022 LLVM 工具链，只检不改 / 原位格式化）**：
