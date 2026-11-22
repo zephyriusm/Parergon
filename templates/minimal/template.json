@@ -1,25 +1,25 @@
 {
-  "$schema": "../template.schema.json",
-  "formatVersion": 9,
-  "id": "builtin.minimal-v8",
-  "name": "Minimal",
-  "category": "frame",
-  "tags": ["minimal", "border"],
-  "thumbnailId": "v8.minimal",
-  "background": "#FFFFFFFF",
-  "textStyle": {
-    "font": "montserrat",
-    "weight": "regular",
-    "slant": "normal",
-    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
-    "fontSize": 16,
-    "lineHeight": "natural",
-    "color": "#FF222222"
-  },
-  "frame": {
-    "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-    "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-    "bottom": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-    "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
-  }
+    "$schema": "../template.schema.json",
+    "formatVersion": 9,
+    "id": "builtin.minimal-v8",
+    "name": "Minimal",
+    "category": "frame",
+    "tags": ["minimal", "border"],
+    "thumbnailId": "v8.minimal",
+    "background": "#FFFFFFFF",
+    "textStyle": {
+        "font": "montserrat",
+        "weight": "regular",
+        "slant": "normal",
+        "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+        "fontSize": 16,
+        "lineHeight": "natural",
+        "color": "#FF222222"
+    },
+    "frame": {
+        "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "bottom": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
+    }
 }

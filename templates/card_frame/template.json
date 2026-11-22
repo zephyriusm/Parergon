@@ -1,53 +1,49 @@
 {
-  "$schema": "../template.schema.json",
-  "formatVersion": 9,
-  "id": "builtin.card-frame-v8",
-  "name": "Card Frame",
-  "category": "horizontal",
-  "tags": ["card", "camera"],
-  "thumbnailId": "v8.card-frame",
-  "canvas": { "photoCornerRadius": 4 },
-  "background": "#FFFFFFFF",
-  "textStyle": {
-    "font": "montserrat",
-    "weight": "regular",
-    "slant": "normal",
-    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
-    "fontSize": 16,
-    "lineHeight": "natural",
-    "color": "#FF222222"
-  },
-  "frame": {
-    "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-    "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-    "bottom": {
-      "kind": "infoBar",
-      "id": "card-info",
-      "inset": 14,
-      "background": "#FFFFFFFF",
-      "thickness": 80,
-      "root": {
-        "kind": "container",
-        "id": "card-root",
-        "layout": "horizontal",
-        "gap": 18,
-        "mainAlign": "center",
-        "children": [
-          { "kind": "logo",
-            "id": "card-logo",
-            "size": {"height": 36 },
-            "source": "auto"
-          },
-          {
-            "kind": "text",
-            "id": "card-camera",
-            "textStyle": { "weight": "bold", "fontSize": 26 },
-            "content": [{ "kind": "field", "field": "camera.make" }],
-            "separator": "  "
-          }
-        ]
-      }
+    "$schema": "../template.schema.json",
+    "formatVersion": 9,
+    "id": "builtin.card-frame-v8",
+    "name": "Card Frame",
+    "category": "horizontal",
+    "tags": ["card", "camera"],
+    "thumbnailId": "v8.card-frame",
+    "canvas": { "photoCornerRadius": 4 },
+    "background": "#FFFFFFFF",
+    "textStyle": {
+        "font": "montserrat",
+        "weight": "regular",
+        "slant": "normal",
+        "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+        "fontSize": 16,
+        "lineHeight": "natural",
+        "color": "#FF222222"
     },
-    "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
-  }
+    "frame": {
+        "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "bottom": {
+            "kind": "infoBar",
+            "id": "card-info",
+            "inset": 14,
+            "background": "#FFFFFFFF",
+            "thickness": 80,
+            "root": {
+                "kind": "container",
+                "id": "card-root",
+                "layout": "horizontal",
+                "gap": 18,
+                "mainAlign": "center",
+                "children": [
+                    { "kind": "logo", "id": "card-logo", "size": { "height": 36 }, "source": "auto" },
+                    {
+                        "kind": "text",
+                        "id": "card-camera",
+                        "textStyle": { "weight": "bold", "fontSize": 26 },
+                        "content": [{ "kind": "field", "field": "camera.make" }],
+                        "separator": "  "
+                    }
+                ]
+            }
+        },
+        "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
+    }
 }

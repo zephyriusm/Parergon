@@ -519,51 +519,55 @@ hash 输入仅 `{ definition }` 的规范 JSON，取库内保存的完整写法�
 
 ```json
 {
-  "$schema": "../template.schema.json",
-  "formatVersion": 9,
-  "id": "builtin.sample",
-  "name": "Sample",
-  "thumbnailId": "sample",
-  "background": "#FFFFFFFF",
-  "textStyle": {
-    "font": "montserrat",
-    "weight": "regular",
-    "slant": "normal",
-    "fallbackFonts": ["source-han-sans-sc"],
-    "fontSize": 16,
-    "lineHeight": "natural",
-    "color": "#FF111111"
-  },
-  "frame": {
-    "bottom": {
-      "kind": "infoBar",
-      "id": "camera-info",
-      "inset": { "x": 24, "y": 16 },
-      "background": "#FFFFFFFF",
-      "thickness": { "kind": "content", "min": 92 },
-      "root": {
-        "kind": "container",
-        "id": "root",
-        "layout": "horizontal",
-        "gap": 24,
-        "children": [
-          { "kind": "text", "id": "model", "content": [{ "kind": "field", "field": "camera.model" }] },
-          {
-            "kind": "text",
-            "id": "aperture",
-            "content": [
-              {
-                "kind": "field",
-                "field": "exposure.aperture",
-                "formatter": { "kind": "number", "format": "0.#" }
-              }
-            ],
-            "label": { "text": "F", "box": "outline" }
-          }
-        ]
-      }
+    "$schema": "../template.schema.json",
+    "formatVersion": 9,
+    "id": "builtin.sample",
+    "name": "Sample",
+    "thumbnailId": "sample",
+    "background": "#FFFFFFFF",
+    "textStyle": {
+        "font": "montserrat",
+        "weight": "regular",
+        "slant": "normal",
+        "fallbackFonts": ["source-han-sans-sc"],
+        "fontSize": 16,
+        "lineHeight": "natural",
+        "color": "#FF111111"
+    },
+    "frame": {
+        "bottom": {
+            "kind": "infoBar",
+            "id": "camera-info",
+            "inset": { "x": 24, "y": 16 },
+            "background": "#FFFFFFFF",
+            "thickness": { "kind": "content", "min": 92 },
+            "root": {
+                "kind": "container",
+                "id": "root",
+                "layout": "horizontal",
+                "gap": 24,
+                "children": [
+                    {
+                        "kind": "text",
+                        "id": "model",
+                        "content": [{ "kind": "field", "field": "camera.model" }]
+                    },
+                    {
+                        "kind": "text",
+                        "id": "aperture",
+                        "content": [
+                            {
+                                "kind": "field",
+                                "field": "exposure.aperture",
+                                "formatter": { "kind": "number", "format": "0.#" }
+                            }
+                        ],
+                        "label": { "text": "F", "box": "outline" }
+                    }
+                ]
+            }
+        }
     }
-  }
 }
 ```
 

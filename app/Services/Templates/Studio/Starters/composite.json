@@ -1,142 +1,142 @@
 {
-  "formatVersion": 9,
-  "canvas": { "photoCornerRadius": 4 },
-  "background": "#FFFFFFFF",
-  "textStyle": {
-    "font": "montserrat",
-    "weight": "regular",
-    "slant": "normal",
-    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
-    "fontSize": 16,
-    "lineHeight": "natural",
-    "color": "#FF111111"
-  },
-  "frame": {
-    "top": { "kind": "border", "thickness": 32, "color": "#FFFFFFFF" },
-    "right": { "kind": "border", "thickness": 32, "color": "#FFFFFFFF" },
-    "bottom": {
-      "kind": "infoBar",
-      "id": "bottom-info",
-      "inset": { "x": 32, "y": 20 },
-      "background": "#FFFFFFFF",
-      "thickness": { "kind": "content", "min": 80, "max": 200 },
-      "root": {
-        "kind": "container",
-        "id": "bottom-info-root",
-        "layout": "horizontal",
-        "gap": 24,
-        "children": [
-          {
-            "kind": "container",
-            "id": "bottom-info-identity",
-            "size": { "width": "fill" },
-            "layout": "vertical",
-            "gap": 6,
-            "crossAlign": "start",
-            "asCard": true,
-            "children": [
-              {
-                "kind": "text",
-                "id": "bottom-info-camera",
-                "textStyle": { "weight": "bold", "fontSize": 18 },
-                "content": [{ "kind": "field", "field": "camera.model" }]
-              },
-              {
-                "kind": "text",
-                "id": "bottom-info-lens",
-                "textStyle": { "fontSize": 15 },
-                "content": [{ "kind": "field", "field": "lens.model" }]
-              }
-            ]
-          },
-          {
-            "kind": "container",
-            "id": "bottom-info-capture",
-            "layout": "vertical",
-            "gap": 6,
-            "crossAlign": "end",
-            "asCard": true,
-            "children": [
-              {
-                "kind": "text",
-                "id": "bottom-info-exposure",
-                "textStyle": { "weight": "bold", "fontSize": 18 },
-                "content": [
-                  {
-                    "kind": "field",
-                    "field": "exposure.focalLength",
-                    "formatter": { "kind": "number", "format": "0.#", "unit": "mm" }
-                  },
-                  {
-                    "kind": "field",
-                    "field": "exposure.aperture",
-                    "formatter": { "kind": "number", "format": "0.#" },
-                    "prefix": "f/"
-                  },
-                  {
-                    "kind": "field",
-                    "field": "exposure.shutterSpeed",
-                    "formatter": "shutterSpeed",
-                    "suffix": "s"
-                  },
-                  {
-                    "kind": "field",
-                    "field": "exposure.iso",
-                    "formatter": { "kind": "number", "format": "0" },
-                    "prefix": "ISO"
-                  }
-                ],
-                "separator": "  "
-              },
-              {
-                "kind": "text",
-                "id": "bottom-info-time",
-                "textStyle": { "fontSize": 15 },
-                "content": [
-                  {
-                    "kind": "field",
-                    "field": "capture.dateTimeOriginal",
-                    "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm" }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
+    "formatVersion": 9,
+    "canvas": { "photoCornerRadius": 4 },
+    "background": "#FFFFFFFF",
+    "textStyle": {
+        "font": "montserrat",
+        "weight": "regular",
+        "slant": "normal",
+        "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+        "fontSize": 16,
+        "lineHeight": "natural",
+        "color": "#FF111111"
     },
-    "left": { "kind": "border", "thickness": 32, "color": "#FFFFFFFF" }
-  },
-  "overlays": [
-    {
-      "id": "corner-time",
-      "background": "#00000000",
-      "textStyle": { "color": "#FFFFFFFF" },
-      "reference": "photo",
-      "clip": "reference",
-      "anchor": "bottomRight",
-      "offset": { "x": -32, "y": -32 },
-      "root": {
-        "kind": "container",
-        "id": "corner-time-root",
-        "layout": "vertical",
-        "gap": 4,
-        "crossAlign": "end",
-        "children": [
-          {
-            "kind": "text",
-            "id": "corner-time-text",
-            "textStyle": { "fontSize": 18 },
-            "content": [
-              {
-                "kind": "field",
-                "field": "capture.dateTimeOriginal",
-                "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm" }
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ]
+    "frame": {
+        "top": { "kind": "border", "thickness": 32, "color": "#FFFFFFFF" },
+        "right": { "kind": "border", "thickness": 32, "color": "#FFFFFFFF" },
+        "bottom": {
+            "kind": "infoBar",
+            "id": "bottom-info",
+            "inset": { "x": 32, "y": 20 },
+            "background": "#FFFFFFFF",
+            "thickness": { "kind": "content", "min": 80, "max": 200 },
+            "root": {
+                "kind": "container",
+                "id": "bottom-info-root",
+                "layout": "horizontal",
+                "gap": 24,
+                "children": [
+                    {
+                        "kind": "container",
+                        "id": "bottom-info-identity",
+                        "size": { "width": "fill" },
+                        "layout": "vertical",
+                        "gap": 6,
+                        "crossAlign": "start",
+                        "asCard": true,
+                        "children": [
+                            {
+                                "kind": "text",
+                                "id": "bottom-info-camera",
+                                "textStyle": { "weight": "bold", "fontSize": 18 },
+                                "content": [{ "kind": "field", "field": "camera.model" }]
+                            },
+                            {
+                                "kind": "text",
+                                "id": "bottom-info-lens",
+                                "textStyle": { "fontSize": 15 },
+                                "content": [{ "kind": "field", "field": "lens.model" }]
+                            }
+                        ]
+                    },
+                    {
+                        "kind": "container",
+                        "id": "bottom-info-capture",
+                        "layout": "vertical",
+                        "gap": 6,
+                        "crossAlign": "end",
+                        "asCard": true,
+                        "children": [
+                            {
+                                "kind": "text",
+                                "id": "bottom-info-exposure",
+                                "textStyle": { "weight": "bold", "fontSize": 18 },
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.focalLength",
+                                        "formatter": { "kind": "number", "format": "0.#", "unit": "mm" }
+                                    },
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.aperture",
+                                        "formatter": { "kind": "number", "format": "0.#" },
+                                        "prefix": "f/"
+                                    },
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.shutterSpeed",
+                                        "formatter": "shutterSpeed",
+                                        "suffix": "s"
+                                    },
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.iso",
+                                        "formatter": { "kind": "number", "format": "0" },
+                                        "prefix": "ISO"
+                                    }
+                                ],
+                                "separator": "  "
+                            },
+                            {
+                                "kind": "text",
+                                "id": "bottom-info-time",
+                                "textStyle": { "fontSize": 15 },
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "capture.dateTimeOriginal",
+                                        "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm" }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        "left": { "kind": "border", "thickness": 32, "color": "#FFFFFFFF" }
+    },
+    "overlays": [
+        {
+            "id": "corner-time",
+            "background": "#00000000",
+            "textStyle": { "color": "#FFFFFFFF" },
+            "reference": "photo",
+            "clip": "reference",
+            "anchor": "bottomRight",
+            "offset": { "x": -32, "y": -32 },
+            "root": {
+                "kind": "container",
+                "id": "corner-time-root",
+                "layout": "vertical",
+                "gap": 4,
+                "crossAlign": "end",
+                "children": [
+                    {
+                        "kind": "text",
+                        "id": "corner-time-text",
+                        "textStyle": { "fontSize": 18 },
+                        "content": [
+                            {
+                                "kind": "field",
+                                "field": "capture.dateTimeOriginal",
+                                "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm" }
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
 }

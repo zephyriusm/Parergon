@@ -1,157 +1,164 @@
 {
-  "$schema": "../template.schema.json",
-  "formatVersion": 9,
-  "id": "builtin.classic-camera-v8",
-  "name": "Classic Camera",
-  "category": "horizontal",
-  "tags": ["camera", "classic"],
-  "thumbnailId": "v8.classic-camera",
-  "canvas": { "photoCornerRadius": 4 },
-  "background": "#FFFFFFFF",
-  "textStyle": {
-    "font": "montserrat",
-    "weight": "regular",
-    "slant": "normal",
-    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
-    "fontSize": 16,
-    "lineHeight": "natural",
-    "color": "#FF222222"
-  },
-  "frame": {
-    "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-    "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-    "bottom": {
-      "kind": "infoBar",
-      "id": "classic-info",
-      "inset": { "x": 8, "y": 12 },
-      "background": "#FFFFFFFF",
-      "thickness": 80,
-      "root": {
-        "kind": "container",
-        "id": "classic-root",
-        "layout": "horizontal",
-        "gap": 24,
-        "children": [
-          {
-            "kind": "container",
-            "id": "identity-group",
-            "size": { "width": "fill" },
-            "layout": "vertical",
-            "gap": 8,
-            "crossAlign": "start",
-            "asCard": true,
-            "children": [
-              {
-                "kind": "text",
-                "id": "lens-model",
-                "textStyle": { "weight": "bold", "fontSize": 18 },
-                "content": [{ "kind": "field", "field": "lens.model" }],
-                "separator": "  "
-              },
-              {
-                "kind": "text",
-                "id": "camera-model",
-                "textStyle": { "fontSize": 16 },
-                "content": [{ "kind": "field", "field": "camera.model" }],
-                "separator": "  "
-              }
-            ]
-          },
-          {
-            "kind": "container",
-            "id": "capture-group",
-            "layout": "horizontal",
-            "gap": 20,
-            "children": [
-              {
-                "kind": "container",
-                "id": "camera-brand",
-                "textStyle": { "fontSize": 32, "color": "#FF9A9A9A" },
-                "layout": "horizontal",
-                "gap": 20,
-                "separator": "|",
-                "children": [
-                  {
-                    "kind": "logo",
-                    "id": "camera-logo",
-                    "size": {"height": 42 },
-                    "source": "auto"
-                  },
-                  {
-                    "kind": "logo",
-                    "id": "camera-logo-secondary",
-                    "size": {"height": 42 },
-                    "source": "none"
-                  }
-                ]
-              },
-              {
-                "kind": "rule",
-                "id": "capture-divider",
-                "size": { "width": 1, "height": 56 },
-                "direction": "vertical",
-                "strokeWidth": 1,
-                "color": "#FFA6A6A6"
-              },
-              {
-                "kind": "container",
-                "id": "metadata-group",
-                "layout": "vertical",
-                "gap": 8,
-                "crossAlign": "start",
-                "asCard": true,
-                "children": [
-                  {
-                    "kind": "text",
-                    "id": "exposure",
-                    "textStyle": { "weight": "bold", "fontSize": 18 },
-                    "content": [
-                      {
-                        "kind": "field",
-                        "field": "exposure.focalLength",
-                        "formatter": { "kind": "number", "format": "0.#", "unit": "mm" }
-                      },
-                      {
-                        "kind": "field",
-                        "field": "exposure.aperture",
-                        "formatter": { "kind": "number", "format": "0.#" },
-                        "prefix": "f/"
-                      },
-                      {
-                        "kind": "field",
-                        "field": "exposure.shutterSpeed",
-                        "formatter": "shutterSpeed",
-                        "suffix": "s"
-                      },
-                      {
-                        "kind": "field",
-                        "field": "exposure.iso",
-                        "formatter": { "kind": "number", "format": "0" },
-                        "prefix": "ISO"
-                      }
-                    ],
-                    "separator": "  "
-                  },
-                  {
-                    "kind": "text",
-                    "id": "capture-time",
-                    "textStyle": { "fontSize": 16 },
-                    "content": [
-                      {
-                        "kind": "field",
-                        "field": "capture.dateTimeOriginal",
-                        "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm" }
-                      }
-                    ],
-                    "separator": "  "
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
+    "$schema": "../template.schema.json",
+    "formatVersion": 9,
+    "id": "builtin.classic-camera-v8",
+    "name": "Classic Camera",
+    "category": "horizontal",
+    "tags": ["camera", "classic"],
+    "thumbnailId": "v8.classic-camera",
+    "canvas": { "photoCornerRadius": 4 },
+    "background": "#FFFFFFFF",
+    "textStyle": {
+        "font": "montserrat",
+        "weight": "regular",
+        "slant": "normal",
+        "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+        "fontSize": 16,
+        "lineHeight": "natural",
+        "color": "#FF222222"
     },
-    "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
-  }
+    "frame": {
+        "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "bottom": {
+            "kind": "infoBar",
+            "id": "classic-info",
+            "inset": { "x": 8, "y": 12 },
+            "background": "#FFFFFFFF",
+            "thickness": 80,
+            "root": {
+                "kind": "container",
+                "id": "classic-root",
+                "layout": "horizontal",
+                "gap": 24,
+                "children": [
+                    {
+                        "kind": "container",
+                        "id": "identity-group",
+                        "size": { "width": "fill" },
+                        "layout": "vertical",
+                        "gap": 8,
+                        "crossAlign": "start",
+                        "asCard": true,
+                        "children": [
+                            {
+                                "kind": "text",
+                                "id": "lens-model",
+                                "textStyle": { "weight": "bold", "fontSize": 18 },
+                                "content": [{ "kind": "field", "field": "lens.model" }],
+                                "separator": "  "
+                            },
+                            {
+                                "kind": "text",
+                                "id": "camera-model",
+                                "textStyle": { "fontSize": 16 },
+                                "content": [{ "kind": "field", "field": "camera.model" }],
+                                "separator": "  "
+                            }
+                        ]
+                    },
+                    {
+                        "kind": "container",
+                        "id": "capture-group",
+                        "layout": "horizontal",
+                        "gap": 20,
+                        "children": [
+                            {
+                                "kind": "container",
+                                "id": "camera-brand",
+                                "textStyle": { "fontSize": 32, "color": "#FF9A9A9A" },
+                                "layout": "horizontal",
+                                "gap": 20,
+                                "separator": "|",
+                                "children": [
+                                    {
+                                        "kind": "logo",
+                                        "id": "camera-logo",
+                                        "size": { "height": 42 },
+                                        "source": "auto"
+                                    },
+                                    {
+                                        "kind": "logo",
+                                        "id": "camera-logo-secondary",
+                                        "size": { "height": 42 },
+                                        "source": "none"
+                                    }
+                                ]
+                            },
+                            {
+                                "kind": "rule",
+                                "id": "capture-divider",
+                                "size": { "width": 1, "height": 56 },
+                                "direction": "vertical",
+                                "strokeWidth": 1,
+                                "color": "#FFA6A6A6"
+                            },
+                            {
+                                "kind": "container",
+                                "id": "metadata-group",
+                                "layout": "vertical",
+                                "gap": 8,
+                                "crossAlign": "start",
+                                "asCard": true,
+                                "children": [
+                                    {
+                                        "kind": "text",
+                                        "id": "exposure",
+                                        "textStyle": { "weight": "bold", "fontSize": 18 },
+                                        "content": [
+                                            {
+                                                "kind": "field",
+                                                "field": "exposure.focalLength",
+                                                "formatter": {
+                                                    "kind": "number",
+                                                    "format": "0.#",
+                                                    "unit": "mm"
+                                                }
+                                            },
+                                            {
+                                                "kind": "field",
+                                                "field": "exposure.aperture",
+                                                "formatter": { "kind": "number", "format": "0.#" },
+                                                "prefix": "f/"
+                                            },
+                                            {
+                                                "kind": "field",
+                                                "field": "exposure.shutterSpeed",
+                                                "formatter": "shutterSpeed",
+                                                "suffix": "s"
+                                            },
+                                            {
+                                                "kind": "field",
+                                                "field": "exposure.iso",
+                                                "formatter": { "kind": "number", "format": "0" },
+                                                "prefix": "ISO"
+                                            }
+                                        ],
+                                        "separator": "  "
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "id": "capture-time",
+                                        "textStyle": { "fontSize": 16 },
+                                        "content": [
+                                            {
+                                                "kind": "field",
+                                                "field": "capture.dateTimeOriginal",
+                                                "formatter": {
+                                                    "kind": "dateTime",
+                                                    "format": "yyyy-MM-dd HH:mm"
+                                                }
+                                            }
+                                        ],
+                                        "separator": "  "
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
+    }
 }

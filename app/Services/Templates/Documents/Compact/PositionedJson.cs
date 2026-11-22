@@ -268,7 +268,7 @@ internal static class PositionedJson
     }
 
     /// <summary>
-    /// Writes the one canonical text of a tree: two-space indentation, and any object or array that fits
+    /// Writes the one canonical text of a tree: four-space indentation, and any object or array that fits
     /// on the rest of its line stays on one line.
     /// </summary>
     public static string Format(JsonNode root, int width = 110)
@@ -286,7 +286,7 @@ internal static class PositionedJson
             builder.Append(inline);
             return;
         }
-        var pad = new string(' ', indent + 2);
+        var pad = new string(' ', indent + 4);
         if (node is JsonObject map)
         {
             if (map.Count == 0)
@@ -300,7 +300,7 @@ internal static class PositionedJson
             {
                 var key = JsonSerializer.Serialize(name, Relaxed) + ": ";
                 builder.Append(pad).Append(key);
-                Write(builder, value, indent + 2, indent + 2 + key.Length + 1, width);
+                Write(builder, value, indent + 4, indent + 4 + key.Length + 1, width);
                 builder.Append(++index < map.Count ? ",\n" : "\n");
             }
             builder.Append(' ', indent).Append('}');
@@ -317,7 +317,7 @@ internal static class PositionedJson
             for (var index = 0; index < list.Count; index++)
             {
                 builder.Append(pad);
-                Write(builder, list[index], indent + 2, indent + 3, width);
+                Write(builder, list[index], indent + 4, indent + 5, width);
                 builder.Append(index + 1 < list.Count ? ",\n" : "\n");
             }
             builder.Append(' ', indent).Append(']');

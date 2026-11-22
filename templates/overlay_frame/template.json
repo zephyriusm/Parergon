@@ -1,109 +1,109 @@
 {
-  "$schema": "../template.schema.json",
-  "formatVersion": 9,
-  "id": "builtin.overlay-frame-v8",
-  "name": "Overlay Frame",
-  "category": "overlay",
-  "tags": ["overlay", "camera"],
-  "thumbnailId": "v8.overlay-frame",
-  "background": "#FFFFFFFF",
-  "textStyle": {
-    "font": "oxanium",
-    "weight": "regular",
-    "slant": "normal",
-    "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
-    "fontSize": 32,
-    "lineHeight": "natural",
-    "color": "#FFFFFFFF"
-  },
-  "overlays": [
-    {
-      "id": "overlay-info",
-      "emptyBehavior": "collapse",
-      "background": "#00000000",
-      "width": { "kind": "content", "max": { "ratio": 0.94, "reference": "photo.width" } },
-      "height": { "kind": "content", "max": { "ratio": 0.94, "reference": "photo.height" } },
-      "reference": "photo",
-      "clip": "reference",
-      "anchor": "bottomRight",
-      "offset": { "x": -30, "y": -30 },
-      "root": {
-        "kind": "container",
-        "id": "overlay-root",
-        "textStyle": { "slant": "italic" },
-        "layout": "vertical",
-        "gap": 3,
-        "crossAlign": "end",
-        "children": [
-          {
-            "kind": "text",
-            "id": "overlay-camera",
-            "content": [{ "kind": "field", "field": "camera.model" }],
-            "separator": "  "
-          },
-          {
-            "kind": "container",
-            "id": "overlay-exposure",
-            "layout": "vertical",
-            "gap": 3,
-            "crossAlign": "end",
-            "asCard": true,
-            "children": [
-              {
-                "kind": "text",
-                "id": "overlay-focal",
-                "content": [
-                  {
-                    "kind": "field",
-                    "field": "exposure.focalLength",
-                    "formatter": { "kind": "number", "format": "0.#", "unit": "mm" }
-                  }
-                ],
-                "separator": "  "
-              },
-              {
-                "kind": "text",
-                "id": "overlay-aperture",
-                "content": [
-                  {
-                    "kind": "field",
-                    "field": "exposure.aperture",
-                    "formatter": { "kind": "number", "format": "0.#" },
-                    "prefix": "f/"
-                  }
-                ],
-                "separator": "  "
-              },
-              {
-                "kind": "text",
-                "id": "overlay-shutter",
-                "content": [
-                  {
-                    "kind": "field",
-                    "field": "exposure.shutterSpeed",
-                    "formatter": "shutterSpeed",
-                    "suffix": "s"
-                  }
-                ],
-                "separator": "  "
-              },
-              {
-                "kind": "text",
-                "id": "overlay-iso",
-                "content": [
-                  {
-                    "kind": "field",
-                    "field": "exposure.iso",
-                    "formatter": { "kind": "number", "format": "0.#" },
-                    "prefix": "ISO "
-                  }
-                ],
-                "separator": "  "
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ]
+    "$schema": "../template.schema.json",
+    "formatVersion": 9,
+    "id": "builtin.overlay-frame-v8",
+    "name": "Overlay Frame",
+    "category": "overlay",
+    "tags": ["overlay", "camera"],
+    "thumbnailId": "v8.overlay-frame",
+    "background": "#FFFFFFFF",
+    "textStyle": {
+        "font": "oxanium",
+        "weight": "regular",
+        "slant": "normal",
+        "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+        "fontSize": 32,
+        "lineHeight": "natural",
+        "color": "#FFFFFFFF"
+    },
+    "overlays": [
+        {
+            "id": "overlay-info",
+            "emptyBehavior": "collapse",
+            "background": "#00000000",
+            "width": { "kind": "content", "max": { "ratio": 0.94, "reference": "photo.width" } },
+            "height": { "kind": "content", "max": { "ratio": 0.94, "reference": "photo.height" } },
+            "reference": "photo",
+            "clip": "reference",
+            "anchor": "bottomRight",
+            "offset": { "x": -30, "y": -30 },
+            "root": {
+                "kind": "container",
+                "id": "overlay-root",
+                "textStyle": { "slant": "italic" },
+                "layout": "vertical",
+                "gap": 3,
+                "crossAlign": "end",
+                "children": [
+                    {
+                        "kind": "text",
+                        "id": "overlay-camera",
+                        "content": [{ "kind": "field", "field": "camera.model" }],
+                        "separator": "  "
+                    },
+                    {
+                        "kind": "container",
+                        "id": "overlay-exposure",
+                        "layout": "vertical",
+                        "gap": 3,
+                        "crossAlign": "end",
+                        "asCard": true,
+                        "children": [
+                            {
+                                "kind": "text",
+                                "id": "overlay-focal",
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.focalLength",
+                                        "formatter": { "kind": "number", "format": "0.#", "unit": "mm" }
+                                    }
+                                ],
+                                "separator": "  "
+                            },
+                            {
+                                "kind": "text",
+                                "id": "overlay-aperture",
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.aperture",
+                                        "formatter": { "kind": "number", "format": "0.#" },
+                                        "prefix": "f/"
+                                    }
+                                ],
+                                "separator": "  "
+                            },
+                            {
+                                "kind": "text",
+                                "id": "overlay-shutter",
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.shutterSpeed",
+                                        "formatter": "shutterSpeed",
+                                        "suffix": "s"
+                                    }
+                                ],
+                                "separator": "  "
+                            },
+                            {
+                                "kind": "text",
+                                "id": "overlay-iso",
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.iso",
+                                        "formatter": { "kind": "number", "format": "0.#" },
+                                        "prefix": "ISO "
+                                    }
+                                ],
+                                "separator": "  "
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
 }

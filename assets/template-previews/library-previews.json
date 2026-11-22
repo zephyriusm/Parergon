@@ -1,98 +1,98 @@
 {
-  "version": 4,
-  "samples": {
-    "sample-1": {
-      "file": "sample.png",
-      "width": 1536,
-      "height": 1024,
-      "layoutWidth": 1966,
-      "layoutHeight": 1311,
-      "metadata": {
-        "cameraMake": "SONY",
-        "cameraModel": "ILCE-7M4",
-        "lensModel": "24-70mm F2.8 DG DN | Art 019",
-        "focalLengthMillimeters": 70,
-        "focalLength35Millimeters": 105,
-        "aperture": 14,
-        "shutterSpeedSeconds": 0.004,
-        "iso": 100,
-        "exposureCompensation": 0,
-        "exposureMode": 1,
-        "exposureProgram": 1,
-        "meteringMode": 5,
-        "flash": 16,
-        "whiteBalance": 0,
-        "colorSpace": 1,
-        "dateTimeOriginal": "2025-05-04T17:13:13",
-        "offsetTimeOriginal": "+08:00",
-        "subSecTimeOriginal": "489",
-        "orientation": 1
-      }
-    }
-  },
-  "previews": [
-    {
-      "id": "v8.bury-frame",
-      "file": "v8/bury_frame.png",
-      "size": [
-        768,
-        588
-      ],
-      "sampleId": "sample-1"
+    "version": 4,
+    "samples": {
+        "sample-1": {
+            "file": "sample.png",
+            "width": 1536,
+            "height": 1024,
+            "layoutWidth": 1966,
+            "layoutHeight": 1311,
+            "metadata": {
+                "cameraMake": "SONY",
+                "cameraModel": "ILCE-7M4",
+                "lensModel": "24-70mm F2.8 DG DN | Art 019",
+                "focalLengthMillimeters": 70,
+                "focalLength35Millimeters": 105,
+                "aperture": 14,
+                "shutterSpeedSeconds": 0.004,
+                "iso": 100,
+                "exposureCompensation": 0,
+                "exposureMode": 1,
+                "exposureProgram": 1,
+                "meteringMode": 5,
+                "flash": 16,
+                "whiteBalance": 0,
+                "colorSpace": 1,
+                "dateTimeOriginal": "2025-05-04T17:13:13",
+                "offsetTimeOriginal": "+08:00",
+                "subSecTimeOriginal": "489",
+                "orientation": 1
+            }
+        }
     },
-    {
-      "id": "v8.card-frame",
-      "file": "v8/card_frame.png",
-      "size": [
-        768,
-        581
-      ],
-      "sampleId": "sample-1"
-    },
-    {
-      "id": "v8.classic-camera",
-      "file": "v8/classic_camera.png",
-      "size": [
-        768,
-        574
-      ],
-      "sampleId": "sample-1"
-    },
-    {
-      "id": "v8.impression-frame",
-      "file": "v8/impression_frame.png",
-      "size": [
-        768,
-        444
-      ],
-      "sampleId": "sample-1"
-    },
-    {
-      "id": "v8.minimal",
-      "file": "v8/minimal.png",
-      "size": [
-        768,
-        522
-      ],
-      "sampleId": "sample-1"
-    },
-    {
-      "id": "v8.overlay-frame",
-      "file": "v8/overlay_frame.png",
-      "size": [
-        768,
-        512
-      ],
-      "sampleId": "sample-1"
-    },
-    {
-      "id": "v8.travel-journal",
-      "file": "v8/travel_journal.png",
-      "size": [
-        768,
-        579
-      ],
-      "sampleId": "sample-1"
-    }
-  ]
+    "previews": [
+        {
+            "id": "v8.bury-frame",
+            "file": "v8/bury_frame.png",
+            "size": [
+                768,
+                588
+            ],
+            "sampleId": "sample-1"
+        },
+        {
+            "id": "v8.card-frame",
+            "file": "v8/card_frame.png",
+            "size": [
+                768,
+                581
+            ],
+            "sampleId": "sample-1"
+        },
+        {
+            "id": "v8.classic-camera",
+            "file": "v8/classic_camera.png",
+            "size": [
+                768,
+                574
+            ],
+            "sampleId": "sample-1"
+        },
+        {
+            "id": "v8.impression-frame",
+            "file": "v8/impression_frame.png",
+            "size": [
+                768,
+                444
+            ],
+            "sampleId": "sample-1"
+        },
+        {
+            "id": "v8.minimal",
+            "file": "v8/minimal.png",
+            "size": [
+                768,
+                522
+            ],
+            "sampleId": "sample-1"
+        },
+        {
+            "id": "v8.overlay-frame",
+            "file": "v8/overlay_frame.png",
+            "size": [
+                768,
+                512
+            ],
+            "sampleId": "sample-1"
+        },
+        {
+            "id": "v8.travel-journal",
+            "file": "v8/travel_journal.png",
+            "size": [
+                768,
+                579
+            ],
+            "sampleId": "sample-1"
+        }
+    ]
 }

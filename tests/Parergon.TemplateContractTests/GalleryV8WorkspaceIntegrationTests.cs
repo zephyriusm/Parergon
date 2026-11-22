@@ -129,8 +129,8 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             var displayModel = CameraModelFormatter.Format(first.Metadata.CameraMake, first.Metadata.CameraModel);
             var firstTexts = Texts(fixture.Gallery.PreviewPlan!);
             var firstFont = firstTexts.Single(item => item.Text == displayModel).FontSizePx;
-            // The bar's text may be fitted as a whole, so compare with the untouched 15 du capture time beside it.
-            Assert.Equal(18d / 15, firstFont / firstTexts.Min(item => item.FontSizePx), 6);
+            // The bar's text may be fitted as a whole, so compare with the untouched 16 du capture time beside it.
+            Assert.Equal(18d / 16, firstFont / firstTexts.Min(item => item.FontSizePx), 6);
             Assert.Single(firstInstance.Overrides);
             Assert.Empty(secondInstance.Overrides);
             Assert.Equal(published.Document.CurrentRevision.Snapshot.ContentHash, firstInstance.Snapshot.ContentHash);
@@ -164,7 +164,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             await fixture.WaitForPreviewAsync();
             Assert.NotSame(fitted, fixture.Session.PreviewBitmap);
             Assert.True(Math.Max(fixture.Session.PreviewBitmap!.PixelSize.Width, fixture.Session.PreviewBitmap.PixelSize.Height) > 1280);
-            Assert.Equal(18d / 15, Texts(fixture.Gallery.PreviewPlan!).Single(item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal)).FontSizePx / Texts(fixture.Gallery.PreviewPlan!).Min(item => item.FontSizePx), 6);
+            Assert.Equal(18d / 16, Texts(fixture.Gallery.PreviewPlan!).Single(item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal)).FontSizePx / Texts(fixture.Gallery.PreviewPlan!).Min(item => item.FontSizePx), 6);
             Assert.Equal(firstPlan.Layout.CanvasPixelSize, fixture.Gallery.PreviewPlan!.Layout.CanvasPixelSize);
             fixture.Session.UpdatePreviewViewport(new PreviewViewportState { Mode = PreviewZoomMode.Fit }, new Size(700, 500), 1);
             await fixture.WaitForPreviewAsync();
@@ -197,7 +197,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             Assert.False(fixture.Workspace.Studio.HasPreviewError, fixture.Workspace.Studio.PreviewError);
             Assert.Equal(300, fixture.Workspace.Studio.PreviewPlan!.OutputContext.OutputPpi);
             Assert.Contains(Texts(fixture.Workspace.Studio.PreviewPlan!), item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal));
-            Assert.Equal(18d / 15, Texts(fixture.Workspace.Studio.PreviewPlan!).Single(item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal)).FontSizePx / Texts(fixture.Workspace.Studio.PreviewPlan!).Min(item => item.FontSizePx), 6);
+            Assert.Equal(18d / 16, Texts(fixture.Workspace.Studio.PreviewPlan!).Single(item => item.Text.Contains("GALLERY CUSTOM CAMERA", StringComparison.Ordinal)).FontSizePx / Texts(fixture.Workspace.Studio.PreviewPlan!).Min(item => item.FontSizePx), 6);
             Assert.Single(firstInstance.Overrides);
             Assert.Empty(secondInstance.Overrides);
             fixture.Capture("gallery-v8-photo-effect-in-studio");
