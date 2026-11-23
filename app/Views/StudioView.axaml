@@ -674,19 +674,21 @@
                                                                                     <TextBox Grid.Column="3" Text="{Binding Panel.OverlayOffsetY, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayOffset}" />
                                                                                 </Grid>
                                                                                 <TextBlock Grid.Row="3" Text="{DynamicResource Studio_PanelWidth}" VerticalAlignment="Center" />
-                                                                                <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,52" ColumnSpacing="4">
-                                                                                    <ComboBox ItemsSource="{Binding Panel.OverlayWidthModes}" SelectedItem="{Binding Panel.OverlayWidthMode, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                                                                                    </ComboBox>
-                                                                                    <TextBox Grid.Column="1" Text="{Binding Panel.OverlayWidth, Mode=TwoWay}" IsVisible="{Binding Panel.IsOverlayWidthFixed}" />
-                                                                                </Grid>
+                                                                                <views:SizeModeEditor x:Name="StudioOverlayWidthInput" Grid.Row="3" Grid.Column="1"
+                                                                                                      Options="{Binding Panel.OverlayWidthModes}"
+                                                                                                      SelectedOption="{Binding Panel.OverlayWidthMode, Mode=TwoWay}"
+                                                                                                      ValueText="{Binding Panel.OverlayWidth, Mode=TwoWay}"
+                                                                                                      SuggestedValue="{Binding Panel.SuggestedOverlayWidth}"
+                                                                                                      AllowZero="False"
+                                                                                                      ModeAutomationName="{DynamicResource Studio_PanelWidth}" />
                                                                                 <TextBlock Grid.Row="4" Text="{DynamicResource Studio_PanelHeight}" VerticalAlignment="Center" />
-                                                                                <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,52" ColumnSpacing="4">
-                                                                                    <ComboBox ItemsSource="{Binding Panel.OverlayHeightModes}" SelectedItem="{Binding Panel.OverlayHeightMode, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                                                                                    </ComboBox>
-                                                                                    <TextBox Grid.Column="1" Text="{Binding Panel.OverlayHeight, Mode=TwoWay}" IsVisible="{Binding Panel.IsOverlayHeightFixed}" />
-                                                                                </Grid>
+                                                                                <views:SizeModeEditor x:Name="StudioOverlayHeightInput" Grid.Row="4" Grid.Column="1"
+                                                                                                      Options="{Binding Panel.OverlayHeightModes}"
+                                                                                                      SelectedOption="{Binding Panel.OverlayHeightMode, Mode=TwoWay}"
+                                                                                                      ValueText="{Binding Panel.OverlayHeight, Mode=TwoWay}"
+                                                                                                      SuggestedValue="{Binding Panel.SuggestedOverlayHeight}"
+                                                                                                      AllowZero="False"
+                                                                                                      ModeAutomationName="{DynamicResource Studio_PanelHeight}" />
                                                                                 <TextBlock Grid.Row="5" Text="{DynamicResource Studio_OverlayInset}" VerticalAlignment="Center" />
                                                                                 <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="4">
                                                                                     <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveHorizontal}" Foreground="{DynamicResource Brush.Text.Secondary}" />
@@ -776,12 +778,12 @@
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupInfoBar}" HorizontalAlignment="Left" />
                                                 <Grid ColumnDefinitions="96,*" ColumnSpacing="8">
                                                     <TextBlock Text="{DynamicResource Studio_PanelBackground}" VerticalAlignment="Center" />
-                                                    <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
-                                                        <ComboBox x:Name="StudioBarBackgroundInput" ItemsSource="{Binding BarBackgroundOptions}" SelectedItem="{Binding BarBackground, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                        </ComboBox>
-                                                        <views:BlockColorPicker Grid.Column="1" Margin="6,0,0,0" ColorText="{Binding BarPickerColor, Mode=TwoWay}" IsVisible="{Binding IsBarBackgroundSolid}" />
-                                                    </Grid>
+                                                    <views:ColorModeEditor x:Name="StudioBarBackgroundInput" Grid.Column="1"
+                                                                           Options="{Binding BarBackgroundOptions}"
+                                                                           SelectedOption="{Binding BarBackground, Mode=TwoWay}"
+                                                                           ColorText="{Binding BarPickerColor, Mode=TwoWay}"
+                                                                           EmptyColor="#FFFFFFFF"
+                                                                           ModeAutomationName="{DynamicResource Studio_PanelBackground}" />
                                                 </Grid>
                                                 <Border Classes="studio-summary" Padding="8,6" CornerRadius="6" Background="{DynamicResource Brush.Background.Muted}">
                                                     <StackPanel Spacing="6">
@@ -808,10 +810,12 @@
                                                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
                                                         </ComboBox>
                                                         <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelTint}" VerticalAlignment="Center" />
-                                                        <views:LogoTintEditor x:Name="StudioLogoTintInput" Grid.Row="1" Grid.Column="1"
-                                                                              Options="{Binding TintOptions}"
-                                                                              SelectedOption="{Binding Tint, Mode=TwoWay}"
-                                                                              ColorText="{Binding TintPickerColor, Mode=TwoWay}" />
+                                                        <views:ColorModeEditor x:Name="StudioLogoTintInput" Grid.Row="1" Grid.Column="1"
+                                                                               Options="{Binding TintOptions}"
+                                                                               SelectedOption="{Binding Tint, Mode=TwoWay}"
+                                                                               ColorText="{Binding TintPickerColor, Mode=TwoWay}"
+                                                                               EmptyColor="#FF000000"
+                                                                               ModeAutomationName="{DynamicResource Studio_PanelTint}" />
                                                         <TextBlock Grid.Row="2" Text="{DynamicResource Studio_PanelOpacity}" VerticalAlignment="Center" />
                                                         <TextBox x:Name="StudioLogoOpacityInput" Grid.Row="2" Grid.Column="1" Text="{Binding Opacity, Mode=TwoWay}" />
                                                         <TextBlock Grid.Row="3" Text="{DynamicResource Studio_PanelSize}" VerticalAlignment="Center" />
@@ -823,17 +827,21 @@
                                                 <StackPanel Spacing="8" IsVisible="{Binding IsSpacer}">
                                                     <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupSpacer}" HorizontalAlignment="Left" />
                                                 </StackPanel>
-                                                <Grid ColumnDefinitions="96,*,72" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding HasBox}">
+                                                <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding HasBox}">
                                                     <TextBlock Text="{DynamicResource Studio_PanelWidth}" VerticalAlignment="Center" />
-                                                    <ComboBox x:Name="StudioBoxWidthMode" Grid.Column="1" ItemsSource="{Binding WidthOptions}" SelectedItem="{Binding WidthMode, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                    </ComboBox>
-                                                    <TextBox x:Name="StudioBoxWidthInput" Grid.Column="2" Text="{Binding Width, Mode=TwoWay}" IsVisible="{Binding IsWidthFixed}" />
+                                                    <views:SizeModeEditor x:Name="StudioBoxWidthInput" Grid.Column="1"
+                                                                          Options="{Binding WidthOptions}"
+                                                                          SelectedOption="{Binding WidthMode, Mode=TwoWay}"
+                                                                          ValueText="{Binding Width, Mode=TwoWay}"
+                                                                          SuggestedValue="{Binding SuggestedWidth}"
+                                                                          ModeAutomationName="{DynamicResource Studio_PanelWidth}" />
                                                     <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelHeight}" VerticalAlignment="Center" />
-                                                    <ComboBox x:Name="StudioBoxHeightMode" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding HeightOptions}" SelectedItem="{Binding HeightMode, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
-                                                    </ComboBox>
-                                                    <TextBox x:Name="StudioBoxHeightInput" Grid.Row="1" Grid.Column="2" Text="{Binding Height, Mode=TwoWay}" IsVisible="{Binding IsHeightFixed}" />
+                                                    <views:SizeModeEditor x:Name="StudioBoxHeightInput" Grid.Row="1" Grid.Column="1"
+                                                                          Options="{Binding HeightOptions}"
+                                                                          SelectedOption="{Binding HeightMode, Mode=TwoWay}"
+                                                                          ValueText="{Binding Height, Mode=TwoWay}"
+                                                                          SuggestedValue="{Binding SuggestedHeight}"
+                                                                          ModeAutomationName="{DynamicResource Studio_PanelHeight}" />
                                                 </Grid>
                                                 <StackPanel Spacing="8" IsVisible="{Binding IsRule}">
                                                     <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupLine}" HorizontalAlignment="Left" />
@@ -849,10 +857,11 @@
                                                         <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelThickness}" VerticalAlignment="Center" />
                                                         <TextBox x:Name="StudioLineThicknessInput" Grid.Row="1" Grid.Column="1" Text="{Binding Thickness, Mode=TwoWay}" />
                                                         <TextBlock Grid.Row="2" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
-                                                        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                                                            <views:BlockColorPicker ColorText="{Binding LinePickerColor, Mode=TwoWay}" />
-                                                            <TextBox x:Name="StudioLineColorInput" Grid.Column="1" Text="{Binding LineColor, Mode=TwoWay}" />
-                                                        </Grid>
+                                                        <views:ColorField x:Name="StudioLineColorInput" Grid.Row="2" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch"
+                                                                          ColorText="{Binding LineColor, Mode=TwoWay}"
+                                                                          EmptyColor="#FF000000"
+                                                                          PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
+                                                                          AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
                                                     </Grid>
                                                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelLineColorAuto}" TextWrapping="Wrap"
                                                                IsVisible="{Binding IsLineColorAutomatic}" HorizontalAlignment="Left" />
@@ -1082,20 +1091,18 @@
                                                     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" IsVisible="{Binding HasSizeUnderMore}">
                                                         <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelWidth}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                                                         <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelHeight}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                                                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
-                                                            <ComboBox x:Name="StudioSizeWidthMode" ItemsSource="{Binding WidthOptions}" SelectedItem="{Binding WidthMode, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                                                            </ComboBox>
-                                                            <TextBox x:Name="StudioSizeWidthInput" Grid.Column="1" Width="56" MinWidth="0" Margin="6,0,0,0" Text="{Binding Width, Mode=TwoWay}" IsVisible="{Binding IsWidthFixed}"
-                                                                     AutomationProperties.Name="{DynamicResource Studio_PanelWidth}" />
-                                                        </Grid>
-                                                        <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto">
-                                                            <ComboBox x:Name="StudioSizeHeightMode" ItemsSource="{Binding HeightOptions}" SelectedItem="{Binding HeightMode, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                                                            </ComboBox>
-                                                            <TextBox x:Name="StudioSizeHeightInput" Grid.Column="1" Width="56" MinWidth="0" Margin="6,0,0,0" Text="{Binding Height, Mode=TwoWay}" IsVisible="{Binding IsHeightFixed}"
-                                                                     AutomationProperties.Name="{DynamicResource Studio_PanelHeight}" />
-                                                        </Grid>
+                                                        <views:SizeModeEditor x:Name="StudioSizeWidthInput" Grid.Row="1"
+                                                                              Options="{Binding WidthOptions}"
+                                                                              SelectedOption="{Binding WidthMode, Mode=TwoWay}"
+                                                                              ValueText="{Binding Width, Mode=TwoWay}"
+                                                                              SuggestedValue="{Binding SuggestedWidth}"
+                                                                              ModeAutomationName="{DynamicResource Studio_PanelWidth}" />
+                                                        <views:SizeModeEditor x:Name="StudioSizeHeightInput" Grid.Row="1" Grid.Column="1"
+                                                                              Options="{Binding HeightOptions}"
+                                                                              SelectedOption="{Binding HeightMode, Mode=TwoWay}"
+                                                                              ValueText="{Binding Height, Mode=TwoWay}"
+                                                                              SuggestedValue="{Binding SuggestedHeight}"
+                                                                              ModeAutomationName="{DynamicResource Studio_PanelHeight}" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding IsContainer}">
                                                         <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPaddingX}" HorizontalAlignment="Left" Margin="0,0,0,4" />
@@ -1110,12 +1117,12 @@
                                                     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" IsVisible="{Binding IsContainer}">
                                                         <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBackground}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                                                         <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBorder}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                                                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
-                                                            <ComboBox x:Name="StudioBackgroundInput" ItemsSource="{Binding BackgroundOptions}" SelectedItem="{Binding Background, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                                                            </ComboBox>
-                                                            <views:BlockColorPicker Grid.Column="1" Margin="6,0,0,0" ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}" IsVisible="{Binding IsBackgroundSolid}" />
-                                                        </Grid>
+                                                        <views:ColorModeEditor x:Name="StudioBackgroundInput" Grid.Row="1"
+                                                                               Options="{Binding BackgroundOptions}"
+                                                                               SelectedOption="{Binding Background, Mode=TwoWay}"
+                                                                               ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}"
+                                                                               EmptyColor="#FFFFFFFF"
+                                                                               ModeAutomationName="{DynamicResource Studio_PanelBackground}" />
                                                         <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto">
                                                             <TextBox x:Name="StudioBorderWidthInput" MinWidth="0" Text="{Binding BorderWidth, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_PanelBorderHint}" />
                                                             <views:BlockColorPicker x:Name="StudioBorderColor" Grid.Column="1" Margin="6,0,0,0" ColorText="{Binding BorderPickerColor, Mode=TwoWay}" IsVisible="{Binding HasBorder}" />

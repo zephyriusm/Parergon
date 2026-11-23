@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             x:Class="Parergon.App.Views.SizeModeEditor"
+             x:CompileBindings="False"
+             MinWidth="0" Height="32" MinHeight="32"
+             HorizontalAlignment="Stretch" VerticalAlignment="Center">
+    <!-- 尺寸模式一体化控件：非固定态显示模式文本，固定态原位切为整框 du 数值输入 + du + 分隔线 + 模式下拉，不提供预设尺寸列表。 -->
+    <Border x:Name="SizeModeShell" Classes="composite-input-shell size-mode-shell" PointerPressed="OnShellPointerPressed">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+            <TextBlock x:Name="SizeModeLabel" Grid.Column="0" Margin="10,0,4,0" FontSize="13"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
+            <TextBox x:Name="SizeModeValueInput" Grid.Column="0" Classes="composite-input-box"
+                     Padding="8,0,0,0" IsVisible="False"
+                     KeyDown="OnValueKeyDown" LostFocus="OnValueLostFocus" />
+            <TextBlock x:Name="SizeModeUnitLabel" Grid.Column="1" Classes="composite-input-unit"
+                       Text="du" Margin="2,0,6,0" IsVisible="False" />
+            <Border x:Name="SizeModeDivider" Grid.Column="2" Classes="composite-input-divider" IsVisible="False" />
+            <Button x:Name="SizeModeButton" Grid.Column="3" Classes="ghost composite-input-trigger size-mode-trigger">
+                <PathIcon x:Name="SizeModeChevronIcon" Classes="lucide" Width="16" Height="16"
+                          Data="{StaticResource Geometry.ChevronDown}" />
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight" HorizontalOffset="1" VerticalOffset="4"
+                            FlyoutPresenterTheme="{StaticResource CompositeDropdownFlyoutPresenterTheme}">
+                        <ListBox x:Name="SizeModeList" Classes="composite-dropdown-list"
+                                 MinWidth="88" MaxHeight="240" SelectionMode="Single" KeyDown="OnModeKeyDown">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StudioPropertyOption">
+                                    <Border Classes="composite-dropdown-item">
+                                        <Grid ColumnDefinitions="18,*" ColumnSpacing="6">
+                                            <PathIcon Classes="lucide preset-check" Width="14" Height="14"
+                                                      Data="{StaticResource Geometry.Check}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="preset-label" Text="{Binding Label}"
+                                                       FontSize="13" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

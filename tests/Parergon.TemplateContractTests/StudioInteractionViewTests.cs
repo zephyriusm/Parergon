@@ -233,6 +233,16 @@ public sealed class StudioInteractionViewTests
                 await DrainAsync(window, view);
                 Assert.Equal("#FF2255AA", studio.TextStyleEditor!.Color);
                 Assert.Equal("2255AA", view.FindControl<ColorField>("StudioStyleColor")!.HexInput.Text);
+                colour.HexInput.Text = "CCCCCC";
+                Assert.True(colour.CommitHex());
+                await DrainAsync(window, view);
+                var styleColourTyped = colour.HexInput.GetVisualDescendants()
+                    .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
+                Assert.Equal(13, styleColourTyped.FontSize, 0.1);
+                Assert.True(
+                    styleColourTyped.Bounds.Width <= styleColourTyped.GetVisualAncestors()
+                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
+                    $"The style colour value is {styleColourTyped.Bounds.Width} wide.");
                 Assert.True(view.FindControl<Control>("StudioStyleAlign")!.Bounds.Width >= 80);
                 // Font across the panel; then weight | size, line height | colour, alignment | italic in equal halves.
                 Assert.Null(view.FindControl<Control>("StudioStyleBold"));
@@ -272,20 +282,36 @@ public sealed class StudioInteractionViewTests
                 Assert.Equal(lineHeight.Bounds.Width, alignment.Bounds.Width, 1.0);
                 Assert.Equal(Left(family), Left(weight), 1.0);
                 Assert.Equal(family.Bounds.Width, weight.Bounds.Width + 8 + size.Bounds.Width, 1.0);
+                var contentChipBox = view.FindControl<GalleryFieldEditorView>("StudioContentChips")!
+                    .FindControl<Border>("GalleryTextChipBox")!;
+                var contentChipAdd = view.FindControl<GalleryFieldEditorView>("StudioContentChips")!
+                    .FindControl<Button>("GalleryTextChipAdd")!;
+                AssertChevronCenter(contentChipBox, contentChipAdd.GetVisualDescendants().OfType<PathIcon>().Single());
+                AssertChevronCenter(family, family.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph"));
+                AssertChevronCenter(weight, weight.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph"));
+                AssertChevronCenter(size, size.FindControl<PathIcon>("FontSizeChevronIcon")!);
+                Assert.Equal(
+                    ChevronCenterX(contentChipAdd.GetVisualDescendants().OfType<PathIcon>().Single(), view),
+                    ChevronCenterX(family.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph"), view),
+                    1.0);
+                Assert.Equal(
+                    ChevronCenterX(family.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph"), view),
+                    ChevronCenterX(size.FindControl<PathIcon>("FontSizeChevronIcon")!, view),
+                    1.0);
                 // Six hex digits still fit in the half-width colour field.
                 Assert.True(colour.HexInput.Bounds.Width > 0 && colour.Bounds.Width >= 96);
                 Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") ||
-                             Shown("StudioLineLengthInput") || Shown("StudioBoxWidthMode"));
+                             Shown("StudioLineLengthInput") || Shown("StudioBoxWidthInput"));
                 view.FindControl<Expander>("StudioMoreGroup")!.IsExpanded = true;
                 await DrainAsync(window, view);
                 // A text has a size and what it does when empty; there is no “shown when” condition and nothing about overflow.
-                Assert.True(Shown("StudioLabelModeInput") && Shown("StudioSizeWidthMode") &&
-                            Shown("StudioSizeHeightMode") && Shown("StudioWhenEmptyInput"));
+                Assert.True(Shown("StudioLabelModeInput") && Shown("StudioSizeWidthInput") &&
+                            Shown("StudioSizeHeightInput") && Shown("StudioWhenEmptyInput"));
                 Assert.Null(view.FindControl<Control>("StudioVisibleFieldInput"));
                 Assert.False(Shown("StudioOverflowInput") || Shown("StudioPaddingXInput"));
                 var labelModeControl      = view.FindControl<Control>("StudioLabelModeInput")!;
-                var sizeWidthModeControl  = view.FindControl<Control>("StudioSizeWidthMode")!;
-                var sizeHeightModeControl = view.FindControl<Control>("StudioSizeHeightMode")!;
+                var sizeWidthModeControl  = view.FindControl<Control>("StudioSizeWidthInput")!;
+                var sizeHeightModeControl = view.FindControl<Control>("StudioSizeHeightInput")!;
                 var whenEmptyControl      = view.FindControl<Control>("StudioWhenEmptyInput")!;
                 Assert.Equal(labelModeControl.Bounds.Width, sizeWidthModeControl.Bounds.Width, 1.0);
                 Assert.Equal(labelModeControl.Bounds.Width, sizeHeightModeControl.Bounds.Width, 1.0);
@@ -320,10 +346,10 @@ public sealed class StudioInteractionViewTests
                 Assert.True(Shown("StudioLogoSourceInput") && Shown("StudioLogoTintInput") &&
                             Shown("StudioLogoSizeInput") && Shown("StudioLogoOpacityInput"));
                 Assert.False(Shown("StudioTextStyleGroup") || Shown("StudioLabelModeInput") ||
-                             Shown("StudioSizeWidthMode") || Shown("StudioBoxWidthMode") ||
-                             Shown("StudioBoxHeightMode") || Shown("StudioLineLengthInput"));
+                             Shown("StudioSizeWidthInput") || Shown("StudioBoxWidthInput") ||
+                             Shown("StudioBoxHeightInput") || Shown("StudioLineLengthInput"));
                 var logoSource  = view.FindControl<Control>("StudioLogoSourceInput")!;
-                var logoTint    = view.FindControl<LogoTintEditor>("StudioLogoTintInput")!;
+                var logoTint    = view.FindControl<ColorModeEditor>("StudioLogoTintInput")!;
                 var logoOpacity = view.FindControl<Control>("StudioLogoOpacityInput")!;
                 var logoSize    = view.FindControl<Control>("StudioLogoSizeInput")!;
                 foreach (var control in new Control[] { logoTint, logoOpacity, logoSize })
@@ -331,6 +357,15 @@ public sealed class StudioInteractionViewTests
                     Assert.Equal(logoSource.Bounds.Width, control.Bounds.Width, 1.0);
                     Assert.Equal(Left(logoSource) + logoSource.Bounds.Width, Left(control) + control.Bounds.Width, 1.0);
                 }
+
+                var logoSourceChevron = logoSource.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph");
+                var logoTintChevron   = logoTint.FindControl<Button>("ColorModeButton")!.GetVisualDescendants().OfType<PathIcon>().Single();
+                var logoSizeChevron   = logoSize.FindControl<PathIcon>("LogoSizeChevronIcon")!;
+                AssertChevronCenter(logoSource, logoSourceChevron);
+                AssertChevronCenter(logoTint, logoTintChevron);
+                AssertChevronCenter(logoSize, logoSizeChevron);
+                Assert.Equal(ChevronCenterX(logoSourceChevron, view), ChevronCenterX(logoTintChevron, view), 1.0);
+                Assert.Equal(ChevronCenterX(logoSourceChevron, view), ChevronCenterX(logoSizeChevron, view), 1.0);
 
                 Capture(view, "studio-panel-logo");
 
@@ -346,6 +381,7 @@ public sealed class StudioInteractionViewTests
                 var logoTintTyped = logoTint.HexInput.GetVisualDescendants()
                     .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
                 Assert.Equal("CCCCCC", logoTint.HexInput.Text);
+                Assert.Equal(13, logoTintTyped.FontSize, 0.1);
                 Assert.True(
                     logoTintTyped.Bounds.Width <= logoTintTyped.GetVisualAncestors()
                         .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
@@ -357,21 +393,68 @@ public sealed class StudioInteractionViewTests
                 Assert.True(Shown("StudioLineLengthInput") && Shown("StudioLineThicknessInput") &&
                             Shown("StudioLineColorInput"));
                 Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") ||
-                             Shown("StudioBoxWidthMode") || Shown("StudioTextStyleGroup"));
+                             Shown("StudioBoxWidthInput") || Shown("StudioTextStyleGroup"));
+                var lineLength = view.FindControl<Control>("StudioLineLengthInput")!;
+                var lineColor  = view.FindControl<ColorField>("StudioLineColorInput")!;
+                Assert.Equal(lineLength.Bounds.Width, lineColor.Bounds.Width, 1.0);
+                Assert.Equal(Left(lineLength) + lineLength.Bounds.Width, Left(lineColor) + lineColor.Bounds.Width, 1.0);
+                lineColor.HexInput.Text = "CCCCCC";
+                Assert.True(lineColor.CommitHex());
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.False(studio.HasError, studio.ErrorMessage);
+                Assert.Equal("#FFCCCCCC", studio.ObjectPanel!.LineColor);
+                var lineColorTyped = lineColor.HexInput.GetVisualDescendants()
+                    .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
+                Assert.Equal(13, lineColorTyped.FontSize, 0.1);
+                Assert.True(
+                    lineColorTyped.Bounds.Width <= lineColorTyped.GetVisualAncestors()
+                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
+                    $"The line colour value is {lineColorTyped.Bounds.Width} wide.");
                 Capture(view, "studio-panel-line");
 
                 studio.AddSpacerCommand.Execute(null);
                 await DrainAsync(window, view);
-                Assert.True(Shown("StudioBoxWidthMode") && Shown("StudioBoxHeightMode"));
+                Assert.True(Shown("StudioBoxWidthInput") && Shown("StudioBoxHeightInput"));
                 Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") ||
                              Shown("StudioLineLengthInput"));
+                var boxWidthEditor  = view.FindControl<SizeModeEditor>("StudioBoxWidthInput")!;
+                var boxHeightEditor = view.FindControl<SizeModeEditor>("StudioBoxHeightInput")!;
+                AssertChevronCenter(boxWidthEditor, boxWidthEditor.FindControl<PathIcon>("SizeModeChevronIcon")!);
+                AssertChevronCenter(boxHeightEditor, boxHeightEditor.FindControl<PathIcon>("SizeModeChevronIcon")!);
+                Assert.Equal(Left(boxWidthEditor) + boxWidthEditor.Bounds.Width,
+                    Left(boxHeightEditor) + boxHeightEditor.Bounds.Width, 1.0);
                 Capture(view, "studio-panel-spacer");
 
                 studio.SelectedNode = studio.RootNodes[0];
                 await DrainAsync(window, view);
                 Assert.True(Shown("StudioInfoBarGroup") && Shown("StudioInfoBarSizeSummary") &&
                             Shown("StudioEditInWholeLayoutButton"));
-                Assert.False(Shown("StudioCardSwitch") || Shown("StudioSizeWidthMode"));
+                Assert.False(Shown("StudioCardSwitch") || Shown("StudioSizeWidthInput"));
+                var barBg      = view.FindControl<ColorModeEditor>("StudioBarBackgroundInput")!;
+                var barBgWidth = barBg.Bounds.Width;
+                Assert.True(barBg.HexInput.IsEffectivelyVisible);
+                studio.ObjectPanel!.BarColor = "#FFCCCCCC";
+                await DrainAsync(window, view);
+                var barBgTyped = barBg.HexInput.GetVisualDescendants()
+                    .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
+                Assert.Equal("CCCCCC", barBg.HexInput.Text);
+                Assert.Equal(13, barBgTyped.FontSize, 0.1);
+                Assert.True(
+                    barBgTyped.Bounds.Width <= barBgTyped.GetVisualAncestors()
+                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
+                    $"The info bar background hex value is {barBgTyped.Bounds.Width} wide.");
+                studio.ObjectPanel!.BarBackground = studio.ObjectPanel.BarBackgroundOptions
+                    .Single(option => option.Value == StudioObjectPanelViewModel.Blurred);
+                await DrainAsync(window, view);
+                Assert.Equal(barBgWidth, barBg.Bounds.Width, 1.0);
+                Assert.False(barBg.HexInput.IsEffectivelyVisible);
+                studio.ObjectPanel!.BarBackground = studio.ObjectPanel.BarBackgroundOptions
+                    .Single(option => option.Value == StudioObjectPanelViewModel.Solid);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.False(studio.HasError, studio.ErrorMessage);
+                Assert.Equal(barBgWidth, barBg.Bounds.Width, 1.0);
                 // Left–right and up–down each have their own row of buttons; a row cannot be stretched sideways.
                 Assert.True(Shown("StudioPaddingXInput") && Shown("StudioPaddingYInput") &&
                             Shown("StudioAlignHorizontal") && Shown("StudioAlignVertical"));
@@ -406,7 +489,7 @@ public sealed class StudioInteractionViewTests
 
                 studio.AddContainerCommand.Execute(null);
                 await DrainAsync(window, view);
-                Assert.True(Shown("StudioCardSwitch") && Shown("StudioSeparatorGroup") && Shown("StudioSizeWidthMode"));
+                Assert.True(Shown("StudioCardSwitch") && Shown("StudioSeparatorGroup") && Shown("StudioSizeWidthInput"));
                 // A line between the objects has its thickness and one colour field beside the kind.
                 Assert.True(Shown("StudioOverflowInput") && !Shown("StudioSeparatorColor") &&
                             !Shown("StudioSeparatorTextInput"));
@@ -424,6 +507,7 @@ public sealed class StudioInteractionViewTests
                 var typed = lineColour.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>()
                     .First();
                 Assert.Equal("CCCCCC", lineColour.Text);
+                Assert.Equal(10.5, typed.FontSize, 0.1);
                 Assert.True(
                     typed.Bounds.Width <= typed.GetVisualAncestors()
                         .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
@@ -436,13 +520,69 @@ public sealed class StudioInteractionViewTests
                 await studio.LiveApplyWork;
                 await DrainAsync(window, view);
                 Assert.False(Shown("StudioInfoBarGroup"));
-                var containerBg        = view.FindControl<Control>("StudioBackgroundInput")!;
+                var containerBg        = view.FindControl<ColorModeEditor>("StudioBackgroundInput")!;
                 var containerBorder    = view.FindControl<Control>("StudioBorderWidthInput")!;
                 var containerOverflow  = view.FindControl<Control>("StudioOverflowInput")!;
                 var containerWhenEmpty = view.FindControl<Control>("StudioWhenEmptyInput")!;
                 Assert.Equal(containerBg.Bounds.Width, containerBorder.Bounds.Width, 1.0);
                 Assert.Equal(containerBg.Bounds.Width, containerOverflow.Bounds.Width, 1.0);
                 Assert.Equal(containerBg.Bounds.Width, containerWhenEmpty.Bounds.Width, 1.0);
+                var containerWidthMode = view.FindControl<SizeModeEditor>("StudioSizeWidthInput")!;
+                Assert.Equal(containerBg.Bounds.Width, containerWidthMode.Bounds.Width, 1.0);
+                var containerBgChevron = containerBg.FindControl<Button>("ColorModeButton")!.GetVisualDescendants().OfType<PathIcon>().Single();
+                var containerOverflowChevron = containerOverflow.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph");
+                var containerWidthChevron = containerWidthMode.FindControl<PathIcon>("SizeModeChevronIcon")!;
+                AssertChevronCenter(containerWidthMode, containerWidthChevron);
+                AssertChevronCenter(containerBg, containerBgChevron);
+                AssertChevronCenter(containerOverflow, containerOverflowChevron);
+                Assert.Equal(ChevronCenterX(containerWidthChevron, view), ChevronCenterX(containerBgChevron, view), 1.0);
+                Assert.Equal(ChevronCenterX(containerWidthChevron, view), ChevronCenterX(containerOverflowChevron, view), 1.0);
+
+                // SizeModeEditor 固定态在半栏内占据整宽并完整显示 4 位数字，右侧箭头中心对齐不变
+                studio.ObjectPanel!.WidthMode = studio.ObjectPanel.WidthOptions
+                    .Single(option => option.Value == StudioObjectPanelViewModel.Fixed);
+                studio.ObjectPanel!.Width = "1000";
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.True(containerWidthMode.ValueInput.IsEffectivelyVisible);
+                Assert.Equal(containerBg.Bounds.Width, containerWidthMode.Bounds.Width, 1.0);
+                AssertChevronCenter(containerWidthMode, containerWidthChevron);
+                var widthTyped = containerWidthMode.ValueInput.GetVisualDescendants()
+                    .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
+                Assert.Equal("1000", containerWidthMode.ValueInput.Text);
+                Assert.True(
+                    widthTyped.Bounds.Width <= widthTyped.GetVisualAncestors()
+                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width + 0.5,
+                    $"The fixed width input text is {widthTyped.Bounds.Width} wide.");
+                studio.ObjectPanel!.WidthMode = studio.ObjectPanel.WidthOptions
+                    .Single(option => option.Value == StudioObjectPanelViewModel.Content);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.False(containerWidthMode.ValueInput.IsEffectivelyVisible);
+
+                Assert.False(containerBg.HexInput.IsEffectivelyVisible);
+                studio.ObjectPanel!.Background = studio.ObjectPanel.BackgroundOptions
+                    .Single(option => option.Value == StudioObjectPanelViewModel.Solid);
+                await DrainAsync(window, view);
+                Assert.Equal(containerBorder.Bounds.Width, containerBg.Bounds.Width, 1.0);
+                Assert.True(containerBg.HexInput.IsEffectivelyVisible);
+                Assert.Equal("FFFFFF", containerBg.HexInput.Text);
+                studio.ObjectPanel!.BackgroundColor = "#FFCCCCCC";
+                await DrainAsync(window, view);
+                var containerBgTyped = containerBg.HexInput.GetVisualDescendants()
+                    .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
+                Assert.Equal("CCCCCC", containerBg.HexInput.Text);
+                Assert.Equal(13, containerBgTyped.FontSize, 0.1);
+                Assert.True(
+                    containerBgTyped.Bounds.Width <= containerBgTyped.GetVisualAncestors()
+                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
+                    $"The container background hex value is {containerBgTyped.Bounds.Width} wide.");
+                studio.ObjectPanel!.Background = studio.ObjectPanel.BackgroundOptions
+                    .Single(option => option.Value == StudioObjectPanelViewModel.None);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.False(studio.HasError, studio.ErrorMessage);
+                Assert.False(containerBg.HexInput.IsEffectivelyVisible);
                 Capture(view, "studio-panel-container");
 
                 // The whole layout: the four edges, the selected edge's values, the canvas and the overlays.
@@ -488,6 +628,11 @@ public sealed class StudioInteractionViewTests
                 {
                     Capture(popup, "studio-overlay-popup");
                 }
+
+                var newButtonChevron = view.FindControl<Button>("StudioNewButton")!
+                    .GetVisualDescendants().OfType<PathIcon>()
+                    .Single(icon => !icon.Bounds.Width.Equals(14.0) && icon.Width == 12.0);
+                Assert.Equal(12.0, newButtonChevron.Bounds.Height, 0.5);
 
                 row.Flyout.Hide();
             }
@@ -595,6 +740,22 @@ public sealed class StudioInteractionViewTests
                 window.Close();
             }
         });
+
+    private static void AssertChevronCenter(Control host, PathIcon chevron)
+    {
+        var viewbox = chevron.GetVisualDescendants().OfType<Viewbox>().Single();
+        Assert.Equal(16.0, viewbox.Bounds.Width, 0.5);
+        Assert.Equal(16.0, viewbox.Bounds.Height, 0.5);
+        var origin = viewbox.TranslatePoint(default, host)!.Value;
+        var fromRight = host.Bounds.Width - (origin.X + viewbox.Bounds.Width / 2.0);
+        Assert.Equal(15.0, fromRight, 0.5);
+    }
+
+    private static double ChevronCenterX(PathIcon chevron, Visual relativeTo)
+    {
+        var viewbox = chevron.GetVisualDescendants().OfType<Viewbox>().Single();
+        return viewbox.TranslatePoint(default, relativeTo)!.Value.X + viewbox.Bounds.Width / 2.0;
+    }
 
     internal static async Task DrainAsync(Window window, Control view)
     {

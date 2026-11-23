@@ -287,6 +287,15 @@ public partial class StudioView : UserControl
                 {
                     input.SelectAll();
                 }
+                else if (control is SizeModeEditor sizeEditor)
+                {
+                    sizeEditor.FocusValueInput();
+                }
+                else if (control is ColorModeEditor colorEditor && colorEditor.HexInput.IsEffectivelyVisible)
+                {
+                    colorEditor.HexInput.Focus();
+                    colorEditor.HexInput.SelectAll();
+                }
             }, DispatcherPriority.Loaded);
         }, DispatcherPriority.Loaded);
     }

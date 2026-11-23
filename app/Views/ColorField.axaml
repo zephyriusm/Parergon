@@ -4,9 +4,8 @@
              x:Class="Parergon.App.Views.ColorField"
              x:CompileBindings="False">
     <UserControl.Styles>
-        <!-- The theme's text box draws its text at one fixed size whatever the box asks for, so the size is set on
-             the text itself: six wide capitals such as CCCCCC have to fit beside the swatch. -->
-        <Style Selector="TextBox#ColorFieldHex /template/ TextPresenter#PART_TextPresenter">
+        <!-- 主题会把输入框内部文字固定在标准字号，因此仅对窄定宽（非 .fill）色值框缩小字号，保证 CCCCCC 不被裁切。 -->
+        <Style Selector="views|ColorField:not(.fill) TextBox#ColorFieldHex /template/ TextPresenter#PART_TextPresenter">
             <Setter Property="TextElement.FontSize" Value="10.5" />
         </Style>
     </UserControl.Styles>

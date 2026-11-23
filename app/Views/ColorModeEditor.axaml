@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             xmlns:views="using:Parergon.App.Views"
+             x:Class="Parergon.App.Views.ColorModeEditor"
+             x:CompileBindings="False"
+             MinWidth="0" Height="32" MinHeight="32"
+             HorizontalAlignment="Stretch" VerticalAlignment="Center">
+    <UserControl.Styles>
+        <Style Selector="Border.color-mode-shell views|BlockColorPicker">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="30" />
+        </Style>
+        <Style Selector="Border.color-mode-shell views|BlockColorPicker Button#ColorPickerButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="5,0,0,5" />
+        </Style>
+        <Style Selector="Border.color-mode-shell views|BlockColorPicker Button#ColorPickerButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+        </Style>
+    </UserControl.Styles>
+    <!-- 颜色模式一体化控件：非纯色显示模式名称，纯色模式原位内嵌左色块与可编辑 HEX，右侧保留模式切换下拉。 -->
+    <Border x:Name="ColorModeShell" Classes="composite-input-shell color-mode-shell" PointerPressed="OnShellPointerPressed">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <views:BlockColorPicker x:Name="ColorModePicker" IsVisible="False" />
+            <TextBlock x:Name="ColorModeLabel" Grid.Column="1" Margin="10,0,4,0" FontSize="13"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
+            <Grid x:Name="ColorModeHexRow" Grid.Column="1" ColumnDefinitions="Auto,*" IsVisible="False">
+                <TextBlock x:Name="ColorModeHexHash" Text="#" FontSize="12" Margin="1,0,0,0"
+                           VerticalAlignment="Center" IsHitTestVisible="False"
+                           Foreground="{DynamicResource Brush.Text.Tertiary}" />
+                <TextBox x:Name="ColorModeHexInput" Grid.Column="1" Classes="composite-input-box"
+                         Padding="1,0,2,0" MaxLength="9"
+                         AutomationProperties.Name="{DynamicResource Gallery_FieldColorHex}"
+                         ToolTip.Tip="{DynamicResource ColorPicker_InvalidHex}"
+                         KeyDown="OnHexKeyDown" LostFocus="OnHexLostFocus" />
+            </Grid>
+            <Border x:Name="ColorModeDivider" Grid.Column="2" Classes="composite-input-divider" IsVisible="False" />
+            <Button x:Name="ColorModeButton" Grid.Column="3" Classes="ghost composite-input-trigger color-mode-trigger"
+                    AutomationProperties.Name="{DynamicResource ColorPicker_Color}">
+                <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.ChevronDown}" />
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight" HorizontalOffset="1" VerticalOffset="4"
+                            FlyoutPresenterTheme="{StaticResource CompositeDropdownFlyoutPresenterTheme}">
+                        <ListBox x:Name="ColorModeList" Classes="composite-dropdown-list"
+                                 MinWidth="88" MaxHeight="240" SelectionMode="Single" KeyDown="OnModeKeyDown">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StudioPropertyOption">
+                                    <Border Classes="composite-dropdown-item">
+                                        <Grid ColumnDefinitions="18,*" ColumnSpacing="6">
+                                            <PathIcon Classes="lucide preset-check" Width="14" Height="14"
+                                                      Data="{StaticResource Geometry.Check}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="preset-label" Text="{Binding Label}"
+                                                       FontSize="13" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>
