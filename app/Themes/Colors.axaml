@@ -51,6 +51,11 @@
                     <SolidColorBrush x:Key="ComboBoxSelectorBorderBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="ComboBoxSelectorPointeroverBorderBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="ComboBoxSelectorDisabledBorderBrush" Color="Transparent" />
+                    <StaticResource x:Key="ComboBoxIconDefaultForeground" ResourceKey="Brush.Text.Secondary" />
+                    <StaticResource x:Key="ComboBoxIconPointeroverForeground" ResourceKey="Brush.Text.Primary" />
+                    <StaticResource x:Key="ComboBoxIconPressedForeground" ResourceKey="Brush.Text.Primary" />
+                    <StaticResource x:Key="ComboBoxIconFocusForeground" ResourceKey="Brush.Text.Primary" />
+                    <StaticResource x:Key="ComboBoxIconDisabledForeground" ResourceKey="Brush.Text.Disabled" />
                     <StaticResource x:Key="ComboBoxPopupBorderBrush" ResourceKey="Brush.Border.Default" />
                     <StaticResource x:Key="FlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
                     <StaticResource x:Key="MenuFlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
@@ -106,6 +111,11 @@
                     <SolidColorBrush x:Key="ComboBoxSelectorBorderBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="ComboBoxSelectorPointeroverBorderBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="ComboBoxSelectorDisabledBorderBrush" Color="Transparent" />
+                    <StaticResource x:Key="ComboBoxIconDefaultForeground" ResourceKey="Brush.Text.Secondary" />
+                    <StaticResource x:Key="ComboBoxIconPointeroverForeground" ResourceKey="Brush.Text.Primary" />
+                    <StaticResource x:Key="ComboBoxIconPressedForeground" ResourceKey="Brush.Text.Primary" />
+                    <StaticResource x:Key="ComboBoxIconFocusForeground" ResourceKey="Brush.Text.Primary" />
+                    <StaticResource x:Key="ComboBoxIconDisabledForeground" ResourceKey="Brush.Text.Disabled" />
                     <StaticResource x:Key="ComboBoxPopupBorderBrush" ResourceKey="Brush.Border.Default" />
                     <StaticResource x:Key="FlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
                     <StaticResource x:Key="MenuFlyoutBorderBrush" ResourceKey="Brush.Border.Default" />

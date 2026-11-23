@@ -4,131 +4,27 @@
              x:CompileBindings="False"
              MinWidth="0" Height="32" MinHeight="32"
              HorizontalAlignment="Stretch" VerticalAlignment="Center">
-    <UserControl.Styles>
-        <Style Selector="Border.font-size-shell">
-            <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-        </Style>
-        <Style Selector="Border.font-size-shell:pointerover">
-            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
-        </Style>
-        <Style Selector="Border.font-size-shell:focus-within">
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-        </Style>
-        <Style Selector="Border.font-size-shell.invalid">
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
-        </Style>
-        <Style Selector="Border.font-size-divider">
-            <Setter Property="Background" Value="{DynamicResource Brush.Border.Default}" />
-        </Style>
-        <Style Selector="Button.font-size-trigger">
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-            <Setter Property="CornerRadius" Value="0,5,5,0" />
-        </Style>
-        <Style Selector="Button.font-size-trigger:pointerover">
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-        </Style>
-        <Style x:CompileBindings="False"
-               Selector="TextBox#FontSizeInput:pointerover /template/ Border#PART_ContentPresenterBorder, TextBox#FontSizeInput:focus /template/ Border#PART_ContentPresenterBorder">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-    </UserControl.Styles>
     <!-- One size box for Studio and Gallery: the value and its unit on the left, a divider, and the preset
          trigger on the right. The value can be typed directly, or chosen from the aligned preset list. -->
-    <Border x:Name="FontSizeShell" Classes="font-size-shell" PointerPressed="OnShellPointerPressed">
+    <Border x:Name="FontSizeShell" Classes="composite-input-shell font-size-shell" PointerPressed="OnShellPointerPressed">
         <Grid x:Name="FontSizeGrid" ColumnDefinitions="*,Auto,Auto,28">
-            <TextBox x:Name="FontSizeInput" FontSize="13"
-                     Padding="8,0,0,0" BorderThickness="0" Background="Transparent"
-                     Height="30" MinHeight="0" MinWidth="0"
-                     VerticalContentAlignment="Center" HorizontalContentAlignment="Left"
+            <TextBox x:Name="FontSizeInput" Classes="composite-input-box" Padding="8,0,0,0"
                      AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}"
                      KeyDown="OnInputKeyDown" LostFocus="OnInputLostFocus" />
-            <TextBlock x:Name="FontSizeUnitLabel" Grid.Column="1" Text="du" FontSize="10"
-                       Margin="2,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                       Foreground="{DynamicResource Brush.Text.Tertiary}" />
-            <Border x:Name="FontSizeDivider" Grid.Column="2" Classes="font-size-divider"
-                    Width="1" Height="16" VerticalAlignment="Center" IsHitTestVisible="False" />
-            <Button x:Name="FontSizePresetButton" Grid.Column="3" Classes="ghost font-size-trigger"
-                    Width="28" MinWidth="28" Height="30" MinHeight="0"
-                    Padding="0" BorderThickness="0" Background="Transparent"
+            <TextBlock x:Name="FontSizeUnitLabel" Grid.Column="1" Classes="composite-input-unit" Text="du"
+                       Margin="2,0,6,0" />
+            <Border x:Name="FontSizeDivider" Grid.Column="2" Classes="composite-input-divider font-size-divider" />
+            <Button x:Name="FontSizePresetButton" Grid.Column="3" Classes="ghost composite-input-trigger font-size-trigger"
                     AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}">
                 <PathIcon x:Name="FontSizeChevronIcon" Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.ChevronDown}" />
                 <Button.Flyout>
-                    <Flyout Placement="BottomEdgeAlignedRight" HorizontalOffset="1" VerticalOffset="4">
-                        <Flyout.FlyoutPresenterTheme>
-                            <ControlTheme TargetType="FlyoutPresenter" BasedOn="{StaticResource {x:Type FlyoutPresenter}}">
-                                <Setter Property="Margin" Value="0" />
-                                <Setter Property="Padding" Value="4" />
-                                <Setter Property="CornerRadius" Value="6" />
-                                <Setter Property="MinWidth" Value="0" />
-                                <Setter Property="MaxWidth" Value="999" />
-                                <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-                                <Setter Property="BorderThickness" Value="1" />
-                                <Setter Property="Template">
-                                    <ControlTemplate>
-                                        <Border Background="{TemplateBinding Background}"
-                                                BorderBrush="{TemplateBinding BorderBrush}"
-                                                BorderThickness="{TemplateBinding BorderThickness}"
-                                                CornerRadius="{TemplateBinding CornerRadius}"
-                                                Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter Content="{TemplateBinding Content}"
-                                                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Setter>
-                            </ControlTheme>
-                        </Flyout.FlyoutPresenterTheme>
-                        <ListBox x:Name="FontSizePresetList" MinWidth="88" MaxHeight="340"
-                                 Padding="0" BorderThickness="0" Background="Transparent"
-                                 SelectionMode="Single" KeyDown="OnPresetKeyDown">
-                            <ListBox.Styles>
-                                <Style Selector="ListBoxItem">
-                                    <Setter Property="Padding" Value="0" />
-                                    <Setter Property="Margin" Value="0,1" />
-                                    <Setter Property="MinHeight" Value="28" />
-                                    <Setter Property="Background" Value="Transparent" />
-                                    <Setter Property="Cursor" Value="Hand" />
-                                </Style>
-                                <Style x:CompileBindings="False"
-                                       Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:focus /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-                                    <Setter Property="Background" Value="Transparent" />
-                                </Style>
-                                <Style Selector="ListBoxItem Border.font-size-preset-item">
-                                    <Setter Property="Height" Value="28" />
-                                    <Setter Property="Padding" Value="8,0,12,0" />
-                                    <Setter Property="CornerRadius" Value="5" />
-                                    <Setter Property="Background" Value="Transparent" />
-                                </Style>
-                                <Style Selector="ListBoxItem:pointerover Border.font-size-preset-item">
-                                    <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
-                                </Style>
-                                <Style Selector="ListBoxItem PathIcon.preset-check">
-                                    <Setter Property="Opacity" Value="0" />
-                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
-                                </Style>
-                                <Style Selector="ListBoxItem TextBlock.preset-label">
-                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-                                </Style>
-                                <Style Selector="ListBoxItem.current Border.font-size-preset-item">
-                                    <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-                                </Style>
-                                <Style Selector="ListBoxItem.current PathIcon.preset-check">
-                                    <Setter Property="Opacity" Value="1" />
-                                </Style>
-                                <Style Selector="ListBoxItem.current TextBlock.preset-label">
-                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                </Style>
-                            </ListBox.Styles>
+                    <Flyout Placement="BottomEdgeAlignedRight" HorizontalOffset="1" VerticalOffset="4"
+                            FlyoutPresenterTheme="{StaticResource CompositeDropdownFlyoutPresenterTheme}">
+                        <ListBox x:Name="FontSizePresetList" Classes="composite-dropdown-list"
+                                 MinWidth="88" MaxHeight="340" SelectionMode="Single" KeyDown="OnPresetKeyDown">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
-                                    <Border Classes="font-size-preset-item">
+                                    <Border Classes="composite-dropdown-item font-size-preset-item">
                                         <Grid ColumnDefinitions="18,*" ColumnSpacing="6">
                                             <PathIcon Classes="lucide preset-check" Width="14" Height="14"
                                                       Data="{StaticResource Geometry.Check}"

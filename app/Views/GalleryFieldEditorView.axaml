@@ -56,7 +56,7 @@
                             <TextBlock Classes="gallery-chip-placeholder" Text="{DynamicResource Gallery_TextChipEmpty}" IsVisible="{Binding !HasTextChips}" />
                             <Button x:Name="GalleryTextChipAdd" Grid.Column="1" Classes="ghost gallery-chip-add" VerticalAlignment="Center"
                                     ToolTip.Tip="{DynamicResource Gallery_TextChipAdd}" AutomationProperties.Name="{DynamicResource Gallery_TextChipAdd}">
-                                <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.ChevronDown}" />
+                                <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.ChevronDown}" />
                                 <Button.Flyout>
                                     <Flyout Placement="BottomEdgeAlignedRight">
                                         <Border x:Name="GalleryTextFieldPanel" Classes="gallery-chip-panel">

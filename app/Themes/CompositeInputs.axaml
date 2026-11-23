@@ -1,0 +1,149 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <!-- 复合下拉输入框共用的轻量化弹层外观：取消 Semi 默认 100px 最小高，并允许长选项自然撑宽。 -->
+        <ControlTheme x:Key="CompositeDropdownFlyoutPresenterTheme"
+                      TargetType="FlyoutPresenter"
+                      BasedOn="{StaticResource {x:Type FlyoutPresenter}}">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MaxWidth" Value="999" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <!-- 复合输入壳体（FontSizeEditor / LogoSizeEditor / ColorModeEditor / SizeModeEditor 共用） -->
+    <Style Selector="Border.composite-input-shell">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Border.composite-input-shell:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
+    </Style>
+    <Style Selector="Border.composite-input-shell:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Border.composite-input-shell.invalid">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+
+    <Style Selector="Border.composite-input-divider">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Border.Default}" />
+    </Style>
+
+    <Style Selector="TextBlock.composite-input-unit">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+
+    <Style Selector="TextBox.composite-input-box">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style x:CompileBindings="False"
+           Selector="TextBox.composite-input-box:pointerover /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.composite-input-box:focus /template/ Border#PART_ContentPresenterBorder">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="Button.composite-input-trigger">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="CornerRadius" Value="0,5,5,0" />
+    </Style>
+    <Style Selector="Button.composite-input-trigger:pointerover,
+                     Button.composite-input-trigger:pressed,
+                     Button.composite-input-trigger:focus">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.composite-input-trigger:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+    </Style>
+
+    <!-- 复合下拉菜单列表：单选、紧凑圆角高亮，由控件自身跟踪 .current 状态 -->
+    <Style Selector="ListBox.composite-dropdown-list">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.composite-dropdown-list ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,1" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style x:CompileBindings="False"
+           Selector="ListBox.composite-dropdown-list ListBoxItem /template/ ContentPresenter#PART_ContentPresenter,
+                     ListBox.composite-dropdown-list ListBoxItem:focus /template/ ContentPresenter#PART_ContentPresenter,
+                     ListBox.composite-dropdown-list ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     ListBox.composite-dropdown-list ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.composite-dropdown-list ListBoxItem Border.composite-dropdown-item">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="8,0,12,0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.composite-dropdown-list ListBoxItem:pointerover Border.composite-dropdown-item">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector="ListBox.composite-dropdown-list ListBoxItem PathIcon.preset-check">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="ListBox.composite-dropdown-list ListBoxItem TextBlock.preset-label">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="ListBox.composite-dropdown-list ListBoxItem.current Border.composite-dropdown-item">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+    </Style>
+    <Style Selector="ListBox.composite-dropdown-list ListBoxItem.current PathIcon.preset-check">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ListBox.composite-dropdown-list ListBoxItem.current TextBlock.preset-label">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+</Styles>

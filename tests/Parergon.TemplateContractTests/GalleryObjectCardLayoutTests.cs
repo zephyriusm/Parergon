@@ -94,6 +94,8 @@ public sealed class GalleryObjectCardLayoutTests
                     button.Name == "GalleryLogoPickerButton" && ReferenceEquals(button.DataContext, editor));
             Assert.True(trigger.IsVisible);
             Assert.Equal(40, trigger.Bounds.Height);
+            AssertChevronCenter(trigger, trigger.GetVisualDescendants().OfType<PathIcon>()
+                .Single(icon => icon.Classes.Contains("gallery-logo-chevron")));
             Assert.Equal(editor.LogoOptions[0], editor.SelectedLogo);
             Assert.DoesNotContain(fixture.Window.GetVisualDescendants().OfType<ComboBox>(),
                 combo => ReferenceEquals(combo.DataContext, editor) &&
@@ -298,6 +300,17 @@ public sealed class GalleryObjectCardLayoutTests
             var editor = fixture.Window.GetVisualDescendants().OfType<GalleryFieldEditorView>()
                 .Single(view => ReferenceEquals(view.DataContext, content));
             Assert.Equal(4, GalleryTextContentSelectorTests.Chips(editor).Length);
+            var chipBox = editor.FindControl<Border>("GalleryTextChipBox")!;
+            var chipAdd = editor.FindControl<Button>("GalleryTextChipAdd")!;
+            var settingsCardView = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>()
+                .Single(card => ReferenceEquals(card.DataContext, settings));
+            var galleryFont   = settingsCardView.FindControl<ComboBox>("GalleryFontFamilySelector")!;
+            var galleryWeight = settingsCardView.FindControl<ComboBox>("GalleryWeightSelector")!;
+            var gallerySize   = settingsCardView.FindControl<FontSizeEditor>("GalleryCompactFontSize")!;
+            AssertChevronCenter(chipBox, chipAdd.GetVisualDescendants().OfType<PathIcon>().Single());
+            AssertChevronCenter(galleryFont, galleryFont.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph"));
+            AssertChevronCenter(galleryWeight, galleryWeight.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph"));
+            AssertChevronCenter(gallerySize, gallerySize.FindControl<PathIcon>("FontSizeChevronIcon")!);
             fixture.Capture("cards-text-chips");
 
             var trigger = editor.FindControl<Button>("GalleryTextChipAdd")!;
@@ -323,4 +336,14 @@ public sealed class GalleryObjectCardLayoutTests
             fixture.Arrange();
             fixture.Capture("cards-text-chips-edited");
         });
+
+    private static void AssertChevronCenter(Control host, PathIcon chevron)
+    {
+        var viewbox = chevron.GetVisualDescendants().OfType<Viewbox>().Single();
+        Assert.Equal(16.0, viewbox.Bounds.Width, 0.5);
+        Assert.Equal(16.0, viewbox.Bounds.Height, 0.5);
+        var origin = viewbox.TranslatePoint(default, host)!.Value;
+        var fromRight = host.Bounds.Width - (origin.X + viewbox.Bounds.Width / 2.0);
+        Assert.Equal(15.0, fromRight, 0.5);
+    }
 }

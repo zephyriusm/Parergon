@@ -16,6 +16,7 @@
         <StaticResource x:Key="ButtonCornerRadius" ResourceKey="Radius.Control" />
         <StaticResource x:Key="TextBoxDefaultCornerRadius" ResourceKey="Radius.Control" />
         <StaticResource x:Key="ComboBoxSelectorCornerRadius" ResourceKey="Radius.Control" />
+        <Thickness x:Key="ComboBoxSelectorDefaultPadding">10,0,0,0</Thickness>
         <StaticResource x:Key="NumericUpDownCornerRadius" ResourceKey="Radius.Control" />
         <!-- Control edge brushes are theme-dependent and live in Colors.axaml. -->
 
@@ -1134,6 +1135,30 @@
     <Style Selector="ComboBox.inspector-control, NumericUpDown.inspector-control">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- 表单下拉箭头统一对齐 FontSizeEditor 基准（Lucide 16x16、右槽 29px、中心距右缘 15px），保持 ComboBoxIconWidth=20 不影响 ClearButton。 -->
+    <Style Selector="ComboBox /template/ PathIcon#DropDownGlyph">
+        <Setter Property="Margin" Value="4,0,5,0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Viewbox Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Canvas Width="24" Height="24">
+                        <Path Data="{TemplateBinding Data}"
+                              Stroke="{TemplateBinding Foreground}"
+                              StrokeThickness="2"
+                              StrokeLineCap="Round"
+                              StrokeJoin="Round" />
+                    </Canvas>
+                </Viewbox>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ComboBox:dropdownopen /template/ PathIcon#DropDownGlyph">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="ComboBox:disabled /template/ PathIcon#DropDownGlyph">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
     </Style>
 
     <Style Selector="Slider.inspector-control">

@@ -16,6 +16,7 @@
         <StyleInclude Source="avares://Parergon/Themes/Icons.axaml" />
         <StyleInclude Source="avares://Parergon/Themes/Typography.axaml" />
         <StyleInclude Source="avares://Parergon/Themes/Controls.axaml" />
+        <StyleInclude Source="avares://Parergon/Themes/CompositeInputs.axaml" />
         <StyleInclude Source="avares://Parergon/Themes/Workspace.axaml" />
         <StyleInclude Source="avares://Parergon/Themes/Gallery.axaml" />
     </Application.Styles>
