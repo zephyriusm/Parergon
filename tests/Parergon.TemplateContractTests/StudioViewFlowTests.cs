@@ -79,7 +79,7 @@ public sealed class StudioViewFlowTests
 
             fixture.Studio.IsLibraryExpanded = true;
             fixture.Capture("studio-template-drawer");
-            Assert.True(fixture.View.FindControl<Border>("StudioTemplateDrawer")!.IsVisible);
+            Assert.True(fixture.View.FindStudioControl<Border>("StudioTemplateDrawer")!.IsVisible);
             fixture.Studio.IsLibraryExpanded = false;
             var reopened = fixture.Studio.ActiveDraft!;
             Assert.NotSame(draft, reopened);
@@ -276,7 +276,7 @@ public sealed class StudioViewFlowTests
         public string DocumentPath(string templateId) => Path.Combine(_store, templateId + ".json");
         public string ThumbnailPath(string templateId) => Path.Combine(_store, "thumbnails", templateId + ".png");
 
-        public TextBox InputControl(string name) => View.FindControl<Control>(name) switch
+        public TextBox InputControl(string name) => View.FindStudioControl<Control>(name) switch
         {
             TextBox input => input,
             UnitNumberField field => field.ValueInput,
@@ -292,7 +292,7 @@ public sealed class StudioViewFlowTests
 
         public void SelectNode(StudioNodeViewModel node)
         {
-            View.FindControl<TreeView>("StudioStructureTree")!.SelectedItem = node;
+            View.FindStudioControl<TreeView>("StudioStructureTree")!.SelectedItem = node;
             Assert.Same(node, Studio.SelectedNode);
             Arrange();
         }
@@ -300,7 +300,7 @@ public sealed class StudioViewFlowTests
         public async Task OpenTemplateAsync(string templateId)
         {
             Arrange();
-            var page = View.FindControl<Border>("StudioStartPage")!;
+            var page = View.FindStudioControl<Border>("StudioStartPage")!;
             Assert.True(page.IsVisible);
             Capture("studio-start-page");
             var card = page.GetVisualDescendants().OfType<Button>()
@@ -313,7 +313,7 @@ public sealed class StudioViewFlowTests
 
         public void Click(string name)
         {
-            var button = View.FindControl<Button>(name)!;
+            var button = View.FindStudioControl<Button>(name)!;
             Assert.NotNull(button.Command);
             Assert.True(button.Command.CanExecute(button.CommandParameter));
             button.Command.Execute(button.CommandParameter);
@@ -322,7 +322,7 @@ public sealed class StudioViewFlowTests
 
         public async Task ClickAsync(string name)
         {
-            var button  = View.FindControl<Button>(name)!;
+            var button  = View.FindStudioControl<Button>(name)!;
             var command = Assert.IsAssignableFrom<IAsyncRelayCommand>(button.Command);
             Assert.True(command.CanExecute(button.CommandParameter));
             await command.ExecuteAsync(button.CommandParameter);

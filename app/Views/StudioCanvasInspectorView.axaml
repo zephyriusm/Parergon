@@ -1,0 +1,309 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             xmlns:views="using:Parergon.App.Views"
+             x:Class="Parergon.App.Views.StudioCanvasInspectorView"
+             x:DataType="vm:StudioWorkspaceViewModel">
+    <!-- 整体布局属性面板：四边配置、画布背景/模糊度/照片圆角、叠加信息栏、文本缺失策略与多比例溢出检查。 -->
+    <StackPanel x:Name="StudioCanvasPanel" Spacing="12">
+        <StackPanel x:Name="StudioLayoutPanel" Spacing="12" DataContext="{Binding LayoutPanel}" x:DataType="vm:StudioLayoutPanelViewModel">
+            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_LayoutHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+            <!-- 四边示意图：点击各边即可在下方切换无 / 边框 / 信息栏并调整参数。 -->
+            <Grid x:Name="StudioLayoutDiagram" ColumnDefinitions="64,*,64" RowDefinitions="Auto,92,Auto" ColumnSpacing="4" RowSpacing="4">
+                <Button x:Name="StudioLayoutEdgeTop" Classes="layout-edge" Classes.selected="{Binding TopEdge.IsSelected}" Classes.bar="{Binding TopEdge.IsInfoBar}"
+                        Command="{Binding TopEdge.SelectCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Grid.ColumnSpan="3" MinHeight="40">
+                    <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TopEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding TopEdge.Summary}" Classes="panel-subtitle" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="StudioLayoutEdgeLeft" Classes="layout-edge" Classes.selected="{Binding LeftEdge.IsSelected}" Classes.bar="{Binding LeftEdge.IsInfoBar}"
+                        Command="{Binding LeftEdge.SelectCommand}" HorizontalAlignment="Stretch" Height="92" Grid.Row="1">
+                    <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding LeftEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding LeftEdge.Summary}" Classes="panel-subtitle" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Border Grid.Row="1" Grid.Column="1" Classes="layout-photo">
+                    <TextBlock Text="{DynamicResource Studio_LayoutPhoto}" Classes="panel-subtitle" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Button x:Name="StudioLayoutEdgeRight" Classes="layout-edge" Classes.selected="{Binding RightEdge.IsSelected}" Classes.bar="{Binding RightEdge.IsInfoBar}"
+                        Command="{Binding RightEdge.SelectCommand}" HorizontalAlignment="Stretch" Height="92" Grid.Row="1" Grid.Column="2">
+                    <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding RightEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding RightEdge.Summary}" Classes="panel-subtitle" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="StudioLayoutEdgeBottom" Classes="layout-edge" Classes.selected="{Binding BottomEdge.IsSelected}" Classes.bar="{Binding BottomEdge.IsInfoBar}"
+                        Command="{Binding BottomEdge.SelectCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Grid.Row="2" Grid.ColumnSpan="3" MinHeight="40">
+                    <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding BottomEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding BottomEdge.Summary}" Classes="panel-subtitle" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <TextBlock Classes="inspector-group-title" Text="{Binding SelectedSideTitle}" HorizontalAlignment="Left" />
+            <Border x:Name="StudioEdgeKind" Classes="segment-track" HorizontalAlignment="Stretch">
+                <UniformGrid Columns="3">
+                    <RadioButton x:Name="StudioEdgeNone" GroupName="StudioEdgeKind" Classes="inspector-segment" Content="{DynamicResource Studio_EdgeNone}"
+                                 IsChecked="{Binding IsNone, Mode=OneWay}" Command="{Binding SetNoneCommand}" />
+                    <RadioButton x:Name="StudioEdgeBorder" GroupName="StudioEdgeKind" Classes="inspector-segment" Content="{DynamicResource StudioType_BorderFrameEdge}"
+                                 IsChecked="{Binding IsBorder, Mode=OneWay}" Command="{Binding SetBorderCommand}" />
+                    <RadioButton x:Name="StudioEdgeInfoBar" GroupName="StudioEdgeKind" Classes="inspector-segment" Content="{DynamicResource Studio_GroupInfoBar}"
+                                 IsChecked="{Binding IsInfoBar, Mode=OneWay}" Command="{Binding SetInfoBarCommand}" />
+                </UniformGrid>
+            </Border>
+            <!-- 边框配置：统一 52px 紧凑标签列宽，尾部联动开关同步四边。 -->
+            <StackPanel x:Name="StudioEdgeBorderGroup" Spacing="6" IsVisible="{Binding IsBorder}">
+                <Grid ColumnDefinitions="52,72,Auto,*,Auto" ColumnSpacing="6">
+                    <TextBlock Text="{DynamicResource Studio_BarThickness}" VerticalAlignment="Center" />
+                    <views:UnitNumberField x:Name="StudioEdgeBorderThicknessInput" Grid.Column="1" Text="{Binding BorderThickness, Mode=TwoWay}"
+                                           Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                           IsEnabled="{Binding CanEditBorderThickness}"
+                                           AutomationProperties.Name="{DynamicResource Studio_BarThickness}" />
+                    <views:BlockColorPicker x:Name="StudioEdgeBorderColorInput" Grid.Column="2" ColorText="{Binding BorderPickerColor, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Studio_FieldColor}" />
+                    <ToggleButton x:Name="StudioSameBordersSwitch" Grid.Column="4" Classes="layout-toggle" IsChecked="{Binding SameBorders, Mode=TwoWay}"
+                                  IsVisible="{Binding HasSeveralBorders}" ToolTip.Tip="{DynamicResource Studio_SameBorders}" AutomationProperties.Name="{DynamicResource Studio_SameBorders}">
+                        <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Link}" />
+                    </ToggleButton>
+                </Grid>
+                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_ValueInTemplateFile}" IsVisible="{Binding IsBorderThicknessCustom}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+            </StackPanel>
+            <!-- 信息栏边配置：统一 52px 紧凑标签列宽。 -->
+            <StackPanel x:Name="StudioEdgeBarGroup" Spacing="6" IsVisible="{Binding IsInfoBar}">
+                <Grid ColumnDefinitions="52,82,*" ColumnSpacing="6">
+                    <TextBlock Text="{DynamicResource Studio_BarThickness}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="StudioEdgeBarModeInput" Grid.Column="1" ItemsSource="{Binding BarModes}" SelectedItem="{Binding BarMode, Mode=TwoWay}" IsEnabled="{Binding !IsBarCustom}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3" IsVisible="{Binding IsBarContent}">
+                        <TextBox x:Name="StudioEdgeBarMinInput" Width="44" Text="{Binding BarMin, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Studio_BarMin}" />
+                        <TextBlock Text="–" VerticalAlignment="Center" Classes="panel-subtitle" />
+                        <TextBox x:Name="StudioEdgeBarMaxInput" Width="44" Text="{Binding BarMax, Mode=TwoWay}" IsEnabled="{Binding CanEditBarMax}" PlaceholderText="∞" ToolTip.Tip="{DynamicResource Studio_BarMaxHint}" />
+                        <TextBlock Text="du" VerticalAlignment="Center" Classes="panel-subtitle" />
+                    </StackPanel>
+                    <views:UnitNumberField x:Name="StudioEdgeBarValueInput" Grid.Column="2" Width="76" HorizontalAlignment="Left"
+                                           Text="{Binding BarValue, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="False"
+                                           IsVisible="{Binding IsBarFixed}" AutomationProperties.Name="{DynamicResource Studio_BarThickness}" />
+                </Grid>
+                <Grid ColumnDefinitions="52,Auto,48,Auto,48,*,Auto" ColumnSpacing="4">
+                    <TextBlock Text="{DynamicResource Studio_OverlayInset}" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="1" Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveHorizontal}" Foreground="{DynamicResource Brush.Text.Secondary}" ToolTip.Tip="{DynamicResource Studio_InsetHorizontal}" />
+                    <TextBox x:Name="StudioEdgeInsetXInput" Grid.Column="2" Text="{Binding InsetX, Mode=TwoWay}" IsEnabled="{Binding CanEditInset}" ToolTip.Tip="{DynamicResource Studio_InsetHorizontal}" />
+                    <PathIcon Grid.Column="3" Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveVertical}" Foreground="{DynamicResource Brush.Text.Secondary}" ToolTip.Tip="{DynamicResource Studio_InsetVertical}" Margin="4,0,0,0" />
+                    <TextBox x:Name="StudioEdgeInsetYInput" Grid.Column="4" Text="{Binding InsetY, Mode=TwoWay}" IsEnabled="{Binding CanEditInset}" ToolTip.Tip="{DynamicResource Studio_InsetVertical}" />
+                    <!-- 仅左右侧栏可用：控制信息栏是否延伸穿过上下边框直达画布边缘。 -->
+                    <ToggleButton x:Name="StudioEdgeSpanSwitch" Grid.Column="6" Classes="layout-toggle" IsChecked="{Binding SpansCanvas, Mode=TwoWay}" IsVisible="{Binding CanSpan}"
+                                  ToolTip.Tip="{DynamicResource Studio_BarSpansCanvas}" AutomationProperties.Name="{DynamicResource Studio_BarSpansCanvas}">
+                        <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.ArrowUpDown}" />
+                    </ToggleButton>
+                </Grid>
+                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_ValueInTemplateFile}" IsVisible="{Binding IsInsetCustom}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                <StackPanel x:Name="StudioWidenGroup" Spacing="6" IsVisible="{Binding CanWiden}">
+                    <TextBlock Text="{DynamicResource Studio_WidenLabel}" Classes="panel-subtitle" HorizontalAlignment="Left" />
+                    <Border x:Name="StudioWidenInput" Classes="segment-track" HorizontalAlignment="Stretch">
+                        <UniformGrid Columns="4">
+                            <RadioButton x:Name="StudioWidenNone" GroupName="StudioWiden" Classes="inspector-segment" Content="{DynamicResource Studio_WidenNone}"
+                                         IsChecked="{Binding IsWidenNone, Mode=OneWay}" Command="{Binding WidenNoneCommand}" />
+                            <RadioButton x:Name="StudioWidenSquare" GroupName="StudioWiden" Classes="inspector-segment" Content="{DynamicResource Studio_WidenSquare}"
+                                         IsChecked="{Binding IsWidenSquare, Mode=OneWay}" Command="{Binding WidenSquareCommand}" />
+                            <RadioButton x:Name="StudioWidenPortrait" GroupName="StudioWiden" Classes="inspector-segment" Content="{DynamicResource Studio_WidenPortrait}"
+                                         IsChecked="{Binding IsWidenPortrait, Mode=OneWay}" Command="{Binding WidenPortraitCommand}" />
+                            <RadioButton x:Name="StudioWidenCustom" GroupName="StudioWiden" Classes="inspector-segment" Content="{DynamicResource Studio_WidenCustom}"
+                                         IsChecked="{Binding IsWidenCustom, Mode=OneWay}" Command="{Binding WidenCustomCommand}" />
+                        </UniformGrid>
+                    </Border>
+                    <TextBox x:Name="StudioWidenRatioInput" Text="{Binding WidenRatio, Mode=TwoWay}" IsVisible="{Binding IsWidenCustom}" PlaceholderText="{DynamicResource Studio_WidenRatioHint}" />
+                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_WidenHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                </StackPanel>
+            </StackPanel>
+            <!-- 画布属性：采用标准 72px 单列标签，背景分段与同位 32px 参数行。 -->
+            <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupCanvas}" HorizontalAlignment="Left" />
+            <Grid x:Name="StudioCanvasSettingsGrid" ColumnDefinitions="72,*" RowDefinitions="Auto,32,Auto" ColumnSpacing="8" RowSpacing="8">
+                <TextBlock Text="{DynamicResource Studio_PanelBackground}" VerticalAlignment="Center" />
+                <Border x:Name="StudioCanvasBackgroundMode" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Stretch">
+                    <UniformGrid Rows="1">
+                        <RadioButton x:Name="StudioCanvasBackgroundSolid" GroupName="StudioCanvasBackground" Classes="inspector-segment"
+                                     Content="{DynamicResource Studio_BackgroundSolidMode}"
+                                     IsChecked="{Binding IsBackgroundSolid, Mode=OneWay}"
+                                     Command="{Binding SetBackgroundSolidCommand}" />
+                        <RadioButton x:Name="StudioCanvasBackgroundBlurred" GroupName="StudioCanvasBackground" Classes="inspector-segment"
+                                     Content="{DynamicResource Studio_BackgroundBlurred}"
+                                     IsChecked="{Binding IsBackgroundBlurred, Mode=OneWay}"
+                                     Command="{Binding SetBackgroundBlurredCommand}" />
+                    </UniformGrid>
+                </Border>
+                <TextBlock Grid.Row="1" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" IsVisible="{Binding IsBackgroundSolid}" />
+                <views:ColorField x:Name="StudioCanvasBackgroundInput" Grid.Row="1" Grid.Column="1" Classes="fill"
+                                  HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                  ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}"
+                                  EmptyColor="#FFFFFFFF"
+                                  IsVisible="{Binding IsBackgroundSolid}"
+                                  ToolTip.Tip="{DynamicResource Studio_FieldColor}"
+                                  AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
+                <TextBlock Grid.Row="1" Text="{DynamicResource Studio_BackgroundBlur}" VerticalAlignment="Center" IsVisible="{Binding IsBackgroundBlurred}" />
+                <Grid x:Name="StudioCanvasBlurGroup" Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6"
+                      VerticalAlignment="Center" IsVisible="{Binding IsBackgroundBlurred}">
+                    <Slider x:Name="StudioCanvasBlurSlider"
+                            Classes="inspector-control"
+                            views:SliderResetBehavior.Command="{Binding ResetBackgroundBlurCommand}"
+                            ToolTip.Tip="{DynamicResource Studio_BackgroundBlurResetHint}"
+                            AutomationProperties.Name="{DynamicResource Studio_BackgroundBlur}"
+                            Minimum="0"
+                            Maximum="100"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            Value="{Binding BackgroundBlur, Mode=TwoWay}" />
+                    <views:SliderValueEditor x:Name="StudioCanvasBlurValueInput"
+                                             Grid.Column="1"
+                                             Value="{Binding BackgroundBlur, Mode=TwoWay}"
+                                             Minimum="0"
+                                             Maximum="100"
+                                             DisplayText="{Binding BackgroundBlurDisplay}"
+                                             AutomationProperties.Name="{DynamicResource Studio_BackgroundBlur}" />
+                </Grid>
+                <TextBlock Grid.Row="2" Text="{DynamicResource StudioProp_PhotoCornerRadius}" VerticalAlignment="Center" />
+                <views:UnitNumberField x:Name="StudioPhotoRadiusInput" Grid.Row="2" Grid.Column="1" Width="80" HorizontalAlignment="Left"
+                                       Text="{Binding PhotoRadius, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                       AutomationProperties.Name="{DynamicResource StudioProp_PhotoCornerRadius}" />
+            </Grid>
+            <!-- 叠加信息栏：按绘制顺序排列，浮层表单使用 52px 窄标签列宽。 -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupOverlays}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                <Button x:Name="StudioAddOverlayButton" Grid.Column="1" Classes="ghost" Command="{Binding AddOverlayCommand}" ToolTip.Tip="{DynamicResource Studio_AddOverlay}"
+                        AutomationProperties.Name="{DynamicResource Studio_AddOverlay}">
+                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Plus}" />
+                </Button>
+            </Grid>
+            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_NoOverlays}" IsVisible="{Binding !HasOverlays}" HorizontalAlignment="Left" />
+            <ItemsControl x:Name="StudioOverlayList" ItemsSource="{Binding Overlays}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StudioLayoutOverlay">
+                        <Button Classes="layout-overlay" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,4">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Summary}" Classes="panel-subtitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <PathIcon Grid.Column="1" Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.More}" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                            </Grid>
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel x:Name="StudioOverlayEditor" Width="244" Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <Button Grid.Column="1" Classes="ghost" Command="{Binding MoveUpCommand}" ToolTip.Tip="{DynamicResource Studio_OverlayDown}">
+                                                <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.ChevronUp}" />
+                                            </Button>
+                                            <Button Grid.Column="2" Classes="ghost" Command="{Binding MoveDownCommand}" ToolTip.Tip="{DynamicResource Studio_OverlayUp}">
+                                                <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.ChevronDown}" />
+                                            </Button>
+                                            <Button Grid.Column="3" Classes="ghost" Command="{Binding RemoveCommand}" ToolTip.Tip="{DynamicResource Studio_RemoveOverlay}">
+                                                <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Close}" />
+                                            </Button>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="52,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="8">
+                                            <TextBlock Text="{DynamicResource Studio_OverlayReference}" VerticalAlignment="Center" />
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Panel.ReferenceOptions}" SelectedItem="{Binding Panel.OverlayReference, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <TextBlock Grid.Row="1" Text="{DynamicResource Studio_OverlayAnchor}" VerticalAlignment="Center" />
+                                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Panel.AnchorOptions}" SelectedItem="{Binding Panel.OverlayAnchor, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <TextBlock Grid.Row="2" Text="{DynamicResource Studio_OverlayOffset}" VerticalAlignment="Center" />
+                                            <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="4">
+                                                <TextBlock Text="X" VerticalAlignment="Center" Classes="panel-subtitle" />
+                                                <TextBox x:Name="StudioOverlayOffsetXInput" Grid.Column="1" Text="{Binding Panel.OverlayOffsetX, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayOffset}" />
+                                                <TextBlock Grid.Column="2" Text="Y" VerticalAlignment="Center" Classes="panel-subtitle" />
+                                                <TextBox Grid.Column="3" Text="{Binding Panel.OverlayOffsetY, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayOffset}" />
+                                            </Grid>
+                                            <TextBlock Grid.Row="3" Text="{DynamicResource Studio_PanelWidth}" VerticalAlignment="Center" />
+                                            <views:SizeModeEditor x:Name="StudioOverlayWidthInput" Grid.Row="3" Grid.Column="1"
+                                                                  Options="{Binding Panel.OverlayWidthModes}"
+                                                                  SelectedOption="{Binding Panel.OverlayWidthMode, Mode=TwoWay}"
+                                                                  ValueText="{Binding Panel.OverlayWidth, Mode=TwoWay}"
+                                                                  SuggestedValue="{Binding Panel.SuggestedOverlayWidth}"
+                                                                  AllowZero="False"
+                                                                  ModeAutomationName="{DynamicResource Studio_PanelWidth}" />
+                                            <TextBlock Grid.Row="4" Text="{DynamicResource Studio_PanelHeight}" VerticalAlignment="Center" />
+                                            <views:SizeModeEditor x:Name="StudioOverlayHeightInput" Grid.Row="4" Grid.Column="1"
+                                                                  Options="{Binding Panel.OverlayHeightModes}"
+                                                                  SelectedOption="{Binding Panel.OverlayHeightMode, Mode=TwoWay}"
+                                                                  ValueText="{Binding Panel.OverlayHeight, Mode=TwoWay}"
+                                                                  SuggestedValue="{Binding Panel.SuggestedOverlayHeight}"
+                                                                  AllowZero="False"
+                                                                  ModeAutomationName="{DynamicResource Studio_PanelHeight}" />
+                                            <TextBlock Grid.Row="5" Text="{DynamicResource Studio_OverlayInset}" VerticalAlignment="Center" />
+                                            <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="4">
+                                                <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveHorizontal}" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                                                <TextBox x:Name="StudioOverlayInsetXInput" Grid.Column="1" Text="{Binding Panel.OverlayInsetX, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayInset}" ToolTip.Tip="{DynamicResource Studio_InsetHorizontal}" />
+                                                <PathIcon Grid.Column="2" Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveVertical}" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                                                <TextBox Grid.Column="3" Text="{Binding Panel.OverlayInsetY, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayInset}" ToolTip.Tip="{DynamicResource Studio_InsetVertical}" />
+                                            </Grid>
+                                            <TextBlock Grid.Row="6" Text="{DynamicResource Studio_OverlayClip}" VerticalAlignment="Center" />
+                                            <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding Panel.ClipOptions}" SelectedItem="{Binding Panel.OverlayClip, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </Grid>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- 文本显示策略：标准 72px 单列标签宽。 -->
+            <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextDisplay}" HorizontalAlignment="Left" />
+            <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                <TextBlock Text="{DynamicResource Studio_MissingLabel}" VerticalAlignment="Center" />
+                <Border Grid.Column="1" x:Name="StudioMissingInput" Classes="segment-track" HorizontalAlignment="Stretch">
+                    <UniformGrid Columns="3">
+                        <RadioButton x:Name="StudioMissingSegment" GroupName="StudioMissing" Classes="inspector-segment" Content="{DynamicResource Studio_MissingSegment}"
+                                     IsChecked="{Binding IsMissingSegment, Mode=OneWay}" Command="{Binding MissingSegmentCommand}" />
+                        <RadioButton x:Name="StudioMissingNode" GroupName="StudioMissing" Classes="inspector-segment" Content="{DynamicResource Studio_MissingNode}"
+                                     IsChecked="{Binding IsMissingNode, Mode=OneWay}" Command="{Binding MissingNodeCommand}" />
+                        <RadioButton x:Name="StudioMissingFallback" GroupName="StudioMissing" Classes="inspector-segment" Content="{DynamicResource Studio_MissingFallback}"
+                                     IsChecked="{Binding IsMissingFallback, Mode=OneWay}" Command="{Binding MissingFallbackCommand}" />
+                    </UniformGrid>
+                </Border>
+                <TextBox x:Name="StudioMissingTextInput" Grid.Row="1" Grid.Column="1" Text="{Binding MissingText, Mode=TwoWay}" IsVisible="{Binding IsMissingFallback}"
+                         ToolTip.Tip="{DynamicResource Studio_MissingTextHint}" />
+                <TextBlock Grid.Row="2" Text="{DynamicResource Studio_ModelSymbols}" VerticalAlignment="Center" />
+                <ToggleSwitch x:Name="StudioModelSymbolsSwitch" Grid.Row="2" Grid.Column="1" IsChecked="{Binding CameraModelSymbols, Mode=TwoWay}" OnContent="" OffContent="" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_ModelSymbolsHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+            </Grid>
+        </StackPanel>
+        <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_OverflowCheck}" HorizontalAlignment="Left" />
+        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_OverflowHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+        <Button x:Name="StudioCheckOverflowButton" Content="{DynamicResource Studio_OverflowRun}" Command="{Binding CheckOverflowCommand}"
+                IsVisible="{Binding CanCheckOverflow}" HorizontalAlignment="Left" />
+        <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsCheckingOverflow}" />
+        <TextBlock Text="{Binding OverflowSummary}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+        <Grid IsVisible="{Binding HasOverflowRows}" ColumnDefinitions="*,44,44,44,44">
+            <TextBlock Grid.Column="1" Text="{Binding OverflowRatios[0]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding OverflowRatios[1]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
+            <TextBlock Grid.Column="3" Text="{Binding OverflowRatios[2]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
+            <TextBlock Grid.Column="4" Text="{Binding OverflowRatios[3]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
+        </Grid>
+        <ItemsControl x:Name="StudioOverflowRows" ItemsSource="{Binding OverflowRows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StudioOverflowRow">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                        <TextBlock Text="{Binding LensModel}" TextTrimming="CharacterEllipsis" FontSize="12" ToolTip.Tip="{Binding LensModel}" VerticalAlignment="Center" />
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StudioOverflowCell">
+                                    <Border Width="44" Classes="overflow-cell" Classes.fits="{Binding Fits}" Classes.cut="{Binding Cut}" ToolTip.Tip="{Binding Detail}">
+                                        <TextBlock Text="{Binding Text}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

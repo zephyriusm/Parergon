@@ -228,17 +228,17 @@ public sealed class UnitNumberFieldTests
                 studio.SelectCanvasCommand.Execute(null);
                 await StudioInteractionViewTests.DrainAsync(window, view);
 
-                var photoRadius = view.FindControl<UnitNumberField>("StudioPhotoRadiusInput")!;
+                var photoRadius = view.FindStudioControl<UnitNumberField>("StudioPhotoRadiusInput")!;
                 Assert.Equal("du", photoRadius.Unit);
                 Assert.Equal(UnitNumberNormalizationMode.WholeDu, photoRadius.NormalizationMode);
 
-                Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioEdgeBorderThicknessInput"));
-                Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioEdgeBarValueInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeBorderThicknessInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeBarValueInput"));
                 // 刻意保留紧凑的成对与无单位框不变更。
-                Assert.IsType<TextBox>(view.FindControl<Control>("StudioEdgeBarMinInput"));
-                Assert.IsType<TextBox>(view.FindControl<Control>("StudioEdgeBarMaxInput"));
-                Assert.IsType<TextBox>(view.FindControl<Control>("StudioEdgeInsetXInput"));
-                Assert.IsType<TextBox>(view.FindControl<Control>("StudioEdgeInsetYInput"));
+                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioEdgeBarMinInput"));
+                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioEdgeBarMaxInput"));
+                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioEdgeInsetXInput"));
+                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioEdgeInsetYInput"));
 
                 studio.LayoutPanel!.PhotoRadius = "NaN";
                 Assert.False(studio.TryApplyInputs());
@@ -258,7 +258,7 @@ public sealed class UnitNumberFieldTests
                     await StudioInteractionViewTests.DrainAsync(window, view);
                 }
 
-                var overlays = view.FindControl<ItemsControl>("StudioOverlayList")!;
+                var overlays = view.FindStudioControl<ItemsControl>("StudioOverlayList")!;
                 var firstRow = overlays.GetVisualDescendants().OfType<Button>()
                     .First(button => button.Classes.Contains("layout-overlay"));
                 var overlayFlyout = Assert.IsType<Flyout>(firstRow.Flyout);
@@ -274,22 +274,22 @@ public sealed class UnitNumberFieldTests
                 // 容器与栈布局节点上的单值字段、行高及紧凑色块均符合范围约束。
                 studio.SelectedNode = studio.RootNodes[0];
                 await StudioInteractionViewTests.DrainAsync(window, view);
-                Assert.Equal("%", Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioLogoOpacityInput")).Unit);
-                Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioLineLengthInput"));
-                Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioLineThicknessInput"));
-                Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioStackGapInput"));
-                Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioPaddingXInput"));
-                Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioPaddingYInput"));
-                var borderWidth = Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioBorderWidthInput"));
+                Assert.Equal("%", Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioLogoOpacityInput")).Unit);
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioLineLengthInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioLineThicknessInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioStackGapInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioPaddingXInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioPaddingYInput"));
+                var borderWidth = Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioBorderWidthInput"));
                 Assert.True(borderWidth.AllowEmpty);
-                Assert.IsType<UnitNumberField>(view.FindControl<Control>("StudioRadiusInput"));
-                Assert.IsType<TextBox>(view.FindControl<Control>("StudioSeparatorThicknessInput"));
-                Assert.IsType<TextBox>(view.FindControl<Control>("StudioStyleLineHeight"));
-                Assert.IsType<BlockColorPicker>(view.FindControl<Control>("StudioBorderColor"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioRadiusInput"));
+                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioSeparatorThicknessInput"));
+                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioStyleLineHeight"));
+                Assert.IsType<BlockColorPicker>(view.FindStudioControl<Control>("StudioBorderColor"));
 
                 studio.AddLogoCommand.Execute(null);
                 await StudioInteractionViewTests.DrainAsync(window, view);
-                var logoOpacity = view.FindControl<UnitNumberField>("StudioLogoOpacityInput")!;
+                var logoOpacity = view.FindStudioControl<UnitNumberField>("StudioLogoOpacityInput")!;
                 Assert.Equal("%", logoOpacity.Unit);
                 Assert.Equal(UnitNumberNormalizationMode.Percentage, logoOpacity.NormalizationMode);
             }

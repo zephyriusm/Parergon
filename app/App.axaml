@@ -19,5 +19,6 @@
         <StyleInclude Source="avares://Parergon/Themes/CompositeInputs.axaml" />
         <StyleInclude Source="avares://Parergon/Themes/Workspace.axaml" />
         <StyleInclude Source="avares://Parergon/Themes/Gallery.axaml" />
+        <StyleInclude Source="avares://Parergon/Themes/Studio.axaml" />
     </Application.Styles>
 </Application>

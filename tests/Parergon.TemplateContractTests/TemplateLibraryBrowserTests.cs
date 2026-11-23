@@ -107,7 +107,7 @@ public sealed class TemplateLibraryBrowserTests
                 Arrange();
                 Assert.False(workspace.Studio.IsLibraryExpanded);
                 var studioView = window.FindControl<StudioView>("StudioWorkspaceView")!;
-                Assert.True(studioView.FindControl<TreeView>("StudioStructureTree")!.Bounds.Height > 0);
+                Assert.True(studioView.FindStudioControl<TreeView>("StudioStructureTree")!.Bounds.Height > 0);
                 Capture("studio-library-design-opened");
             }
             finally

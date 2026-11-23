@@ -166,8 +166,8 @@ public sealed class StudioEditingHistoryTests
             {
                 window.Show();
                 window.UpdateLayout();
-                var undo = view.FindControl<Button>("StudioUndoButton")!;
-                var redo = view.FindControl<Button>("StudioRedoButton")!;
+                var undo = view.FindStudioControl<Button>("StudioUndoButton")!;
+                var redo = view.FindStudioControl<Button>("StudioRedoButton")!;
                 Assert.Same(workspace.UndoCommand, undo.Command);
                 Assert.Same(workspace.RedoCommand, redo.Command);
                 workspace.AddTextCommand.Execute(null);
@@ -179,8 +179,8 @@ public sealed class StudioEditingHistoryTests
                 view.RaiseEvent(HistoryKey(Key.Z, shift: true));
                 Assert.Equal(2, Root(workspace.ActiveDraft!).Children.Length);
 
-                var input = view.FindControl<TextBox>("StudioTemplateNameInput")!;
-                view.FindControl<Expander>("StudioTemplateDetails")!.IsExpanded = true;
+                var input = view.FindStudioControl<TextBox>("StudioTemplateNameInput")!;
+                view.FindStudioControl<Expander>("StudioTemplateDetails")!.IsExpanded = true;
                 window.UpdateLayout();
                 input.BringIntoView();
                 Assert.True(input.Focus());

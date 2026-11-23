@@ -179,17 +179,17 @@ public sealed class GalleryWorkspaceLayoutTests
                          "StudioCloseDraftButton", "StudioSaveButton", "StudioMoreActionsButton"
                      })
             {
-                AssertInside(studioView.FindControl<Button>(buttonName)!, studioToolbar);
+                AssertInside(studioView.FindStudioControl<Button>(buttonName)!, studioToolbar);
             }
 
-            var studioPreviewToolbar = studioView.FindControl<Button>("StudioChoosePreviewPhotoButton")!.Parent!;
+            var studioPreviewToolbar = studioView.FindStudioControl<Button>("StudioChoosePreviewPhotoButton")!.Parent!;
             foreach (var buttonName in new[]
                      {
                          "StudioChoosePreviewPhotoButton", "StudioRefreshPreviewButton",
                          "StudioApplyToGalleryButton"
                      })
             {
-                AssertInside(studioView.FindControl<Button>(buttonName)!, (Control)studioPreviewToolbar);
+                AssertInside(studioView.FindStudioControl<Button>(buttonName)!, (Control)studioPreviewToolbar);
             }
 
             fixture.Workspace.ShowGalleryCommand.Execute(null);

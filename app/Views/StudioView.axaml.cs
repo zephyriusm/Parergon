@@ -151,13 +151,20 @@ public partial class StudioView : UserControl
         }
     }
 
+    /// <summary>在 Studio 壳层及各子面板的独立 NameScope 中按名称查找控件。</summary>
+    internal T? FindStudioControl<T>(string name) where T : Control =>
+        this.FindControl<T>(name)
+        ?? StudioOutlinePane.FindControl<T>(name)
+        ?? StudioCanvasInspector.FindControl<T>(name)
+        ?? StudioObjectInspector.FindControl<T>(name);
+
     /// <summary>A new object's name box takes the focus, so its name can be typed straight away.</summary>
     private void OnNameFocusRequested()
     {
         var request = ++_focusRequest;
         Dispatcher.UIThread.Post(() =>
         {
-            if (request != _focusRequest || this.FindControl<TextBox>("StudioNodeNameInput") is not
+            if (request != _focusRequest || FindStudioControl<TextBox>("StudioNodeNameInput") is not
                     { IsEffectivelyVisible: true } input)
             {
                 return;
@@ -264,7 +271,7 @@ public partial class StudioView : UserControl
 
         Dispatcher.UIThread.Post(() =>
         {
-            if (!IsCurrent() || this.FindControl<Control>(controlName) is not { } control)
+            if (!IsCurrent() || FindStudioControl<Control>(controlName) is not { } control)
             {
                 return;
             }

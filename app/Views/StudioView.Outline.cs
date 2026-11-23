@@ -25,17 +25,19 @@ public partial class StudioView
     private       string?                                         _hoveredNodeId;
     private       StudioWorkspaceViewModel?                       _outlineWorkspace;
 
+    private TreeView StructureTree => StudioOutlinePane.StructureTree;
+
     private void InitializeOutline()
     {
-        StudioStructureTree.SelectionChanged += OnOutlineSelectionChanged;
-        StudioStructureTree.AddHandler(PointerPressedEvent, OnOutlinePointerPressed, RoutingStrategies.Tunnel,
+        StructureTree.SelectionChanged += OnOutlineSelectionChanged;
+        StructureTree.AddHandler(PointerPressedEvent, OnOutlinePointerPressed, RoutingStrategies.Tunnel,
             handledEventsToo: true);
-        StudioStructureTree.AddHandler(PointerMovedEvent, OnOutlinePointerMoved, RoutingStrategies.Tunnel,
+        StructureTree.AddHandler(PointerMovedEvent, OnOutlinePointerMoved, RoutingStrategies.Tunnel,
             handledEventsToo: true);
-        StudioStructureTree.AddHandler(PointerReleasedEvent, OnOutlinePointerReleased, RoutingStrategies.Tunnel,
+        StructureTree.AddHandler(PointerReleasedEvent, OnOutlinePointerReleased, RoutingStrategies.Tunnel,
             handledEventsToo: true);
-        StudioStructureTree.AddHandler(PointerCaptureLostEvent, (_, _) => EndOutlineDrag(), RoutingStrategies.Direct);
-        StudioStructureTree.KeyDown += OnOutlineKeyDown;
+        StructureTree.AddHandler(PointerCaptureLostEvent, (_, _) => EndOutlineDrag(), RoutingStrategies.Direct);
+        StructureTree.KeyDown += OnOutlineKeyDown;
         InitializePreviewDrag();
         StudioPreviewArea.PointerExited += (_, _) => SetHoveredNode(null);
         StudioPreviewArea.SizeChanged   += (_, _) => UpdatePreviewHighlights();
@@ -71,7 +73,7 @@ public partial class StudioView
 
     private void OnOutlineSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        _workspace?.SetOutlineSelection(StudioStructureTree.SelectedItems?.OfType<StudioNodeViewModel>() ?? []);
+        _workspace?.SetOutlineSelection(StructureTree.SelectedItems?.OfType<StudioNodeViewModel>() ?? []);
     }
 
     private void OnOutlineKeyDown(object? sender, KeyEventArgs e)
@@ -96,12 +98,12 @@ public partial class StudioView
     private void OnOutlinePointerPressed(object? sender, PointerPressedEventArgs e)
     {
         _pressedNode = null;
-        var properties = e.GetCurrentPoint(StudioStructureTree).Properties;
+        var properties = e.GetCurrentPoint(StructureTree).Properties;
         if (properties.IsRightButtonPressed && RowAt(e.Source)?.DataContext is StudioNodeViewModel clicked
-                                            && StudioStructureTree.SelectedItems?.Contains(clicked) != true)
+                                            && StructureTree.SelectedItems?.Contains(clicked) != true)
         {
             // The menu acts on what was right-clicked, unless it is already part of the selection.
-            StudioStructureTree.SelectedItem = clicked;
+            StructureTree.SelectedItem = clicked;
             return;
         }
 
@@ -113,7 +115,7 @@ public partial class StudioView
         if (RowAt(e.Source) is { DataContext: StudioNodeViewModel { IsRoot: false } node })
         {
             _pressedNode = node;
-            _pressedAt   = e.GetPosition(StudioStructureTree);
+            _pressedAt   = e.GetPosition(StructureTree);
         }
     }
 
@@ -124,7 +126,7 @@ public partial class StudioView
             return;
         }
 
-        var point = e.GetPosition(StudioStructureTree);
+        var point = e.GetPosition(StructureTree);
         if (!_isDragging)
         {
             if (Math.Abs(point.X - _pressedAt.X) < DragThreshold && Math.Abs(point.Y - _pressedAt.Y) < DragThreshold)
@@ -133,10 +135,10 @@ public partial class StudioView
             }
 
             _isDragging = true;
-            e.Pointer.Capture(StudioStructureTree);
+            e.Pointer.Capture(StructureTree);
             _draggedRow = RowFor(_pressedNode);
             _draggedRow?.Classes.Add("dragging");
-            StudioStructureTree.Focus();
+            StructureTree.Focus();
         }
 
         UpdateDropTarget(point);
@@ -172,14 +174,14 @@ public partial class StudioView
             return;
         }
 
-        var row = StudioStructureTree.GetInputElementsAt(point).OfType<Visual>().Select(RowAt)
+        var row = StructureTree.GetInputElementsAt(point).OfType<Visual>().Select(RowAt)
             .FirstOrDefault(found => found is not null);
         if (row?.DataContext is not StudioNodeViewModel target)
         {
             return;
         }
 
-        var local    = StudioStructureTree.TranslatePoint(point, row) ?? default;
+        var local    = StructureTree.TranslatePoint(point, row) ?? default;
         var fraction = row.Bounds.Height <= 0 ? 0.5 : local.Y / row.Bounds.Height;
         var candidates = fraction < 0.25 ? new[] { StudioDropPosition.Before, StudioDropPosition.Inside }
             : fraction > 0.75 ? [StudioDropPosition.After, StudioDropPosition.Inside]
@@ -238,7 +240,7 @@ public partial class StudioView
                 : null)
         : null;
 
-    private Border? RowFor(StudioNodeViewModel node) => StudioStructureTree.GetVisualDescendants().OfType<Border>()
+    private Border? RowFor(StudioNodeViewModel node) => StructureTree.GetVisualDescendants().OfType<Border>()
         .FirstOrDefault(border => border.Classes.Contains("outline-row") && ReferenceEquals(border.DataContext, node));
 
     // The preview: hover draws a dashed outline, a click selects the object under the pointer.

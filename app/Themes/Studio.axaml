@@ -1,0 +1,246 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:Parergon.App.Views">
+    <!-- Studio 工作区专属样式：大纲树行与拖拽反馈、预览高亮与参考线、四边布局图、溢出检查格及检查器 Expander。 -->
+    <Style Selector="views|GalleryFieldEditorView#StudioContentChips TextBlock.gallery-field-label">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TreeView#StudioStructureTree TreeViewItem">
+        <Setter Property="IsExpanded" Value="True" />
+    </Style>
+    <Style Selector="Border.outline-row">
+        <Setter Property="Padding" Value="2,3" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.outline-row.drop-before">
+        <Setter Property="BorderThickness" Value="0,2,0,0" />
+    </Style>
+    <Style Selector="Border.outline-row.drop-after">
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+    </Style>
+    <Style Selector="Border.outline-row.drop-inside">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+    </Style>
+    <Style Selector="Border.outline-row.dragging">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Rectangle.preview-hover">
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="StrokeDashArray" Value="4,3" />
+    </Style>
+    <Style Selector="Rectangle.preview-selected">
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Rectangle.preview-handle">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Rectangle.drop-line">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Rectangle.drop-area">
+        <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="Rectangle.drag-source">
+        <Setter Property="Stroke" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeDashArray" Value="2,2" />
+    </Style>
+    <Style Selector="Border.drop-label">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="6,2" />
+    </Style>
+    <Style Selector="Border.drop-label TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.outline-canvas">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="8,5" />
+    </Style>
+    <Style Selector="Button.outline-canvas.selected">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+    </Style>
+    <Style Selector="Button.starter-option">
+        <Setter Property="Width" Value="88" />
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.starter-option Border.starter-thumbnail">
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector="Button.layout-edge">
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.layout-edge.bar">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+    </Style>
+    <Style Selector="Button.layout-edge.selected">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+    </Style>
+    <Style Selector="Border.layout-photo">
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="ToggleButton.layout-toggle">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="ToggleButton.layout-toggle:checked">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Button.layout-overlay">
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.layout-overlay.selected">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+    </Style>
+    <Style Selector="Rectangle.layout-band">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Opacity" Value="0.35" />
+    </Style>
+    <Style Selector="Rectangle.layout-content">
+        <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeDashArray" Value="3,3" />
+    </Style>
+    <Style Selector="Rectangle.layout-guide">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Rectangle.layout-guide-aligned">
+        <Setter Property="Fill" Value="#FFE5484D" />
+    </Style>
+    <Style Selector="Border.overflow-cell">
+        <Setter Property="Padding" Value="2" />
+        <Setter Property="Margin" Value="0,0,0,0" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+    </Style>
+    <Style Selector="Border.overflow-cell.fits">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.overflow-cell.cut">
+        <Setter Property="Background" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Border.outline-card-badge">
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.outline-card-badge TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="TextBlock.draft-state.unsaved">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+    </Style>
+    <Style Selector="Ellipse.studio-state-dot">
+        <Setter Property="Width" Value="6" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+    </Style>
+    <Style Selector="Ellipse.studio-state-dot.unsaved">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+    </Style>
+    <Style Selector="Button.studio-title-trigger">
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Cursor" Value="IBeam" />
+    </Style>
+    <Style Selector="Button.studio-title-trigger PathIcon.studio-title-edit-icon">
+        <Setter Property="Opacity" Value="0.45" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Button.studio-title-trigger:pointerover PathIcon.studio-title-edit-icon">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.studio-delete-template:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightPointerover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Button.studio-delete-template:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightActive}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Button.studio-delete-template:pointerover PathIcon, Button.studio-delete-template:pressed PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Button.studio-delete-template:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+    </Style>
+    <Style Selector="Button.studio-delete-template:disabled PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.primary.studio-danger-confirm">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDanger}" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
+    </Style>
+    <Style Selector="Button.primary.studio-danger-confirm /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDanger}" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
+    </Style>
+    <Style Selector="Button.primary.studio-danger-confirm:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerActive}" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
+    </Style>
+    <Style Selector="Button.primary.studio-danger-confirm:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerActive}" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
+    </Style>
+    <Style Selector="Expander.studio-inspector-expander">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Margin" Value="-8,4,-8,0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Expander.studio-inspector-expander /template/ ToggleButton#ExpanderHeader">
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="Padding" Value="8,8" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Expander.studio-inspector-expander /template/ ToggleButton#ExpanderHeader Grid > ContentPresenter">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Expander.studio-inspector-expander /template/ Border#ExpanderContent">
+        <Setter Property="Padding" Value="8,8,8,4" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+</Styles>

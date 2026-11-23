@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels"
+             x:Class="Parergon.App.Views.StudioOutlinePaneView"
+             x:DataType="vm:StudioWorkspaceViewModel">
+    <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0"
+            Background="{DynamicResource Brush.Background.Panel}" Padding="12">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left" Text="{DynamicResource Studio_Structure}" />
+                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_OutlineHint}" TextWrapping="Wrap" HorizontalAlignment="Left"
+                           IsVisible="{Binding HasDraft}" />
+            </StackPanel>
+            <!-- 模板结构大纲：Ctrl/Shift 多选，右键打开菜单，拖动重排顺序或嵌套父容器。 -->
+            <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="4">
+                <Button x:Name="StudioCanvasNode" Classes="outline-canvas" Classes.selected="{Binding IsCanvasSelected}"
+                        Command="{Binding SelectCanvasCommand}" IsVisible="{Binding HasDraft}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                    <TextBlock Text="{DynamicResource Studio_CanvasNode}" FontWeight="SemiBold" />
+                </Button>
+                <TreeView x:Name="StudioStructureTree" Grid.Row="1" ItemsSource="{Binding RootNodes}" SelectionMode="Multiple"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          SelectedItem="{Binding SelectedNode, Mode=TwoWay}">
+                    <TreeView.ContextMenu>
+                        <ContextMenu x:Name="StudioOutlineMenu">
+                            <MenuItem Header="{DynamicResource Studio_OutlineAdd}">
+                                <MenuItem Header="{DynamicResource Studio_NodeText}" Command="{Binding AddTextCommand}" />
+                                <MenuItem Header="{DynamicResource Studio_NodeContainer}" Command="{Binding AddContainerCommand}" />
+                                <MenuItem Header="{DynamicResource Studio_NodeSpacer}" Command="{Binding AddSpacerCommand}" />
+                                <MenuItem Header="{DynamicResource Studio_NodeRule}" Command="{Binding AddRuleCommand}" />
+                                <MenuItem Header="{DynamicResource Studio_NodeLogo}" Command="{Binding AddLogoCommand}" />
+                            </MenuItem>
+                            <MenuItem Header="{DynamicResource Studio_OutlineDuplicate}" Command="{Binding DuplicateHereCommand}" />
+                            <MenuItem Header="{DynamicResource Studio_RemoveNode}" Command="{Binding RemoveNodeCommand}" InputGesture="Delete" />
+                            <Separator />
+                            <MenuItem Header="{DynamicResource Studio_CombineCard}" Command="{Binding CombineSelectionCommand}" />
+                            <MenuItem Header="{DynamicResource Studio_SplitCard}" Command="{Binding SplitCardCommand}" />
+                            <MenuItem Header="{DynamicResource Studio_DissolveCard}" Command="{Binding DissolveCardCommand}" />
+                            <Separator />
+                            <MenuItem Header="{DynamicResource Studio_MoveUp}" Command="{Binding MoveUpCommand}" />
+                            <MenuItem Header="{DynamicResource Studio_MoveDown}" Command="{Binding MoveDownCommand}" />
+                        </ContextMenu>
+                    </TreeView.ContextMenu>
+                    <TreeView.ItemTemplate>
+                        <TreeDataTemplate x:DataType="vm:StudioNodeViewModel" ItemsSource="{Binding Children}">
+                            <Border Classes="outline-row" ToolTip.Tip="{Binding DisplayName}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"
+                                               Classes.root="{Binding IsRoot}" />
+                                    <Border Classes="outline-card-badge" IsVisible="{Binding IsCard}">
+                                        <TextBlock Text="{DynamicResource Studio_NodeCard}" />
+                                    </Border>
+                                    <TextBlock Classes="panel-subtitle" Text="{Binding KindLabel}" VerticalAlignment="Center"
+                                               IsVisible="{Binding !IsCard}" />
+                                </StackPanel>
+                            </Border>
+                        </TreeDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

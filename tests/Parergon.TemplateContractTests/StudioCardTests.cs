@@ -187,7 +187,7 @@ public sealed class StudioCardTests
                 Assert.Equal(["Logo", "型号", "参数"], root.Children.Select(node => node.Name));
                 Assert.DoesNotContain(root.Children, node => node.DisplayName.Contains('{'));
                 Assert.True(root.Children.Single(node => node.NodeId == "identity-group").IsCard);
-                var tree = view.FindControl<TreeView>("StudioStructureTree")!;
+                var tree = view.FindStudioControl<TreeView>("StudioStructureTree")!;
                 var menu = Assert.IsType<ContextMenu>(tree.ContextMenu);
                 menu.Open(tree);
                 window.UpdateLayout();
@@ -197,7 +197,7 @@ public sealed class StudioCardTests
                 Assert.Contains(workspace.DuplicateHereCommand, commands);
                 Assert.Contains(workspace.RemoveNodeCommand, commands);
                 menu.Close();
-                Assert.Null(view.FindControl<Control>("StudioGalleryCards"));
+                Assert.Null(view.FindStudioControl<Control>("StudioGalleryCards"));
                 Capture(view, "studio-outline");
 
                 Select(workspace, "identity-group");

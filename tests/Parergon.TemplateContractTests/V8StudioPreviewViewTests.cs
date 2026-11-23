@@ -51,7 +51,7 @@ public sealed class V8StudioPreviewViewTests
             var plan    = studio.PreviewPlan!;
             // The opened draft selects its first object, so the centre shows that info bar cut from the picture.
             Assert.True(studio.IsInfoBarView);
-            Assert.Same(studio.PreviewImage, fixture.View.FindControl<Image>("StudioPreviewImage")!.Source);
+            Assert.Same(studio.PreviewImage, fixture.View.FindStudioControl<Image>("StudioPreviewImage")!.Source);
             Assert.Same(preview, Assert.IsType<CroppedBitmap>(studio.PreviewImage).Source);
             Assert.NotEmpty(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
                 .OfType<NativeTextInfoBarItem>());
@@ -70,7 +70,7 @@ public sealed class V8StudioPreviewViewTests
             Assert.Same(plan, studio.PreviewPlan);
 
             // Studio has no PPI input; the preview renders without one.
-            Assert.Null(fixture.View.FindControl<TextBox>("StudioPreviewPpiInput"));
+            Assert.Null(fixture.View.FindStudioControl<TextBox>("StudioPreviewPpiInput"));
             Assert.Null(studio.PreviewPlan!.OutputContext.OutputPpi);
             Assert.False(studio.HasUnsavedChanges);
             Assert.Equal(0, draft.EditRevision);
@@ -81,7 +81,7 @@ public sealed class V8StudioPreviewViewTests
             var originalGap = Assert
                 .IsType<StackLayout>(Assert.IsType<ContainerNode>(draft.WorkingDefinition.InfoBars[0].Root).Layout).Gap;
             fixture.Arrange();
-            fixture.View.FindControl<UnitNumberField>("StudioStackGapInput")!.ValueInput.SetCurrentValue(
+            fixture.View.FindStudioControl<UnitNumberField>("StudioStackGapInput")!.ValueInput.SetCurrentValue(
                 TextBox.TextProperty,
                 (originalGap + 13).ToString("G", CultureInfo.InvariantCulture));
             Assert.True(studio.HasPendingInputs);
@@ -95,7 +95,7 @@ public sealed class V8StudioPreviewViewTests
             Assert.True(studio.HasPreviewBitmap);
             Assert.NotSame(beforeEdit, studio.PreviewBitmap);
             Assert.NotSame(beforePlan, studio.PreviewPlan);
-            Assert.Same(studio.PreviewImage, fixture.View.FindControl<Image>("StudioPreviewImage")!.Source);
+            Assert.Same(studio.PreviewImage, fixture.View.FindStudioControl<Image>("StudioPreviewImage")!.Source);
             Assert.True(studio.HasUnsavedChanges);
             Assert.False(studio.HasPendingInputs);
             Assert.Same(baseline, draft.Baseline);
