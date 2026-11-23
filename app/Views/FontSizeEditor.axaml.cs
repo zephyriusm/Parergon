@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.Views;
@@ -28,52 +27,69 @@ public partial class FontSizeEditor : UserControl
         RoutedEvent.Register<FontSizeEditor, RoutedEventArgs>(
             nameof(ValueCommitted), RoutingStrategies.Bubble);
 
-    private readonly ListBox _presets;
-    private          bool    _updatingInput;
-    private          bool    _updatingPresets;
-    private          bool    _hasDraft;
-    private          bool    _committing;
-    private          long    _bindingGeneration;
-    private          long    _presetGeneration;
-    private          Flyout  PresetFlyout => (Flyout)FontSizePresetButton.Flyout!;
+    private readonly CompositeDropdownPopupController<string> _popup;
+    private readonly PresetTextInputCoordinator             _input;
 
     public FontSizeEditor()
     {
         InitializeComponent();
-        _presets = (ListBox)PresetFlyout.Content!;
-        ApplyUnit();
-        _presets.SelectionChanged  += OnPresetSelectionChanged;
-        _presets.ContainerPrepared += OnPresetContainerPrepared;
-        PresetFlyout.Opening += (_, _) =>
-        {
-            _presetGeneration = _bindingGeneration;
-            if (FontSizeShell.Bounds.Width > 0)
-            {
-                var width = Math.Max(88, Math.Round(FontSizeShell.Bounds.Width) - 10);
-                _presets.Width    = width;
-                _presets.MinWidth = width;
-            }
+        var flyout = (Flyout)FontSizePresetButton.Flyout!;
+        _popup = new CompositeDropdownPopupController<string>(
+            FontSizeShell,
+            FontSizePresetButton,
+            flyout,
+            FontSizePresetList,
+            IsCurrentPreset,
+            OnPresetChosen,
+            CompositeDropdownWidthMode.FixedToShell,
+            scrollCurrentIntoView: true,
+            onEscape: OnPresetEscape);
+        _input = new PresetTextInputCoordinator(
+            this,
+            FontSizeShell,
+            FontSizeInput,
+            () => Text ?? "",
+            TryNormalizeInput,
+            normalized => SetCurrentValue(TextProperty, normalized),
+            () => RaiseEvent(new RoutedEventArgs(ValueCommittedEvent)),
+            _popup.Show,
+            _popup.Hide,
+            _popup.NotifyContextChanged,
+            UpdateOpenPopupContainers);
 
-            ClearPresetSelection();
-            UpdatePresetContainers();
-        };
-        PresetFlyout.Closed           += (_, _) => ClearPresetSelection();
-        FontSizeInput.PropertyChanged += OnInputPropertyChanged;
-        PropertyChanged               += OnEditorPropertyChanged;
-        DataContextChanged += (_, _) =>
-        {
-            _bindingGeneration++;
-            CancelEdit();
-            PresetFlyout.Hide();
-        };
-        DetachedFromVisualTree += (_, _) =>
-        {
-            CancelEdit();
-            PresetFlyout.Hide();
-        };
-        SizeChanged += (_, e) => UpdateCompactGeometry(e.NewSize.Width);
-        RestoreDraft();
+        ApplyUnit();
+        PropertyChanged += OnEditorPropertyChanged;
+        SizeChanged     += (_, e) => UpdateCompactGeometry(e.NewSize.Width);
+        _input.RestoreDraft();
     }
+
+    public string Text
+    {
+        get => GetValue(TextProperty);
+        set => SetValue(TextProperty, value);
+    }
+
+    public FontSizeUnit Unit
+    {
+        get => GetValue(UnitProperty);
+        set => SetValue(UnitProperty, value);
+    }
+
+    public string DraftText
+    {
+        get => _input.DraftText;
+        set => _input.DraftText = value;
+    }
+
+    public event EventHandler<RoutedEventArgs>? ValueCommitted
+    {
+        add => AddHandler(ValueCommittedEvent, value);
+        remove => RemoveHandler(ValueCommittedEvent, value);
+    }
+
+    public bool CommitEdit() => _input.CommitEdit();
+
+    public void CancelEdit() => _input.CancelEdit();
 
     protected override Size ArrangeOverride(Size finalSize)
     {
@@ -93,237 +109,57 @@ public partial class FontSizeEditor : UserControl
         FontSizeUnitLabel.Margin                = new Thickness(compact ? 1 : 2, 0, compact ? 3 : 6, 0);
     }
 
-    public string Text
-    {
-        get => GetValue(TextProperty);
-        set => SetValue(TextProperty, value);
-    }
-
-    public FontSizeUnit Unit
-    {
-        get => GetValue(UnitProperty);
-        set => SetValue(UnitProperty, value);
-    }
-
     private void ApplyUnit()
     {
-        _presets.ItemsSource   = FontSizeDisplay.Presets(Unit);
+        _popup.SetItems(FontSizeDisplay.Presets(Unit));
         FontSizeUnitLabel.Text = FontSizeDisplay.Label(Unit);
         AutomationProperties.SetHelpText(this, FontSizeDisplay.Label(Unit));
+        UpdateOpenPopupContainers();
     }
 
-    public string DraftText
+    private bool TryNormalizeInput(string rawText, out string normalized) =>
+        FontSizeDisplay.TryNormalize(Unit, rawText, out normalized);
+
+    private void UpdateOpenPopupContainers()
     {
-        get => FontSizeInput.Text ?? "";
-        set => FontSizeInput.SetCurrentValue(TextBox.TextProperty, value ?? "");
-    }
-
-    public event EventHandler<RoutedEventArgs>? ValueCommitted
-    {
-        add => AddHandler(ValueCommittedEvent, value);
-        remove => RemoveHandler(ValueCommittedEvent, value);
-    }
-
-    public bool CommitEdit()
-    {
-        if (!IsEffectivelyEnabled)
+        if (_popup.IsOpen)
         {
-            CancelEdit();
-            return false;
+            _popup.UpdateContainers();
         }
-
-        if (!_hasDraft)
-        {
-            return false;
-        }
-
-        if (!FontSizeDisplay.TryNormalize(Unit, DraftText, out var normalized))
-        {
-            RestoreDraft();
-            FontSizeShell.Classes.Set("invalid", true);
-            return false;
-        }
-
-        _committing = true;
-        try
-        {
-            SetCurrentValue(TextProperty, normalized);
-        }
-        finally
-        {
-            _committing = false;
-        }
-
-        RestoreDraft();
-        FontSizeShell.Classes.Set("invalid", false);
-        RaiseEvent(new RoutedEventArgs(ValueCommittedEvent));
-        return true;
-    }
-
-    public void CancelEdit()
-    {
-        RestoreDraft();
-        FontSizeShell.Classes.Set("invalid", false);
-    }
-
-    private void RestoreDraft()
-    {
-        _updatingInput = true;
-        try
-        {
-            FontSizeInput.SetCurrentValue(TextBox.TextProperty, Text ?? "");
-        }
-        finally
-        {
-            _updatingInput = false;
-        }
-
-        _hasDraft = false;
-    }
-
-    private void OnInputPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property != TextBox.TextProperty || _updatingInput)
-        {
-            return;
-        }
-
-        _hasDraft = DraftText != Text;
-        FontSizeShell.Classes.Set("invalid", false);
     }
 
     private void OnEditorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == TextProperty && (!_hasDraft || _committing))
+        if (e.Property == TextProperty)
         {
-            RestoreDraft();
-            if (PresetFlyout.IsOpen)
-            {
-                UpdatePresetContainers();
-            }
+            _input.NotifySourceTextChanged();
         }
-
-        if (e.Property == UnitProperty)
+        else if (e.Property == UnitProperty)
         {
-            CancelEdit();
-            PresetFlyout.Hide();
+            _input.CancelEdit();
+            _popup.Hide();
             ApplyUnit();
         }
-
-        if ((e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty) && !IsEffectivelyEnabled)
-        {
-            CancelEdit();
-            PresetFlyout.Hide();
-        }
     }
 
-    private void OnShellPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.Handled || !IsEffectivelyEnabled || !e.GetCurrentPoint(FontSizeShell).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
+    private void OnShellPointerPressed(object? sender, PointerPressedEventArgs e) =>
+        _input.HandleShellPointerPressed(e);
 
-        if (e.Source is Visual source && source.GetSelfAndVisualAncestors()
-                .TakeWhile(visual => !ReferenceEquals(visual, FontSizeShell))
-                .Any(visual => visual is Button or TextBox))
-        {
-            return;
-        }
+    private void OnInputKeyDown(object? sender, KeyEventArgs e) =>
+        _input.HandleInputKeyDown(e);
 
-        FontSizeInput.Focus();
-        FontSizeInput.SelectAll();
-        e.Handled = true;
-    }
+    private void OnInputLostFocus(object? sender, RoutedEventArgs e) =>
+        _input.HandleInputLostFocus(e);
 
-    private void OnInputKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Down)
-        {
-            PresetFlyout.ShowAt(FontSizePresetButton);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter)
-        {
-            CommitEdit();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            CancelEdit();
-            PresetFlyout.Hide();
-            e.Handled = true;
-        }
-    }
+    private void OnPresetKeyDown(object? sender, KeyEventArgs e) =>
+        _popup.HandleKeyDown(e);
 
-    private void OnInputLostFocus(object? sender, RoutedEventArgs e) => CommitEdit();
+    private void OnPresetChosen(string value) => _input.CommitPreset(value);
 
-    private void OnPresetSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_updatingPresets || !PresetFlyout.IsOpen || _presetGeneration != _bindingGeneration
-            || _presets.SelectedItem is not string value)
-        {
-            return;
-        }
+    private void OnPresetEscape() => _input.CancelEdit();
 
-        DraftText = value;
-        _hasDraft = true;
-        CommitEdit();
-        PresetFlyout.Hide();
-    }
-
-    private void OnPresetKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape)
-        {
-            CancelEdit();
-            PresetFlyout.Hide();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && _presets.SelectedItem is string value)
-        {
-            DraftText = value;
-            _hasDraft = true;
-            CommitEdit();
-            PresetFlyout.Hide();
-            e.Handled = true;
-        }
-    }
-
-    private void ClearPresetSelection()
-    {
-        _updatingPresets = true;
-        try
-        {
-            _presets.SelectedItem = null;
-        }
-        finally
-        {
-            _updatingPresets = false;
-        }
-    }
-
-    private void OnPresetContainerPrepared(object? sender, ContainerPreparedEventArgs e) =>
-        e.Container.Classes.Set("current",
-            string.Equals(e.Container.DataContext as string, CurrentPresetValue(), StringComparison.Ordinal));
-
-    private void UpdatePresetContainers()
-    {
-        var current = CurrentPresetValue();
-        for (var i = 0; i < _presets.ItemCount; i++)
-        {
-            if (_presets.ContainerFromIndex(i) is { } container)
-            {
-                container.Classes.Set("current",
-                    string.Equals(_presets.Items[i] as string, current, StringComparison.Ordinal));
-            }
-        }
-
-        if (current is not null && _presets.Items.Cast<string>().Contains(current, StringComparer.Ordinal))
-        {
-            _presets.ScrollIntoView(current);
-        }
-    }
+    private bool IsCurrentPreset(string? value) =>
+        string.Equals(value, CurrentPresetValue(), StringComparison.Ordinal);
 
     private string? CurrentPresetValue() =>
         FontSizeDisplay.TryNormalize(Unit, Text ?? "", out var normalized) ? normalized : Text?.Trim();

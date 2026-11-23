@@ -362,6 +362,49 @@ public sealed class LogoSizePolicyTests
             Assert.False(host.UnitLabel.IsVisible);
         });
 
+    [Fact]
+    public Task LogoSizeEditor_discards_draft_when_disabled_or_rebound_and_commits_same_preset_once() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var host = new EditorHost(dataContextBinding: true);
+            host.Input.SetCurrentValue(TextBox.TextProperty, "88");
+            Assert.True(host.UnitLabel.IsVisible);
+
+            // 控件失活时自动丢弃未提交草稿，恢复显示 Auto 并隐藏单位
+            host.Editor.IsEnabled = false;
+            Assert.Equal("Auto", host.Editor.DraftText);
+            Assert.False(host.UnitLabel.IsVisible);
+            Assert.False(host.Editor.CommitEdit());
+            Assert.Equal("auto", host.Model.Text);
+
+            // 切换 DataContext 时自动收起旧弹层并拦截跨绑定代际的延迟选中
+            host.Editor.IsEnabled = true;
+            host.Input.SetCurrentValue(TextBox.TextProperty, "96");
+            var flyout = Assert.IsType<Flyout>(host.PresetButton.Flyout);
+            var list   = Assert.IsType<ListBox>(flyout.Content);
+            flyout.ShowAt(host.PresetButton);
+            Assert.True(flyout.IsOpen);
+
+            var replacement = new SizeModel { Text = "64" };
+            host.Editor.DataContext = replacement;
+            Assert.False(flyout.IsOpen);
+            host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+            list.SelectedItem = "120";
+            Assert.Equal("auto", host.Model.Text);
+            Assert.Equal("64", replacement.Text);
+            Assert.Equal("64", host.Editor.DraftText);
+
+            // 选择与当前显示一致的预设仍触发 1 次提交事件，失焦不再二次提交
+            var commits = 0;
+            host.Editor.ValueCommitted += (_, _) => commits++;
+            flyout.ShowAt(host.PresetButton);
+            list.SelectedItem = "64";
+            Assert.Equal(1, commits);
+            Assert.False(flyout.IsOpen);
+            host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+            Assert.Equal(1, commits);
+        });
+
     private static DuRect FindBox(LayoutBox root, string suffix)
     {
         if (root.NodeId.EndsWith(":" + suffix, StringComparison.Ordinal))
@@ -414,13 +457,18 @@ public sealed class LogoSizePolicyTests
         private readonly Window      _window;
         private readonly IDisposable _binding;
 
-        public EditorHost()
+        public EditorHost(bool dataContextBinding = false)
         {
             Editor = new LogoSizeEditor
             {
                 DataContext = Model, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left
             };
-            var binding = new Binding(nameof(SizeModel.Text)) { Source = Model };
+            var binding = new Binding(nameof(SizeModel.Text));
+            if (!dataContextBinding)
+            {
+                binding.Source = Model;
+            }
+
             _binding = Editor.Bind(LogoSizeEditor.TextProperty, binding);
             _window  = new Window { Width = 180, Height = 80, Content = new StackPanel { Children = { Editor } } };
             _window.Measure(new Size(180, 80));

@@ -35,19 +35,20 @@ public partial class ColorModeEditor : UserControl
     public static readonly StyledProperty<string?> ModeAutomationNameProperty =
         AvaloniaProperty.Register<ColorModeEditor, string?>(nameof(ModeAutomationName));
 
-    private readonly ModeDropdownPopupController _popup;
-    private          bool                        _syncingColor;
+    private readonly CompositeDropdownPopupController<StudioPropertyOption> _popup;
+    private          bool                                                   _syncingColor;
 
     public ColorModeEditor()
     {
         InitializeComponent();
-        _popup = new ModeDropdownPopupController(
+        _popup = new CompositeDropdownPopupController<StudioPropertyOption>(
             ColorModeShell,
             ColorModeButton,
             (Flyout)ColorModeButton.Flyout!,
             ColorModeList,
             IsCurrentMode,
-            option => SetCurrentValue(SelectedOptionProperty, option));
+            option => SetCurrentValue(SelectedOptionProperty, option),
+            CompositeDropdownWidthMode.AdaptiveMinToShell);
 
         ColorModePicker.PropertyChanged += (_, e) =>
         {
@@ -222,7 +223,7 @@ public partial class ColorModeEditor : UserControl
     private void OnShellPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.Handled || !IsEffectivelyEnabled || !e.GetCurrentPoint(ColorModeShell).Properties.IsLeftButtonPressed
-            || ModeDropdownPopupController.IsInteractiveDescendant(e.Source, ColorModeShell))
+            || CompositeDropdownPopupController.IsInteractiveDescendant(e.Source, ColorModeShell))
         {
             return;
         }

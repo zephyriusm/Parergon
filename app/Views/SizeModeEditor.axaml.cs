@@ -46,22 +46,23 @@ public partial class SizeModeEditor : UserControl
     public static readonly StyledProperty<string?> ValueAutomationNameProperty =
         AvaloniaProperty.Register<SizeModeEditor, string?>(nameof(ValueAutomationName));
 
-    private readonly ModeDropdownPopupController _popup;
-    private          StudioPropertyOption?       _pendingFixedOption;
-    private          bool                        _updatingInput;
-    private          bool                        _hasDraft;
-    private          bool                        _committing;
+    private readonly CompositeDropdownPopupController<StudioPropertyOption> _popup;
+    private          StudioPropertyOption?                                  _pendingFixedOption;
+    private          bool                                                   _updatingInput;
+    private          bool                                                   _hasDraft;
+    private          bool                                                   _committing;
 
     public SizeModeEditor()
     {
         InitializeComponent();
-        _popup = new ModeDropdownPopupController(
+        _popup = new CompositeDropdownPopupController<StudioPropertyOption>(
             SizeModeShell,
             SizeModeButton,
             (Flyout)SizeModeButton.Flyout!,
             SizeModeList,
             IsCurrentMode,
-            OnOptionChosen);
+            OnOptionChosen,
+            CompositeDropdownWidthMode.AdaptiveMinToShell);
 
         SizeModeValueInput.PropertyChanged += OnInputPropertyChanged;
         PropertyChanged                    += OnEditorPropertyChanged;
@@ -402,7 +403,7 @@ public partial class SizeModeEditor : UserControl
     private void OnShellPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.Handled || !IsEffectivelyEnabled || !e.GetCurrentPoint(SizeModeShell).Properties.IsLeftButtonPressed
-            || ModeDropdownPopupController.IsInteractiveDescendant(e.Source, SizeModeShell))
+            || CompositeDropdownPopupController.IsInteractiveDescendant(e.Source, SizeModeShell))
         {
             return;
         }

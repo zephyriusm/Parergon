@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.Views;
@@ -25,51 +24,40 @@ public partial class LogoSizeEditor : UserControl
         RoutedEvent.Register<LogoSizeEditor, RoutedEventArgs>(
             nameof(ValueCommitted), RoutingStrategies.Bubble);
 
-    private readonly ListBox _presets;
-    private          bool    _updatingInput;
-    private          bool    _updatingPresets;
-    private          bool    _hasDraft;
-    private          bool    _committing;
-    private          long    _bindingGeneration;
-    private          long    _presetGeneration;
-
-    private Flyout PresetFlyout => (Flyout)LogoSizePresetButton.Flyout!;
+    private readonly CompositeDropdownPopupController<string> _popup;
+    private readonly PresetTextInputCoordinator             _input;
 
     public LogoSizeEditor()
     {
         InitializeComponent();
-        _presets = (ListBox)PresetFlyout.Content!;
-        ApplyAutoLabel();
-        _presets.SelectionChanged  += OnPresetSelectionChanged;
-        _presets.ContainerPrepared += OnPresetContainerPrepared;
-        PresetFlyout.Opening += (_, _) =>
-        {
-            _presetGeneration = _bindingGeneration;
-            if (LogoSizeShell.Bounds.Width > 0)
-            {
-                var width = Math.Max(88, Math.Round(LogoSizeShell.Bounds.Width) - 10);
-                _presets.Width    = width;
-                _presets.MinWidth = width;
-            }
+        var flyout = (Flyout)LogoSizePresetButton.Flyout!;
+        _popup = new CompositeDropdownPopupController<string>(
+            LogoSizeShell,
+            LogoSizePresetButton,
+            flyout,
+            LogoSizePresetList,
+            IsCurrentPreset,
+            OnPresetChosen,
+            CompositeDropdownWidthMode.FixedToShell,
+            scrollCurrentIntoView: true,
+            onEscape: OnPresetEscape);
+        _input = new PresetTextInputCoordinator(
+            this,
+            LogoSizeShell,
+            LogoSizeInput,
+            () => FormatDisplayText(Text),
+            TryNormalizeInput,
+            normalized => SetCurrentValue(TextProperty, normalized),
+            () => RaiseEvent(new RoutedEventArgs(ValueCommittedEvent)),
+            _popup.Show,
+            _popup.Hide,
+            _popup.NotifyContextChanged,
+            UpdateOpenPopupContainers,
+            text => LogoSizeUnitLabel.IsVisible = !IsAutomaticToken(text));
 
-            ClearPresetSelection();
-            UpdatePresetContainers();
-        };
-        PresetFlyout.Closed           += (_, _) => ClearPresetSelection();
-        LogoSizeInput.PropertyChanged += OnInputPropertyChanged;
-        PropertyChanged               += OnEditorPropertyChanged;
-        DataContextChanged += (_, _) =>
-        {
-            _bindingGeneration++;
-            CancelEdit();
-            PresetFlyout.Hide();
-        };
-        DetachedFromVisualTree += (_, _) =>
-        {
-            CancelEdit();
-            PresetFlyout.Hide();
-        };
-        RestoreDraft();
+        ApplyAutoLabel();
+        PropertyChanged += OnEditorPropertyChanged;
+        _input.RestoreDraft();
     }
 
     public string Text
@@ -86,8 +74,8 @@ public partial class LogoSizeEditor : UserControl
 
     public string DraftText
     {
-        get => LogoSizeInput.Text ?? "";
-        set => LogoSizeInput.SetCurrentValue(TextBox.TextProperty, value ?? "");
+        get => _input.DraftText;
+        set => _input.DraftText = value;
     }
 
     public event EventHandler<RoutedEventArgs>? ValueCommitted
@@ -96,47 +84,9 @@ public partial class LogoSizeEditor : UserControl
         remove => RemoveHandler(ValueCommittedEvent, value);
     }
 
-    public bool CommitEdit()
-    {
-        if (!IsEffectivelyEnabled)
-        {
-            CancelEdit();
-            return false;
-        }
+    public bool CommitEdit() => _input.CommitEdit();
 
-        if (!_hasDraft)
-        {
-            return false;
-        }
-
-        if (!LogoSizePolicy.TryNormalize(DraftText, out var normalized, AutoLabel))
-        {
-            RestoreDraft();
-            LogoSizeShell.Classes.Set("invalid", true);
-            return false;
-        }
-
-        _committing = true;
-        try
-        {
-            SetCurrentValue(TextProperty, normalized);
-        }
-        finally
-        {
-            _committing = false;
-        }
-
-        RestoreDraft();
-        LogoSizeShell.Classes.Set("invalid", false);
-        RaiseEvent(new RoutedEventArgs(ValueCommittedEvent));
-        return true;
-    }
-
-    public void CancelEdit()
-    {
-        RestoreDraft();
-        LogoSizeShell.Classes.Set("invalid", false);
-    }
+    public void CancelEdit() => _input.CancelEdit();
 
     private string EffectiveAutoLabel() => string.IsNullOrWhiteSpace(AutoLabel) ? "Auto" : AutoLabel.Trim();
 
@@ -153,181 +103,59 @@ public partial class LogoSizeEditor : UserControl
     private string FormatDisplayText(string? raw) =>
         IsAutomaticToken(raw) ? EffectiveAutoLabel() : (raw ?? "");
 
+    private bool TryNormalizeInput(string rawText, out string normalized) =>
+        LogoSizePolicy.TryNormalize(rawText, out normalized, AutoLabel);
+
     private void ApplyAutoLabel()
     {
-        _presets.ItemsSource = BuildPresets();
+        _popup.SetItems(BuildPresets());
         AutomationProperties.SetHelpText(this, "du");
-        if (!_hasDraft)
+        if (!_input.HasDraft)
         {
-            RestoreDraft();
+            _input.RestoreDraft();
         }
 
-        if (PresetFlyout.IsOpen)
-        {
-            UpdatePresetContainers();
-        }
+        UpdateOpenPopupContainers();
     }
 
-    private void RestoreDraft()
+    private void UpdateOpenPopupContainers()
     {
-        var display  = FormatDisplayText(Text);
-        var showUnit = !IsAutomaticToken(Text);
-        _updatingInput = true;
-        try
+        if (_popup.IsOpen)
         {
-            LogoSizeInput.SetCurrentValue(TextBox.TextProperty, display);
+            _popup.UpdateContainers();
         }
-        finally
-        {
-            _updatingInput = false;
-        }
-
-        LogoSizeUnitLabel.IsVisible = showUnit;
-        _hasDraft                   = false;
-    }
-
-    private void OnInputPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property != TextBox.TextProperty || _updatingInput)
-        {
-            return;
-        }
-
-        _hasDraft                   = !string.Equals(DraftText, FormatDisplayText(Text), StringComparison.Ordinal);
-        LogoSizeUnitLabel.IsVisible = !IsAutomaticToken(DraftText);
-        LogoSizeShell.Classes.Set("invalid", false);
     }
 
     private void OnEditorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == TextProperty && (!_hasDraft || _committing))
+        if (e.Property == TextProperty)
         {
-            RestoreDraft();
-            if (PresetFlyout.IsOpen)
-            {
-                UpdatePresetContainers();
-            }
+            _input.NotifySourceTextChanged();
         }
-
-        if (e.Property == AutoLabelProperty)
+        else if (e.Property == AutoLabelProperty)
         {
             ApplyAutoLabel();
         }
-
-        if ((e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty) && !IsEffectivelyEnabled)
-        {
-            CancelEdit();
-            PresetFlyout.Hide();
-        }
     }
 
-    private void OnShellPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.Handled || !IsEffectivelyEnabled || !e.GetCurrentPoint(LogoSizeShell).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
+    private void OnShellPointerPressed(object? sender, PointerPressedEventArgs e) =>
+        _input.HandleShellPointerPressed(e);
 
-        if (e.Source is Visual source && source.GetSelfAndVisualAncestors()
-                .TakeWhile(visual => !ReferenceEquals(visual, LogoSizeShell))
-                .Any(visual => visual is Button or TextBox))
-        {
-            return;
-        }
+    private void OnInputKeyDown(object? sender, KeyEventArgs e) =>
+        _input.HandleInputKeyDown(e);
 
-        LogoSizeInput.Focus();
-        LogoSizeInput.SelectAll();
-        e.Handled = true;
-    }
+    private void OnInputLostFocus(object? sender, RoutedEventArgs e) =>
+        _input.HandleInputLostFocus(e);
 
-    private void OnInputKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Down)
-        {
-            PresetFlyout.ShowAt(LogoSizePresetButton);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter)
-        {
-            CommitEdit();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            CancelEdit();
-            PresetFlyout.Hide();
-            e.Handled = true;
-        }
-    }
+    private void OnPresetKeyDown(object? sender, KeyEventArgs e) =>
+        _popup.HandleKeyDown(e);
 
-    private void OnInputLostFocus(object? sender, RoutedEventArgs e) => CommitEdit();
+    private void OnPresetChosen(string value) => _input.CommitPreset(value);
 
-    private void OnPresetSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_updatingPresets || !PresetFlyout.IsOpen || _presetGeneration != _bindingGeneration
-            || _presets.SelectedItem is not string value)
-        {
-            return;
-        }
+    private void OnPresetEscape() => _input.CancelEdit();
 
-        DraftText = value;
-        _hasDraft = true;
-        CommitEdit();
-        PresetFlyout.Hide();
-    }
-
-    private void OnPresetKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape)
-        {
-            CancelEdit();
-            PresetFlyout.Hide();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && _presets.SelectedItem is string value)
-        {
-            DraftText = value;
-            _hasDraft = true;
-            CommitEdit();
-            PresetFlyout.Hide();
-            e.Handled = true;
-        }
-    }
-
-    private void ClearPresetSelection()
-    {
-        _updatingPresets = true;
-        try
-        {
-            _presets.SelectedItem = null;
-        }
-        finally
-        {
-            _updatingPresets = false;
-        }
-    }
-
-    private void OnPresetContainerPrepared(object? sender, ContainerPreparedEventArgs e) =>
-        e.Container.Classes.Set("current",
-            string.Equals(e.Container.DataContext as string, CurrentPresetValue(), StringComparison.Ordinal));
-
-    private void UpdatePresetContainers()
-    {
-        var current = CurrentPresetValue();
-        for (var i = 0; i < _presets.ItemCount; i++)
-        {
-            if (_presets.ContainerFromIndex(i) is { } container)
-            {
-                container.Classes.Set("current",
-                    string.Equals(_presets.Items[i] as string, current, StringComparison.Ordinal));
-            }
-        }
-
-        if (current is not null && _presets.Items.Cast<string>().Contains(current, StringComparer.Ordinal))
-        {
-            _presets.ScrollIntoView(current);
-        }
-    }
+    private bool IsCurrentPreset(string? value) =>
+        string.Equals(value, CurrentPresetValue(), StringComparison.Ordinal);
 
     private string? CurrentPresetValue() =>
         LogoSizePolicy.TryNormalize(Text, out var normalized, AutoLabel)

@@ -236,6 +236,39 @@ public sealed class FontSizeEditorTests
         Assert.Equal(("18", false), (host.Model.Text, host.Input.IsReadOnly));
     });
 
+    [Fact]
+    public Task Keyboard_down_opens_presets_and_preset_escape_cancels_draft_and_hides_flyout() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var host   = new Host(FontSizeUnit.Pt);
+            var       shell  = host.Editor.FindControl<Border>("FontSizeShell")!;
+            var       button = host.Editor.FindControl<Button>("FontSizePresetButton")!;
+            var       flyout = Assert.IsType<Flyout>(button.Flyout);
+            var       list   = Assert.IsType<ListBox>(flyout.Content);
+
+            // 在输入框按方向下键可展开预设列表
+            var down = KeyEvent(Key.Down);
+            host.Input.RaiseEvent(down);
+            Assert.True(down.Handled);
+            Assert.True(flyout.IsOpen);
+
+            // 非法提交置 invalid 类，再次编辑文本即清除错误提示
+            host.Input.SetCurrentValue(TextBox.TextProperty, "invalid");
+            Assert.False(host.Editor.CommitEdit());
+            Assert.Contains("invalid", shell.Classes);
+            host.Input.SetCurrentValue(TextBox.TextProperty, "29");
+            Assert.DoesNotContain("invalid", shell.Classes);
+
+            // 在预设列表中按 Escape 会取消当前草稿并收起弹层
+            var escape = KeyEvent(Key.Escape);
+            list.RaiseEvent(escape);
+            Assert.True(escape.Handled);
+            Assert.False(flyout.IsOpen);
+            Assert.Equal("11", host.Editor.DraftText);
+            Assert.Equal("11", host.Model.Text);
+            Assert.DoesNotContain("invalid", shell.Classes);
+        });
+
     private static KeyEventArgs KeyEvent(Key key) => new() { RoutedEvent = InputElement.KeyDownEvent, Key = key };
 
     private sealed class PointValue : ViewModelBase
