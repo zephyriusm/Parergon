@@ -110,6 +110,65 @@ public static class DuInputPolicy
         return true;
     }
 
+    public static bool TryNormalizeStroke(string? text, out string normalized, bool allowZero = true)
+    {
+        if (!TryParseStroke(text, out var value, allowZero))
+        {
+            normalized = "";
+            return false;
+        }
+
+        normalized = value.ToString("0.#", CultureInfo.InvariantCulture);
+        return true;
+    }
+
+    public static bool TryParsePercentage(string? text, out double value)
+    {
+        value = 0;
+        if (!TryParseRaw(text, out var decimalValue, out var doubleValue))
+        {
+            return false;
+        }
+
+        if (decimalValue is { } number)
+        {
+            if (number is < 0m or > 100m)
+            {
+                return false;
+            }
+
+            var rounded = decimal.Round(number, 2, MidpointRounding.AwayFromZero);
+            value = (double)(rounded == 0m ? 0m : rounded);
+            return true;
+        }
+
+        if (doubleValue is < 0d or > 100d)
+        {
+            return false;
+        }
+
+        var roundedDouble = Math.Round(doubleValue, 2, MidpointRounding.AwayFromZero);
+        if (!double.IsFinite(roundedDouble))
+        {
+            return false;
+        }
+
+        value = roundedDouble == 0d ? 0d : roundedDouble;
+        return true;
+    }
+
+    public static bool TryNormalizePercentage(string? text, out string normalized)
+    {
+        if (!TryParsePercentage(text, out var value))
+        {
+            normalized = "";
+            return false;
+        }
+
+        normalized = value.ToString("0.##", CultureInfo.InvariantCulture);
+        return true;
+    }
+
     /// <summary>
     /// 将预览布局中读取到的实际 du 尺寸格式化为适合自动回填“固定”模式的整数字符串；
     /// 对折叠或尚未渲染的非正数值返回 null，以便交给输入兜底态处理。

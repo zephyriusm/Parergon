@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Parergon.App.Views.UnitNumberField"
+             x:CompileBindings="False"
+             MinWidth="0" Height="32" MinHeight="32"
+             HorizontalAlignment="Stretch" VerticalAlignment="Center">
+    <!-- 单值内嵌单位输入框：复用复合输入壳体，左侧数值输入 + 右侧内嵌只读单位（无下拉槽）。 -->
+    <Border x:Name="UnitNumberShell" Classes="composite-input-shell unit-number-shell"
+            PointerPressed="OnShellPointerPressed">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBox x:Name="UnitNumberInput" Classes="composite-input-box"
+                     Padding="8,0,2,0"
+                     KeyDown="OnInputKeyDown" LostFocus="OnInputLostFocus" />
+            <TextBlock x:Name="UnitNumberUnitLabel" Grid.Column="1" Classes="composite-input-unit"
+                       Text="du" Margin="2,0,8,0" />
+        </Grid>
+    </Border>
+</UserControl>

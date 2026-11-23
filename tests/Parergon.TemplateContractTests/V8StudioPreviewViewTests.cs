@@ -81,7 +81,8 @@ public sealed class V8StudioPreviewViewTests
             var originalGap = Assert
                 .IsType<StackLayout>(Assert.IsType<ContainerNode>(draft.WorkingDefinition.InfoBars[0].Root).Layout).Gap;
             fixture.Arrange();
-            fixture.View.FindControl<TextBox>("StudioStackGapInput")!.SetCurrentValue(TextBox.TextProperty,
+            fixture.View.FindControl<UnitNumberField>("StudioStackGapInput")!.ValueInput.SetCurrentValue(
+                TextBox.TextProperty,
                 (originalGap + 13).ToString("G", CultureInfo.InvariantCulture));
             Assert.True(studio.HasPendingInputs);
             // Edits publish on their own after a short pause; the old image stays until the new one is ready.

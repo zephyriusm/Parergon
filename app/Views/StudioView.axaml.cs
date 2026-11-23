@@ -305,6 +305,10 @@ public partial class StudioView : UserControl
                 {
                     sliderEditor.BeginEdit();
                 }
+                else if (control is UnitNumberField unitField)
+                {
+                    unitField.FocusValueInput();
+                }
             }, DispatcherPriority.Loaded);
         }, DispatcherPriority.Loaded);
     }

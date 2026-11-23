@@ -32,7 +32,7 @@
         </ControlTheme>
     </Styles.Resources>
 
-    <!-- 复合输入壳体（FontSizeEditor / LogoSizeEditor / ColorModeEditor / SizeModeEditor 共用） -->
+    <!-- 复合输入壳体（FontSizeEditor / LogoSizeEditor / ColorModeEditor / SizeModeEditor / UnitNumberField 共用） -->
     <Style Selector="Border.composite-input-shell">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="BorderBrush" Value="Transparent" />

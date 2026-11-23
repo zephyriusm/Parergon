@@ -777,7 +777,7 @@ public sealed class StudioInteractionViewTests
                 var blurGroup   = view.FindControl<Grid>("StudioCanvasBlurGroup")!;
                 var blurSlider  = view.FindControl<Slider>("StudioCanvasBlurSlider")!;
                 var blurEditor  = view.FindControl<SliderValueEditor>("StudioCanvasBlurValueInput")!;
-                var photoRadius = view.FindControl<TextBox>("StudioPhotoRadiusInput")!;
+                var photoRadius = view.FindControl<UnitNumberField>("StudioPhotoRadiusInput")!;
 
                 Assert.Contains("segment-track", modeTrack.Classes);
                 Assert.Contains("inspector-segment", solidBtn.Classes);

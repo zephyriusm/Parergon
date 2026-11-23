@@ -124,10 +124,11 @@
                 </ComboBox>
                 <CheckBox x:Name="GalleryFieldSpecifyValueToggle" Content="{DynamicResource Gallery_FieldSpecify}" IsChecked="{Binding UseTypedValue}" IsVisible="{Binding ShowSpecifyValueToggle}" />
                 <StackPanel IsVisible="{Binding ShowGeneralTypedEditor}" IsEnabled="{Binding CanEditTypedValue}"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></StackPanel>
-                <Grid ColumnDefinitions="*,80" ColumnSpacing="8" IsVisible="{Binding IsExplicitFontSize}">
-                    <TextBox Text="{Binding FontSizeText}" />
-                    <TextBlock Grid.Column="1" Text="du" VerticalAlignment="Center" />
-                </Grid>
+                <views:UnitNumberField x:Name="GalleryExplicitFontSizeInput"
+                                       Text="{Binding FontSizeText, Mode=TwoWay}" Unit="du"
+                                       NormalizationMode="None"
+                                       IsVisible="{Binding IsExplicitFontSize}"
+                                       AutomationProperties.Name="{Binding Label}" />
                 <Button x:Name="GalleryLogoPickerButton" Classes="gallery-logo-trigger" IsVisible="{Binding IsLogoPicker}"
                         ToolTip.Tip="{Binding SelectedLogo.Description}" AutomationProperties.Name="{Binding Label}">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">

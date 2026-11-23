@@ -1,0 +1,372 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Parergon.App.Services.Rendering;
+
+namespace Parergon.App.Views;
+
+/// <summary>
+/// <see cref="UnitNumberField"/> 提交时的前端归一化模式。
+/// </summary>
+public enum UnitNumberNormalizationMode
+{
+    /// <summary>仅同步文本，不做前端数值归一化。</summary>
+    None,
+
+    /// <summary>整数 du 归一化。</summary>
+    WholeDu,
+
+    /// <summary>描边线宽 du 归一化（最多保留 1 位小数）。</summary>
+    StrokeDu,
+
+    /// <summary>百分比（0–100，最多保留 2 位小数）。</summary>
+    Percentage
+}
+
+/// <summary>
+/// 单值带单位输入控件：左数值输入 + 右侧内嵌只读单位，实时同步绑定并在 Enter/失焦时按策略归一化与显示错误态。
+/// </summary>
+public partial class UnitNumberField : UserControl
+{
+    public static readonly StyledProperty<string> TextProperty =
+        AvaloniaProperty.Register<UnitNumberField, string>(nameof(Text), "",
+            defaultBindingMode: BindingMode.TwoWay);
+
+    public static readonly StyledProperty<string> UnitProperty =
+        AvaloniaProperty.Register<UnitNumberField, string>(nameof(Unit), "du");
+
+    public static readonly StyledProperty<string?> PlaceholderTextProperty =
+        AvaloniaProperty.Register<UnitNumberField, string?>(nameof(PlaceholderText));
+
+    public static readonly StyledProperty<bool> AllowEmptyProperty =
+        AvaloniaProperty.Register<UnitNumberField, bool>(nameof(AllowEmpty));
+
+    public static readonly StyledProperty<bool> AllowZeroProperty =
+        AvaloniaProperty.Register<UnitNumberField, bool>(nameof(AllowZero), true);
+
+    public static readonly StyledProperty<UnitNumberNormalizationMode> NormalizationModeProperty =
+        AvaloniaProperty.Register<UnitNumberField, UnitNumberNormalizationMode>(
+            nameof(NormalizationMode), UnitNumberNormalizationMode.None);
+
+    private bool   _syncing;
+    private bool   _hasUncommittedEdit;
+    private string _lastValidText = "";
+
+    public UnitNumberField()
+    {
+        InitializeComponent();
+        UnitNumberInput.PropertyChanged += OnInputPropertyChanged;
+        DataContextChanged              += (_, _) => OnDataContextSwitched();
+        DetachedFromVisualTree          += (_, _) => OnDetached();
+
+        SyncUnit();
+        SyncPlaceholder();
+        SyncAutomationName();
+        SyncFromExternalText();
+    }
+
+    public string Text
+    {
+        get => GetValue(TextProperty);
+        set => SetValue(TextProperty, value);
+    }
+
+    public string Unit
+    {
+        get => GetValue(UnitProperty);
+        set => SetValue(UnitProperty, value);
+    }
+
+    public string? PlaceholderText
+    {
+        get => GetValue(PlaceholderTextProperty);
+        set => SetValue(PlaceholderTextProperty, value);
+    }
+
+    public bool AllowEmpty
+    {
+        get => GetValue(AllowEmptyProperty);
+        set => SetValue(AllowEmptyProperty, value);
+    }
+
+    public bool AllowZero
+    {
+        get => GetValue(AllowZeroProperty);
+        set => SetValue(AllowZeroProperty, value);
+    }
+
+    public UnitNumberNormalizationMode NormalizationMode
+    {
+        get => GetValue(NormalizationModeProperty);
+        set => SetValue(NormalizationModeProperty, value);
+    }
+
+    public TextBox ValueInput => UnitNumberInput;
+
+    public Border Shell => UnitNumberShell;
+
+    public TextBlock UnitLabel => UnitNumberUnitLabel;
+
+    public void FocusValueInput()
+    {
+        if (!IsEffectivelyEnabled || !UnitNumberInput.IsEffectivelyVisible)
+        {
+            return;
+        }
+
+        UnitNumberInput.Focus();
+        UnitNumberInput.SelectAll();
+    }
+
+    public bool CommitEdit()
+    {
+        if (!IsEffectivelyEnabled)
+        {
+            CancelEdit();
+            return false;
+        }
+
+        if (NormalizationMode == UnitNumberNormalizationMode.None)
+        {
+            _lastValidText      = UnitNumberInput.Text ?? "";
+            _hasUncommittedEdit = false;
+            UnitNumberShell.Classes.Set("invalid", false);
+            return true;
+        }
+
+        if (!TryNormalize(UnitNumberInput.Text, out var normalized))
+        {
+            // 先恢复最近有效文本，再设置 invalid 红框状态，防止内部同步清除错误样式。
+            RestoreLastValid();
+            UnitNumberShell.Classes.Set("invalid", true);
+            return false;
+        }
+
+        _lastValidText      = normalized;
+        _hasUncommittedEdit = false;
+        _syncing            = true;
+        try
+        {
+            UnitNumberInput.SetCurrentValue(TextBox.TextProperty, normalized);
+            SetCurrentValue(TextProperty, normalized);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        UnitNumberShell.Classes.Set("invalid", false);
+        return true;
+    }
+
+    public void CancelEdit()
+    {
+        RestoreLastValid();
+        UnitNumberShell.Classes.Set("invalid", false);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == TextProperty && !_syncing)
+        {
+            SyncFromExternalText();
+        }
+        else if (change.Property == UnitProperty)
+        {
+            SyncUnit();
+        }
+        else if (change.Property == PlaceholderTextProperty)
+        {
+            SyncPlaceholder();
+        }
+        else if (change.Property == AutomationProperties.NameProperty)
+        {
+            SyncAutomationName();
+        }
+        else if ((change.Property == IsEnabledProperty || change.Property == IsEffectivelyEnabledProperty)
+                 && !IsEffectivelyEnabled)
+        {
+            ClearOrCancelPendingEdit();
+        }
+    }
+
+    private bool TryNormalize(string? rawText, out string normalized)
+    {
+        if (NormalizationMode == UnitNumberNormalizationMode.None)
+        {
+            normalized = rawText ?? "";
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(rawText))
+        {
+            normalized = "";
+            return AllowEmpty;
+        }
+
+        return NormalizationMode switch
+        {
+            UnitNumberNormalizationMode.WholeDu => DuInputPolicy.TryNormalizeWhole(rawText, out normalized, AllowZero),
+            UnitNumberNormalizationMode.StrokeDu => DuInputPolicy.TryNormalizeStroke(rawText, out normalized, AllowZero),
+            UnitNumberNormalizationMode.Percentage => DuInputPolicy.TryNormalizePercentage(rawText, out normalized),
+            _ => PassThrough(rawText, out normalized)
+        };
+    }
+
+    private static bool PassThrough(string? rawText, out string normalized)
+    {
+        normalized = rawText ?? "";
+        return true;
+    }
+
+    private void SyncFromExternalText()
+    {
+        var next = Text ?? "";
+        _syncing = true;
+        try
+        {
+            UnitNumberInput.SetCurrentValue(TextBox.TextProperty, next);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        if (NormalizationMode == UnitNumberNormalizationMode.None || !IsEffectivelyEnabled || TryNormalize(next, out _))
+        {
+            _lastValidText = next;
+            UnitNumberShell.Classes.Set("invalid", false);
+        }
+
+        _hasUncommittedEdit = false;
+    }
+
+    private void OnDataContextSwitched()
+    {
+        _hasUncommittedEdit = false;
+        UnitNumberShell.Classes.Set("invalid", false);
+        var current = Text ?? "";
+        _syncing = true;
+        try
+        {
+            UnitNumberInput.SetCurrentValue(TextBox.TextProperty, current);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        _lastValidText = current;
+    }
+
+    private void OnDetached() => ClearOrCancelPendingEdit();
+
+    private void ClearOrCancelPendingEdit()
+    {
+        if (_hasUncommittedEdit)
+        {
+            CancelEdit();
+        }
+        else
+        {
+            UnitNumberShell.Classes.Set("invalid", false);
+        }
+    }
+
+    private void RestoreLastValid()
+    {
+        var valid = _lastValidText;
+        _syncing = true;
+        try
+        {
+            UnitNumberInput.SetCurrentValue(TextBox.TextProperty, valid);
+            SetCurrentValue(TextProperty, valid);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        _hasUncommittedEdit = false;
+    }
+
+    private void SyncUnit()
+    {
+        var unit    = Unit ?? "";
+        var hasUnit = !string.IsNullOrWhiteSpace(unit);
+        UnitNumberUnitLabel.Text      = unit;
+        UnitNumberUnitLabel.IsVisible = hasUnit;
+        UnitNumberInput.Padding       = new Thickness(8, 0, hasUnit ? 2 : 8, 0);
+        AutomationProperties.SetHelpText(this, hasUnit ? unit : null);
+    }
+
+    private void SyncPlaceholder() => UnitNumberInput.PlaceholderText = PlaceholderText;
+
+    private void SyncAutomationName()
+    {
+        var name = AutomationProperties.GetName(this);
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            AutomationProperties.SetName(UnitNumberInput, name);
+        }
+        else
+        {
+            UnitNumberInput.ClearValue(AutomationProperties.NameProperty);
+        }
+    }
+
+    private void OnInputPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != TextBox.TextProperty || _syncing)
+        {
+            return;
+        }
+
+        var next = UnitNumberInput.Text ?? "";
+        _hasUncommittedEdit = true;
+        _syncing            = true;
+        try
+        {
+            SetCurrentValue(TextProperty, next);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        UnitNumberShell.Classes.Set("invalid", false);
+    }
+
+    private void OnShellPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Handled || !IsEffectivelyEnabled || !e.GetCurrentPoint(UnitNumberShell).Properties.IsLeftButtonPressed
+            || CompositeDropdownPopupController.IsInteractiveDescendant(e.Source, UnitNumberShell))
+        {
+            return;
+        }
+
+        FocusValueInput();
+        e.Handled = true;
+    }
+
+    private void OnInputKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            CommitEdit();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            CancelEdit();
+            e.Handled = true;
+        }
+    }
+
+    // 刻意不设置 e.Handled = true，使 LostFocus 正常冒泡到 StudioView 触发 CompleteTyping()。
+    private void OnInputLostFocus(object? sender, RoutedEventArgs e) => CommitEdit();
+}

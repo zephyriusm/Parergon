@@ -276,7 +276,13 @@ public sealed class StudioViewFlowTests
         public string DocumentPath(string templateId) => Path.Combine(_store, templateId + ".json");
         public string ThumbnailPath(string templateId) => Path.Combine(_store, "thumbnails", templateId + ".png");
 
-        public TextBox InputControl(string name) => View.FindControl<TextBox>(name)!;
+        public TextBox InputControl(string name) => View.FindControl<Control>(name) switch
+        {
+            TextBox input => input,
+            UnitNumberField field => field.ValueInput,
+            var other => throw new InvalidOperationException(
+                $"Control '{name}' is {other?.GetType().Name ?? "null"}, expected TextBox or UnitNumberField.")
+        };
 
         public void Input(string name, string value)
         {
