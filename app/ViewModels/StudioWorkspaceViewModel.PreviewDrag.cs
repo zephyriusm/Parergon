@@ -379,6 +379,36 @@ public sealed partial class StudioWorkspaceViewModel
         _ => (1, 1),
     };
 
+    internal DuSize? MeasureNodeSize(string nodeId) =>
+        PreviewPlan is { } plan && FindBox(plan, nodeId) is { Bounds.HasArea: true } box
+            ? new DuSize(box.Bounds.Width, box.Bounds.Height)
+            : null;
+
+    internal DuSize? MeasurePlacementSize(string infoBarId) =>
+        PreviewPlan?.Layout.Placements.FirstOrDefault(item =>
+            string.Equals(item.Id, infoBarId, StringComparison.Ordinal) && item.Bounds.HasArea) is
+            { } placement
+            ? new DuSize(placement.Bounds.Width, placement.Bounds.Height)
+            : null;
+
+    internal double? MeasureEdgeBarThickness(FrameSide side)
+    {
+        if (!HasDraft || PreviewPlan is not { } plan
+                      || _activeDraft!.WorkingDefinition.Frame.Edge(side) is not InfoBarFrameEdge { Bar: { } bar })
+        {
+            return null;
+        }
+
+        var placement = plan.Layout.Placements.FirstOrDefault(item =>
+            string.Equals(item.Id, bar.Id, StringComparison.Ordinal) && item.Bounds.HasArea);
+        if (placement is null)
+        {
+            return null;
+        }
+
+        return side is FrameSide.Left or FrameSide.Right ? placement.Bounds.Width : placement.Bounds.Height;
+    }
+
     private static LayoutBox? FindBox(ContainerNativePlan plan, string nodeId)
     {
         foreach (var placement in plan.Layout.Placements)

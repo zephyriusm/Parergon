@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.ViewModels;
 
@@ -178,29 +179,55 @@ public sealed partial class StudioLayoutPanelViewModel
     public StudioPropertyOption? OverlayWidthMode
     {
         get => OverlayOption(OverlayWidthModes, "widthMode");
-        set
-        {
-            if (value?.Value != Custom)
-            {
-                SetOverlay("widthMode", value?.Value);
-            }
-        }
+        set => ChooseOverlayAxisMode("widthMode", "width", value, SuggestedOverlayWidth);
     }
 
     public StudioPropertyOption? OverlayHeightMode
     {
         get => OverlayOption(OverlayHeightModes, "heightMode");
-        set
-        {
-            if (value?.Value != Custom)
-            {
-                SetOverlay("heightMode", value?.Value);
-            }
-        }
+        set => ChooseOverlayAxisMode("heightMode", "height", value, SuggestedOverlayHeight);
     }
 
     public bool IsOverlayWidthFixed  => OverlayField("widthMode") == Fixed;
     public bool IsOverlayHeightFixed => OverlayField("heightMode") == Fixed;
+
+    public string? SuggestedOverlayWidth => _selectedOverlay is { } id
+        ? DuInputPolicy.TryFormatMeasuredWhole(_measureOverlaySize?.Invoke(id)?.Width, allowZero: false)
+        : null;
+
+    public string? SuggestedOverlayHeight => _selectedOverlay is { } id
+        ? DuInputPolicy.TryFormatMeasuredWhole(_measureOverlaySize?.Invoke(id)?.Height, allowZero: false)
+        : null;
+
+    internal void NotifyMeasuredSizeChanged()
+    {
+        OnPropertyChanged(nameof(SuggestedOverlayWidth));
+        OnPropertyChanged(nameof(SuggestedOverlayHeight));
+    }
+
+    private void ChooseOverlayAxisMode(
+        string modeField,
+        string valueField,
+        StudioPropertyOption? value,
+        string? suggestedValue)
+    {
+        if (!HasSelectedOverlay || value is null || value.Value == Custom
+            || string.Equals(_current[O(modeField)], value.Value, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (value.Value == Fixed && _current[O(valueField)].Length == 0 && suggestedValue is not null)
+        {
+            SetOverlay(valueField, suggestedValue);
+        }
+        else if (value.Value != Fixed && _current[O(valueField)].Length != 0)
+        {
+            SetOverlay(valueField, "");
+        }
+
+        SetOverlay(modeField, value.Value);
+    }
 
     public string OverlayWidth
     {
@@ -440,9 +467,8 @@ public sealed partial class StudioLayoutPanelViewModel
 
         return definition with { Overlays = overlays };
 
-        static double Offset(string text) => double.TryParse(text, System.Globalization.NumberStyles.Float,
-                                                 System.Globalization.CultureInfo.InvariantCulture, out var value)
-                                             && double.IsFinite(value)
+        static double Offset(string text) => DuInputPolicy.TryParseWhole(text, out var value, allowZero: true,
+                                                 allowNegative: true)
             ? value
             : throw new StudioInputException("Studio_InvalidOffset", "Enter an offset in du; it may be negative.");
     }

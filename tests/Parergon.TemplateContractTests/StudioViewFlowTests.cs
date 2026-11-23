@@ -135,7 +135,7 @@ public sealed class StudioViewFlowTests
             var written = await fixture.Repository.LoadAsync(target.TemplateId, TestContext.Current.CancellationToken);
             var root = Assert.IsType<ContainerNode>(Assert.Single(written.CurrentRevision.Snapshot.Definition.InfoBars)
                 .Root);
-            Assert.Equal(28.5, Assert.IsType<StackLayout>(root.Layout).Gap);
+            Assert.Equal(29, Assert.IsType<StackLayout>(root.Layout).Gap);
             Assert.Equal(target.ExpectedEntryVersion + 1, written.EntryVersion);
             Assert.False(fixture.Studio.HasError, fixture.Studio.ErrorMessage);
             Assert.False(fixture.Studio.HasUnsavedChanges);

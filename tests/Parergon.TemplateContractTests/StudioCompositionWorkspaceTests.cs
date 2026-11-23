@@ -234,7 +234,7 @@ public sealed class StudioCompositionWorkspaceTests
         Assert.Equal(barId, workspace.SelectedNode!.InfoBarId);
         Assert.Equal(copiedRootId, workspace.SelectedNode.NodeId);
         var copiedRoot = Assert.IsType<ContainerNode>(workspace.SelectedNode.Node);
-        Assert.Equal(27.5, Assert.IsType<StackLayout>(copiedRoot.Layout).Gap);
+        Assert.Equal(28, Assert.IsType<StackLayout>(copiedRoot.Layout).Gap);
         Assert.Contains(
             Assert.IsType<ContainerNode>(workspace.RootNodes.Single(node => node.InfoBarId == "camera-info").Node)
                 .Children, slot => slot.Node.NodeId == logoId);

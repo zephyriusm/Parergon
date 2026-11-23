@@ -44,7 +44,7 @@ public sealed class StudioMinimumLoopTests
         Assert.Equal("Edited in Studio", saved.Description);
         var root = Assert.IsType<ContainerNode>(saved.CurrentRevision.Snapshot.Definition.InfoBars[0].Root);
         Assert.Equal(originalRoot, root.NodeId);
-        Assert.Equal(14.5, Assert.IsType<StackLayout>(root.Layout).Gap);
+        Assert.Equal(15, Assert.IsType<StackLayout>(root.Layout).Gap);
         // Added at the end of the starting layout's bar, then moved up past its last group.
         var moved = root.Children[^2].Node;
         Assert.Equal(newTextId, moved.NodeId);

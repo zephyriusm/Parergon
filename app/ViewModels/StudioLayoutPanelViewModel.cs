@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.ViewModels;
 
@@ -46,6 +48,8 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
     private readonly ILocalizationService           _localization;
     private readonly StudioLayoutActions            _actions;
     private readonly Func<string, string>           _barName;
+    private readonly Func<FrameSide, double?>?      _measureBarThickness;
+    private readonly Func<string, DuSize?>?         _measureOverlaySize;
     private          TemplateDefinition             _definition;
     private          Dictionary<string, string>     _original;
     private readonly Dictionary<string, string>     _current;
@@ -56,13 +60,17 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         StudioLayoutActions actions,
         Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs,
         ILocalizationService localization,
-        FrameSide side, string? overlayId, bool? sameBorders)
+        FrameSide side, string? overlayId, bool? sameBorders,
+        Func<FrameSide, double?>? measureBarThickness = null,
+        Func<string, DuSize?>? measureOverlaySize = null)
     {
-        _definition   = definition;
-        _barName      = barName;
-        _actions      = actions;
-        _setInput     = setInput;
-        _localization = localization;
+        _definition          = definition;
+        _barName             = barName;
+        _actions             = actions;
+        _setInput            = setInput;
+        _localization        = localization;
+        _measureBarThickness = measureBarThickness;
+        _measureOverlaySize  = measureOverlaySize;
         _original     = Read(definition);
         _current      = new(_original, StringComparer.Ordinal);
         if (inputs is not null)
@@ -209,10 +217,24 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         get => Option(BarModes, S("barMode"));
         set
         {
-            if (value is not null && value.Value != Custom)
+            if (value is null || value.Value == Custom
+                              || string.Equals(_current[S("barMode")], value.Value, StringComparison.Ordinal))
             {
-                Set(S("barMode"), value.Value);
+                return;
             }
+
+            if (value.Value == Fixed && _current[S("barValue")].Length == 0
+                                     && DuInputPolicy.TryFormatMeasuredWhole(_measureBarThickness?.Invoke(_side),
+                                         allowZero: false) is { } measured)
+            {
+                Set(S("barValue"), measured);
+            }
+            else if (value.Value != Fixed && _current[S("barValue")].Length != 0)
+            {
+                Set(S("barValue"), "");
+            }
+
+            Set(S("barMode"), value.Value);
         }
     }
 
@@ -601,8 +623,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
     private bool Changed(params string[] names) => names.Any(name => _current[name] != _original[name]);
 
     private static double Du(string text, string key, string message, bool allowZero = true) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
-        double.IsFinite(value) && (allowZero ? value >= 0 : value > 0)
+        DuInputPolicy.TryParseWhole(text, out var value, allowZero)
             ? value
             : throw new StudioInputException(key, message);
 

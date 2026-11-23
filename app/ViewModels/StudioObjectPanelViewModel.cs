@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
@@ -29,6 +30,7 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
 
     private readonly Action<string, string, string> _setInput;
     private readonly ILocalizationService           _localization;
+    private readonly Func<DuSize?>?                   _measureSize;
     private          DesignNode                     _source;
     private          Dictionary<string, string>     _original;
     private readonly Dictionary<string, string>     _current;
@@ -36,12 +38,14 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     internal StudioObjectPanelViewModel(DesignNode source, IReadOnlyList<StudioPropertyOption> logos,
         Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs,
         ILocalizationService localization,
-        InfoBar? bar = null)
+        InfoBar? bar = null,
+        Func<DuSize?>? measureSize = null)
     {
         _bar          = bar;
         _source       = source;
         _setInput     = setInput;
         _localization = localization;
+        _measureSize  = measureSize;
         _original     = Read(source, bar);
         _current      = new(_original, StringComparer.Ordinal);
         if (inputs is not null)
@@ -140,17 +144,50 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     public StudioPropertyOption? WidthMode
     {
         get => Option(WidthOptions, "widthMode");
-        set => Choose("widthMode", value, nameof(IsWidthFixed));
+        set => ChooseAxisMode("widthMode", "width", value, SuggestedWidth, nameof(IsWidthFixed));
     }
 
     public StudioPropertyOption? HeightMode
     {
         get => Option(HeightOptions, "heightMode");
-        set => Choose("heightMode", value, nameof(IsHeightFixed));
+        set => ChooseAxisMode("heightMode", "height", value, SuggestedHeight, nameof(IsHeightFixed));
     }
 
     public bool IsWidthFixed  => _current["widthMode"] == Fixed;
     public bool IsHeightFixed => _current["heightMode"] == Fixed;
+
+    public string? SuggestedWidth  => DuInputPolicy.TryFormatMeasuredWhole(_measureSize?.Invoke()?.Width);
+    public string? SuggestedHeight => DuInputPolicy.TryFormatMeasuredWhole(_measureSize?.Invoke()?.Height);
+
+    internal void NotifyMeasuredSizeChanged()
+    {
+        OnPropertyChanged(nameof(SuggestedWidth));
+        OnPropertyChanged(nameof(SuggestedHeight));
+    }
+
+    private void ChooseAxisMode(
+        string modeField,
+        string valueField,
+        StudioPropertyOption? value,
+        string? suggestedValue,
+        string flagName)
+    {
+        if (value is null || string.Equals(_current[modeField], value.Value, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (value.Value == Fixed && _current[valueField].Length == 0 && suggestedValue is not null)
+        {
+            Set(valueField, suggestedValue);
+        }
+        else if (value.Value != Fixed && _current[valueField].Length != 0)
+        {
+            Set(valueField, "");
+        }
+
+        Set(modeField, value.Value, flagName);
+    }
 
     public string Width
     {
@@ -398,9 +435,13 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
 
     private bool Changed(params string[] names) => names.Any(name => _current[name] != _original[name]);
 
-    private static double Du(string text, string key, string message, bool allowZero = true) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
-        double.IsFinite(value) && (allowZero ? value >= 0 : value > 0)
+    private static double WholeDu(string text, string key, string message, bool allowZero = true) =>
+        DuInputPolicy.TryParseWhole(text, out var value, allowZero)
+            ? value
+            : throw new StudioInputException(key, message);
+
+    private static double StrokeDu(string text, string key, string message, bool allowZero = true) =>
+        DuInputPolicy.TryParseStroke(text, out var value, allowZero)
             ? value
             : throw new StudioInputException(key, message);
 
@@ -421,7 +462,7 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
         Fill => new FillAxisSize(),
         Fixed => new FixedAxisSize
         {
-            Value = new AbsoluteLength(Du(_current[value], "Studio_InvalidSize", "Enter a size of zero or more."))
+            Value = new AbsoluteLength(WholeDu(_current[value], "Studio_InvalidSize", "Enter a size of zero or more."))
         },
         _ => published ?? new ContentAxisSize(),
     };
@@ -492,8 +533,8 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
 
                 if (Changed("opacity"))
                 {
-                    var percent = Du(_current["opacity"], "Studio_InvalidOpacity", "Enter an opacity from 0 to 100.");
-                    if (percent > 100)
+                    if (!double.TryParse(_current["opacity"], NumberStyles.Float, CultureInfo.InvariantCulture,
+                            out var percent) || !double.IsFinite(percent) || percent < 0 || percent > 100)
                     {
                         throw new StudioInputException("Studio_InvalidOpacity", "Enter an opacity from 0 to 100.");
                     }
@@ -518,9 +559,9 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
                 if (Changed("direction", "length", "thickness"))
                 {
                     var direction = Enum.Parse<RuleDirection>(_current["direction"]);
-                    var thickness = Du(_current["thickness"], "Studio_InvalidThickness",
+                    var thickness = StrokeDu(_current["thickness"], "Studio_InvalidThickness",
                         "Enter a thickness greater than zero.", allowZero: false);
-                    var length = Du(_current["length"], "Studio_InvalidLength", "Enter a length greater than zero.",
+                    var length = WholeDu(_current["length"], "Studio_InvalidLength", "Enter a length greater than zero.",
                         allowZero: false);
                     AxisSize Along(double value) => new FixedAxisSize { Value = new AbsoluteLength(value) };
                     rule = rule with

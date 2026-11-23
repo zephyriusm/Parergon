@@ -36,7 +36,7 @@ public sealed class StudioEditingHistoryTests
 
         workspace.RedoCommand.Execute(null);
         Assert.Equal("Edited name", workspace.MetadataName);
-        Assert.Equal(12.5, Assert.IsType<StackLayout>(Root(draft).Layout).Gap);
+        Assert.Equal(13, Assert.IsType<StackLayout>(Root(draft).Layout).Gap);
         Assert.Equal(3, draft.EditRevision);
         Assert.True(workspace.HasUnsavedChanges);
     }

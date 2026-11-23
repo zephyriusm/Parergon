@@ -282,6 +282,8 @@ public sealed partial class StudioWorkspaceViewModel
         OnPropertyChanged(nameof(PreviewBitmap));
         OnPropertyChanged(nameof(HasPreviewBitmap));
         OnPropertyChanged(nameof(PreviewPlan));
+        _objectPanel?.NotifyMeasuredSizeChanged();
+        _layoutPanel?.NotifyMeasuredSizeChanged();
         RefreshArrangementRoom();
         OnPropertyChanged(nameof(PreviewContextSummary));
         // The centre switches to the new picture before the old one is released.

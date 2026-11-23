@@ -147,7 +147,7 @@ public sealed partial class StudioWorkspaceViewModel
                 _layoutPanel = new StudioLayoutPanelViewModel(definition,
                     id => LayoutBarName(_activeDraft!.WorkingDefinition, id), LayoutActions,
                     SetInput, _activeDraft.InputBuffers, _localization, _layoutSide, _layoutOverlay,
-                    _layoutSameBorders);
+                    _layoutSameBorders, MeasureEdgeBarThickness, MeasurePlacementSize);
             }
         }
 

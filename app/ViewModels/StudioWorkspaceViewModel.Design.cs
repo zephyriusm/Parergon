@@ -136,7 +136,7 @@ public sealed partial class StudioWorkspaceViewModel
         else if (buffered || _objectPanel?.TryRebase(node.Node, bar) != true)
         {
             _objectPanel = new StudioObjectPanelViewModel(node.Node, LogoOptions, SetInput, _activeDraft?.InputBuffers,
-                _localization, bar);
+                _localization, bar, () => MeasureNodeSize(node.Node.NodeId));
         }
 
         foreach (var name in new[]

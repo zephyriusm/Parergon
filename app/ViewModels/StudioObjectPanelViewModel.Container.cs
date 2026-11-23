@@ -287,7 +287,7 @@ public sealed partial class StudioObjectPanelViewModel
                 },
                 Line => new LineSeparator
                 {
-                    Width = Du(_current["separatorThickness"], "Studio_InvalidThickness",
+                    Width = StrokeDu(_current["separatorThickness"], "Studio_InvalidThickness",
                         "Enter a thickness greater than zero.", allowZero: false),
                     // A new line spans most of the row; an existing one keeps its length.
                     Length = (stack.Separator as LineSeparator)?.Length is { } length &&
@@ -308,8 +308,8 @@ public sealed partial class StudioObjectPanelViewModel
 
         if (Changed("paddingX", "paddingY") && !IsPaddingCustom)
         {
-            var x = Du(_current["paddingX"], "Studio_InvalidPadding", "Enter a padding of zero or more.");
-            var y = Du(_current["paddingY"], "Studio_InvalidPadding", "Enter a padding of zero or more.");
+            var x = WholeDu(_current["paddingX"], "Studio_InvalidPadding", "Enter a padding of zero or more.");
+            var y = WholeDu(_current["paddingY"], "Studio_InvalidPadding", "Enter a padding of zero or more.");
             container = container with { Padding = new Insets { Left = x, Right = x, Top = y, Bottom = y } };
         }
 
@@ -339,7 +339,7 @@ public sealed partial class StudioObjectPanelViewModel
                     ? null
                     : new ContainerBorder
                     {
-                        Width = Du(_current["borderWidth"], "Studio_InvalidBorder",
+                        Width = StrokeDu(_current["borderWidth"], "Studio_InvalidBorder",
                             "Enter a line width of zero or more, or leave it empty for no line."),
                         Color = Colour(_current["borderColor"].Length == 0
                             ? "#FF000000"
@@ -352,7 +352,7 @@ public sealed partial class StudioObjectPanelViewModel
         {
             container = container with
             {
-                Radius = Du(_current["radius"], "Studio_InvalidRadius", "Enter a corner radius of zero or more.")
+                Radius = WholeDu(_current["radius"], "Studio_InvalidRadius", "Enter a corner radius of zero or more.")
             };
         }
 

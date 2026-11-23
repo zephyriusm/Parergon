@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.ViewModels;
 
@@ -372,8 +373,7 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
         };
         if (candidate is ContainerNode { Layout: StackLayout stack } container)
         {
-            if (!double.TryParse(StackGap, NumberStyles.Float, CultureInfo.InvariantCulture, out var gap)
-                || !double.IsFinite(gap) || gap < 0)
+            if (!DuInputPolicy.TryParseWhole(StackGap, out var gap, allowZero: true))
             {
                 throw new StudioInputException("Studio_InvalidGap", "Enter a finite nonnegative spacing value.");
             }
