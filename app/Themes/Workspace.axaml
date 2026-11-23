@@ -81,6 +81,12 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <Style Selector="Button.toolbar-icon">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
     <Style Selector="Border.workspace-status-bar">
         <Setter Property="Height" Value="27" />
         <Setter Property="Padding" Value="14,0" />

@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:Parergon.App.Views">
     <Styles.Resources>
         <!-- 复合下拉输入框共用的轻量化弹层外观：取消 Semi 默认 100px 最小高，并允许长选项自然撑宽。 -->
         <ControlTheme x:Key="CompositeDropdownFlyoutPresenterTheme"
@@ -145,5 +146,65 @@
     <Style Selector="ListBox.composite-dropdown-list ListBoxItem.current TextBlock.preset-label">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Combined color field: swatch, a muted "#", and the typed value. -->
+    <Style Selector="Border.gallery-color-field">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Width" Value="90" />
+    </Style>
+    <!-- A colour field that fills the width it is given, such as half of a two-column panel. -->
+    <Style Selector="views|ColorField.fill Border.gallery-color-field">
+        <Setter Property="Width" Value="NaN" />
+    </Style>
+    <Style Selector="Border.gallery-color-field:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
+    </Style>
+    <Style Selector="Border.gallery-color-field:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Border.gallery-color-field.invalid">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+    <!-- Fills the room its row leaves; declared before "compact" so the swatch-only width wins. -->
+    <Style Selector="Border.gallery-color-field.fill">
+        <Setter Property="Width" Value="NaN" />
+    </Style>
+    <Style Selector="Border.gallery-color-field.compact">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.gallery-color-field.compact TextBox.gallery-color-hex, Border.gallery-color-field.compact TextBlock.gallery-color-hash">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.gallery-color-field views|BlockColorPicker">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="30" />
+    </Style>
+    <Style Selector="Border.gallery-color-field views|BlockColorPicker Button#ColorPickerButton">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBlock.gallery-color-hash">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.gallery-color-hex">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="1,0,2,0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.gallery-color-hex:pointerover /template/ Border#PART_ContentPresenterBorder, TextBox.gallery-color-hex:focus /template/ Border#PART_ContentPresenterBorder">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
 </Styles>

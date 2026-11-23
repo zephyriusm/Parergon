@@ -17,7 +17,12 @@
         <StaticResource x:Key="TextBoxDefaultCornerRadius" ResourceKey="Radius.Control" />
         <StaticResource x:Key="ComboBoxSelectorCornerRadius" ResourceKey="Radius.Control" />
         <Thickness x:Key="ComboBoxSelectorDefaultPadding">10,0,0,0</Thickness>
+        <x:Double x:Key="ComboBoxIconWidth">20</x:Double>
         <StaticResource x:Key="NumericUpDownCornerRadius" ResourceKey="Radius.Control" />
+        <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
+        <Thickness x:Key="ExpanderHeaderPadding">0</Thickness>
+        <Thickness x:Key="ExpanderContentPadding">0</Thickness>
+        <StaticResource x:Key="ExpanderHeaderDefaultBackground" ResourceKey="Brush.Transparent" />
         <!-- Control edge brushes are theme-dependent and live in Colors.axaml. -->
 
         <x:Double x:Key="Spacing.XS">4</x:Double>
@@ -150,13 +155,6 @@
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.None}" />
     </Style>
 
-    <Style Selector="Border.title-bar">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.WindowChrome}" />
-    </Style>
-
     <Style Selector="Border.title-drag-region">
         <Setter Property="Background" Value="{DynamicResource Brush.Transparent}" />
     </Style>
@@ -168,90 +166,10 @@
         <Setter Property="Height" Value="32" />
     </Style>
 
-    <Style Selector="Border.sidebar">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
-        <Setter Property="BorderThickness" Value="0,0,1,0" />
-    </Style>
-
     <Style Selector="Border.template-browser">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="0,0,1,0" />
-    </Style>
-
-    <Style Selector="Border.template-item">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.TemplateItem}" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="{DynamicResource Motion.Normal}" />
-                <BrushTransition Property="BorderBrush" Duration="{DynamicResource Motion.Normal}" />
-                <DoubleTransition Property="Opacity" Duration="{DynamicResource Motion.Normal}" />
-            </Transitions>
-        </Setter>
-    </Style>
-
-    <Style Selector="Border.template-item:pointerover">
-        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
-    </Style>
-
-    <Style Selector="Border.template-item.selected">
-        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
-    </Style>
-
-    <Style Selector="Border.template-item.selected:pointerover">
-        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
-    </Style>
-
-    <Style Selector="Border.template-item:disabled">
-        <Setter Property="Background" Value="{DynamicResource Brush.Disabled.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Disabled}" />
-        <Setter Property="Opacity" Value="0.6" />
-    </Style>
-
-    <Style Selector="Border.template-thumbnail">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.WorkspaceStage}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
-        <Setter Property="ClipToBounds" Value="True" />
-    </Style>
-
-    <Style Selector="Border.template-thumbnail-paper">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
-    </Style>
-
-    <Style Selector="Border.template-thumbnail-frame">
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
-    </Style>
-
-    <Style Selector="Border.template-thumbnail-info-bar">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="0,1,0,0" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.Inline}" />
-    </Style>
-
-    <Style Selector="Border.template-thumbnail-line">
-        <Setter Property="Background" Value="{DynamicResource Brush.Border.Strong}" />
-        <Setter Property="Height" Value="1" />
-    </Style>
-
-    <Style Selector="Border.template-thumbnail-accent-line">
-        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
-        <Setter Property="Height" Value="1" />
     </Style>
 
     <Style Selector="Border.preview-pane">
@@ -262,58 +180,6 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="1,0,0,0" />
-    </Style>
-
-    <Style Selector="Border.navigation-item">
-        <Setter Property="Background" Value="{DynamicResource Brush.Transparent}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Transparent}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.NavigationItem}" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="{DynamicResource Motion.Normal}" />
-                <BrushTransition Property="BorderBrush" Duration="{DynamicResource Motion.Normal}" />
-                <DoubleTransition Property="Opacity" Duration="{DynamicResource Motion.Normal}" />
-            </Transitions>
-        </Setter>
-    </Style>
-
-    <Style Selector="Border.navigation-item:pointerover">
-        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
-    </Style>
-
-    <Style Selector="Border.navigation-item:pressed">
-        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="{DynamicResource Motion.Fast}" />
-                <BrushTransition Property="BorderBrush" Duration="{DynamicResource Motion.Fast}" />
-                <DoubleTransition Property="Opacity" Duration="{DynamicResource Motion.Fast}" />
-            </Transitions>
-        </Setter>
-    </Style>
-
-    <Style Selector="Border.navigation-item:disabled">
-        <Setter Property="Background" Value="{DynamicResource Brush.Disabled.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Disabled}" />
-        <Setter Property="Opacity" Value="0.6" />
-    </Style>
-
-    <Style Selector="Border.navigation-item.selected">
-        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
-    </Style>
-
-    <Style Selector="Border.navigation-item.selected:pointerover">
-        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
-    </Style>
-
-    <Style Selector="Border.navigation-icon">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
     </Style>
 
     <Style Selector="Border.preview-canvas">
@@ -406,20 +272,6 @@
         </Setter>
     </Style>
 
-    <Style Selector="Button.collection-command">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.Control}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="StackPanel.collection-context">
-        <Setter Property="Orientation" Value="Horizontal" />
-        <Setter Property="Spacing" Value="{DynamicResource Spacing.S}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
     <Style Selector="ListBoxItem:pointerover Border.filmstrip-item">
         <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
@@ -481,35 +333,9 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
     </Style>
 
-    <Style Selector="TextBlock.filmstrip-placeholder">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
-        <Setter Property="FontSize" Value="{DynamicResource Icon.Large}" />
-    </Style>
-
-    <Style Selector="TextBlock.filmstrip-label">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-    </Style>
-
-    <Style Selector="TextBlock.import-item-icon">
-        <Setter Property="FontSize" Value="{DynamicResource Icon.Large}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
     <Style Selector="TextBlock.import-item-label">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Value}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="TextBlock.filmstrip-failed">
-        <Setter Property="FontSize" Value="{DynamicResource Icon.Large}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -531,62 +357,9 @@
         <Setter Property="ZIndex" Value="1" />
     </Style>
 
-    <Style Selector="TextBlock.filmstrip-selection-glyph">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Label}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
     <Style Selector="Border.preview-empty-icon">
         <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Large}" />
-    </Style>
-
-    <!-- The application card provides the shared Image Data outline. Semi owns
-         the Expander template, arrow animation, and input behavior. -->
-    <Style Selector="Expander.inspector-section">
-        <Style.Resources>
-            <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
-            <Thickness x:Key="ExpanderHeaderPadding">0</Thickness>
-            <Thickness x:Key="ExpanderContentPadding">0</Thickness>
-            <StaticResource x:Key="ExpanderHeaderDefaultBackground" ResourceKey="Brush.Transparent" />
-        </Style.Resources>
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.None}" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="VerticalAlignment" Value="Top" />
-    </Style>
-
-    <Style Selector="Expander.inspector-section /template/ Border#ExpanderContent">
-        <Setter Property="BorderThickness" Value="0,1,0,0" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.None}" />
-    </Style>
-
-    <Style Selector="Expander.inspector-section /template/ ToggleButton#ExpanderHeader">
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="MinHeight" Value="40" />
-    </Style>
-
-    <Style Selector="Expander.inspector-section /template/ ContentPresenter">
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    </Style>
-
-    <Style Selector="Expander.inspector-section /template/ PathIcon#PART_PathIcon">
-        <Setter Property="Width" Value="{DynamicResource Icon.Standard}" />
-        <Setter Property="Height" Value="{DynamicResource Icon.Standard}" />
-        <Setter Property="Margin" Value="8,0,0,0" />
-    </Style>
-
-    <Style Selector="Border.inspector-section-header">
-        <Setter Property="Background" Value="{DynamicResource Brush.Transparent}" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.InspectorSectionHeader}" />
-        <Setter Property="VerticalAlignment" Value="Stretch" />
     </Style>
 
     <Style Selector="StackPanel.inspector-section-content">
@@ -599,393 +372,16 @@
         <Setter Property="Spacing" Value="{DynamicResource Spacing.S}" />
     </Style>
 
-    <Style Selector="StackPanel.content-slot">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="Margin" Value="0,0,0,4" />
-    </Style>
-
-    <Style Selector="StackPanel.content-infobar">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="Margin" Value="0,0,0,8" />
-    </Style>
-
-    <Style Selector="Button.content-section-discard">
-        <Setter Property="MinHeight" Value="{DynamicResource Control.Small}" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="MinWidth" Value="24" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.None}" />
-        <Setter Property="FontSize" Value="16" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="Grid.content-slot-header">
-        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="ComboBox.content-slot-separator">
-        <Style.Resources>
-            <x:Double x:Key="ComboBoxIconWidth">20</x:Double>
-        </Style.Resources>
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <!-- Balance the compact arrow column without wasting narrow label space. -->
-        <Setter Property="Padding" Value="24,0,4,0" />
-    </Style>
-
-    <Style Selector="Border.content-token">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
-        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="VerticalAlignment" Value="Top" />
-    </Style>
-
-    <Style Selector="Border.content-token-surface">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="Padding" Value="4" />
-    </Style>
-
-    <Style Selector="Border.content-token-chip">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
-        <Setter Property="Padding" Value="4,2" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="TextBlock.content-token-empty">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Margin" Value="4,0" />
-    </Style>
-
-    <Style Selector="TextBlock.content-token-overflow">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="TextBlock.content-slot-readonly">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="TextBlock.content-slot-summary">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        <Setter Property="TextWrapping" Value="NoWrap" />
-        <Setter Property="TextAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="MinWidth" Value="0" />
-    </Style>
-
-    <Style Selector="TextBlock.content-slot-selected">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-
-    <Style Selector="Border.text-color-picker">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
-        <Setter Property="BoxShadow" Value="{DynamicResource SemiShadowElevated}" />
-        <Setter Property="Padding" Value="8" />
-        <Setter Property="MinWidth" Value="280" />
-    </Style>
-
-    <Style Selector="ToggleButton.text-style-color-button">
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="MinWidth" Value="72" />
-        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
-    </Style>
-
-    <Style Selector="ToggleButton.text-style-toggle">
-        <Setter Property="Width" Value="32" />
-        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.None}" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style x:CompileBindings="False" Selector="ToggleButton.text-style-toggle TextBlock">
-        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
-        <Setter Property="FontWeight" Value="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
-        <Setter Property="FontStyle" Value="{Binding FontStyle, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="Border.content-text-toolbar">
-        <Setter Property="Padding" Value="0,0,0,6" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="MinWidth" Value="0" />
-    </Style>
-
-    <Style Selector="ToggleButton.content-apply-selector">
-        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="MinWidth" Value="112" />
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="CheckBox.content-apply-option">
-        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Padding" Value="4,2" />
-    </Style>
-
-    <Style Selector="ToggleButton.text-style-toggle TextBlock.content-style-mixed">
-        <Setter Property="FontSize" Value="9" />
-        <Setter Property="FontWeight" Value="Normal" />
-    </Style>
-
-    <Style Selector="Border.text-style-inline-popup">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
-        <Setter Property="BoxShadow" Value="{DynamicResource SemiShadowElevated}" />
-        <Setter Property="Padding" Value="6" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="MinWidth" Value="0" />
-    </Style>
-
-    <Style Selector="ComboBox.text-style-font">
-        <Setter Property="MinWidth" Value="0" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="ComboBox.text-style-font ComboBoxItem">
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Padding" Value="12,4" />
-    </Style>
-
-    <Style Selector="ComboBox.text-style-size">
-        <Style.Resources>
-            <x:Double x:Key="ComboBoxIconWidth">20</x:Double>
-        </Style.Resources>
-        <Setter Property="MinWidth" Value="62" />
-        <Setter Property="Width" Value="72" />
-        <Setter Property="Padding" Value="4,2" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="ComboBox.content-toolbar-separator">
-        <Setter Property="Padding" Value="4,0" />
-    </Style>
-
-    <Style Selector="ComboBox.text-style-font.content-property-mixed,
-                     ComboBox.content-toolbar-separator.content-property-mixed">
-        <Style.Resources>
-            <x:Double x:Key="ComboBoxIconWidth">20</x:Double>
-        </Style.Resources>
-        <Setter Property="Padding" Value="2,0" />
-        <Setter Property="FontSize" Value="12" />
-    </Style>
-
-    <Style Selector="ComboBox.text-style-font.content-property-mixed /template/ TextBlock#PlaceholderTextBlock">
-        <Setter Property="FontSize" Value="12" />
-    </Style>
-
-    <Style Selector="ToggleButton.text-style-color-button.content-property-mixed">
-        <Setter Property="MinWidth" Value="64" />
-        <Setter Property="Padding" Value="4,0" />
-        <Setter Property="FontSize" Value="12" />
-    </Style>
-
-    <Style Selector="Button.content-token-clear">
-        <Setter Property="MinHeight" Value="{DynamicResource Control.Small}" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="MinWidth" Value="24" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.None}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="ToggleButton.content-token-picker-button">
-        <Setter Property="MinHeight" Value="{DynamicResource Control.Small}" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="MinWidth" Value="24" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.None}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="Border.content-token-picker">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
-        <Setter Property="BoxShadow" Value="{DynamicResource SemiShadowElevated}" />
-        <Setter Property="Padding" Value="8" />
-        <Setter Property="MinWidth" Value="240" />
-    </Style>
-
-    <Style Selector="Button.content-picker-action">
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="Padding" Value="8,5" />
-    </Style>
-
-    <Style Selector="Expander.content-advanced-editor">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
-        <Setter Property="Padding" Value="8" />
-    </Style>
-
-    <Style Selector="Button.content-token-move">
-        <Setter Property="Height" Value="24" />
-        <Setter Property="MinWidth" Value="24" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.None}" />
-    </Style>
-
-    <Style Selector="Button.content-token-remove">
-        <Setter Property="Height" Value="24" />
-        <Setter Property="MinWidth" Value="24" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.None}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="ComboBox.content-token-add">
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.None}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="TextBlock.content-option-category">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-    </Style>
-
-    <Style Selector="StackPanel.inspector-logo-group">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="Spacing" Value="{DynamicResource Spacing.S}" />
-    </Style>
-
     <Style Selector="TextBlock.inspector-group-title">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Label}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
-    <Style Selector="Grid.inspector-logo-slot">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="ColumnSpacing" Value="{DynamicResource Spacing.S}" />
-    </Style>
-
-    <Style Selector="Grid.inspector-logo-slot > TextBlock.inspector-label">
-        <Setter Property="Grid.ColumnSpan" Value="2" />
-    </Style>
-
-    <Style Selector="Grid.inspector-logo-slot > ComboBox.logo-slot-picker">
-        <Setter Property="Grid.Row" Value="1" />
-        <Setter Property="Grid.ColumnSpan" Value="2" />
-        <Setter Property="Margin" Value="0,4,0,0" />
-    </Style>
-
-    <Style Selector="Grid.inspector-logo-slot > TextBlock.logo-slot-error">
-        <Setter Property="Grid.Row" Value="2" />
-        <Setter Property="Grid.ColumnSpan" Value="2" />
-        <Setter Property="Margin" Value="0,4,0,0" />
-    </Style>
-
-    <Style Selector="StackPanel.inspector-logo-group.single-logo Grid.inspector-logo-slot > TextBlock.inspector-label">
-        <Setter Property="Grid.ColumnSpan" Value="1" />
-    </Style>
-
-    <Style Selector="StackPanel.inspector-logo-group.single-logo ComboBox.logo-slot-picker">
-        <Setter Property="Grid.Row" Value="0" />
-        <Setter Property="Grid.Column" Value="1" />
-        <Setter Property="Grid.ColumnSpan" Value="1" />
-        <Setter Property="Margin" Value="0" />
-    </Style>
-
-    <Style Selector="StackPanel.inspector-logo-group.single-logo TextBlock.logo-slot-error">
-        <Setter Property="Grid.Row" Value="1" />
-        <Setter Property="Grid.ColumnSpan" Value="2" />
-    </Style>
-
-    <Style Selector="StackPanel.inspector-spacing-group">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="Spacing" Value="{DynamicResource Spacing.S}" />
-    </Style>
-
     <Style Selector="TextBlock.inspector-percentage-value">
         <Setter Property="Width" Value="48" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="TextAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section">
-        <Setter Property="Spacing" Value="{DynamicResource Spacing.S}" />
-        <Setter Property="Margin" Value="0,8,0,8" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section StackPanel.inspector-property-editor">
-        <Setter Property="Spacing" Value="{DynamicResource Spacing.XS}" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section StackPanel.inspector-spacing-group,
-                     StackPanel.watermark-section StackPanel.inspector-background-group,
-                     StackPanel.watermark-section StackPanel.inspector-logo-group:not(.single-logo)">
-        <Setter Property="Margin" Value="0,4,0,0" />
-        <Setter Property="Spacing" Value="{DynamicResource Spacing.S}" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section TextBlock.inspector-label">
-        <Setter Property="TextAlignment" Value="Left" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section StackPanel.inspector-logo-group:not(.single-logo) TextBlock.inspector-label">
-        <Setter Property="TextAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section TextBox.inspector-control,
-                     StackPanel.watermark-section ComboBox.inspector-control,
-                     StackPanel.watermark-section ToggleSwitch.inspector-control">
-        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="MinWidth" Value="0" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section ComboBox.inspector-control">
-        <Setter Property="Padding" Value="4,0" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section TextBox.slider-value-input,
-                     StackPanel.watermark-section Grid.watermark-corner-row > TextBox">
-        <Setter Property="TextAlignment" Value="Right" />
-        <Setter Property="HorizontalContentAlignment" Value="Right" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section TextBlock.inspector-percentage-value">
-        <Setter Property="TextAlignment" Value="Right" />
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section ItemsControl.watermark-slider-list">
-        <Setter Property="ItemsPanel">
-            <ItemsPanelTemplate>
-                <StackPanel Spacing="{DynamicResource Spacing.S}" />
-            </ItemsPanelTemplate>
-        </Setter>
-    </Style>
-
-    <Style Selector="StackPanel.watermark-section ItemsControl.background-mode-options RadioButton.inspector-segment">
-        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="Margin" Value="0" />
     </Style>
 
     <!-- Segmented groups: one muted track with borderless segments inside; the selected
@@ -1018,15 +414,6 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
-    <Style Selector="ItemsControl.background-mode-options">
-        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
-    </Style>
-
-    <Style Selector="ItemsControl.background-mode-options RadioButton.inspector-segment">
-        <Setter Property="Margin" Value="2,1" />
-        <Setter Property="MinHeight" Value="30" />
-    </Style>
-
     <Style Selector="RadioButton.inspector-segment:pointerover">
         <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
     </Style>
@@ -1040,6 +427,37 @@
     <Style Selector="RadioButton.inspector-segment:disabled">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+    </Style>
+
+    <Style Selector="ToggleButton.gallery-typography-button, Button.gallery-typography-button, RadioButton.gallery-typography-button">
+        <Setter Property="Width" Value="26" />
+        <Setter Property="MinWidth" Value="26" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- Unchecked toggles in a track look like unchecked segments; the checked style below adds the accent. -->
+    <Style Selector="Border.segment-track ToggleButton.gallery-typography-button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+    </Style>
+
+    <Style Selector="Border.segment-track RadioButton.gallery-typography-button">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+    </Style>
+
+    <Style Selector="ToggleButton.gallery-typography-button:checked">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
 
     <Style Selector="TextBlock.inspector-error">
@@ -1190,37 +608,12 @@
         </Setter>
     </Style>
 
-    <Style Selector="Expander.inspector-section:disabled">
-        <Setter Property="Background" Value="{DynamicResource Brush.Disabled.Surface}" />
-        <Setter Property="Opacity" Value="0.6" />
-    </Style>
-
     <Style Selector="Border.metadata">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Large}" />
         <Setter Property="Padding" Value="{DynamicResource Padding.Metadata}" />
-    </Style>
-
-    <Style Selector="Border.bottom-bar">
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
-        <Setter Property="BorderThickness" Value="0,1,0,0" />
-        <Setter Property="Height" Value="{DynamicResource BottomBar}" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.BottomBar}" />
-    </Style>
-
-    <Style Selector="Grid.bottom-bar-content">
-        <Setter Property="ColumnSpacing" Value="{DynamicResource Spacing.L}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <Style Selector="StackPanel.export-status">
-        <Setter Property="MaxWidth" Value="360" />
-        <Setter Property="HorizontalAlignment" Value="Right" />
-        <Setter Property="Spacing" Value="4" />
-        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <Style Selector="Button.export-button">
@@ -1256,7 +649,7 @@
 
     <!-- These application surfaces have their own semantic hover/selection state. -->
     <Style x:CompileBindings="False"
-           Selector="Button.window-control:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.window-control:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.template-preset.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+           Selector="Button.window-control:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.window-control:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
         <Setter Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
@@ -1301,137 +694,5 @@
 
     <Style Selector="Button:disabled PathIcon.ui-icon">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
-    </Style>
-    <Style Selector="Button.template-preset">
-        <Setter Property="Height" Value="{x:Static sys:Double.NaN}" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Padding" Value="8" />
-    </Style>
-
-    <Style Selector="Button.template-preset.selected">
-        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
-    </Style>
-
-    <Style Selector="Button.template-preset.selected:pointerover">
-        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
-    </Style>
-
-    <Style Selector="Button.template-expand">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
-    </Style>
-
-    <Style Selector="Border.template-child">
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Transparent}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-    </Style>
-
-    <Style Selector="Border.template-child.selected">
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
-    </Style>
-
-    <Style Selector="Button.template-child-select">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Height" Value="52" />
-        <Setter Property="Padding" Value="6,5" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
-
-    <Style Selector="Button.template-child-menu">
-        <Setter Property="Width" Value="24" />
-        <Setter Property="Height" Value="52" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
-
-    <Style Selector="TextBlock.template-thumbnail-placeholder">
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="FontSize" Value="28" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
-    </Style>
-
-    <Style Selector="UserControl.compact TextBlock.template-thumbnail-placeholder">
-        <Setter Property="FontSize" Value="18" />
-    </Style>
-
-    <Style Selector="Border.template-thumbnail-failure">
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="VerticalAlignment" Value="Top" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
-        <Setter Property="Width" Value="16" />
-        <Setter Property="Height" Value="16" />
-        <Setter Property="Margin" Value="3" />
-    </Style>
-
-    <Style Selector="Button.template-thumbnail-retry">
-        <Setter Property="Width" Value="24" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="FontSize" Value="16" />
-    </Style>
-
-    <Style Selector="TextBlock.template-version-label">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-    </Style>
-
-    <Style Selector="TextBlock.template-version-label.selected">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
-    </Style>
-
-    <Style Selector="TextBlock.template-dirty-marker">
-        <Setter Property="FontSize" Value="8" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
-    </Style>
-
-    <Style Selector="TextBlock.template-unsaved">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
-    </Style>
-
-    <Style Selector="Border.template-save-panel">
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
-        <Setter Property="BorderThickness" Value="0,1,0,0" />
-        <Setter Property="Padding" Value="16,12" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
-    </Style>
-
-    <Style Selector="Button.template-save-action">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="Padding" Value="6,0" />
-    </Style>
-
-    <Style Selector="Button.template-restore-action">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="Padding" Value="4,0" />
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-    </Style>
-
-    <Style Selector="Border.template-dialog">
-        <Setter Property="Padding" Value="24" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Large}" />
-        <Setter Property="BoxShadow" Value="{DynamicResource SemiShadowElevated}" />
     </Style>
 </Styles>
