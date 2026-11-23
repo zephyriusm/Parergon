@@ -607,19 +607,56 @@
                                                         <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_WidenHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                                     </StackPanel>
                                                 </StackPanel>
-                                                <!-- The canvas around everything: a colour or the photo blurred, and the photo's corner radius. -->
+                                                <!-- The canvas around everything: solid colour or blurred photo (with blur strength), and the photo's corner radius. -->
                                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupCanvas}" HorizontalAlignment="Left" />
-                                                <Grid ColumnDefinitions="36,Auto,Auto,*,Auto,48,Auto" ColumnSpacing="6">
+                                                <Grid x:Name="StudioCanvasSettingsGrid" ColumnDefinitions="72,*" RowDefinitions="Auto,32,Auto" ColumnSpacing="6" RowSpacing="8">
                                                     <TextBlock Text="{DynamicResource Studio_PanelBackground}" VerticalAlignment="Center" />
-                                                    <views:BlockColorPicker x:Name="StudioCanvasBackgroundInput" Grid.Column="1" ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}" IsVisible="{Binding !IsBackgroundBlurred}"
-                                                                            ToolTip.Tip="{DynamicResource Studio_BackgroundSolid}" />
-                                                    <ToggleButton x:Name="StudioCanvasBlurSwitch" Grid.Column="2" Classes="layout-toggle" IsChecked="{Binding IsBackgroundBlurred, Mode=TwoWay}"
-                                                                  ToolTip.Tip="{DynamicResource Studio_BackgroundBlurred}" AutomationProperties.Name="{DynamicResource Studio_BackgroundBlurred}">
-                                                        <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Image}" />
-                                                    </ToggleButton>
-                                                    <TextBlock Grid.Column="4" Text="{DynamicResource StudioProp_PhotoCornerRadius}" VerticalAlignment="Center" />
-                                                    <TextBox x:Name="StudioPhotoRadiusInput" Grid.Column="5" Text="{Binding PhotoRadius, Mode=TwoWay}" />
-                                                    <TextBlock Grid.Column="6" Text="du" VerticalAlignment="Center" Classes="panel-subtitle" />
+                                                    <Border x:Name="StudioCanvasBackgroundMode" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Stretch">
+                                                        <UniformGrid Rows="1">
+                                                            <RadioButton x:Name="StudioCanvasBackgroundSolid" GroupName="StudioCanvasBackground" Classes="inspector-segment"
+                                                                         Content="{DynamicResource Studio_BackgroundSolidMode}"
+                                                                         IsChecked="{Binding IsBackgroundSolid, Mode=OneWay}"
+                                                                         Command="{Binding SetBackgroundSolidCommand}" />
+                                                            <RadioButton x:Name="StudioCanvasBackgroundBlurred" GroupName="StudioCanvasBackground" Classes="inspector-segment"
+                                                                         Content="{DynamicResource Studio_BackgroundBlurred}"
+                                                                         IsChecked="{Binding IsBackgroundBlurred, Mode=OneWay}"
+                                                                         Command="{Binding SetBackgroundBlurredCommand}" />
+                                                        </UniformGrid>
+                                                    </Border>
+                                                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" IsVisible="{Binding IsBackgroundSolid}" />
+                                                    <views:ColorField x:Name="StudioCanvasBackgroundInput" Grid.Row="1" Grid.Column="1" Classes="fill"
+                                                                      HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                                                      ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}"
+                                                                      EmptyColor="#FFFFFFFF"
+                                                                      IsVisible="{Binding IsBackgroundSolid}"
+                                                                      ToolTip.Tip="{DynamicResource Studio_FieldColor}"
+                                                                      AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
+                                                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_BackgroundBlur}" VerticalAlignment="Center" IsVisible="{Binding IsBackgroundBlurred}" />
+                                                    <Grid x:Name="StudioCanvasBlurGroup" Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6"
+                                                          VerticalAlignment="Center" IsVisible="{Binding IsBackgroundBlurred}">
+                                                        <Slider x:Name="StudioCanvasBlurSlider"
+                                                                Classes="inspector-control"
+                                                                views:SliderResetBehavior.Command="{Binding ResetBackgroundBlurCommand}"
+                                                                ToolTip.Tip="{DynamicResource Studio_BackgroundBlurResetHint}"
+                                                                AutomationProperties.Name="{DynamicResource Studio_BackgroundBlur}"
+                                                                Minimum="0"
+                                                                Maximum="100"
+                                                                TickFrequency="1"
+                                                                IsSnapToTickEnabled="True"
+                                                                Value="{Binding BackgroundBlur, Mode=TwoWay}" />
+                                                        <views:SliderValueEditor x:Name="StudioCanvasBlurValueInput"
+                                                                                 Grid.Column="1"
+                                                                                 Value="{Binding BackgroundBlur, Mode=TwoWay}"
+                                                                                 Minimum="0"
+                                                                                 Maximum="100"
+                                                                                 DisplayText="{Binding BackgroundBlurDisplay}"
+                                                                                 AutomationProperties.Name="{DynamicResource Studio_BackgroundBlur}" />
+                                                    </Grid>
+                                                    <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="Auto,56,Auto" ColumnSpacing="6">
+                                                        <TextBlock Text="{DynamicResource StudioProp_PhotoCornerRadius}" MinWidth="72" VerticalAlignment="Center" />
+                                                        <TextBox x:Name="StudioPhotoRadiusInput" Grid.Column="1" Text="{Binding PhotoRadius, Mode=TwoWay}" />
+                                                        <TextBlock Grid.Column="2" Text="du" VerticalAlignment="Center" Classes="panel-subtitle" />
+                                                    </Grid>
                                                 </Grid>
                                                 <!-- Overlays, in paint order: later ones are drawn on top. A row opens its details in a popup inside this panel. -->
                                                 <Grid ColumnDefinitions="*,Auto">
@@ -845,12 +882,14 @@
                                                 </Grid>
                                                 <StackPanel Spacing="8" IsVisible="{Binding IsRule}">
                                                     <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupLine}" HorizontalAlignment="Left" />
-                                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                                        <RadioButton GroupName="StudioRuleDirection" Classes="inspector-segment" Content="{DynamicResource Studio_Horizontal}"
-                                                                     IsChecked="{Binding IsHorizontalRule, Mode=OneWay}" Command="{Binding SetHorizontalRuleCommand}" />
-                                                        <RadioButton GroupName="StudioRuleDirection" Classes="inspector-segment" Content="{DynamicResource Studio_Vertical}"
-                                                                     IsChecked="{Binding IsVerticalRule, Mode=OneWay}" Command="{Binding SetVerticalRuleCommand}" />
-                                                    </StackPanel>
+                                                    <Border x:Name="StudioRuleDirectionTrack" Classes="segment-track" HorizontalAlignment="Stretch">
+                                                        <UniformGrid Rows="1">
+                                                            <RadioButton x:Name="StudioRuleDirectionHorizontal" GroupName="StudioRuleDirection" Classes="inspector-segment" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{DynamicResource Studio_Horizontal}"
+                                                                         IsChecked="{Binding IsHorizontalRule, Mode=OneWay}" Command="{Binding SetHorizontalRuleCommand}" />
+                                                            <RadioButton x:Name="StudioRuleDirectionVertical" GroupName="StudioRuleDirection" Classes="inspector-segment" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{DynamicResource Studio_Vertical}"
+                                                                         IsChecked="{Binding IsVerticalRule, Mode=OneWay}" Command="{Binding SetVerticalRuleCommand}" />
+                                                        </UniformGrid>
+                                                    </Border>
                                                     <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
                                                         <TextBlock Text="{DynamicResource Studio_PanelLength}" VerticalAlignment="Center" />
                                                         <TextBox x:Name="StudioLineLengthInput" Grid.Column="1" Text="{Binding Length, Mode=TwoWay}" />

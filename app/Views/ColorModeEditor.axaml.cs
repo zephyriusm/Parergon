@@ -66,6 +66,7 @@ public partial class ColorModeEditor : UserControl
         DetachedFromVisualTree += (_, _) => _popup.Hide();
         SyncMode();
         SyncColor();
+        SyncModeAutomationName();
     }
 
     public IReadOnlyList<StudioPropertyOption>? Options
@@ -160,10 +161,7 @@ public partial class ColorModeEditor : UserControl
         }
         else if (e.Property == ModeAutomationNameProperty)
         {
-            if (!string.IsNullOrWhiteSpace(ModeAutomationName))
-            {
-                AutomationProperties.SetName(ColorModeButton, ModeAutomationName);
-            }
+            SyncModeAutomationName();
         }
         else if ((e.Property == IsEnabledProperty || e.Property == IsEffectivelyEnabledProperty) &&
                  !IsEffectivelyEnabled)
@@ -207,6 +205,18 @@ public partial class ColorModeEditor : UserControl
         }
 
         ColorModeShell.Classes.Set("invalid", false);
+    }
+
+    private void SyncModeAutomationName()
+    {
+        if (!string.IsNullOrWhiteSpace(ModeAutomationName))
+        {
+            AutomationProperties.SetName(ColorModeButton, ModeAutomationName);
+        }
+        else
+        {
+            ColorModeButton.ClearValue(AutomationProperties.NameProperty);
+        }
     }
 
     private void OnShellPointerPressed(object? sender, PointerPressedEventArgs e)

@@ -18,6 +18,9 @@
         <Style Selector="Border.color-mode-shell views|BlockColorPicker Button#ColorPickerButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
         </Style>
+        <Style Selector="Button#ColorModeButton">
+            <Setter Property="AutomationProperties.Name" Value="{DynamicResource ColorPicker_Color}" />
+        </Style>
     </UserControl.Styles>
     <!-- 颜色模式一体化控件：非纯色显示模式名称，纯色模式原位内嵌左色块与可编辑 HEX，右侧保留模式切换下拉。 -->
     <Border x:Name="ColorModeShell" Classes="composite-input-shell color-mode-shell" PointerPressed="OnShellPointerPressed">
@@ -36,8 +39,7 @@
                          KeyDown="OnHexKeyDown" LostFocus="OnHexLostFocus" />
             </Grid>
             <Border x:Name="ColorModeDivider" Grid.Column="2" Classes="composite-input-divider" IsVisible="False" />
-            <Button x:Name="ColorModeButton" Grid.Column="3" Classes="ghost composite-input-trigger color-mode-trigger"
-                    AutomationProperties.Name="{DynamicResource ColorPicker_Color}">
+            <Button x:Name="ColorModeButton" Grid.Column="3" Classes="ghost composite-input-trigger color-mode-trigger">
                 <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.ChevronDown}" />
                 <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedRight" HorizontalOffset="1" VerticalOffset="4"

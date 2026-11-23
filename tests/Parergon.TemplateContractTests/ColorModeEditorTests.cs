@@ -6,6 +6,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
 using Xunit;
@@ -180,6 +181,31 @@ public sealed class ColorModeEditorTests
             var threePresenter  = OpenFlyoutPresenter(threeHost);
             Assert.Equal(0, threePresenter.MinHeight, 0.1);
             Assert.InRange(threePresenter.Bounds.Height, 92, 110);
+        });
+
+    [Fact]
+    public Task Mode_automation_name_overrides_default_resource_across_attach_and_culture_changes() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var localization = new LocalizationService("en-US", preferencePath: null);
+            localization.Initialize();
+
+            using var defaultHost = new EditorHost();
+            Assert.Equal("Color", AutomationProperties.GetName(defaultHost.ModeButton));
+
+            using var customHost = new EditorHost(modeAutomationName: "背景");
+            Assert.Equal("背景", AutomationProperties.GetName(customHost.ModeButton));
+
+            localization.SetCulture("zh-CN");
+            Assert.Equal("颜色", AutomationProperties.GetName(defaultHost.ModeButton));
+            Assert.Equal("背景", AutomationProperties.GetName(customHost.ModeButton));
+
+            customHost.Editor.ModeAutomationName = null;
+            Assert.Equal("颜色", AutomationProperties.GetName(customHost.ModeButton));
+
+            localization.SetCulture("en-US");
+            Assert.Equal("Color", AutomationProperties.GetName(defaultHost.ModeButton));
+            Assert.Equal("Color", AutomationProperties.GetName(customHost.ModeButton));
         });
 
     private sealed class ModeModel : ViewModelBase

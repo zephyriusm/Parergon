@@ -39,6 +39,7 @@ public sealed partial class StudioWorkspaceViewModel
     private          FrameSide                        _layoutSide = FrameSide.Bottom;
     private          string?                          _layoutOverlay;
     private          bool?                            _layoutSameBorders;
+    private          double?                          _layoutBackgroundBlur;
     private          string?                          _layoutDraftId;
     private          IReadOnlyList<StudioOverflowRow> _overflowRows = [];
     private          bool                             _isCheckingOverflow;
@@ -119,18 +120,20 @@ public sealed partial class StudioWorkspaceViewModel
         var previous = _layoutPanel;
         if (previous is not null)
         {
-            _layoutSide        = previous.SelectedSide;
-            _layoutOverlay     = previous.SelectedOverlayId;
-            _layoutSameBorders = previous.SameBorders;
+            _layoutSide           = previous.SelectedSide;
+            _layoutOverlay        = previous.SelectedOverlayId;
+            _layoutSameBorders    = previous.SameBorders;
+            _layoutBackgroundBlur = previous.RememberedBackgroundBlur;
         }
 
         if (HasDraft && _layoutDraftId != _activeDraft!.DraftId)
         {
-            _layoutDraftId     = _activeDraft.DraftId;
-            _layoutSameBorders = null;
-            _layoutOverlay     = null;
-            _layoutSide        = FrameSide.Bottom;
-            rebuild            = true;
+            _layoutDraftId        = _activeDraft.DraftId;
+            _layoutSameBorders    = null;
+            _layoutBackgroundBlur = null;
+            _layoutOverlay        = null;
+            _layoutSide           = FrameSide.Bottom;
+            rebuild               = true;
         }
 
         if (!IsCanvasSelected)
@@ -147,7 +150,7 @@ public sealed partial class StudioWorkspaceViewModel
                 _layoutPanel = new StudioLayoutPanelViewModel(definition,
                     id => LayoutBarName(_activeDraft!.WorkingDefinition, id), LayoutActions,
                     SetInput, _activeDraft.InputBuffers, _localization, _layoutSide, _layoutOverlay,
-                    _layoutSameBorders, MeasureEdgeBarThickness, MeasurePlacementSize);
+                    _layoutSameBorders, MeasureEdgeBarThickness, MeasurePlacementSize, _layoutBackgroundBlur);
             }
         }
 

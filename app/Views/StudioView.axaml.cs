@@ -296,6 +296,15 @@ public partial class StudioView : UserControl
                     colorEditor.HexInput.Focus();
                     colorEditor.HexInput.SelectAll();
                 }
+                else if (control is ColorField colorField && colorField.HexInput.IsEffectivelyVisible)
+                {
+                    colorField.HexInput.Focus();
+                    colorField.HexInput.SelectAll();
+                }
+                else if (control is SliderValueEditor sliderEditor)
+                {
+                    sliderEditor.BeginEdit();
+                }
             }, DispatcherPriority.Loaded);
         }, DispatcherPriority.Loaded);
     }

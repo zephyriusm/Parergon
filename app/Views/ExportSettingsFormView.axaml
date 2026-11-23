@@ -53,23 +53,25 @@
         <StackPanel Spacing="6">
             <TextBlock Classes="inspector-label"
                        Text="{DynamicResource Output_Format}" />
-            <ItemsControl Classes="inspector-segmented"
-                          ItemsSource="{Binding FormatOptions}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Rows="1" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:OutputFormatOptionViewModel">
-                        <RadioButton Classes="inspector-segment"
-                                     GroupName="{Binding #ExportFormRoot.FormatGroupName}"
-                                     Content="{Binding Label}"
-                                     IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                     Command="{Binding SelectCommand}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <Border Classes="segment-track"
+                    HorizontalAlignment="Stretch">
+                <ItemsControl ItemsSource="{Binding FormatOptions}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OutputFormatOptionViewModel">
+                            <RadioButton Classes="inspector-segment"
+                                         GroupName="{Binding #ExportFormRoot.FormatGroupName}"
+                                         Content="{Binding Label}"
+                                         IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                         Command="{Binding SelectCommand}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
             <TextBlock Classes="inspector-help"
                        Text="{Binding FormatDescription}"
                        TextWrapping="Wrap" />

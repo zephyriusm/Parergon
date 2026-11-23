@@ -25,6 +25,9 @@ public partial class ColorField : UserControl
     public static readonly StyledProperty<string?> PlaceholderTextProperty =
         AvaloniaProperty.Register<ColorField, string?>(nameof(PlaceholderText));
 
+    public static readonly StyledProperty<bool> IsCompactProperty =
+        AvaloniaProperty.Register<ColorField, bool>(nameof(IsCompact));
+
     private bool _syncing;
 
     public ColorField()
@@ -38,6 +41,7 @@ public partial class ColorField : UserControl
             }
         };
         Sync();
+        SyncCompact();
     }
 
     public string ColorText
@@ -58,7 +62,15 @@ public partial class ColorField : UserControl
         set => SetValue(PlaceholderTextProperty, value);
     }
 
-    public TextBox HexInput => ColorFieldHex;
+    public bool IsCompact
+    {
+        get => GetValue(IsCompactProperty);
+        set => SetValue(IsCompactProperty, value);
+    }
+
+    public TextBox          HexInput    => ColorFieldHex;
+    public BlockColorPicker ColorPicker => ColorFieldPicker;
+    public Border           Frame       => ColorFieldFrame;
 
     /// <summary>RGB, RRGGBB or AARRGGBB, with or without “#”, as #AARRGGBB; six digits are opaque.</summary>
     public static bool TryNormalize(string? text, out string argb)
@@ -123,6 +135,10 @@ public partial class ColorField : UserControl
         {
             ColorFieldHex.PlaceholderText = PlaceholderText;
         }
+        else if (change.Property == IsCompactProperty)
+        {
+            SyncCompact();
+        }
     }
 
     private void Sync()
@@ -138,7 +154,7 @@ public partial class ColorField : UserControl
             ColorFieldPicker.ColorText = TryNormalize(ColorText, out var argb) ? argb : EmptyColor;
             ColorFieldHex.SetCurrentValue(TextBox.TextProperty, Shorten(ColorText));
             // No “#” before the placeholder of an automatic colour; the box gets a little room instead.
-            ColorFieldHash.IsVisible = ColorFieldHex.Text is { Length: > 0 };
+            ColorFieldHash.IsVisible = !IsCompact && ColorFieldHex.Text is { Length: > 0 };
             ColorFieldHex.Margin     = new Thickness(ColorFieldHash.IsVisible ? 0 : 3, 0, 0, 0);
         }
         finally
@@ -147,6 +163,18 @@ public partial class ColorField : UserControl
         }
 
         ColorFieldFrame.Classes.Set("invalid", false);
+    }
+
+    private void SyncCompact()
+    {
+        Classes.Set("compact", IsCompact);
+        if (ColorFieldFrame is null)
+        {
+            return;
+        }
+
+        ColorFieldFrame.Classes.Set("compact", IsCompact);
+        ColorFieldHash.IsVisible = !IsCompact && ColorFieldHex.Text is { Length: > 0 };
     }
 
     private void OnHexKeyDown(object? sender, KeyEventArgs e)

@@ -144,7 +144,7 @@ public sealed class GalleryLiveInspectorLayoutTests
             Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
             Assert.Contains("30 du", card.Summary);
 
-            var colorPicker = cardView.FindControl<BlockColorPicker>("GalleryTextColorPicker")!;
+            var colorPicker = cardView.FindControl<ColorField>("GalleryTextColorField")!.ColorPicker;
             var colorFlyout = colorPicker.ColorFlyout;
             colorFlyout.ShowAt(colorPicker.FindControl<Button>("ColorPickerButton")!);
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -359,7 +359,7 @@ public sealed class GalleryLiveInspectorLayoutTests
         }
 
         var half       = (secondary.Bounds.Width - secondary.ColumnSpacing) / 2;
-        var colorField = card.FindControl<Border>("GalleryTextColorField")!;
+        var colorField = card.FindControl<ColorField>("GalleryTextColorField")!;
         var italic     = card.FindControl<Control>("GalleryFontStyleTrack")!;
         // Italic starts the right half, under the size, and does not fill it.
         if (model.HasSlantControl)
@@ -404,15 +404,16 @@ public sealed class GalleryLiveInspectorLayoutTests
 
         // The colour field fills the left half. The typed value shows whenever the half has room for it;
         // otherwise only the swatch remains.
-        var hex = card.FindControl<TextBox>("GalleryTextColorHex")!;
-        Assert.Equal(half < GalleryObjectCardView.ColorHexMinimumWidth, colorField.Classes.Contains("compact"));
-        if (!colorField.Classes.Contains("compact"))
+        var hex = colorField.HexInput;
+        Assert.Equal(half < GalleryObjectCardView.ColorHexMinimumWidth, colorField.IsCompact);
+        Assert.Equal(colorField.IsCompact, colorField.Frame.Classes.Contains("compact"));
+        if (!colorField.IsCompact)
         {
             Assert.Equal(half, colorField.Bounds.Width, 1);
         }
 
         Assert.Equal(0, Left(colorField), 1);
-        Assert.Equal(!colorField.Classes.Contains("compact"), hex.IsVisible);
+        Assert.Equal(!colorField.IsCompact, hex.IsVisible);
         if (hex.IsVisible)
         {
             Assert.Equal(model.ForegroundHex, hex.Text);

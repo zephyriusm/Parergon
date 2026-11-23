@@ -1,11 +1,15 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
@@ -734,6 +738,140 @@ public sealed class StudioInteractionViewTests
                 Assert.False(studio.IsModalOpen);
                 Assert.False(studio.HasDraft);
                 Assert.Equal(userDocument.TemplateId, repository.DeletedTemplateId);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public Task Canvas_background_plan_b_and_segmented_tracks_behave_consistently() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var localization = new LocalizationService("zh-CN", preferencePath: null);
+            localization.Initialize();
+            using var studio = StudioMinimumLoopTests.CreateWorkspace();
+            studio.LiveApplyDelay = TimeSpan.FromMilliseconds(1);
+            await studio.InitializeAsync(TestContext.Current.CancellationToken);
+            studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
+
+            var view   = new StudioView { DataContext = studio };
+            var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                await DrainAsync(window, view);
+
+                studio.SelectCanvasCommand.Execute(null);
+                await DrainAsync(window, view);
+
+                var layout = studio.LayoutPanel!;
+                Assert.False(layout.HasChanges);
+                Assert.False(studio.HasUnsavedChanges);
+
+                var modeTrack   = view.FindControl<Border>("StudioCanvasBackgroundMode")!;
+                var solidBtn    = view.FindControl<RadioButton>("StudioCanvasBackgroundSolid")!;
+                var blurredBtn  = view.FindControl<RadioButton>("StudioCanvasBackgroundBlurred")!;
+                var colorField  = view.FindControl<ColorField>("StudioCanvasBackgroundInput")!;
+                var blurGroup   = view.FindControl<Grid>("StudioCanvasBlurGroup")!;
+                var blurSlider  = view.FindControl<Slider>("StudioCanvasBlurSlider")!;
+                var blurEditor  = view.FindControl<SliderValueEditor>("StudioCanvasBlurValueInput")!;
+                var photoRadius = view.FindControl<TextBox>("StudioPhotoRadiusInput")!;
+
+                Assert.Contains("segment-track", modeTrack.Classes);
+                Assert.Contains("inspector-segment", solidBtn.Classes);
+                Assert.Contains("inspector-segment", blurredBtn.Classes);
+                Assert.True(solidBtn.IsChecked == true);
+                Assert.True(colorField.IsEffectivelyVisible);
+                Assert.False(blurGroup.IsEffectivelyVisible);
+
+                var photoRadiusTopBefore = photoRadius.TranslatePoint(default, view)!.Value.Y;
+
+                // 切换为模糊照片：同位参数行高度不变，照片圆角位置不跳动。
+                blurredBtn.Command!.Execute(null);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.True(blurredBtn.IsChecked == true);
+                Assert.False(colorField.IsEffectivelyVisible);
+                Assert.True(blurGroup.IsEffectivelyVisible);
+                Assert.Equal(50d, blurSlider.Value);
+                Assert.Equal("50%", blurEditor.DisplayText);
+                Assert.Equal(photoRadiusTopBefore, photoRadius.TranslatePoint(default, view)!.Value.Y, 0.5);
+
+                // 滑块调整模糊度
+                blurSlider.Value = 72d;
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.Equal("72%", blurEditor.DisplayText);
+                Assert.Equal(72d, Assert.IsType<BlurredPhotoBackground>(studio.ActiveDraft!.WorkingDefinition.Background).Blur);
+
+                // 数值编辑提交模糊度
+                Assert.True(blurEditor.BeginEdit());
+                blurEditor.DraftText = "65";
+                Assert.True(blurEditor.CommitEdit());
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.Equal(65d, blurSlider.Value);
+                Assert.Equal("65%", blurEditor.DisplayText);
+                Assert.Equal(65d, Assert.IsType<BlurredPhotoBackground>(studio.ActiveDraft.WorkingDefinition.Background).Blur);
+
+                // 双击滑块复位 50%
+                blurSlider.RaiseEvent(new PointerPressedEventArgs(
+                    blurSlider,
+                    new Pointer(0, PointerType.Mouse, true),
+                    blurSlider,
+                    default,
+                    0,
+                    new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed),
+                    KeyModifiers.None,
+                    2));
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.Equal(50d, blurSlider.Value);
+                Assert.Equal("50%", blurEditor.DisplayText);
+                Assert.Equal(50d, Assert.IsType<BlurredPhotoBackground>(studio.ActiveDraft.WorkingDefinition.Background).Blur);
+
+                // 切回纯色并编辑 ColorField
+                solidBtn.Command!.Execute(null);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.True(colorField.IsEffectivelyVisible);
+                Assert.False(blurGroup.IsEffectivelyVisible);
+                Assert.Equal(photoRadiusTopBefore, photoRadius.TranslatePoint(default, view)!.Value.Y, 0.5);
+
+                colorField.HexInput.Text = "224466";
+                Assert.True(colorField.CommitHex());
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.Equal("#FF224466", Assert.IsType<SolidBackground>(studio.ActiveDraft.WorkingDefinition.Background).Color);
+
+                // 线条方向分段控件由 Border.segment-track 包裹
+                studio.AddRuleCommand.Execute(null);
+                await DrainAsync(window, view);
+                var ruleTrack = view.FindControl<Border>("StudioRuleDirectionTrack")!;
+                Assert.Contains("segment-track", ruleTrack.Classes);
+                var ruleSegments = ruleTrack.GetVisualDescendants().OfType<RadioButton>().ToArray();
+                Assert.Equal(2, ruleSegments.Length);
+                Assert.All(ruleSegments, radio => Assert.Contains("inspector-segment", radio.Classes));
+
+                // 导出表单分段控件改用 Border.segment-track，无 inspector-segmented 残留
+                using var exportServices = new ServiceCollection()
+                    .AddWatermarkApplication()
+                    .AddSingleton<ILocalizationService>(localization)
+                    .AddSingleton(new ApplicationConfigurationService(null, null))
+                    .BuildServiceProvider();
+                var workspace  = exportServices.GetRequiredService<WorkspaceViewModel>();
+                var exportView = new ExportSettingsFormView { DataContext = workspace.Gallery.Session.OutputEditor };
+                window.Content = exportView;
+                Arrange(window, exportView);
+                var formatTrack = Assert.Single(exportView.GetVisualDescendants().OfType<Border>(),
+                    border => border.Classes.Contains("segment-track"));
+                var formatButtons = formatTrack.GetVisualDescendants().OfType<RadioButton>().ToArray();
+                Assert.True(formatButtons.Length >= 2);
+                Assert.All(formatButtons, radio => Assert.Contains("inspector-segment", radio.Classes));
+                Assert.DoesNotContain(exportView.GetVisualDescendants().OfType<Control>(),
+                    control => control.Classes.Contains("inspector-segmented"));
             }
             finally
             {

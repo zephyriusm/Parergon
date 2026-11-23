@@ -67,9 +67,10 @@ public sealed class GalleryObjectCardLayoutTests
             {
             }, DispatcherPriority.Background);
             fixture.Arrange();
-            var colorField = fixture.Window.GetVisualDescendants().OfType<Border>()
-                .First(border => border.Name == "GalleryTextColorField" && border.IsVisible);
-            Assert.DoesNotContain("compact", colorField.Classes);
+            var colorField = fixture.Window.GetVisualDescendants().OfType<ColorField>()
+                .First(field => field.Name == "GalleryTextColorField" && field.IsVisible);
+            Assert.False(colorField.IsCompact);
+            Assert.DoesNotContain("compact", colorField.Frame.Classes);
             Assert.True(colorField.Bounds.Width >= GalleryObjectCardView.ColorHexMinimumWidth);
             fixture.Capture("cards-narrow");
         });

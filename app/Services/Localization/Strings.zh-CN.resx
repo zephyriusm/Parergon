@@ -1218,6 +1218,10 @@
   <data name="Studio_BackgroundNone" xml:space="preserve"><value>无</value></data>
   <data name="Studio_BackgroundSolid" xml:space="preserve"><value>颜色</value></data>
   <data name="Studio_BackgroundBlurred" xml:space="preserve"><value>模糊照片</value></data>
+  <data name="Studio_BackgroundSolidMode" xml:space="preserve"><value>纯色</value></data>
+  <data name="Studio_BackgroundBlur" xml:space="preserve"><value>模糊度</value></data>
+  <data name="Studio_BackgroundBlurResetHint" xml:space="preserve"><value>双击滑动条将模糊度恢复为 50%。</value></data>
+  <data name="Studio_InvalidBackgroundBlur" xml:space="preserve"><value>请输入 0 到 100 之间的模糊度。</value></data>
   <data name="Studio_OverflowClip" xml:space="preserve"><value>裁掉</value></data>
   <data name="Studio_OverflowVisible" xml:space="preserve"><value>允许超出</value></data>
   <data name="Studio_GroupSeparator" xml:space="preserve"><value>对象之间</value></data>

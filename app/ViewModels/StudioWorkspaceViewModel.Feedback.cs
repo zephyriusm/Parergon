@@ -170,6 +170,7 @@ public sealed partial class StudioWorkspaceViewModel
                 "Studio_InvalidBarMax" => "StudioEdgeBarMaxInput",
                 "Studio_InvalidInset" => "StudioEdgeInsetXInput",
                 "Studio_InvalidPhotoRadius" => "StudioPhotoRadiusInput",
+                "Studio_InvalidBackgroundBlur" => "StudioCanvasBlurValueInput",
                 "Studio_InvalidAspectRatio" => "StudioWidenRatioInput",
                 "Studio_WidenNeedsContent" => "StudioEdgeBarModeInput",
                 "Studio_InvalidOffset" => "StudioOverlayOffsetXInput",

@@ -384,15 +384,8 @@
         <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
-    <!-- Segmented groups: one muted track with borderless segments inside; the selected
-         segment uses the soft accent. Wrap loose segments in Border.segment-track. -->
-    <Style Selector="ItemsControl.inspector-segmented">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
-        <Setter Property="Padding" Value="2" />
-    </Style>
-
+    <!-- Segmented groups: Border.segment-track holds borderless RadioButton.inspector-segment
+         items; the selected segment uses the soft accent. -->
     <Style Selector="Border.segment-track">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />

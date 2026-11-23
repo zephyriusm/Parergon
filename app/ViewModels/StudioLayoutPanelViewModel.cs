@@ -38,6 +38,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
     public const string None        = "none",    Border  = "border", InfoBar = "infoBar";
     public const string Content     = "content", Fixed   = "fixed",  Custom  = "custom";
     public const string Solid       = "solid",   Blurred = "blurred";
+    public const double DefaultBackgroundBlur = 50d;
 
     private static readonly Regex ColorPattern =
         new("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$", RegexOptions.CultureInvariant);
@@ -55,6 +56,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
     private readonly Dictionary<string, string>     _current;
     private          FrameSide                      _side;
     private          bool                           _sameBorders;
+    private          double                         _rememberedBackgroundBlur;
 
     internal StudioLayoutPanelViewModel(TemplateDefinition definition, Func<string, string> barName,
         StudioLayoutActions actions,
@@ -62,7 +64,8 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         ILocalizationService localization,
         FrameSide side, string? overlayId, bool? sameBorders,
         Func<FrameSide, double?>? measureBarThickness = null,
-        Func<string, DuSize?>? measureOverlaySize = null)
+        Func<string, DuSize?>? measureOverlaySize = null,
+        double? rememberedBackgroundBlur = null)
     {
         _definition          = definition;
         _barName             = barName;
@@ -71,8 +74,11 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         _localization        = localization;
         _measureBarThickness = measureBarThickness;
         _measureOverlaySize  = measureOverlaySize;
-        _original     = Read(definition);
-        _current      = new(_original, StringComparer.Ordinal);
+        _rememberedBackgroundBlur = definition.Background is BlurredPhotoBackground blurred
+            ? ClampBlur(blurred.Blur)
+            : ClampBlur(rememberedBackgroundBlur ?? DefaultBackgroundBlur);
+        _original = Read(definition, _rememberedBackgroundBlur);
+        _current  = new(_original, StringComparer.Ordinal);
         if (inputs is not null)
         {
             foreach (var name in _original.Keys)
@@ -82,6 +88,11 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
                     _current[name] = buffered;
                 }
             }
+        }
+
+        if (TryParseBlur(_current["backgroundBlur"], out var bufferedBlur))
+        {
+            _rememberedBackgroundBlur = bufferedBlur;
         }
 
         _side = side;
@@ -98,6 +109,9 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
             new(Solid, T("Studio_BackgroundSolid", "Colour")),
             new(Blurred, T("Studio_BackgroundBlurred", "Blurred photo"))
         ];
+        SetBackgroundSolidCommand   = new RelayCommand(() => Set("background", Solid));
+        SetBackgroundBlurredCommand = new RelayCommand(() => Set("background", Blurred));
+        ResetBackgroundBlurCommand  = new RelayCommand(() => BackgroundBlur = DefaultBackgroundBlur);
         WidenNoneCommand = new RelayCommand(() => Widen(null));
         WidenSquareCommand = new RelayCommand(() =>
         {
@@ -332,6 +346,46 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         set => BackgroundColor = value;
     }
 
+    internal double RememberedBackgroundBlur => _rememberedBackgroundBlur;
+
+    public double BackgroundBlur
+    {
+        get => TryParseBlur(_current["backgroundBlur"], out var blur) ? blur : _rememberedBackgroundBlur;
+        set
+        {
+            var clamped = ClampBlur(double.IsFinite(value)
+                ? Math.Round(value, MidpointRounding.AwayFromZero)
+                : DefaultBackgroundBlur);
+            var text = Number(clamped);
+            _rememberedBackgroundBlur = clamped;
+            if (_current["backgroundBlur"] == text)
+            {
+                return;
+            }
+
+            Set("backgroundBlur", text);
+        }
+    }
+
+    public string BackgroundBlurDisplay =>
+        string.Format(CultureInfo.InvariantCulture, "{0:0}%",
+            Math.Round(BackgroundBlur, MidpointRounding.AwayFromZero));
+
+    public RelayCommand SetBackgroundSolidCommand
+    {
+        get;
+    }
+
+    public RelayCommand SetBackgroundBlurredCommand
+    {
+        get;
+    }
+
+    public RelayCommand ResetBackgroundBlurCommand
+    {
+        get;
+    }
+
     public string PhotoRadius
     {
         get => _current["photoRadius"];
@@ -555,7 +609,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
     private static string Number(double value) => value.ToString("G", CultureInfo.InvariantCulture);
 
-    private static Dictionary<string, string> Read(TemplateDefinition definition)
+    private static Dictionary<string, string> Read(TemplateDefinition definition, double rememberedBlur)
     {
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var side in Sides)
@@ -584,6 +638,9 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
 
         fields["background"]      = definition.Background is BlurredPhotoBackground ? Blurred : Solid;
         fields["backgroundColor"] = (definition.Background as SolidBackground)?.Color ?? "";
+        fields["backgroundBlur"]  = definition.Background is BlurredPhotoBackground blurred
+            ? Number(ClampBlur(blurred.Blur))
+            : Number(ClampBlur(rememberedBlur));
         fields["photoRadius"]     = Number(definition.Canvas.PhotoCornerRadius);
         fields["minAspect"]       = definition.Canvas.MinimumAspectRatio is { } ratio ? Number(ratio) : "";
         fields["expansion"]       = definition.Canvas.WidthExpansionSide.ToString();
@@ -598,6 +655,29 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         ReadOverlays(definition, fields);
         return fields;
     }
+
+    private static double ClampBlur(double value) =>
+        double.IsFinite(value) ? Math.Clamp(value, 0d, 100d) : DefaultBackgroundBlur;
+
+    private static bool TryParseBlur(string text, out double value)
+    {
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
+            && double.IsFinite(parsed) && parsed is >= 0 and <= 100)
+        {
+            value = parsed;
+            return true;
+        }
+
+        value = DefaultBackgroundBlur;
+        return false;
+    }
+
+    private static double ParseBlur(string text) => text.Length == 0
+        ? DefaultBackgroundBlur
+        : TryParseBlur(text, out var value)
+            ? value
+            : throw new StudioInputException("Studio_InvalidBackgroundBlur",
+                "Enter a blur strength from 0 to 100.");
 
     /// <summary>A size this panel edits: fitting content between plain minimum and maximum, or a plain fixed value.</summary>
     private static (string Mode, string Min, string Max, string Value) ReadBarSize(AxisSize? size) => size switch
@@ -696,12 +776,12 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         }
 
         definition = definition with { Frame = frame };
-        if (Changed("background", "backgroundColor"))
+        if (Changed("background", "backgroundColor", "backgroundBlur"))
         {
             definition = definition with
             {
                 Background = _current["background"] == Blurred
-                    ? definition.Background as BlurredPhotoBackground ?? new BlurredPhotoBackground()
+                    ? new BlurredPhotoBackground { Blur = ParseBlur(_current["backgroundBlur"]) }
                     : new SolidBackground
                     {
                         Color = Colour(_current["backgroundColor"].Length == 0
@@ -822,7 +902,12 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
     /// <summary>Follows the published definition, keeping this panel and its controls alive.</summary>
     internal bool TryRebase(TemplateDefinition definition)
     {
-        var published = Read(definition);
+        if (definition.Background is BlurredPhotoBackground blurred)
+        {
+            _rememberedBackgroundBlur = ClampBlur(blurred.Blur);
+        }
+
+        var published = Read(definition, _rememberedBackgroundBlur);
         if (!published.Keys.ToHashSet().SetEquals(_original.Keys))
         {
             return false;

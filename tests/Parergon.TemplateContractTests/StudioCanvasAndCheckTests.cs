@@ -1,4 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Models.Images;
+using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services;
@@ -226,6 +230,80 @@ public sealed class StudioCanvasAndCheckTests
         Assert.Null(workspace.ActiveDraft.WorkingDefinition.Canvas.MinimumAspectRatio);
         Assert.True(layout.CanEditBarMax);
     });
+
+    [Fact]
+    public Task Canvas_background_switches_between_solid_and_blurred_preserves_session_blur_and_round_trips_blur() =>
+        Run(async (services, workspace) =>
+        {
+            workspace.SelectCanvasCommand.Execute(null);
+            var layout = workspace.LayoutPanel!;
+            Assert.True(layout.IsBackgroundSolid);
+            Assert.False(layout.IsBackgroundBlurred);
+            Assert.Equal(50d, layout.BackgroundBlur);
+            Assert.Equal("50%", layout.BackgroundBlurDisplay);
+            Assert.False(layout.HasChanges);
+
+            layout.SetBackgroundBlurredCommand.Execute(null);
+            await workspace.LiveApplyWork;
+            Assert.False(workspace.HasError, workspace.ErrorMessage);
+            Assert.True(layout.IsBackgroundBlurred);
+            Assert.Equal(50d, Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft!.WorkingDefinition.Background).Blur);
+
+            layout.BackgroundBlur = 78d;
+            Assert.Equal("78%", layout.BackgroundBlurDisplay);
+            await workspace.LiveApplyWork;
+            Assert.False(workspace.HasError, workspace.ErrorMessage);
+            Assert.Equal(78d, Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft.WorkingDefinition.Background).Blur);
+
+            layout.SetBackgroundSolidCommand.Execute(null);
+            await workspace.LiveApplyWork;
+            Assert.IsType<SolidBackground>(workspace.ActiveDraft.WorkingDefinition.Background);
+
+            // 同一编辑会话离开并重回整体布局再切回模糊时，保留本次已调模糊度（不归回 50）。
+            workspace.SelectedNode = workspace.RootNodes[0];
+            Assert.Null(workspace.LayoutPanel);
+            workspace.SelectCanvasCommand.Execute(null);
+            layout = workspace.LayoutPanel!;
+            Assert.True(layout.IsBackgroundSolid);
+            Assert.False(layout.HasChanges);
+            Assert.Equal(78d, layout.BackgroundBlur);
+            Assert.Equal("78%", layout.BackgroundBlurDisplay);
+
+            layout.SetBackgroundBlurredCommand.Execute(null);
+            await workspace.LiveApplyWork;
+            Assert.Equal(78d, Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft.WorkingDefinition.Background).Blur);
+
+            layout.ResetBackgroundBlurCommand.Execute(null);
+            await workspace.LiveApplyWork;
+            Assert.Equal(50d, layout.BackgroundBlur);
+            Assert.Equal("50%", layout.BackgroundBlurDisplay);
+            Assert.Equal(50d, Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft.WorkingDefinition.Background).Blur);
+
+            workspace.UndoCommand.Execute(null);
+            Assert.Equal(78d, Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft.WorkingDefinition.Background).Blur);
+            Assert.Equal(78d, workspace.LayoutPanel!.BackgroundBlur);
+
+            var evaluator = services.GetRequiredService<TemplateDefinitionEvaluator>();
+            var sample    = new StudioSamplePhoto().Metadata.ApplyTo(new ImageMetadata());
+            var output    = new ContainerOutputContext(new RasterImageSize(3000, 2000), new RasterImageSize(1500, 1000));
+            foreach (var blur in new[] { 0d, 50d, 78d, 100d })
+            {
+                var definition = workspace.ActiveDraft.WorkingDefinition with
+                {
+                    Background = new BlurredPhotoBackground { Blur = blur },
+                };
+                var json       = Serializer.SerializeDefinition(definition);
+                var roundTrip  = Serializer.DeserializeDefinition(json);
+                var background = Assert.IsType<BlurredPhotoBackground>(roundTrip.Background);
+                Assert.Equal(blur, background.Blur);
+
+                var evaluated = evaluator.Evaluate(Serializer.CreateSnapshot(roundTrip), sample, output);
+                var evaluatedBackground = evaluated.Document.Background;
+                Assert.NotNull(evaluatedBackground);
+                Assert.Equal(NativeBackgroundMode.Image, evaluatedBackground.Mode);
+                Assert.Equal(blur / 100d, evaluatedBackground.BlurIntensity, 6);
+            }
+        });
 
     [Fact]
     public Task Text_display_sets_what_a_missing_value_becomes_and_model_symbols() => Run(async (_, workspace) =>

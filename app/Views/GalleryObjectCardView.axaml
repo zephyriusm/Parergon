@@ -140,22 +140,13 @@
                             <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldColor}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding HasColorControl}" />
                             <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_FieldStyle}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding HasSlantControl}" />
                             <!-- The swatch opens the block palette; the value beside it can be typed directly. -->
-                            <Border x:Name="GalleryTextColorField" Grid.Row="1" Classes="gallery-color-field fill"
-                                    IsVisible="{Binding HasColorControl}" IsEnabled="{Binding ForegroundField.IsEditable}">
-                                <Border.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ForegroundField.ResetCommand}" /></ContextMenu></Border.ContextMenu>
-                                <Grid ColumnDefinitions="Auto,Auto,*">
-                                    <views:BlockColorPicker x:Name="GalleryTextColorPicker" ColorText="{Binding ForegroundColor, Mode=TwoWay}"
-                                            ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_FieldColor}">
-                                        <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Gallery_FieldColor}" /><TextBlock Text="{Binding ForegroundColor}" /></StackPanel></ToolTip.Tip>
-                                    </views:BlockColorPicker>
-                                    <TextBlock Grid.Column="1" Classes="gallery-color-hash" Text="#" />
-                                    <TextBox x:Name="GalleryTextColorHex" Grid.Column="2" Classes="gallery-color-hex"
-                                             Text="{Binding ForegroundHex, Mode=OneWay}" MaxLength="9" PlaceholderText="{DynamicResource Gallery_FieldAutomatic}"
-                                             AutomationProperties.Name="{DynamicResource Gallery_FieldColorHex}"
-                                             ToolTip.Tip="{DynamicResource ColorPicker_InvalidHex}"
-                                             KeyDown="OnColorHexKeyDown" LostFocus="OnColorHexLostFocus" />
-                                </Grid>
-                            </Border>
+                            <views:ColorField x:Name="GalleryTextColorField" Grid.Row="1" Classes="fill" HorizontalAlignment="Stretch"
+                                              ColorText="{Binding ForegroundColor, Mode=TwoWay}"
+                                              PlaceholderText="{DynamicResource Gallery_FieldAutomatic}"
+                                              IsVisible="{Binding HasColorControl}" IsEnabled="{Binding ForegroundField.IsEditable}"
+                                              ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_FieldColor}">
+                                <views:ColorField.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ForegroundField.ResetCommand}" /></ContextMenu></views:ColorField.ContextMenu>
+                            </views:ColorField>
                             <!-- Italic is always available: a font without an italic face is slanted. -->
                             <Border x:Name="GalleryFontStyleTrack" Grid.Row="1" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Left" IsVisible="{Binding HasSlantControl}">
                                 <ToggleButton x:Name="GalleryItalicButton" Classes="gallery-typography-button" IsChecked="{Binding IsItalic, Mode=OneWay}" Command="{Binding ToggleItalicCommand}" ToolTip.Tip="{Binding ItalicHint}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextItalic}">

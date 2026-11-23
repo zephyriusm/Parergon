@@ -60,63 +60,7 @@ public partial class GalleryObjectCardView : UserControl
     {
         if (sender is Grid row)
         {
-            GalleryTextColorField.Classes.Set("compact",
-                (e.NewSize.Width - row.ColumnSpacing) / 2 < ColorHexMinimumWidth);
-        }
-    }
-
-    private void OnColorHexKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            CommitColorHex();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            RestoreColorHex();
-            e.Handled = true;
-        }
-    }
-
-    private void OnColorHexLostFocus(object? sender, RoutedEventArgs e) => CommitColorHex();
-
-    private void CommitColorHex()
-    {
-        if (DataContext is not GalleryObjectCardViewModel card)
-        {
-            return;
-        }
-
-        var text = GalleryTextColorHex.Text ?? "";
-        if (string.Equals(text.Trim().TrimStart('#'), card.ForegroundHex, StringComparison.OrdinalIgnoreCase))
-        {
-            RestoreColorHex();
-            return;
-        }
-
-        var accepted = card.TrySetForegroundHex(text);
-        GalleryTextColorField.Classes.Set("invalid", !accepted);
-        if (accepted)
-        {
-            RestoreColorHex(keepError: false);
-        }
-        else
-        {
-            GalleryTextColorHex.SetCurrentValue(TextBox.TextProperty, card.ForegroundHex);
-        }
-    }
-
-    private void RestoreColorHex(bool keepError = false)
-    {
-        if (!keepError)
-        {
-            GalleryTextColorField.Classes.Set("invalid", false);
-        }
-
-        if (DataContext is GalleryObjectCardViewModel card)
-        {
-            GalleryTextColorHex.SetCurrentValue(TextBox.TextProperty, card.ForegroundHex);
+            GalleryTextColorField.IsCompact = (e.NewSize.Width - row.ColumnSpacing) / 2 < ColorHexMinimumWidth;
         }
     }
 
