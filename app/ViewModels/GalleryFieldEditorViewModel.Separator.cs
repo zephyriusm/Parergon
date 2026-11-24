@@ -32,13 +32,12 @@ public sealed class GallerySeparatorOption(string glyph, string label, Separator
         internal set => SetProperty(ref _isSelected, value);
     }
 
-    internal bool Matches(SeparatorSpec? spec) => (Value, spec) switch
+    internal bool Matches(SeparatorSpec? spec) => Glyph switch
     {
-        (GlyphSeparator own, GlyphSeparator other) => own.Text == other.Text,
-        (LineSeparator own, LineSeparator other) => own.Width <= 0 && other.Width <= 0,
-        // No separator draws nothing between the items, as plain space does.
-        (LineSeparator own, null) => own.Width <= 0,
-        _ => false,
+        "|" => spec is LineSeparator { Width: > 0 } or GlyphSeparator { Text: "|" },
+        "×" => spec is CrossSeparator or GlyphSeparator { Text: "×" },
+        "·" => spec is DotSeparator or GlyphSeparator { Text: "·" },
+        _ => spec is null or LineSeparator { Width: <= 0 },
     };
 }
 
@@ -83,12 +82,20 @@ public sealed partial class GalleryFieldEditorViewModel
             return [];
         }
 
+        var foreground = VisibleForeground(_separator)
+                         ?? VisibleForeground((_original as GalleryValue<SeparatorSpec>)?.Value)
+                         ?? new SolidForeground { Color = "#FFA6A6A6" };
         var options = new[]
         {
             new GallerySeparatorOption("|", Text("Gallery_SeparatorBar", "Vertical bar"),
-                new GlyphSeparator { Text = "|" }),
+                new LineSeparator
+                {
+                    Width      = 1,
+                    Length     = new RelativeLength(0.6, LengthReference.ParentHeight),
+                    Foreground = foreground,
+                }),
             new GallerySeparatorOption("×", Text("Gallery_SeparatorCross", "Times"),
-                new GlyphSeparator { Text = "×" }),
+                new CrossSeparator { Scale = 0.32, Foreground = foreground }),
             new GallerySeparatorOption("␣", Text("Gallery_SeparatorSpace", "Space"),
                 new LineSeparator
                 {
@@ -97,7 +104,7 @@ public sealed partial class GalleryFieldEditorViewModel
                     Foreground = new SolidForeground { Color = "#00000000" },
                 }),
             new GallerySeparatorOption("·", Text("Gallery_SeparatorDot", "Middle dot"),
-                new GlyphSeparator { Text = "·" }),
+                new DotSeparator { Scale = 0.12, Foreground = foreground }),
         };
         var current = CurrentSeparator;
         foreach (var option in options)
@@ -106,6 +113,14 @@ public sealed partial class GalleryFieldEditorViewModel
         }
 
         return options;
+
+        static ForegroundSpec? VisibleForeground(SeparatorSpec? spec) => spec switch
+        {
+            LineSeparator { Width: > 0 } line => line.Foreground,
+            CrossSeparator cross => cross.Foreground,
+            DotSeparator dot => dot.Foreground,
+            _ => null,
+        };
     }
 
     private void SyncSeparatorSelection()

@@ -18,11 +18,20 @@ public static class TemplateCapabilityCatalog
         "text.font.familyId", "text.font.weight", "text.font.slant", "text.foreground",
     ];
 
-    private static readonly ImmutableArray<string> CardProperties =
+    private static readonly ImmutableArray<string> CardLayoutProperties =
     [
-        "text.font.familyId", "text.font.weight", "text.font.slant", "text.foreground",
         "stack.direction", "stack.crossAlign", "stack.gap",
     ];
+
+    private static readonly ImmutableArray<string> CardTextProperties =
+    [
+        "text.font.familyId", "text.font.weight", "text.font.slant", "text.foreground",
+    ];
+
+    /// <summary>Returns true when the node is a text or recursively contains at least one text descendant.</summary>
+    public static bool ContainsText(DesignNode node) =>
+        node is TextNode || (node is ContainerNode { Children.IsDefault: false } container &&
+                             container.Children.Any(slot => slot?.Node is not null && ContainsText(slot.Node)));
 
     private static readonly ConditionalWeakTable<TemplateDefinition, TemplateCapabilities> Cache = new();
 
@@ -74,17 +83,26 @@ public static class TemplateCapabilityCatalog
             case ContainerNode container:
                 if (container is { AsCard: true, Layout: StackLayout })
                 {
-                    foreach (var property in CardProperties)
+                    foreach (var property in CardLayoutProperties)
                     {
                         rules.Add(Rule(target, property));
+                    }
+
+                    if (ContainsText(container))
+                    {
+                        foreach (var property in CardTextProperties)
+                        {
+                            rules.Add(Rule(target, property));
+                        }
                     }
                 }
 
                 // A logo group always offers its separator, so one built without a separator can be given one.
                 // A card with a logo gets the same control; Gallery hides it while the card has no spacing
                 // and no separator, but keeps it reachable once either exists.
-                if (container.Layout is StackLayout { Separator: not null } || IsLogoGroup(container) ||
-                    IsLogoCard(container))
+                // A structural (non-card, non-logo-group) container stays invisible to Gallery even when it sets a separator.
+                if (IsLogoGroup(container) || IsLogoCard(container) ||
+                    container is { AsCard: true, Layout: StackLayout { Separator: not null } })
                 {
                     rules.Add(Rule(target, "stack.separator"));
                 }

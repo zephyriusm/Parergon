@@ -142,7 +142,7 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
     {
         var children    = step.Parent.Children;
         var node        = step.Slot.Node;
-        var information = node is ContainerNode && ContainsText(node);
+        var information = node is ContainerNode && TemplateCapabilityCatalog.ContainsText(node);
         var beforeFill  = children.Take(step.Index).Any(slot => slot.Node.Size?.Width is FillAxisSize);
         var afterFill   = children.Skip(step.Index + 1).Any(slot => slot.Node.Size?.Width is FillAxisSize);
         if (node.Size?.Width is FillAxisSize && node is ContainerNode
@@ -250,10 +250,6 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
 
         return null;
     }
-
-    private static bool ContainsText(DesignNode node) => node is TextNode
-                                                         || node is ContainerNode container &&
-                                                         container.Children.Any(slot => ContainsText(slot.Node));
 
     private string Text(string key, string fallback) => localization.Get(key, fallback);
 

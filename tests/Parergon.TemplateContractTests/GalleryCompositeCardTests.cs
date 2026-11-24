@@ -2,8 +2,12 @@ using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Models.Templates.Gallery;
+using Parergon.App.Services.Localization;
+using Parergon.App.Services.Logos;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Gallery;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
 using Xunit;
@@ -237,6 +241,84 @@ public sealed class GalleryCompositeCardTests
             fixture.Arrange();
             fixture.Capture("cards-composite-overlay");
         });
+
+    [Fact]
+    public void A_logo_container_marked_as_card_shows_arrangement_without_typography_in_gallery()
+    {
+        var templatePath = Path.Combine(AppContext.BaseDirectory, "templates", "impression_frame", "template.json");
+        if (!File.Exists(templatePath))
+        {
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            {
+                var candidate = Path.Combine(dir.FullName, "templates", "impression_frame", "template.json");
+                if (File.Exists(candidate))
+                {
+                    templatePath = candidate;
+                    break;
+                }
+            }
+        }
+
+        var def        = _serializer.DeserializeDefinition(File.ReadAllText(templatePath));
+        var leftBar    = Assert.IsType<InfoBarFrameEdge>(def.Frame.Left).Bar;
+        var root       = (ContainerNode)leftBar.Root;
+        var logoHeader = ((ContainerNode)root.Children[0].Node) with { AsCard = true };
+        var modifiedDef = def with
+        {
+            Frame = def.Frame with
+            {
+                Left = new InfoBarFrameEdge
+                {
+                    Bar = leftBar with
+                    {
+                        Root = root with
+                        {
+                            Children = root.Children.SetItem(0, root.Children[0] with { Node = logoHeader })
+                        }
+                    }
+                }
+            }
+        };
+        var doc = StudioTestFixtures.Document(builtIn: true) with
+        {
+            TemplateId = "builtin.impression-frame-v8",
+            CurrentRevision = new TemplateRevision
+            {
+                TemplateId      = "builtin.impression-frame-v8",
+                ContentRevision = 1,
+                Snapshot        = _serializer.CreateSnapshot(modifiedDef),
+            },
+        };
+
+        var service      = new GalleryInstanceService(_serializer);
+        var instance     = service.Apply(doc, "photo");
+        var localization = new LocalizationService("zh-CN", preferencePath: null);
+        var logos        = new LogoRegistry();
+        var fields = service.GetFields(instance).Select(field => new GalleryFieldEditorViewModel(field,
+            service.GetDeclaredValue(instance, field.Target, field.Rule.Property), _ => Task.CompletedTask,
+            _ => Task.CompletedTask,
+            localization, logos, modifiedDef)).ToArray();
+        var cards = GalleryObjectCardBuilder.Build(fields, modifiedDef, (own, target, rows) =>
+                new GalleryObjectCardViewModel(own, fields, modifiedDef, null, localization, target: target,
+                    rows: rows))
+            .SelectMany(group => group.Cards)
+            .ToArray();
+        try
+        {
+            var logoCard = Assert.Single(cards, card =>
+                card.Target is NodeCapabilityTarget { NodeId: "impression-header" });
+            Assert.False(logoCard.HasTypographyBlock);
+            Assert.False(logoCard.HasTypographyControls);
+            Assert.Equal([GalleryEditorBlockKind.Arrangement], logoCard.TrailingBlocks.Select(block => block.Kind));
+        }
+        finally
+        {
+            foreach (var card in cards)
+            {
+                card.Dispose();
+            }
+        }
+    }
 
     private static TemplateDefinition WithRoot(TemplateDefinition definition, ContainerNode root) => definition with
     {

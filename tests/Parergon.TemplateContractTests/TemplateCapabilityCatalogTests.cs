@@ -40,7 +40,47 @@ public sealed class TemplateCapabilityCatalogTests
                 {
                     Direction = StackDirection.Horizontal, Separator = new GlyphSeparator { Text = "|" }
                 },
-            Children = [new ChildSlot { Node = new LogoNode { NodeId = "logo", Source = new AutoLogoSource() } }],
+            Children =
+            [
+                new ChildSlot { Node = new LogoNode { NodeId = "logo", Source = new AutoLogoSource() } },
+                new ChildSlot { Node = new LogoNode { NodeId = "logo-b", Source = new AutoLogoSource() } },
+            ],
+        };
+        var structural = new ContainerNode
+        {
+            NodeId = "structural",
+            Layout =
+                new StackLayout
+                {
+                    Direction = StackDirection.Horizontal,
+                    Separator = new LineSeparator
+                    {
+                        Width      = 1,
+                        Length     = new RelativeLength(0.7, LengthReference.ParentHeight),
+                        Foreground = new SolidForeground { Color = "#FFCCCCCC" },
+                    },
+                },
+            Children =
+            [
+                new ChildSlot
+                {
+                    Node = new ContainerNode
+                    {
+                        NodeId = "slot-a",
+                        Layout = new StackLayout { Direction = StackDirection.Horizontal },
+                        Children = [],
+                    }
+                },
+                new ChildSlot
+                {
+                    Node = new ContainerNode
+                    {
+                        NodeId = "slot-b",
+                        Layout = new StackLayout { Direction = StackDirection.Horizontal },
+                        Children = [],
+                    }
+                },
+            ],
         };
         var definition = source with
         {
@@ -52,7 +92,10 @@ public sealed class TemplateCapabilityCatalogTests
                     {
                         Children =
                         [
-                            .. root.Children, new ChildSlot { Node = card }, new ChildSlot { Node = brand }
+                            .. root.Children,
+                            new ChildSlot { Node = card },
+                            new ChildSlot { Node = brand },
+                            new ChildSlot { Node = structural }
                         ]
                     }
                 }
@@ -66,7 +109,36 @@ public sealed class TemplateCapabilityCatalogTests
         Assert.Equal(TextFields, Of(rules, "row"));
         Assert.Equal(CardFields, Of(rules, "card"));
         Assert.Equal(["stack.separator"], Of(rules, "brand"));
+
+        // Pure logo container marked as card exposes only stack arrangement (plus separator if >= 2 logos), no text.* rules.
+        var logoCard = new ContainerNode
+        {
+            NodeId = "logo-card",
+            AsCard = true,
+            Layout = new StackLayout { Direction = StackDirection.Horizontal },
+            Children =
+            [
+                new ChildSlot { Node = new LogoNode { NodeId = "logo-1", Source = new AutoLogoSource() } },
+                new ChildSlot { Node = new LogoNode { NodeId = "logo-2", Source = new NoLogoSource() } },
+            ],
+        };
+        var withLogoCard = definition with
+        {
+            InfoBars =
+            [
+                bar with
+                {
+                    Root = root with
+                    {
+                        Children = [.. root.Children, new ChildSlot { Node = logoCard }]
+                    }
+                }
+            ]
+        };
+        Assert.Equal(["stack.crossAlign", "stack.direction", "stack.gap", "stack.separator"],
+            Of(TemplateCapabilityCatalog.Derive(withLogoCard).Rules, "logo-card"));
         Assert.Equal(["graphic.source"], Of(rules, "logo"));
+        Assert.Empty(Of(rules, "structural"));
         // A plain container, including the root, offers nothing of its own.
         Assert.Empty(Of(rules, root.NodeId));
         Assert.Equal("placement.anchor",

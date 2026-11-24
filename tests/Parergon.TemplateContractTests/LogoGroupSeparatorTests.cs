@@ -221,6 +221,15 @@ public sealed class LogoGroupSeparatorTests
         Assert.Equal(["␣"], editor.SeparatorOptions.Where(option => option.IsSelected).Select(option => option.Glyph));
         editor.SelectedSeparator = editor.SeparatorOptions.Single(option => option.Glyph == "|");
         Assert.Equal("|", editor.SelectedSeparator!.Glyph);
+        Assert.IsType<LineSeparator>(editor.SelectedSeparator.Value);
+
+        editor.SelectedSeparator = editor.SeparatorOptions.Single(option => option.Glyph == "×");
+        Assert.Equal("×", editor.SelectedSeparator!.Glyph);
+        Assert.Equal(0.32, Assert.IsType<CrossSeparator>(editor.SelectedSeparator.Value).Scale);
+
+        editor.SelectedSeparator = editor.SeparatorOptions.Single(option => option.Glyph == "·");
+        Assert.Equal("·", editor.SelectedSeparator!.Glyph);
+        Assert.Equal(0.12, Assert.IsType<DotSeparator>(editor.SelectedSeparator.Value).Scale);
     }
 
     [Fact]

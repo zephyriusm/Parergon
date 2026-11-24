@@ -175,9 +175,14 @@ public sealed partial class GalleryObjectCardViewModel
                 return first;
             }
 
-            var glyph = LogoSeparatorField?.SelectedSeparator?.Value is GlyphSeparator { Text: var text }
-                ? " " + text + " "
-                : " ";
+            var glyph = LogoSeparatorField?.SelectedSeparator?.Value switch
+            {
+                LineSeparator { Width: > 0 } => " | ",
+                CrossSeparator => " × ",
+                DotSeparator => " · ",
+                GlyphSeparator { Text: var text } => " " + text + " ",
+                _ => " ",
+            };
             return first + glyph + (second.IsAutomatic ? LogoPreview(SecondaryLogoField) : second.Label);
         }
     }
