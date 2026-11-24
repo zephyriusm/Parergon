@@ -493,6 +493,10 @@ public sealed class StudioDesignTabTests
         var panel = workspace.ObjectPanel!;
         Assert.True(panel.IsContainer && panel.IsStack && !panel.IsInfoBarRoot && panel.CanShowBoxStyle);
         Assert.False(panel.IsBoxStyleExpanded);
+        Assert.False(workspace.HasTextStyle);
+        Assert.True(panel.CanShowSeparator);
+        Assert.False(panel.CanUseGlyphSeparator);
+        Assert.Equal("其中的对象成为卡片的各行，共用它的排列方式。", workspace.CardSwitchHint);
         Assert.Equal((StudioObjectPanelViewModel.Line, "1"), (panel.Separator!.Value, panel.SeparatorThickness));
 
         // 仅点击 [+] 展开底框样式不产生脏草稿；点击 [−] 无改动时不提交修改。
@@ -501,8 +505,9 @@ public sealed class StudioDesignTabTests
         Assert.False(panel.HasChanges);
         Assert.False(workspace.HasUnsavedChanges);
 
-        panel.Separator = panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Line);
+        panel.SetSeparatorLineCommand.Execute(null);
         panel.SeparatorThickness = "2";
+        panel.SeparatorLineLength = "55";
         panel.PaddingX = "8";
         panel.PaddingY = "4";
         panel.Background = panel.BackgroundOptions.Single(option => option.Value == StudioObjectPanelViewModel.Solid);
@@ -514,6 +519,8 @@ public sealed class StudioDesignTabTests
         var brand = (ContainerNode)Node(workspace, "camera-brand");
         var line  = Assert.IsType<LineSeparator>(Assert.IsType<StackLayout>(brand.Layout).Separator);
         Assert.Equal(2, line.Width);
+        var lineLen = Assert.IsType<RelativeLength>(line.Length);
+        Assert.Equal((0.55, LengthReference.ParentHeight), (lineLen.Ratio, lineLen.Reference));
         Assert.Equal(new Insets { Left = 8, Right = 8, Top = 4, Bottom = 4 }, brand.Padding);
         Assert.Equal("#FF202020", Assert.IsType<SolidBackground>(brand.Background).Color);
         Assert.Equal((1.5, "#FF000000"), (brand.Border!.Width, brand.Border.Color));
@@ -530,15 +537,40 @@ public sealed class StudioDesignTabTests
         Assert.Equal(new Insets(), brand.Padding);
         Assert.False(workspace.ObjectPanel!.IsBoxStyleExpanded);
 
-        workspace.ObjectPanel.Separator =
-            panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.None);
+        // 切换到叉号与圆点分隔符并验证百分比比例、自动对比色。
+        workspace.ObjectPanel!.SetSeparatorCrossCommand.Execute(null);
+        Assert.Equal("32", workspace.ObjectPanel.SeparatorScale);
+        workspace.ObjectPanel.SeparatorScale = "42";
+        workspace.ObjectPanel.SeparatorColor = "";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        brand = (ContainerNode)Node(workspace, "camera-brand");
+        var cross = Assert.IsType<CrossSeparator>(Assert.IsType<StackLayout>(brand.Layout).Separator);
+        Assert.Equal(0.42, cross.Scale);
+        Assert.IsType<AutoContrastForeground>(cross.Foreground);
+
+        workspace.ObjectPanel!.SetSeparatorDotCommand.Execute(null);
+        Assert.Equal("12", workspace.ObjectPanel.SeparatorScale);
+        workspace.ObjectPanel.SeparatorScale = "20";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        brand = (ContainerNode)Node(workspace, "camera-brand");
+        var dot = Assert.IsType<DotSeparator>(Assert.IsType<StackLayout>(brand.Layout).Separator);
+        Assert.Equal(0.2, dot.Scale);
+
+        workspace.ObjectPanel!.SetSeparatorNoneCommand.Execute(null);
         await workspace.LiveApplyWork;
         brand = (ContainerNode)Node(workspace, "camera-brand");
         Assert.Null(((StackLayout)brand.Layout).Separator);
 
-        workspace.ObjectPanel.Separator =
-            panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Glyph);
-        workspace.ObjectPanel.SeparatorText = " ";
+        // 含文字容器保留字符分隔符并在留空字符时报错。
+        Select(workspace, "metadata-group");
+        var textPanel = workspace.ObjectPanel!;
+        Assert.True(workspace.HasTextStyle);
+        Assert.True(textPanel.CanUseGlyphSeparator);
+        Assert.Equal("其中的对象成为卡片的各行，共用它的字体和颜色。", workspace.CardSwitchHint);
+        textPanel.SetSeparatorGlyphCommand.Execute(null);
+        textPanel.SeparatorText = " ";
         await workspace.LiveApplyWork;
         Assert.True(workspace.HasError);
     }
@@ -779,6 +811,80 @@ public sealed class StudioDesignTabTests
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var bar = workspace.ActiveDraft!.WorkingDefinition.FindBar("classic-info")!;
         Assert.Equal("#FF101010", Assert.IsType<SolidBackground>(bar.Background).Color);
+    }
+
+    [Fact]
+    public void Text_style_is_hidden_on_text_free_containers_and_appears_dynamically_with_text()
+    {
+        using var workspace = Open();
+
+        // 纯 Logo 容器及空容器不显示文字样式，有文字的信息栏根才显示。
+        Select(workspace, "camera-brand");
+        Assert.False(workspace.HasTextStyle);
+        Select(workspace, "classic-root");
+        Assert.True(workspace.HasTextStyle);
+
+        // 新建叠加信息栏默认带 1 个文字节点：初始显示文字样式；删除默认文字节点后无文字信息栏根隐藏文字样式；加回文字后恢复显示。
+        workspace.SelectCanvasCommand.Execute(null);
+        workspace.LayoutPanel!.AddOverlayCommand.Execute(null);
+        var overlayRoot = workspace.RootNodes.Last();
+        workspace.SelectedNode = overlayRoot;
+        Assert.True(workspace.ObjectPanel!.IsInfoBarRoot);
+        Assert.True(workspace.HasTextStyle);
+
+        var defaultTextId = overlayRoot.Children[0].NodeId;
+        Select(workspace, defaultTextId);
+        workspace.RemoveNodeCommand.Execute(null);
+        Select(workspace, overlayRoot.NodeId);
+        Assert.False(workspace.HasTextStyle);
+
+        workspace.AddTextCommand.Execute(null);
+        var addedTextId = workspace.SelectedNode!.NodeId;
+        Select(workspace, overlayRoot.NodeId);
+        Assert.True(workspace.HasTextStyle);
+
+        Select(workspace, addedTextId);
+        workspace.RemoveNodeCommand.Execute(null);
+        Select(workspace, overlayRoot.NodeId);
+        Assert.False(workspace.HasTextStyle);
+    }
+
+    [Fact]
+    public async Task Separator_section_hides_until_two_children_or_existing_separator()
+    {
+        using var workspace = Open();
+        Select(workspace, "classic-root");
+        workspace.AddContainerCommand.Execute(null);
+        var containerId = workspace.SelectedNode!.NodeId;
+        Assert.False(workspace.ObjectPanel!.CanShowSeparator);
+
+        // 仅 1 个子项且无分隔符时保持隐藏。
+        workspace.AddLogoCommand.Execute(null);
+        var firstLogoId = workspace.SelectedNode!.NodeId;
+        Select(workspace, containerId);
+        Assert.False(workspace.ObjectPanel!.CanShowSeparator);
+
+        // 选中第 1 个子项后继续添加，使第 2 个 Logo 插入同一容器内部；纯无文字容器禁止字符分隔符（仅 4 列）。
+        Select(workspace, firstLogoId);
+        workspace.AddLogoCommand.Execute(null);
+        Select(workspace, containerId);
+        Assert.True(workspace.ObjectPanel!.CanShowSeparator);
+        Assert.False(workspace.ObjectPanel.CanUseGlyphSeparator);
+        Assert.Equal(4, workspace.ObjectPanel.SeparatorModeColumns);
+
+        // 已设定分隔符后即使删至仅剩 1 个子项仍保持可见；改回“无”后重新隐藏。
+        workspace.ObjectPanel.SetSeparatorDotCommand.Execute(null);
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+
+        Select(workspace, firstLogoId);
+        workspace.RemoveNodeCommand.Execute(null);
+        Select(workspace, containerId);
+        Assert.True(workspace.ObjectPanel!.CanShowSeparator);
+
+        workspace.ObjectPanel.SetSeparatorNoneCommand.Execute(null);
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.ObjectPanel!.CanShowSeparator);
     }
 
     private static StudioWorkspaceViewModel Open()

@@ -6,7 +6,7 @@
              x:DataType="vm:StudioWorkspaceViewModel">
     <!-- 选中对象属性面板：单列统一 72px 标签宽，双列区块采用上小标题 + *,* 均分；无“更多”抽屉，按需显示底框样式。 -->
     <StackPanel Spacing="14">
-        <!-- 对象名称（卡片标题）：启用切换已移至检查器标题栏右侧眼睛按钮。 -->
+        <!-- 对象名称（卡片标题）：启用切换在检查器标题栏右侧眼睛按钮；Gallery 卡片开关紧跟其下。 -->
         <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8">
             <TextBlock Text="{DynamicResource Studio_ObjectName}" IsVisible="{Binding IsNotCard}" />
             <TextBlock Text="{DynamicResource Studio_CardTitle}" IsVisible="{Binding IsCard}" />
@@ -14,6 +14,11 @@
                      PlaceholderText="{DynamicResource Studio_ObjectNameHint}" />
             <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{DynamicResource Studio_CardTitleHint}"
                        IsVisible="{Binding IsCard}" HorizontalAlignment="Left" />
+        </StackPanel>
+        <StackPanel Spacing="4" IsVisible="{Binding CanToggleCard}">
+            <CheckBox x:Name="StudioCardSwitch" Content="{DynamicResource Studio_CardSwitch}" IsChecked="{Binding IsSelectedCard, Mode=TwoWay}" />
+            <TextBlock x:Name="StudioCardSwitchHintText" Classes="panel-subtitle" Text="{Binding CardSwitchHint}"
+                       TextWrapping="Wrap" HorizontalAlignment="Left" />
         </StackPanel>
         <!-- 信息条根：背景设置与整体布局跳转摘要（标准 72px 标签列） -->
         <StackPanel x:Name="StudioInfoBarGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsInfoBarRoot, FallbackValue=False}">
@@ -262,26 +267,83 @@
                 </Border>
             </Grid>
         </StackPanel>
-        <StackPanel Spacing="4" IsVisible="{Binding CanToggleCard}">
-            <CheckBox x:Name="StudioCardSwitch" Content="{DynamicResource Studio_CardSwitch}" IsChecked="{Binding IsSelectedCard, Mode=TwoWay}" />
-            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_CardSwitchHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-        </StackPanel>
-        <!-- 分隔线：双列 *,* 均分 -->
-        <StackPanel x:Name="StudioSeparatorGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsStack, FallbackValue=False}">
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_GroupSeparator}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelSeparatorText}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding IsGlyphSeparator}" />
-                <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelLineStyle}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding IsLineSeparator}" />
-                <ComboBox x:Name="StudioSeparatorInput" Grid.Row="1" ItemsSource="{Binding SeparatorOptions}" SelectedItem="{Binding Separator, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                </ComboBox>
-                <TextBox x:Name="StudioSeparatorTextInput" Grid.Row="1" Grid.Column="1" MinWidth="0" Text="{Binding SeparatorText, Mode=TwoWay}" IsVisible="{Binding IsGlyphSeparator}" />
-                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding IsLineSeparator}">
-                    <TextBox x:Name="StudioSeparatorThicknessInput" MinWidth="0" Text="{Binding SeparatorThickness, Mode=TwoWay}"
-                             ToolTip.Tip="{DynamicResource Studio_PanelThickness}" AutomationProperties.Name="{DynamicResource Studio_PanelThickness}" />
-                    <views:ColorField x:Name="StudioSeparatorColor" Grid.Column="1" ColorText="{Binding SeparatorColor, Mode=TwoWay}"
-                                      PlaceholderText="{DynamicResource Studio_AutoPlaceholder}" AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
-                </Grid>
+        <!-- 分隔符：统一 72px 标签宽 + 图标分段切换，仅当容器有至少 2 个成员或已配置分隔符时显示。 -->
+        <StackPanel x:Name="StudioSeparatorGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
+                    IsVisible="{Binding CanShowSeparator, FallbackValue=False}">
+            <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                <TextBlock Text="{DynamicResource Studio_GroupSeparator}" VerticalAlignment="Center" />
+                <Border x:Name="StudioSeparatorModeInput" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Stretch">
+                    <UniformGrid Rows="1" Columns="{Binding SeparatorModeColumns}">
+                        <RadioButton x:Name="StudioSeparatorNone" GroupName="StudioSeparatorMode" Classes="inspector-segment gallery-typography-button"
+                                     Width="NaN" MinWidth="0" HorizontalAlignment="Stretch"
+                                     IsChecked="{Binding IsNoneSeparator, Mode=OneWay}" Command="{Binding SetSeparatorNoneCommand}"
+                                     ToolTip.Tip="{DynamicResource Studio_SeparatorNone}" AutomationProperties.Name="{DynamicResource Studio_SeparatorNone}">
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Ban}" />
+                        </RadioButton>
+                        <RadioButton x:Name="StudioSeparatorLine" GroupName="StudioSeparatorMode" Classes="inspector-segment gallery-typography-button"
+                                     Width="NaN" MinWidth="0" HorizontalAlignment="Stretch"
+                                     IsChecked="{Binding IsLineSeparator, Mode=OneWay}" Command="{Binding SetSeparatorLineCommand}"
+                                     ToolTip.Tip="{DynamicResource Studio_SeparatorLine}" AutomationProperties.Name="{DynamicResource Studio_SeparatorLine}">
+                            <Panel>
+                                <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.SeparatorVerticalLine}"
+                                          IsVisible="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).NodeEditor.IsHorizontalStack, FallbackValue=True}" />
+                                <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.SeparatorHorizontalLine}"
+                                          IsVisible="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).NodeEditor.IsVerticalStack, FallbackValue=False}" />
+                            </Panel>
+                        </RadioButton>
+                        <RadioButton x:Name="StudioSeparatorCross" GroupName="StudioSeparatorMode" Classes="inspector-segment gallery-typography-button"
+                                     Width="NaN" MinWidth="0" HorizontalAlignment="Stretch"
+                                     IsChecked="{Binding IsCrossSeparator, Mode=OneWay}" Command="{Binding SetSeparatorCrossCommand}"
+                                     ToolTip.Tip="{DynamicResource Studio_SeparatorCross}" AutomationProperties.Name="{DynamicResource Studio_SeparatorCross}">
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.SeparatorCross}" />
+                        </RadioButton>
+                        <RadioButton x:Name="StudioSeparatorDot" GroupName="StudioSeparatorMode" Classes="inspector-segment gallery-typography-button"
+                                     Width="NaN" MinWidth="0" HorizontalAlignment="Stretch"
+                                     IsChecked="{Binding IsDotSeparator, Mode=OneWay}" Command="{Binding SetSeparatorDotCommand}"
+                                     ToolTip.Tip="{DynamicResource Studio_SeparatorDot}" AutomationProperties.Name="{DynamicResource Studio_SeparatorDot}">
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.SeparatorDot}" />
+                        </RadioButton>
+                        <RadioButton x:Name="StudioSeparatorGlyph" GroupName="StudioSeparatorMode" Classes="inspector-segment gallery-typography-button"
+                                     Width="NaN" MinWidth="0" HorizontalAlignment="Stretch" IsVisible="{Binding CanUseGlyphSeparator}"
+                                     IsChecked="{Binding IsGlyphSeparator, Mode=OneWay}" Command="{Binding SetSeparatorGlyphCommand}"
+                                     ToolTip.Tip="{DynamicResource Studio_SeparatorGlyph}" AutomationProperties.Name="{DynamicResource Studio_SeparatorGlyph}">
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.SeparatorGlyph}" />
+                        </RadioButton>
+                    </UniformGrid>
+                </Border>
+            </Grid>
+            <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsLineSeparator}">
+                <TextBlock Text="{DynamicResource Studio_PanelThickness}" VerticalAlignment="Center" />
+                <views:UnitNumberField x:Name="StudioSeparatorThicknessInput" Grid.Column="1"
+                                       Text="{Binding SeparatorThickness, Mode=TwoWay}" Unit="du"
+                                       NormalizationMode="StrokeDu" AllowZero="False"
+                                       AutomationProperties.Name="{DynamicResource Studio_PanelThickness}" />
+            </Grid>
+            <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsLineSeparator}">
+                <TextBlock Text="{DynamicResource Studio_PanelLength}" VerticalAlignment="Center" />
+                <views:UnitNumberField x:Name="StudioSeparatorLineLengthInput" Grid.Column="1"
+                                       Text="{Binding SeparatorLineLength, Mode=TwoWay}" Unit="%"
+                                       NormalizationMode="Percentage" AllowZero="False"
+                                       PlaceholderText="{DynamicResource Studio_SizeCustom}"
+                                       AutomationProperties.Name="{DynamicResource Studio_PanelLength}" />
+            </Grid>
+            <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsCrossOrDotSeparator}">
+                <TextBlock Text="{DynamicResource Studio_PanelSeparatorScale}" VerticalAlignment="Center" />
+                <views:UnitNumberField x:Name="StudioSeparatorScaleInput" Grid.Column="1"
+                                       Text="{Binding SeparatorScale, Mode=TwoWay}" Unit="%"
+                                       NormalizationMode="Percentage" AllowZero="False"
+                                       AutomationProperties.Name="{DynamicResource Studio_PanelSeparatorScale}" />
+            </Grid>
+            <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsGeometricSeparator}">
+                <TextBlock Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
+                <views:ColorField x:Name="StudioSeparatorColor" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch"
+                                  ColorText="{Binding SeparatorColor, Mode=TwoWay}" EmptyColor="#FFA6A6A6"
+                                  PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
+                                  AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
+            </Grid>
+            <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsGlyphSeparator}">
+                <TextBlock Text="{DynamicResource Studio_PanelSeparatorText}" VerticalAlignment="Center" />
+                <TextBox x:Name="StudioSeparatorTextInput" Grid.Column="1" Text="{Binding SeparatorText, Mode=TwoWay}" />
             </Grid>
         </StackPanel>
         <TextBlock x:Name="StudioDirectionHint" Classes="panel-subtitle" Text="{Binding DirectionHint}" IsVisible="{Binding HasDirectionHint}"

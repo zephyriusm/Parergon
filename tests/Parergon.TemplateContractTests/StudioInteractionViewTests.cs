@@ -451,37 +451,20 @@ public sealed class StudioInteractionViewTests
 
                 studio.AddContainerCommand.Execute(null);
                 await DrainAsync(window, view);
-                Assert.True(Shown("StudioCardSwitch") && Shown("StudioSeparatorGroup") &&
-                            Shown("StudioBoxStyleGroup") && Shown("StudioAddBoxStyleButton"));
-                Assert.False(Shown("StudioBoxStyleContent") || Shown("StudioRemoveBoxStyleButton") ||
-                             Shown("StudioSeparatorColor") || Shown("StudioSeparatorTextInput"));
-                studio.ObjectPanel!.Separator =
-                    studio.ObjectPanel.SeparatorOptions.Single(option =>
-                        option.Value == StudioObjectPanelViewModel.Line);
-                await DrainAsync(window, view);
-                Assert.True(Shown("StudioSeparatorThicknessInput") && Shown("StudioSeparatorColor") &&
-                            !Shown("StudioSeparatorTextInput"));
-                Assert.Null(view.FindStudioControl<Control>("StudioSeparatorColorInput"));
-                // Six wide capitals fit beside the swatch without being cut off.
-                studio.ObjectPanel!.SeparatorColor = "#FFCCCCCC";
-                await DrainAsync(window, view);
-                var lineColour = view.FindStudioControl<ColorField>("StudioSeparatorColor")!.HexInput;
-                var typed = lineColour.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>()
-                    .First();
-                Assert.Equal("CCCCCC", lineColour.Text);
-                Assert.Equal(10.5, typed.FontSize, 0.1);
-                Assert.True(
-                    typed.Bounds.Width <= typed.GetVisualAncestors()
-                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
-                    $"The colour value is {typed.Bounds.Width} wide.");
-                Capture(view, "studio-panel-container-line");
-                studio.ObjectPanel!.SeparatorColor = "";
-                studio.ObjectPanel!.Separator =
-                    studio.ObjectPanel.SeparatorOptions.Single(option =>
-                        option.Value == StudioObjectPanelViewModel.None);
-                await studio.LiveApplyWork;
-                await DrainAsync(window, view);
-                Assert.False(Shown("StudioInfoBarGroup"));
+                var createdContainerId = studio.SelectedNode!.NodeId;
+                Assert.True(Shown("StudioCardSwitch") && Shown("StudioBoxStyleGroup") &&
+                            Shown("StudioAddBoxStyleButton"));
+                // 新建空容器隐藏文字样式与分隔符；卡片开关紧跟对象名称之下，无文字时显示对应提示。
+                Assert.False(Shown("StudioTextStyleGroup") || Shown("StudioSeparatorGroup") ||
+                             Shown("StudioBoxStyleContent") || Shown("StudioRemoveBoxStyleButton"));
+                var nameBox        = view.FindStudioControl<TextBox>("StudioNodeNameInput")!;
+                var cardSwitch     = view.FindStudioControl<CheckBox>("StudioCardSwitch")!;
+                var cardSwitchHint = view.FindStudioControl<TextBlock>("StudioCardSwitchHintText")!;
+                var arrangement    = view.FindStudioControl<Control>("StudioArrangementGroup")!;
+                Assert.True(cardSwitch.TranslatePoint(default, view)!.Value.Y > nameBox.TranslatePoint(default, view)!.Value.Y);
+                Assert.True(cardSwitch.TranslatePoint(default, view)!.Value.Y < arrangement.TranslatePoint(default, view)!.Value.Y);
+                var noTextHint = cardSwitchHint.Text!;
+                Assert.False(string.IsNullOrWhiteSpace(noTextHint));
 
                 // 点击底框样式 [+] 仅展开不产生脏草稿；展开后显示背景、边框、内边距，并在设定边框后显示颜色与圆角。
                 view.FindStudioControl<Button>("StudioAddBoxStyleButton")!.Command!.Execute(null);
@@ -531,6 +514,102 @@ public sealed class StudioInteractionViewTests
                 Assert.False(Shown("StudioBoxStyleContent") || Shown("StudioRemoveBoxStyleButton"));
                 Assert.True(Shown("StudioAddBoxStyleButton"));
                 Capture(view, "studio-panel-container");
+
+                // 放入两个纯 Logo 子项：显示分隔符 4 等分分段按钮（无字符按钮），并按堆叠方向切换线条图标。
+                StudioNodeViewModel? FindById(IEnumerable<StudioNodeViewModel> nodes, string id)
+                {
+                    foreach (var n in nodes)
+                    {
+                        if (n.NodeId == id)
+                        {
+                            return n;
+                        }
+
+                        var child = FindById(n.Children, id);
+                        if (child is not null)
+                        {
+                            return child;
+                        }
+                    }
+
+                    return null;
+                }
+
+                studio.AddLogoCommand.Execute(null);
+                studio.AddLogoCommand.Execute(null);
+                studio.SelectedNode = FindById(studio.RootNodes, createdContainerId);
+                await DrainAsync(window, view);
+
+                Assert.True(Shown("StudioSeparatorGroup") && Shown("StudioSeparatorModeInput"));
+                Assert.False(Shown("StudioTextStyleGroup") || Shown("StudioSeparatorGlyph") ||
+                             Shown("StudioSeparatorColor") || Shown("StudioSeparatorTextInput"));
+                var fourSegments = new[]
+                {
+                    view.FindStudioControl<RadioButton>("StudioSeparatorNone")!,
+                    view.FindStudioControl<RadioButton>("StudioSeparatorLine")!,
+                    view.FindStudioControl<RadioButton>("StudioSeparatorCross")!,
+                    view.FindStudioControl<RadioButton>("StudioSeparatorDot")!,
+                };
+                Assert.All(fourSegments, btn => Assert.Equal(fourSegments[0].Bounds.Width, btn.Bounds.Width, 1.0));
+                var lineIcons = fourSegments[1].GetVisualDescendants().OfType<PathIcon>().ToArray();
+                Assert.Equal(2, lineIcons.Length);
+                Assert.True(lineIcons[0].IsEffectivelyVisible && !lineIcons[1].IsEffectivelyVisible);
+
+                studio.ObjectPanel!.SetSeparatorLineCommand.Execute(null);
+                await DrainAsync(window, view);
+                Assert.True(Shown("StudioSeparatorThicknessInput") && Shown("StudioSeparatorLineLengthInput") &&
+                            Shown("StudioSeparatorColor"));
+                Assert.False(Shown("StudioSeparatorScaleInput") || Shown("StudioSeparatorTextInput"));
+                var lineColour = view.FindStudioControl<ColorField>("StudioSeparatorColor")!.HexInput;
+                Assert.Equal("A6A6A6", lineColour.Text);
+                studio.ObjectPanel!.SeparatorColor = "#FFCCCCCC";
+                await DrainAsync(window, view);
+                var typed = lineColour.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>()
+                    .First();
+                Assert.Equal("CCCCCC", lineColour.Text);
+                Assert.True(
+                    typed.Bounds.Width <= typed.GetVisualAncestors()
+                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
+                    $"The colour value is {typed.Bounds.Width} wide.");
+                Capture(view, "studio-panel-container-line");
+
+                // 切换堆叠方向时线条图标实时随方向翻转，切回横向恢复竖线图标。
+                studio.NodeEditor!.StackDirection = Parergon.App.Models.Templates.Documents.StackDirection.Vertical;
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.True(!lineIcons[0].IsEffectivelyVisible && lineIcons[1].IsEffectivelyVisible);
+                studio.NodeEditor!.StackDirection = Parergon.App.Models.Templates.Documents.StackDirection.Horizontal;
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.True(lineIcons[0].IsEffectivelyVisible && !lineIcons[1].IsEffectivelyVisible);
+
+                // 切换到叉号与圆点显示百分比比例，加入文字对象后同时放开文字样式、字符分隔符与对应提示。
+                studio.ObjectPanel!.SetSeparatorCrossCommand.Execute(null);
+                await DrainAsync(window, view);
+                Assert.True(Shown("StudioSeparatorScaleInput") && Shown("StudioSeparatorColor") &&
+                            !Shown("StudioSeparatorThicknessInput") && !Shown("StudioSeparatorLineLengthInput"));
+                Assert.Equal("32", view.FindStudioControl<UnitNumberField>("StudioSeparatorScaleInput")!.Text);
+
+                studio.ObjectPanel!.SetSeparatorDotCommand.Execute(null);
+                await DrainAsync(window, view);
+                Assert.Equal("12", view.FindStudioControl<UnitNumberField>("StudioSeparatorScaleInput")!.Text);
+
+                studio.ObjectPanel!.SeparatorColor = "";
+                studio.ObjectPanel!.SetSeparatorNoneCommand.Execute(null);
+                await studio.LiveApplyWork;
+                studio.SelectedNode = FindById(studio.RootNodes, createdContainerId)!.Children[0];
+                studio.AddTextCommand.Execute(null);
+                studio.SelectedNode = FindById(studio.RootNodes, createdContainerId);
+                await DrainAsync(window, view);
+                Assert.True(Shown("StudioTextStyleGroup") && Shown("StudioSeparatorGlyph"));
+                Assert.NotEqual(noTextHint, cardSwitchHint.Text);
+                studio.ObjectPanel!.SetSeparatorGlyphCommand.Execute(null);
+                await DrainAsync(window, view);
+                Assert.True(Shown("StudioSeparatorTextInput") && !Shown("StudioSeparatorColor"));
+                studio.ObjectPanel!.SetSeparatorNoneCommand.Execute(null);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.False(Shown("StudioInfoBarGroup"));
 
                 // The whole layout: the four edges, the selected edge's values, the canvas and the overlays.
                 studio.SelectCanvasCommand.Execute(null);

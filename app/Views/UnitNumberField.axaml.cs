@@ -242,7 +242,7 @@ public partial class UnitNumberField : UserControl
         {
             UnitNumberNormalizationMode.WholeDu => DuInputPolicy.TryNormalizeWhole(rawText, out normalized, AllowZero),
             UnitNumberNormalizationMode.StrokeDu => DuInputPolicy.TryNormalizeStroke(rawText, out normalized, AllowZero),
-            UnitNumberNormalizationMode.Percentage => DuInputPolicy.TryNormalizePercentage(rawText, out normalized),
+            UnitNumberNormalizationMode.Percentage => DuInputPolicy.TryNormalizePercentage(rawText, out normalized, AllowZero),
             _ => PassThrough(rawText, out normalized)
         };
     }

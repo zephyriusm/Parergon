@@ -157,6 +157,8 @@ public sealed partial class StudioWorkspaceViewModel
                 "Studio_InvalidOpacity" => "StudioLogoOpacityInput",
                 "Studio_InvalidLogoSize" => "StudioLogoSizeInput",
                 "Studio_InvalidThickness" => "StudioSeparatorThicknessInput",
+                "Studio_InvalidSeparatorLength" => "StudioSeparatorLineLengthInput",
+                "Studio_InvalidSeparatorScale" => "StudioSeparatorScaleInput",
                 "Studio_InvalidLabel" => "StudioLabelTextInput",
                 "Studio_InvalidFontSize" => "StudioStyleFontSize",
                 "Studio_InvalidLineHeight" => "StudioStyleLineHeight",

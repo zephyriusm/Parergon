@@ -122,7 +122,7 @@ public static class DuInputPolicy
         return true;
     }
 
-    public static bool TryParsePercentage(string? text, out double value)
+    public static bool TryParsePercentage(string? text, out double value, bool allowZero = true)
     {
         value = 0;
         if (!TryParseRaw(text, out var decimalValue, out var doubleValue))
@@ -138,6 +138,11 @@ public static class DuInputPolicy
             }
 
             var rounded = decimal.Round(number, 2, MidpointRounding.AwayFromZero);
+            if (!allowZero && rounded <= 0m)
+            {
+                return false;
+            }
+
             value = (double)(rounded == 0m ? 0m : rounded);
             return true;
         }
@@ -148,7 +153,7 @@ public static class DuInputPolicy
         }
 
         var roundedDouble = Math.Round(doubleValue, 2, MidpointRounding.AwayFromZero);
-        if (!double.IsFinite(roundedDouble))
+        if (!double.IsFinite(roundedDouble) || (!allowZero && roundedDouble <= 0d))
         {
             return false;
         }
@@ -157,9 +162,9 @@ public static class DuInputPolicy
         return true;
     }
 
-    public static bool TryNormalizePercentage(string? text, out string normalized)
+    public static bool TryNormalizePercentage(string? text, out string normalized, bool allowZero = true)
     {
-        if (!TryParsePercentage(text, out var value))
+        if (!TryParsePercentage(text, out var value, allowZero))
         {
             normalized = "";
             return false;

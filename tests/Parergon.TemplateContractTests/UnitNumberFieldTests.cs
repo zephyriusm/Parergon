@@ -88,6 +88,18 @@ public sealed class UnitNumberFieldTests
 
             AutomationProperties.SetName(optionalHost.Field, "Opacity");
             Assert.Equal("Opacity", AutomationProperties.GetName(optionalHost.Field.ValueInput));
+
+            using var nonZeroPercentHost = new FieldHost("50", unit: "%",
+                mode: UnitNumberNormalizationMode.Percentage, allowZero: false);
+            nonZeroPercentHost.Field.ValueInput.SetCurrentValue(TextBox.TextProperty, "0");
+            Assert.False(nonZeroPercentHost.Field.CommitEdit());
+            Assert.Equal("50", nonZeroPercentHost.Model.Text);
+            Assert.Contains("invalid", nonZeroPercentHost.Field.Shell.Classes);
+
+            nonZeroPercentHost.Field.ValueInput.SetCurrentValue(TextBox.TextProperty, "1.5");
+            Assert.True(nonZeroPercentHost.Field.CommitEdit());
+            Assert.Equal("1.5", nonZeroPercentHost.Model.Text);
+            Assert.DoesNotContain("invalid", nonZeroPercentHost.Field.Shell.Classes);
         });
 
     [Fact]
@@ -334,7 +346,18 @@ public sealed class UnitNumberFieldTests
                 var borderWidth = Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioBorderWidthInput"));
                 Assert.True(borderWidth.AllowEmpty);
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioRadiusInput"));
-                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioSeparatorThicknessInput"));
+                var separatorThickness = Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioSeparatorThicknessInput"));
+                Assert.Equal("du", separatorThickness.Unit);
+                Assert.Equal(UnitNumberNormalizationMode.StrokeDu, separatorThickness.NormalizationMode);
+                Assert.False(separatorThickness.AllowZero);
+                var separatorLength = Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioSeparatorLineLengthInput"));
+                Assert.Equal("%", separatorLength.Unit);
+                Assert.Equal(UnitNumberNormalizationMode.Percentage, separatorLength.NormalizationMode);
+                Assert.False(separatorLength.AllowZero);
+                var separatorScale = Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioSeparatorScaleInput"));
+                Assert.Equal("%", separatorScale.Unit);
+                Assert.Equal(UnitNumberNormalizationMode.Percentage, separatorScale.NormalizationMode);
+                Assert.False(separatorScale.AllowZero);
                 Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioStyleLineHeight"));
                 Assert.IsType<BlockColorPicker>(view.FindStudioControl<Control>("StudioBorderColor"));
 

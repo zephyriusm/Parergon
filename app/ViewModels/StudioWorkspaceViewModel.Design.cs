@@ -99,6 +99,15 @@ public sealed partial class StudioWorkspaceViewModel
         }
     }
 
+    /// <summary>当前选中容器子树中是否包含文字节点；纯 Logo 容器与无文字信息栏根返回 false。</summary>
+    public bool SelectedContainerHasText =>
+        SelectedNode?.Node is ContainerNode container && TemplateCapabilityCatalog.ContainsText(container);
+
+    /// <summary>随所选容器是否含文字自动切换卡片说明文案。</summary>
+    public string CardSwitchHint => SelectedContainerHasText
+        ? Text("Studio_CardSwitchHint", "Its objects become the card's rows and share its font and colour.")
+        : Text("Studio_CardSwitchHintNoText", "Its objects become the card's rows and share its arrangement.");
+
     /// <summary>A stack that is not an info bar root and not inside a card can be marked as one Gallery card.</summary>
     public bool CanToggleCard =>
         SelectedNode is { IsRoot: false, Node: ContainerNode { Layout: StackLayout } } && !ParentInCard;
@@ -141,7 +150,8 @@ public sealed partial class StudioWorkspaceViewModel
 
         foreach (var name in new[]
                  {
-                     nameof(ObjectPanel), nameof(InfoBarSizeSummary), nameof(CanToggleCard), nameof(IsSelectedCard)
+                     nameof(ObjectPanel), nameof(InfoBarSizeSummary), nameof(SelectedContainerHasText),
+                     nameof(CardSwitchHint), nameof(CanToggleCard), nameof(IsSelectedCard)
                  })
         {
             OnPropertyChanged(name);
@@ -248,7 +258,8 @@ public sealed partial class StudioWorkspaceViewModel
 
     private void RefreshTextStyleEditor(StudioNodeViewModel? node)
     {
-        var styled = node?.Node is TextNode or ContainerNode;
+        var styled = node?.Node is TextNode ||
+                     (node?.Node is ContainerNode container && TemplateCapabilityCatalog.ContainsText(container));
         var buffered = node is not null &&
                        _activeDraft?.InputBuffers.ContainsKey(StudioTextStyleEditorViewModel.InputPrefix +
                                                               node.NodeId) == true;

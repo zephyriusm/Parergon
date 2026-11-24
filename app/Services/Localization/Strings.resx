@@ -1210,7 +1210,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_SeparatorNone" xml:space="preserve"><value>None</value></data>
   <data name="Studio_SeparatorGlyph" xml:space="preserve"><value>Character</value></data>
   <data name="Studio_SeparatorLine" xml:space="preserve"><value>Line</value></data>
-  <data name="Studio_SeparatorSpace" xml:space="preserve"><value>Space only</value></data>
+  <data name="Studio_SeparatorCross" xml:space="preserve"><value>Cross</value></data>
+  <data name="Studio_SeparatorDot" xml:space="preserve"><value>Dot</value></data>
   <data name="Studio_BackgroundNone" xml:space="preserve"><value>None</value></data>
   <data name="Studio_BackgroundSolid" xml:space="preserve"><value>Colour</value></data>
   <data name="Studio_BackgroundBlurred" xml:space="preserve"><value>Blurred photo</value></data>
@@ -1220,8 +1221,9 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_InvalidBackgroundBlur" xml:space="preserve"><value>Enter a blur strength from 0 to 100.</value></data>
   <data name="Studio_OverflowClip" xml:space="preserve"><value>Cut off</value></data>
   <data name="Studio_OverflowVisible" xml:space="preserve"><value>Let it show</value></data>
-  <data name="Studio_GroupSeparator" xml:space="preserve"><value>Between objects</value></data>
+  <data name="Studio_GroupSeparator" xml:space="preserve"><value>Separator</value></data>
   <data name="Studio_PanelSeparatorText" xml:space="preserve"><value>Character</value></data>
+  <data name="Studio_PanelSeparatorScale" xml:space="preserve"><value>Scale</value></data>
   <data name="Studio_PanelPaddingX" xml:space="preserve"><value>Padding at the sides</value></data>
   <data name="Studio_PanelPaddingY" xml:space="preserve"><value>Padding above and below</value></data>
   <data name="Studio_PanelPaddingCustom" xml:space="preserve"><value>The four sides differ; change them in the template file.</value></data>
@@ -1241,7 +1243,10 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_EditInWholeLayout" xml:space="preserve"><value>Adjust in the whole layout</value></data>
   <data name="Studio_CardSwitch" xml:space="preserve"><value>One card in Gallery</value></data>
   <data name="Studio_CardSwitchHint" xml:space="preserve"><value>Its objects become the card's rows and share its font and colour.</value></data>
+  <data name="Studio_CardSwitchHintNoText" xml:space="preserve"><value>Its objects become the card's rows and share its arrangement.</value></data>
   <data name="Studio_InvalidSeparator" xml:space="preserve"><value>Enter the character drawn between the objects.</value></data>
+  <data name="Studio_InvalidSeparatorLength" xml:space="preserve"><value>Enter a length percentage between 1 and 100.</value></data>
+  <data name="Studio_InvalidSeparatorScale" xml:space="preserve"><value>Enter a scale percentage between 1 and 100.</value></data>
   <data name="Studio_InvalidPadding" xml:space="preserve"><value>Enter a padding of zero or more.</value></data>
   <data name="Studio_InvalidBorder" xml:space="preserve"><value>Enter a line width of zero or more, or leave it empty for no line.</value></data>
   <data name="Studio_InvalidRadius" xml:space="preserve"><value>Enter a corner radius of zero or more.</value></data>

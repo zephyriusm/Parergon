@@ -1210,7 +1210,8 @@
   <data name="Studio_SeparatorNone" xml:space="preserve"><value>无</value></data>
   <data name="Studio_SeparatorGlyph" xml:space="preserve"><value>字符</value></data>
   <data name="Studio_SeparatorLine" xml:space="preserve"><value>线条</value></data>
-  <data name="Studio_SeparatorSpace" xml:space="preserve"><value>仅留空</value></data>
+  <data name="Studio_SeparatorCross" xml:space="preserve"><value>叉号</value></data>
+  <data name="Studio_SeparatorDot" xml:space="preserve"><value>圆点</value></data>
   <data name="Studio_BackgroundNone" xml:space="preserve"><value>无</value></data>
   <data name="Studio_BackgroundSolid" xml:space="preserve"><value>颜色</value></data>
   <data name="Studio_BackgroundBlurred" xml:space="preserve"><value>模糊照片</value></data>
@@ -1220,8 +1221,9 @@
   <data name="Studio_InvalidBackgroundBlur" xml:space="preserve"><value>请输入 0 到 100 之间的模糊度。</value></data>
   <data name="Studio_OverflowClip" xml:space="preserve"><value>裁掉</value></data>
   <data name="Studio_OverflowVisible" xml:space="preserve"><value>允许超出</value></data>
-  <data name="Studio_GroupSeparator" xml:space="preserve"><value>对象之间</value></data>
+  <data name="Studio_GroupSeparator" xml:space="preserve"><value>分隔符</value></data>
   <data name="Studio_PanelSeparatorText" xml:space="preserve"><value>字符</value></data>
+  <data name="Studio_PanelSeparatorScale" xml:space="preserve"><value>比例</value></data>
   <data name="Studio_PanelPaddingX" xml:space="preserve"><value>左右内边距</value></data>
   <data name="Studio_PanelPaddingY" xml:space="preserve"><value>上下内边距</value></data>
   <data name="Studio_PanelPaddingCustom" xml:space="preserve"><value>四边不同，请在模板文件中修改。</value></data>
@@ -1241,7 +1243,10 @@
   <data name="Studio_EditInWholeLayout" xml:space="preserve"><value>在整体布局中调整</value></data>
   <data name="Studio_CardSwitch" xml:space="preserve"><value>在 Gallery 中作为一张卡片</value></data>
   <data name="Studio_CardSwitchHint" xml:space="preserve"><value>其中的对象成为卡片的各行，共用它的字体和颜色。</value></data>
+  <data name="Studio_CardSwitchHintNoText" xml:space="preserve"><value>其中的对象成为卡片的各行，共用它的排列方式。</value></data>
   <data name="Studio_InvalidSeparator" xml:space="preserve"><value>请输入对象之间的字符。</value></data>
+  <data name="Studio_InvalidSeparatorLength" xml:space="preserve"><value>请输入 0 到 100 之间的长度百分比（大于 0）。</value></data>
+  <data name="Studio_InvalidSeparatorScale" xml:space="preserve"><value>请输入 0 到 100 之间的比例百分比（大于 0）。</value></data>
   <data name="Studio_InvalidPadding" xml:space="preserve"><value>请输入不小于 0 的内边距。</value></data>
   <data name="Studio_InvalidBorder" xml:space="preserve"><value>请输入不小于 0 的线宽，或留空表示无边框线。</value></data>
   <data name="Studio_InvalidRadius" xml:space="preserve"><value>请输入不小于 0 的圆角。</value></data>

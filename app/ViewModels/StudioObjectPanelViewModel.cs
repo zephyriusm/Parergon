@@ -74,11 +74,16 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
             new("none", T("Studio_LabelNone", "None")), new("plain", T("Studio_LabelPlain", "Text")),
             new("outline", T("Studio_LabelOutline", "Framed"))
         ];
-        SetLabelNoneCommand    = new RelayCommand(() => Set("label", "none"));
-        SetLabelPlainCommand   = new RelayCommand(() => Set("label", "plain"));
-        SetLabelOutlineCommand = new RelayCommand(() => Set("label", "outline"));
-        AddBoxStyleCommand     = new RelayCommand(AddBoxStyle);
-        RemoveBoxStyleCommand  = new RelayCommand(RemoveBoxStyle);
+        SetLabelNoneCommand     = new RelayCommand(() => Set("label", "none"));
+        SetLabelPlainCommand    = new RelayCommand(() => Set("label", "plain"));
+        SetLabelOutlineCommand  = new RelayCommand(() => Set("label", "outline"));
+        SetSeparatorNoneCommand = new RelayCommand(() => Set("separator", None));
+        SetSeparatorLineCommand = new RelayCommand(() => Set("separator", Line));
+        SetSeparatorCrossCommand = new RelayCommand(() => Set("separator", Cross));
+        SetSeparatorDotCommand   = new RelayCommand(() => Set("separator", Dot));
+        SetSeparatorGlyphCommand = new RelayCommand(() => Set("separator", Glyph));
+        AddBoxStyleCommand       = new RelayCommand(AddBoxStyle);
+        RemoveBoxStyleCommand    = new RelayCommand(RemoveBoxStyle);
         InitializeContainerOptions(localization);
     }
 
@@ -292,6 +297,11 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     private static double StrokeDu(string text, string key, string message, bool allowZero = true) =>
         DuInputPolicy.TryParseStroke(text, out var value, allowZero)
             ? value
+            : throw new StudioInputException(key, message);
+
+    private static double PercentageRatio(string text, string key, string message) =>
+        DuInputPolicy.TryParsePercentage(text, out var percent, allowZero: false)
+            ? Math.Round(percent / 100.0, 4)
             : throw new StudioInputException(key, message);
 
     private static string Colour(string text)
