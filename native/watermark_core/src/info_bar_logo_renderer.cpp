@@ -52,6 +52,8 @@ using SteadyClock = std::chrono::steady_clock;
 
 constexpr std::size_t kLogoCacheMaximumBytes   = 64U * 1024U * 1024U;
 constexpr std::size_t kLogoCacheMaximumEntries = 128U;
+// 为紧贴 viewBox 的矢量 Logo 提供 1px 透明抗锯齿保护圈，避免边缘采样被硬截断。
+constexpr std::size_t kSvgAntiAliasPad = 1U;
 
 // Stroke width in the parameter frame's 57 x 41 SVG coordinate system.
 // Edit this value and rebuild; 1.0 preserves the original frame thickness.
@@ -309,10 +311,19 @@ struct RasterBounds {
 
     if (static_cast<std::uint64_t>(width) > std::numeric_limits<std::size_t>::max()
         || static_cast<std::uint64_t>(height) > std::numeric_limits<std::size_t>::max()
-        || width > std::numeric_limits<int>::max() / 4
-        || height > std::numeric_limits<int>::max()) {
+        || width > std::numeric_limits<int>::max() / 4 - static_cast<std::int64_t>(kSvgAntiAliasPad * 2U)
+        || height > std::numeric_limits<int>::max() - static_cast<std::int64_t>(kSvgAntiAliasPad * 2U)) {
         return make_value_failure<RasterBounds>(ImageErrorCode::InvalidInput,
                                                 "Logo bounds exceed supported raster dimensions.");
+    }
+
+    // 尺寸就近取整后以物理几何中心对齐，确保小数边界落入外扩裁切范围内。
+    const auto centered_x = bounds.x + (bounds.width - static_cast<double>(width)) * 0.5;
+    const auto centered_y = bounds.y + (bounds.height - static_cast<double>(height)) * 0.5;
+    if (!try_round_to_int64(centered_x, x) || !try_round_to_int64(centered_y, y)) {
+        return make_value_failure<RasterBounds>(
+            ImageErrorCode::InvalidInput,
+            "Logo bounds cannot be converted to a positive physical rectangle.");
     }
 
     return ImageResult<RasterBounds>::success(RasterBounds{
@@ -361,8 +372,25 @@ struct RasterBounds {
 }
 
 [[nodiscard]] ImageResult<DecodedImage>
-rasterize_svg(const NativeResolvedLogo &logo, std::size_t target_width, std::size_t target_height)
+rasterize_svg(const NativeResolvedLogo &logo,
+              std::size_t               target_width,
+              std::size_t               target_height,
+              std::size_t               padding = 0U)
 {
+    if (padding > (std::numeric_limits<std::size_t>::max() - target_width) / 2U
+        || padding > (std::numeric_limits<std::size_t>::max() - target_height) / 2U) {
+        return make_value_failure<DecodedImage>(ImageErrorCode::InvalidInput,
+                                                "Logo bounds exceed supported raster dimensions.");
+    }
+    const auto bitmap_width  = target_width + (padding * 2U);
+    const auto bitmap_height = target_height + (padding * 2U);
+    if (bitmap_width == 0U || bitmap_height == 0U
+        || bitmap_width > static_cast<std::size_t>(std::numeric_limits<int>::max() / 4)
+        || bitmap_height > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        return make_value_failure<DecodedImage>(ImageErrorCode::InvalidInput,
+                                                "Logo bounds exceed supported raster dimensions.");
+    }
+
     const auto source = read_svg_file(path_from_utf8(logo.resource_path));
     if (!source.succeeded()) {
         return ImageResult<DecodedImage>::failure(source.error());
@@ -386,24 +414,32 @@ rasterize_svg(const NativeResolvedLogo &logo, std::size_t target_width, std::siz
             "SVG Logo intrinsic dimensions do not match the Managed LogoRegistry resolution.");
     }
 
-    auto bitmap =
-        document->renderToBitmap(static_cast<int>(target_width), static_cast<int>(target_height));
+    lunasvg::Bitmap bitmap(static_cast<int>(bitmap_width), static_cast<int>(bitmap_height));
     if (bitmap.isNull() || bitmap.data() == nullptr
-        || bitmap.width() != static_cast<int>(target_width)
-        || bitmap.height() != static_cast<int>(target_height)
-        || bitmap.stride() < static_cast<int>(target_width * 4U)) {
+        || bitmap.width() != static_cast<int>(bitmap_width)
+        || bitmap.height() != static_cast<int>(bitmap_height)
+        || bitmap.stride() < static_cast<int>(bitmap_width * 4U)) {
         return make_value_failure<DecodedImage>(
             ImageErrorCode::RasterizationFailed,
             "LunaSVG could not rasterize the Logo at its final bounds.");
     }
 
+    bitmap.clear(0x00000000U);
+    const lunasvg::Matrix matrix(static_cast<float>(target_width) / document->width(),
+                                 0.0F,
+                                 0.0F,
+                                 static_cast<float>(target_height) / document->height(),
+                                 static_cast<float>(padding),
+                                 static_cast<float>(padding));
+    document->render(bitmap, matrix);
     bitmap.convertToRGBA();
-    PixelBuffer pixels(target_width, target_height, PixelFormat::Rgba8);
-    for (std::size_t row_index = 0; row_index < target_height; ++row_index) {
+
+    PixelBuffer pixels(bitmap_width, bitmap_height, PixelFormat::Rgba8);
+    for (std::size_t row_index = 0; row_index < bitmap_height; ++row_index) {
         const auto *source_row =
             bitmap.data() + (row_index * static_cast<std::size_t>(bitmap.stride()));
         std::memcpy(
-            pixels.row(row_index).data(), source_row, target_width * static_cast<std::size_t>(4));
+            pixels.row(row_index).data(), source_row, bitmap_width * static_cast<std::size_t>(4));
     }
 
     const auto srgb_profile = RgbColorProfile::create_srgb();
@@ -904,6 +940,7 @@ struct ClipResult {
 
 [[nodiscard]] ImageResult<std::optional<ClipResult>>
 clip_logo_bounds(const RasterBounds           &bounds,
+                 std::size_t                   padding,
                  const NativeContentPixelRect &clip_bounds,
                  const PixelBuffer            &destination_pixels)
 {
@@ -911,9 +948,11 @@ clip_logo_bounds(const RasterBounds           &bounds,
     std::int64_t clip_top    = 0;
     std::int64_t clip_right  = 0;
     std::int64_t clip_bottom = 0;
-    if (!try_ceil_to_int64(clip_bounds.x, clip_left) || !try_ceil_to_int64(clip_bounds.y, clip_top)
-        || !try_floor_to_int64(clip_bounds.x + clip_bounds.width, clip_right)
-        || !try_floor_to_int64(clip_bounds.y + clip_bounds.height, clip_bottom)
+    if (!try_floor_to_int64(clip_bounds.x, clip_left)
+        || !try_floor_to_int64(clip_bounds.y, clip_top)
+        || !try_ceil_to_int64(clip_bounds.x + clip_bounds.width, clip_right)
+        || !try_ceil_to_int64(clip_bounds.y + clip_bounds.height, clip_bottom)
+        || padding > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max())
         || bounds.width > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max())
         || bounds.height > static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max())
         || bounds.x
@@ -929,15 +968,36 @@ clip_logo_bounds(const RasterBounds           &bounds,
             "Logo clipping bounds cannot be converted to safe physical coordinates.");
     }
 
-    const auto left   = std::max({bounds.x, clip_left, std::int64_t{0}});
-    const auto top    = std::max({bounds.y, clip_top, std::int64_t{0}});
+    const auto pad           = static_cast<std::int64_t>(padding);
+    const auto logic_right   = bounds.x + static_cast<std::int64_t>(bounds.width);
+    const auto logic_bottom  = bounds.y + static_cast<std::int64_t>(bounds.height);
+    // 计算叠加保护圈后的源位图覆盖区间，避免接近 int64 极值时出现有符号加减溢出。
+    const auto padded_left =
+        bounds.x >= std::numeric_limits<std::int64_t>::min() + pad
+            ? bounds.x - pad
+            : std::numeric_limits<std::int64_t>::min();
+    const auto padded_top =
+        bounds.y >= std::numeric_limits<std::int64_t>::min() + pad
+            ? bounds.y - pad
+            : std::numeric_limits<std::int64_t>::min();
+    const auto padded_right =
+        logic_right <= std::numeric_limits<std::int64_t>::max() - pad
+            ? logic_right + pad
+            : std::numeric_limits<std::int64_t>::max();
+    const auto padded_bottom =
+        logic_bottom <= std::numeric_limits<std::int64_t>::max() - pad
+            ? logic_bottom + pad
+            : std::numeric_limits<std::int64_t>::max();
+
+    const auto left   = std::max({padded_left, clip_left, std::int64_t{0}});
+    const auto top    = std::max({padded_top, clip_top, std::int64_t{0}});
     const auto right  = std::min({
-        bounds.x + static_cast<std::int64_t>(bounds.width),
+        padded_right,
         clip_right,
         static_cast<std::int64_t>(destination_pixels.width()),
     });
     const auto bottom = std::min({
-        bounds.y + static_cast<std::int64_t>(bounds.height),
+        padded_bottom,
         clip_bottom,
         static_cast<std::int64_t>(destination_pixels.height()),
     });
@@ -948,8 +1008,8 @@ clip_logo_bounds(const RasterBounds           &bounds,
     return ImageResult<std::optional<ClipResult>>::success(ClipResult{
         .destination_x = left,
         .destination_y = top,
-        .source_x      = static_cast<std::size_t>(left - bounds.x),
-        .source_y      = static_cast<std::size_t>(top - bounds.y),
+        .source_x      = static_cast<std::size_t>(left - padded_left),
+        .source_y      = static_cast<std::size_t>(top - padded_top),
         .width         = static_cast<std::size_t>(right - left),
         .height        = static_cast<std::size_t>(bottom - top),
     });
@@ -991,16 +1051,23 @@ clip_logo_bounds(const RasterBounds           &bounds,
     }
 }
 
-[[nodiscard]] MonochromeLogoAnalysis analyze_monochrome_logo(const DecodedImage &image)
+[[nodiscard]] MonochromeLogoAnalysis analyze_monochrome_logo(const DecodedImage &image,
+                                                               std::size_t         padding = 0U)
 {
-    const auto &pixels      = image.pixels();
+    const auto       &pixels = image.pixels();
+    const std::size_t inset =
+        (padding <= std::numeric_limits<std::size_t>::max() / 2U
+         && padding * 2U < pixels.width() && padding * 2U < pixels.height())
+            ? padding
+            : 0U;
     const auto  format      = pixels.format_info();
     const auto  maximum     = format.bits_per_channel == 16 ? 65535.0 : 255.0;
     bool        transparent = false;
     double      darkest     = 1.0;
     double      lightest    = 0.0;
-    for (std::size_t y = 0; y < pixels.height(); ++y) {
-        for (std::size_t x = 0; x < pixels.width(); ++x) {
+    // 跳过外围透明抗锯齿保护圈，仅扫描原始 Logo 主体区域，避免不透明单色图被误判为透明底。
+    for (std::size_t y = inset; y < pixels.height() - inset; ++y) {
+        for (std::size_t x = inset; x < pixels.width() - inset; ++x) {
             const auto alpha = format.has_alpha ? read_channel(pixels, x, y, 3) / maximum : 1.0;
             transparent      = transparent || alpha < 0.99;
             if (alpha < 0.03) {
@@ -1025,8 +1092,8 @@ clip_logo_bounds(const RasterBounds           &bounds,
 
     std::array<double, 4> corners;
     std::size_t           index = 0;
-    for (const auto y : {std::size_t(0), pixels.height() - 1}) {
-        for (const auto x : {std::size_t(0), pixels.width() - 1}) {
+    for (const auto y : {inset, pixels.height() - 1U - inset}) {
+        for (const auto x : {inset, pixels.width() - 1U - inset}) {
             corners[index++] = (read_channel(pixels, x, y, 0) + read_channel(pixels, x, y, 1)
                                 + read_channel(pixels, x, y, 2))
                                / (3.0 * maximum);
@@ -1045,6 +1112,7 @@ clip_logo_bounds(const RasterBounds           &bounds,
 struct PreparedLogo {
     CachedLogo             image;
     MonochromeLogoAnalysis analysis;
+    std::size_t            padding = 0U;
 };
 
 [[nodiscard]] LogoVerticalContentBounds analyze_vertical_content_bounds(const DecodedImage &image)
@@ -1110,14 +1178,16 @@ prepare_logo_raster(const NativeResolvedLogo &logo,
                     std::size_t               height,
                     InfoBarLogoRenderTiming  *timing = nullptr)
 {
-    const auto cache_key = make_logo_cache_key(logo, width, height);
-    const auto lookup    = logo_raster_cache().find(cache_key);
+    const std::size_t padding = logo.format == NativeLogoFormat::Svg ? kSvgAntiAliasPad : 0U;
+    const auto        cache_key = make_logo_cache_key(logo, width, height);
+    const auto        lookup    = logo_raster_cache().find(cache_key);
     if (lookup.image.has_value()) {
-        return ImageResult<PreparedLogo>::success({*lookup.image, lookup.analysis});
+        return ImageResult<PreparedLogo>::success({*lookup.image, lookup.analysis, padding});
     }
     const auto decode_started = SteadyClock::now();
-    auto rasterized = logo.format == NativeLogoFormat::Svg ? rasterize_svg(logo, width, height)
-                                                           : decode_raster_logo(logo);
+    auto       rasterized = logo.format == NativeLogoFormat::Svg
+                                ? rasterize_svg(logo, width, height, padding)
+                                : decode_raster_logo(logo);
     if (timing != nullptr) {
         timing->decode_microseconds = elapsed_microseconds(decode_started);
     }
@@ -1141,10 +1211,10 @@ prepare_logo_raster(const NativeResolvedLogo &logo,
         return ImageResult<PreparedLogo>::failure(resized.error());
     }
     auto       owned    = std::make_shared<DecodedImage>(std::move(resized).take_value());
-    const auto analysis = analyze_monochrome_logo(*owned);
+    const auto analysis = analyze_monochrome_logo(*owned, padding);
     logo_raster_cache().insert(
         cache_key, owned, analysis, cached_logo_storage_bytes(*owned), lookup.generation);
-    return ImageResult<PreparedLogo>::success({std::move(owned), analysis});
+    return ImageResult<PreparedLogo>::success({std::move(owned), analysis, padding});
 }
 
 [[nodiscard]] ImageResult<DecodedImage>
@@ -1354,10 +1424,11 @@ ImageResult<void> InfoBarLogoRenderer::render(DecodedImage                &desti
                 return ImageResult<void>::failure(prepared.error());
             }
         }
-        const auto &scaled = prepared.value().image;
+        const auto &scaled  = prepared.value().image;
+        const auto  padding = prepared.value().padding;
 
         const auto clipped =
-            clip_logo_bounds(bounds.value(), logo.clip_bounds, destination.pixels());
+            clip_logo_bounds(bounds.value(), padding, logo.clip_bounds, destination.pixels());
         if (!clipped.succeeded()) {
             return ImageResult<void>::failure(clipped.error());
         }

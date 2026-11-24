@@ -1722,11 +1722,23 @@ clip_primitive_bounds(const NativeContentPixelRect &bounds,
     if (!try_round_to_int64(bounds.x, bounds_x) || !try_round_to_int64(bounds.y, bounds_y)
         || !try_round_to_int64(bounds.width, bounds_width)
         || !try_round_to_int64(bounds.height, bounds_height)
-        || !try_ceil_to_int64(clip_bounds.x, clip_left)
-        || !try_ceil_to_int64(clip_bounds.y, clip_top)
-        || !try_floor_to_int64(clip_bounds.x + clip_bounds.width, clip_right)
-        || !try_floor_to_int64(clip_bounds.y + clip_bounds.height, clip_bottom) || bounds_width <= 0
-        || bounds_height <= 0 || bounds_x > std::numeric_limits<std::int64_t>::max() - bounds_width
+        || !try_floor_to_int64(clip_bounds.x, clip_left)
+        || !try_floor_to_int64(clip_bounds.y, clip_top)
+        || !try_ceil_to_int64(clip_bounds.x + clip_bounds.width, clip_right)
+        || !try_ceil_to_int64(clip_bounds.y + clip_bounds.height, clip_bottom) || bounds_width <= 0
+        || bounds_height <= 0) {
+        return ImageResult<std::optional<PixelRect>>::failure(ImageError{
+            .code = ImageErrorCode::InvalidInput,
+            .message =
+                "Primitive Connector bounds cannot be converted to a safe physical rectangle.",
+        });
+    }
+
+    // 尺寸就近取整后对齐原始浮点矩形中心，确保与外扩裁切口径完全兼容。
+    const auto centered_x = bounds.x + (bounds.width - static_cast<double>(bounds_width)) * 0.5;
+    const auto centered_y = bounds.y + (bounds.height - static_cast<double>(bounds_height)) * 0.5;
+    if (!try_round_to_int64(centered_x, bounds_x) || !try_round_to_int64(centered_y, bounds_y)
+        || bounds_x > std::numeric_limits<std::int64_t>::max() - bounds_width
         || bounds_y > std::numeric_limits<std::int64_t>::max() - bounds_height) {
         return ImageResult<std::optional<PixelRect>>::failure(ImageError{
             .code = ImageErrorCode::InvalidInput,

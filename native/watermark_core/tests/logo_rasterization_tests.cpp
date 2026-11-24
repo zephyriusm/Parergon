@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -513,8 +514,8 @@ rgb16_channel_at(const DecodedImage &image, std::size_t x, std::size_t y, std::s
             auto       expected_clip   = base.clip_bounds;
             clip.*member               = value;
             clip.*size_member          = 3;
-            expected_clip.*member      = value == 0.5 ? 1 : 0;
-            expected_clip.*size_member = 2;
+            expected_clip.*member      = value == 0.5 ? 0 : -1;
+            expected_clip.*size_member = 4;
             if (!matches_integer_rectangle(base.bounds, clip, base.bounds, expected_clip)) {
                 return false;
             }
@@ -533,7 +534,7 @@ rgb16_channel_at(const DecodedImage &image, std::size_t x, std::size_t y, std::s
             auto clip             = base.clip_bounds;
             auto expected_clip    = base.clip_bounds;
             clip.*member          = value;
-            expected_clip.*member = value == 3.5 ? 3 : 4;
+            expected_clip.*member = value == 3.5 ? 4 : 5;
             if (!matches_integer_rectangle(base.bounds, clip, base.bounds, expected_clip)) {
                 return false;
             }
@@ -1022,6 +1023,246 @@ rgb16_channel_at(const DecodedImage &image, std::size_t x, std::size_t y, std::s
     return !InfoBarLogoRenderer::render(repeated, logo).succeeded();
 }
 
+[[nodiscard]] bool preserves_svg_edges_with_outward_clip_and_anti_alias_pad()
+{
+    InfoBarLogoRenderer::invalidate_cache();
+
+    // Case A: Tight fractional clip matching a boundary-flush circle keeps symmetric edges and smooth AA.
+    TemporaryPngLogo circle_fixture("watermark_logo_circle_tight_clip.svg");
+    if (!write_svg_fixture(
+            circle_fixture.path(),
+            R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><circle cx="512" cy="512" r="512" fill="#d72f29"/></svg>)svg")) {
+        return false;
+    }
+    for (const auto rect : {NativeContentPixelRect{10.6, 10.3, 56.6, 56.6},
+                            NativeContentPixelRect{10.5, 10.5, 56.5, 56.5}}) {
+        NativeLogoInfoBarItem logo{
+            .id          = "circle-tight",
+            .bounds      = rect,
+            .clip_bounds = rect,
+            .logo        = {.asset_id       = "test.circle",
+                            .resource_path  = circle_fixture.path().string(),
+                            .format         = NativeLogoFormat::Svg,
+                            .intrinsic_size = {1024.0, 1024.0},
+                            .preserve_color = true},
+        };
+        auto canvas = make_white_canvas({96, 96});
+        if (!InfoBarLogoRenderer::render(canvas, logo).succeeded()) {
+            return false;
+        }
+        std::size_t min_x = 96;
+        std::size_t max_x = 0;
+        std::size_t min_y = 96;
+        std::size_t max_y = 0;
+        for (std::size_t y = 0; y < 96; ++y) {
+            for (std::size_t x = 0; x < 96; ++x) {
+                const auto pixel = rgb_at(canvas, x, y);
+                if (pixel[0] < 254 || pixel[1] < 254 || pixel[2] < 254) {
+                    min_x = std::min(min_x, x);
+                    max_x = std::max(max_x, x);
+                    min_y = std::min(min_y, y);
+                    max_y = std::max(max_y, y);
+                }
+            }
+        }
+        if (max_x < min_x || max_y < min_y || (max_x - min_x + 1) != 57U
+            || (max_y - min_y + 1) != 57U) {
+            std::fprintf(stderr,
+                         "Case A bbox failed: x=[%zu,%zu] y=[%zu,%zu]\n",
+                         min_x,
+                         max_x,
+                         min_y,
+                         max_y);
+            return false;
+        }
+        int  solid_right_edge_pixels = 0;
+        bool has_right_aa_transition = false;
+        int  solid_top_edge_pixels   = 0;
+        bool has_top_aa_transition   = false;
+        for (std::size_t y = min_y; y <= max_y; ++y) {
+            const auto left_px  = rgb_at(canvas, min_x, y);
+            const auto right_px = rgb_at(canvas, max_x, y);
+            for (std::size_t ch = 0; ch < 3; ++ch) {
+                if (std::abs(static_cast<int>(left_px[ch]) - static_cast<int>(right_px[ch])) > 8) {
+                    std::fprintf(stderr,
+                                 "Case A left/right asymmetry at y=%zu: left=(%u,%u,%u) "
+                                 "right=(%u,%u,%u)\n",
+                                 y,
+                                 left_px[0],
+                                 left_px[1],
+                                 left_px[2],
+                                 right_px[0],
+                                 right_px[1],
+                                 right_px[2]);
+                    return false;
+                }
+            }
+            if (right_px[0] >= 210 && right_px[1] <= 55) {
+                ++solid_right_edge_pixels;
+            }
+            if (right_px[1] >= 80 && right_px[1] <= 235) {
+                has_right_aa_transition = true;
+            }
+        }
+        for (std::size_t x = min_x; x <= max_x; ++x) {
+            const auto top_px    = rgb_at(canvas, x, min_y);
+            const auto bottom_px = rgb_at(canvas, x, max_y);
+            for (std::size_t ch = 0; ch < 3; ++ch) {
+                if (std::abs(static_cast<int>(top_px[ch]) - static_cast<int>(bottom_px[ch])) > 8) {
+                    std::fprintf(stderr,
+                                 "Case A top/bottom asymmetry at x=%zu: top=(%u,%u,%u) "
+                                 "bottom=(%u,%u,%u)\n",
+                                 x,
+                                 top_px[0],
+                                 top_px[1],
+                                 top_px[2],
+                                 bottom_px[0],
+                                 bottom_px[1],
+                                 bottom_px[2]);
+                    return false;
+                }
+            }
+            if (top_px[0] >= 210 && top_px[1] <= 55) {
+                ++solid_top_edge_pixels;
+            }
+            if (top_px[1] >= 80 && top_px[1] <= 235) {
+                has_top_aa_transition = true;
+            }
+        }
+        if (solid_right_edge_pixels > 5 || !has_right_aa_transition || solid_top_edge_pixels > 5
+            || !has_top_aa_transition) {
+            std::fprintf(stderr,
+                         "Case A AA check failed: solidR=%d aaR=%d solidT=%d aaT=%d\n",
+                         solid_right_edge_pixels,
+                         has_right_aa_transition ? 1 : 0,
+                         solid_top_edge_pixels,
+                         has_top_aa_transition ? 1 : 0);
+            return false;
+        }
+    }
+
+    // Case B: The 1px transparent AA pad catches slight overshoot while honoring tight explicit clips.
+    TemporaryPngLogo bleed_fixture("watermark_logo_bleed_pad.svg");
+    if (!write_svg_fixture(
+            bleed_fixture.path(),
+            R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><rect x="-0.5" y="-0.5" width="11" height="11" fill="#000000"/></svg>)svg")) {
+        return false;
+    }
+    {
+        NativeLogoInfoBarItem logo{
+            .id          = "bleed-open-clip",
+            .bounds      = {4, 4, 10, 10},
+            .clip_bounds = {0, 0, 20, 20},
+            .logo        = {.asset_id       = "test.bleed",
+                            .resource_path  = bleed_fixture.path().string(),
+                            .format         = NativeLogoFormat::Svg,
+                            .intrinsic_size = {10.0, 10.0},
+                            .preserve_color = true},
+        };
+        auto canvas = make_white_canvas({20, 20});
+        if (!InfoBarLogoRenderer::render(canvas, logo).succeeded()) {
+            return false;
+        }
+        if (rgb_at(canvas, 3, 8)[0] >= 200 || rgb_at(canvas, 14, 8)[0] >= 200
+            || rgb_at(canvas, 8, 3)[0] >= 200 || rgb_at(canvas, 8, 14)[0] >= 200
+            || rgb_at(canvas, 2, 8) != std::array<unsigned char, 3>{255, 255, 255}
+            || rgb_at(canvas, 15, 8) != std::array<unsigned char, 3>{255, 255, 255}
+            || rgb_at(canvas, 8, 2) != std::array<unsigned char, 3>{255, 255, 255}
+            || rgb_at(canvas, 8, 15) != std::array<unsigned char, 3>{255, 255, 255}) {
+            std::fprintf(stderr,
+                         "Case B open-clip failed: (3,8)=%u (14,8)=%u (8,3)=%u (8,14)=%u "
+                         "(2,8)=%u (15,8)=%u\n",
+                         rgb_at(canvas, 3, 8)[0],
+                         rgb_at(canvas, 14, 8)[0],
+                         rgb_at(canvas, 8, 3)[0],
+                         rgb_at(canvas, 8, 14)[0],
+                         rgb_at(canvas, 2, 8)[0],
+                         rgb_at(canvas, 15, 8)[0]);
+            return false;
+        }
+        logo.clip_bounds = {4, 4, 10, 10};
+        canvas           = make_white_canvas({20, 20});
+        if (!InfoBarLogoRenderer::render(canvas, logo).succeeded()) {
+            return false;
+        }
+        if (rgb_at(canvas, 3, 8) != std::array<unsigned char, 3>{255, 255, 255}
+            || rgb_at(canvas, 14, 8) != std::array<unsigned char, 3>{255, 255, 255}
+            || rgb_at(canvas, 8, 3) != std::array<unsigned char, 3>{255, 255, 255}
+            || rgb_at(canvas, 8, 14) != std::array<unsigned char, 3>{255, 255, 255}
+            || rgb_at(canvas, 8, 8) != std::array<unsigned char, 3>{0, 0, 0}) {
+            std::fprintf(stderr, "Case B tight-clip failed\n");
+            return false;
+        }
+    }
+
+    // Case C: The 1px transparent AA pad does not misclassify opaque monochrome SVGs as transparent.
+    TemporaryPngLogo opaque_mono_fixture("watermark_logo_opaque_mono_pad.svg");
+    if (!write_svg_fixture(
+            opaque_mono_fixture.path(),
+            R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect x="0" y="0" width="20" height="20" fill="#ffffff"/><rect x="6" y="6" width="8" height="8" fill="#000000"/></svg>)svg")) {
+        return false;
+    }
+    {
+        NativeLogoInfoBarItem logo{
+            .id          = "opaque-mono",
+            .bounds      = {0, 0, 20, 20},
+            .clip_bounds = {0, 0, 20, 20},
+            .logo        = {.asset_id        = "test.opaque.mono",
+                            .resource_path   = opaque_mono_fixture.path().string(),
+                            .format          = NativeLogoFormat::Svg,
+                            .intrinsic_size  = {20.0, 20.0},
+                            .tint_color      = NativeArgbColor{255, 0, 0, 255},
+                            .auto_foreground = true,
+                            .preserve_color  = false},
+        };
+        const auto supports = InfoBarLogoRenderer::supports_auto_foreground(logo);
+        if (!supports.succeeded() || !supports.value()) {
+            return false;
+        }
+        auto black_canvas = make_white_canvas({20, 20});
+        for (std::size_t y = 0; y < black_canvas.pixels().height(); ++y) {
+            std::fill(black_canvas.pixels().row(y).begin(),
+                      black_canvas.pixels().row(y).end(),
+                      std::byte{0});
+        }
+        if (!InfoBarLogoRenderer::render(black_canvas, logo).succeeded()) {
+            return false;
+        }
+        const auto corner = rgb_at(black_canvas, 1, 1);
+        const auto center = rgb_at(black_canvas, 10, 10);
+        if (corner[0] > 10 || corner[1] > 10 || corner[2] > 10 || center[0] > 10
+            || center[1] > 10 || center[2] < 245) {
+            std::fprintf(stderr,
+                         "Case C failed: corner=(%u,%u,%u) center=(%u,%u,%u)\n",
+                         corner[0],
+                         corner[1],
+                         corner[2],
+                         center[0],
+                         center[1],
+                         center[2]);
+            return false;
+        }
+    }
+
+    // Case D: measure_vertical_content_bounds remains unpadded so vertical fill ratios stay exact.
+    const auto vertical = InfoBarLogoRenderer::measure_vertical_content_bounds(NativeResolvedLogo{
+        .asset_id       = "test.circle.measure",
+        .resource_path  = circle_fixture.path().string(),
+        .format         = NativeLogoFormat::Svg,
+        .intrinsic_size = {1024.0, 1024.0},
+    });
+    if (!vertical.succeeded() || std::abs(vertical.value().top - 0.0) > 0.000001
+        || std::abs(vertical.value().bottom - 1.0) > 0.000001) {
+        std::fprintf(stderr,
+                     "Case D failed: ok=%d top=%f bottom=%f\n",
+                     vertical.succeeded() ? 1 : 0,
+                     vertical.succeeded() ? vertical.value().top : -1.0,
+                     vertical.succeeded() ? vertical.value().bottom : -1.0);
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 int main(int argument_count, char *arguments[])
@@ -1095,6 +1336,10 @@ int main(int argument_count, char *arguments[])
 
     if (!measures_16_bit_content_with_and_without_transparency()) {
         return 15;
+    }
+
+    if (!preserves_svg_edges_with_outward_clip_and_anti_alias_pad()) {
+        return 20;
     }
 
     return 0;
