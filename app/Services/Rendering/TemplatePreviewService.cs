@@ -29,8 +29,14 @@ public sealed class TemplatePreviewService(
     TemplateDefinitionEvaluator evaluator,
     ContainerNativePlanBuilder plans,
     ContainerNativeRenderer renderer,
-    TemplateDocumentSerializer serializer) : ITemplatePreviewService
+    TemplateDocumentSerializer serializer,
+    PreviewPerformanceDiagnostics? diagnostics = null) : ITemplatePreviewService
 {
+    private const int MaxCachedSources = 8;
+
+    private static readonly StringComparer PathComparer =
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
     private readonly ImageService _images = images ?? throw new ArgumentNullException(nameof(images));
 
     private readonly TemplateDefinitionEvaluator _evaluator =
@@ -41,6 +47,23 @@ public sealed class TemplatePreviewService(
 
     private readonly TemplateDocumentSerializer _serializer =
         serializer ?? throw new ArgumentNullException(nameof(serializer));
+
+    private readonly PreviewPerformanceDiagnostics _diagnostics =
+        diagnostics ?? PreviewPerformanceDiagnostics.Disabled;
+
+    private readonly object                        _sourceLock = new();
+    private readonly LinkedList<CachedSourceEntry> _sourceLru  = new();
+
+    internal int CachedSourceCount
+    {
+        get
+        {
+            lock (_sourceLock)
+            {
+                return _sourceLru.Count;
+            }
+        }
+    }
 
     public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath,
         double? outputPpi = null,
@@ -71,36 +94,71 @@ public sealed class TemplatePreviewService(
         var capturedPath = Path.GetFullPath(photoPath);
         return Task.Run(() =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            ContainerNativeRenderer.EnsureTemplateNativeContract();
-            var source = _images.Open(capturedPath);
-            if (metadataOverride is not null)
+            using var operation = _diagnostics.Start("studio-preview", captured.ContentHash);
+            using var scope     = operation?.Enter("worker");
+            try
             {
-                source = source.WithMetadata(metadataOverride.ApplyTo(source.Metadata));
-            }
-
-            if (!string.IsNullOrWhiteSpace(source.Metadata.ReadError))
-            {
-                throw new ContainerLayoutException("source.metadata", source.Metadata.ReadError);
-            }
-
-            var oriented = PreviewImageGeometry.GetOrientedPixelSize(source);
-            var output   = new ContainerOutputContext(oriented, oriented, outputPpi);
-            var plan     = BuildPlan(captured, source, output, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            var bitmap = _renderer.RenderPreview(plan, source, previewLongEdge, cancellationToken);
-            if (cancellationToken.IsCancellationRequested)
-            {
-                bitmap.Dispose();
                 cancellationToken.ThrowIfCancellationRequested();
-            }
+                ContainerNativeRenderer.EnsureTemplateNativeContract();
+                LoadedImage source;
+                using (PreviewTimingOperation.MeasureCurrent("source_load"))
+                {
+                    source = OpenCachedSource(capturedPath);
+                    if (metadataOverride is not null)
+                    {
+                        source = source.WithMetadata(metadataOverride.ApplyTo(source.Metadata));
+                    }
+                }
 
-            return new TemplatePreviewResult(bitmap, plan, source);
+                if (!string.IsNullOrWhiteSpace(source.Metadata.ReadError))
+                {
+                    throw new ContainerLayoutException("source.metadata", source.Metadata.ReadError);
+                }
+
+                var oriented = PreviewImageGeometry.GetOrientedPixelSize(source);
+                var output   = new ContainerOutputContext(oriented, oriented, outputPpi);
+                ContainerNativePlan plan;
+                using (PreviewTimingOperation.MeasureCurrent("evaluate_plan"))
+                {
+                    plan = BuildPlanCore(captured, source, output, previewLongEdge, cancellationToken);
+                }
+
+                operation?.SetSource(oriented, _renderer.SelectProxyLevel(plan, previewLongEdge));
+                cancellationToken.ThrowIfCancellationRequested();
+                WriteableBitmap bitmap;
+                using (PreviewTimingOperation.MeasureCurrent("render_preview"))
+                {
+                    bitmap = _renderer.RenderPreview(plan, source, previewLongEdge, cancellationToken);
+                }
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    bitmap.Dispose();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                operation?.Complete("committed");
+                return new TemplatePreviewResult(bitmap, plan, source);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                operation?.Complete("canceled");
+                throw;
+            }
+            catch (Exception exception)
+            {
+                operation?.Complete("failed", exception);
+                throw;
+            }
         }, cancellationToken);
     }
 
     public ContainerNativePlan BuildPlan(TemplateSnapshot snapshot, LoadedImage source, ContainerOutputContext output,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        BuildPlanCore(snapshot, source, output, previewLongEdgeHint: null, cancellationToken);
+
+    internal ContainerNativePlan BuildPlanCore(TemplateSnapshot snapshot, LoadedImage source,
+        ContainerOutputContext output, int? previewLongEdgeHint, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(output);
@@ -121,13 +179,88 @@ public sealed class TemplatePreviewService(
         ValidateBudget(plan);
         if (evaluated.AutomaticForegrounds.Count != 0)
         {
-            var painted =
-                TemplateAutomaticForegroundResolver.Resolve(evaluated, plan, source, _renderer, cancellationToken);
+            var painted = TemplateAutomaticForegroundResolver.Resolve(evaluated, plan, source, _renderer,
+                cancellationToken, previewLongEdgeHint);
             cancellationToken.ThrowIfCancellationRequested();
             plan = _plans.Build(painted, output);
         }
 
         return plan with { Occurrences = evaluated.Occurrences };
+    }
+
+    private LoadedImage OpenCachedSource(string fullPath)
+    {
+        var file = new FileInfo(fullPath);
+        if (file.Exists)
+        {
+            var key = new SourceCacheKey(fullPath, file.Length, file.LastWriteTimeUtc.Ticks);
+            lock (_sourceLock)
+            {
+                EvictStaleSourceVersionsLocked(fullPath, key.Length, key.LastWriteUtcTicks);
+                var existing = FindSourceNodeLocked(key);
+                if (existing is not null)
+                {
+                    _sourceLru.Remove(existing);
+                    _sourceLru.AddFirst(existing);
+                    return existing.Value.Source;
+                }
+            }
+        }
+
+        var loaded    = _images.Open(fullPath);
+        var afterFile = new FileInfo(fullPath);
+        if (afterFile.Exists && string.IsNullOrWhiteSpace(loaded.Metadata.ReadError))
+        {
+            var finalKey = new SourceCacheKey(fullPath, afterFile.Length, afterFile.LastWriteTimeUtc.Ticks);
+            lock (_sourceLock)
+            {
+                EvictStaleSourceVersionsLocked(fullPath, finalKey.Length, finalKey.LastWriteUtcTicks);
+                var existing = FindSourceNodeLocked(finalKey);
+                if (existing is not null)
+                {
+                    _sourceLru.Remove(existing);
+                    _sourceLru.AddFirst(existing);
+                    return existing.Value.Source;
+                }
+
+                _sourceLru.AddFirst(new CachedSourceEntry(finalKey, loaded));
+                while (_sourceLru.Count > MaxCachedSources)
+                {
+                    _sourceLru.RemoveLast();
+                }
+            }
+        }
+
+        return loaded;
+    }
+
+    private LinkedListNode<CachedSourceEntry>? FindSourceNodeLocked(SourceCacheKey key)
+    {
+        for (var node = _sourceLru.First; node is not null; node = node.Next)
+        {
+            if (node.Value.Key.Equals(key))
+            {
+                return node;
+            }
+        }
+
+        return null;
+    }
+
+    private void EvictStaleSourceVersionsLocked(string fullPath, long length, long lastWriteUtcTicks)
+    {
+        for (var node = _sourceLru.First; node is not null;)
+        {
+            var next = node.Next;
+            var key  = node.Value.Key;
+            if (PathComparer.Equals(key.FullPath, fullPath)
+                && (key.Length != length || key.LastWriteUtcTicks != lastWriteUtcTicks))
+            {
+                _sourceLru.Remove(node);
+            }
+
+            node = next;
+        }
     }
 
     private static void ValidateBudget(ContainerNativePlan plan)
@@ -140,4 +273,18 @@ public sealed class TemplatePreviewService(
                 "The canvas exceeds the 64 megapixel preview layout budget.");
         }
     }
+
+    private readonly record struct SourceCacheKey(string FullPath, long Length, long LastWriteUtcTicks)
+        : IEquatable<SourceCacheKey>
+    {
+        public bool Equals(SourceCacheKey other) =>
+            PathComparer.Equals(FullPath, other.FullPath)
+            && Length == other.Length
+            && LastWriteUtcTicks == other.LastWriteUtcTicks;
+
+        public override int GetHashCode() => HashCode.Combine(PathComparer.GetHashCode(FullPath), Length,
+            LastWriteUtcTicks);
+    }
+
+    private sealed record CachedSourceEntry(SourceCacheKey Key, LoadedImage Source);
 }

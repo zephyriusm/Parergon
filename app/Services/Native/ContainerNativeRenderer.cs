@@ -15,12 +15,67 @@ namespace Parergon.App.Services.Native;
 /// </summary>
 public sealed class ContainerNativeRenderer(
     NativeRenderContractSerializer serializer,
-    NativeImageExportWriter exporter)
+    NativeImageExportWriter exporter,
+    PreviewPerformanceDiagnostics? diagnostics = null,
+    PreviewLevelSelector? levelSelector = null) : IDisposable
 {
+    private const int  MaxCachedProxies    = 4;
+    private const long MaxCachedProxyBytes = 128L * 1024 * 1024;
+
+    private static readonly StringComparer PathComparer =
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
     private readonly NativeRenderContractSerializer _serializer =
         serializer ?? throw new ArgumentNullException(nameof(serializer));
 
     private readonly NativeImageExportWriter _exporter = exporter ?? throw new ArgumentNullException(nameof(exporter));
+
+    private readonly PreviewPerformanceDiagnostics _diagnostics =
+        diagnostics ?? PreviewPerformanceDiagnostics.Disabled;
+
+    private readonly PreviewLevelSelector _levelSelector =
+        levelSelector ?? new PreviewLevelSelector(new PreviewQualitySettings());
+
+    private readonly object                         _proxyLock = new();
+    private readonly LinkedList<CachedProxyEntry>   _proxyLru  = new();
+    private          long                           _cachedProxyBytes;
+    private          int                            _proxyCreationCount;
+    private          bool                           _disposed;
+
+    internal bool? LayeredPreviewOverride
+    {
+        get;
+        set;
+    }
+
+    internal bool UseLayeredPreview =>
+        LayeredPreviewOverride
+        ?? ParseLayeredPreviewSetting(Environment.GetEnvironmentVariable("PARERGON_PREVIEW_LAYERS"));
+
+    internal static bool ParseLayeredPreviewSetting(string? value)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return true;
+        }
+
+        return !string.Equals(trimmed, "0", StringComparison.Ordinal)
+               && !string.Equals(trimmed, "false", StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal int ProxyCreationCount => Volatile.Read(ref _proxyCreationCount);
+
+    internal int CachedProxyCount
+    {
+        get
+        {
+            lock (_proxyLock)
+            {
+                return _proxyLru.Count;
+            }
+        }
+    }
 
     public WriteableBitmap RenderPreview(ContainerNativePlan plan, LoadedImage source,
         CancellationToken cancellationToken = default)
@@ -30,6 +85,36 @@ public sealed class ContainerNativeRenderer(
 
     public WriteableBitmap RenderPreview(ContainerNativePlan plan, LoadedImage source, int maximumLongEdge,
         CancellationToken cancellationToken = default)
+    {
+        return RenderPreviewCore(plan, source, maximumLongEdge, preferredProxyLevel: null, recordDiagnostics: true,
+            cancellationToken);
+    }
+
+    internal PreviewProxyLevel SelectProxyLevel(ContainerNativePlan plan, int maximumLongEdge)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        if (maximumLongEdge <= 0 || plan.Composition.Photo is null)
+        {
+            return PreviewProxyLevel.Original;
+        }
+
+        var canvasLongEdge = Math.Max(plan.Composition.Layout.CanvasSize.Width,
+            plan.Composition.Layout.CanvasSize.Height);
+        var sourceLongEdge = Math.Max(plan.OutputContext.OrientedSourceSize.Width,
+            plan.OutputContext.OrientedSourceSize.Height);
+        if (canvasLongEdge <= 0 || sourceLongEdge <= 0 || canvasLongEdge <= maximumLongEdge)
+        {
+            return PreviewProxyLevel.Original;
+        }
+
+        var requiredLongEdge = Math.Min(maximumLongEdge, sourceLongEdge);
+        var requirement = new PreviewResolutionRequirement(true, (double)maximumLongEdge / canvasLongEdge,
+            requiredLongEdge, requiredLongEdge, requiredLongEdge);
+        return _levelSelector.Select(requirement, sourceLongEdge, currentLevel: null);
+    }
+
+    internal WriteableBitmap RenderPreviewCore(ContainerNativePlan plan, LoadedImage source, int maximumLongEdge,
+        PreviewProxyLevel? preferredProxyLevel, bool recordDiagnostics, CancellationToken cancellationToken)
     {
         ValidateSource(plan, source);
         cancellationToken.ThrowIfCancellationRequested();
@@ -48,19 +133,36 @@ public sealed class ContainerNativeRenderer(
             throw new ArgumentOutOfRangeException(nameof(maximumLongEdge));
         }
 
-        var composition = _serializer.SerializeCompositionUtf8(ContainerPreviewCompositionScaler.Scale(
-            plan.Composition, maximumLongEdge, plan.OutputContext.OrientedSourceSize));
-        // Proxies apply the captured EXIF orientation and ICC conversion before
-        // consuming the already resolved composition. Display resolution does not enter layout.
-        using var proxy          = CreateOrientedProxy(source);
-        GCHandle  compositionPin = default;
+        var collectDiagnostics = recordDiagnostics && (_diagnostics.Enabled || PreviewTimingOperation.HasCurrent)
+                                 && PreviewTimingOperation.HasCurrent;
+
+        var effectiveLevel = maximumLongEdge <= 0 || plan.Composition.Photo is null
+            ? PreviewProxyLevel.Original
+            : preferredProxyLevel ?? SelectProxyLevel(plan, maximumLongEdge);
+
+        using var lease = AcquireProxyForRender(source, effectiveLevel, collectDiagnostics);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var proxySize = new RasterImageSize(checked((int)lease.Proxy.Width), checked((int)lease.Proxy.Height));
+        byte[] composition;
+        using (collectDiagnostics ? PreviewTimingOperation.MeasureCurrent("composition_scale_serialize") : default)
+        {
+            composition = _serializer.SerializeCompositionUtf8(
+                ContainerPreviewCompositionScaler.Scale(plan.Composition, maximumLongEdge, proxySize));
+        }
+
+        var useLayers      = UseLayeredPreview;
+        var compositionPin = default(GCHandle);
         try
         {
             compositionPin = GCHandle.Alloc(composition, GCHandleType.Pinned);
-            using var frame = proxy.CreateFrame(compositionPin.AddrOfPinnedObject(), (ulong)composition.Length,
-                false, out _);
+            using var frame = CreateNativeFrame(lease.Proxy, compositionPin.AddrOfPinnedObject(),
+                (ulong)composition.Length, useLayers, collectDiagnostics);
             cancellationToken.ThrowIfCancellationRequested();
-            return NativePreviewFrameBitmapBridge.Create(frame);
+            using (collectDiagnostics ? PreviewTimingOperation.MeasureCurrent("bitmap_copy") : default)
+            {
+                return NativePreviewFrameBitmapBridge.Create(frame);
+            }
         }
         finally
         {
@@ -71,7 +173,293 @@ public sealed class ContainerNativeRenderer(
         }
     }
 
-    private static ManagedNativePreviewProxy CreateOrientedProxy(LoadedImage source)
+    private static ManagedNativePreviewFrame CreateNativeFrame(ManagedNativePreviewProxy proxy,
+        IntPtr compositionPtr, ulong compositionSize, bool useLayers, bool collectDiagnostics)
+    {
+        if (!collectDiagnostics)
+        {
+            return proxy.CreateFrame(compositionPtr, compositionSize, useLayers, out _);
+        }
+
+        var frame = proxy.CreateDiagnosticFrame(compositionPtr, compositionSize, useLayers, out var diagnostics);
+        PreviewTimingOperation.RecordCurrentNative(diagnostics.ToTiming());
+        if (useLayers)
+        {
+            var layers = diagnostics.Preview.Layers;
+            PreviewTimingOperation.RecordCurrentLayers(new PreviewLayerTiming(
+                layers.BaseReused != 0,
+                layers.CachedPixelBytes,
+                layers.CachedBases,
+                layers.BaseRenderMicroseconds / 1000d,
+                layers.ContentRenderMicroseconds / 1000d));
+        }
+
+        return frame;
+    }
+
+    private ProxyLease AcquireProxyForRender(LoadedImage source, PreviewProxyLevel level, bool collectDiagnostics)
+    {
+        using (collectDiagnostics ? PreviewTimingOperation.MeasureCurrent("proxy_acquire") : default)
+        {
+            var lease = AcquireProxy(source, level);
+            if (collectDiagnostics)
+            {
+                PreviewTimingOperation.RecordCurrentProxyReuse(lease.Reused);
+            }
+
+            return lease;
+        }
+    }
+
+    private ProxyLease AcquireProxy(LoadedImage source, PreviewProxyLevel requestedLevel)
+    {
+        var fullPath    = Path.GetFullPath(source.SourcePath);
+        var orientation = (int)NativeImageOrientationMapper.Map(source.Metadata.Orientation);
+        var file        = new FileInfo(fullPath);
+
+        CachedProxyEntry?                hitEntry       = null;
+        List<ManagedNativePreviewProxy>? staleToDispose = null;
+        lock (_proxyLock)
+        {
+            if (_disposed)
+            {
+                return CreateEphemeralLease(source, requestedLevel);
+            }
+
+            if (file.Exists)
+            {
+                var length        = file.Length;
+                var lastWriteTick = file.LastWriteTimeUtc.Ticks;
+                EvictStaleFileVersionsLocked(fullPath, length, lastWriteTick, out staleToDispose);
+
+                var exactKey = new ProxyCacheKey(fullPath, length, lastWriteTick, source.Format, orientation,
+                    requestedLevel);
+                var hitNode = FindNodeLocked(exactKey);
+
+                // 若请求的不是原始分辨率且缓存中已有同文件更清晰代理，直接复用以避免二次解码。
+                if (hitNode is null && requestedLevel != PreviewProxyLevel.Original)
+                {
+                    hitNode = FindBestHigherResolutionNodeLocked(fullPath, length, lastWriteTick,
+                        source.Format, orientation, requestedLevel);
+                }
+
+                if (hitNode is not null)
+                {
+                    _proxyLru.Remove(hitNode);
+                    _proxyLru.AddFirst(hitNode);
+                    hitNode.Value.ActiveRentals++;
+                    hitEntry = hitNode.Value;
+                }
+            }
+        }
+
+        DisposeRange(staleToDispose);
+        if (hitEntry is not null)
+        {
+            return new ProxyLease(this, hitEntry, reused: true);
+        }
+
+        var created = CreateOrientedProxy(source, requestedLevel);
+        if (!file.Exists)
+        {
+            var transientEntry = new CachedProxyEntry(default, created, 0)
+            {
+                ActiveRentals = 1,
+                Evicted       = true,
+            };
+            return new ProxyLease(this, transientEntry, reused: false);
+        }
+
+        var                              entryKey       = new ProxyCacheKey(fullPath, file.Length, file.LastWriteTimeUtc.Ticks,
+            source.Format, orientation, requestedLevel);
+        var                              estimatedBytes = EstimateProxyBytes(created);
+        CachedProxyEntry?                selectedEntry  = null;
+        bool                             reused         = false;
+        ManagedNativePreviewProxy?       redundantProxy = null;
+        List<ManagedNativePreviewProxy>? evictedProxies = null;
+
+        lock (_proxyLock)
+        {
+            if (_disposed || estimatedBytes > MaxCachedProxyBytes)
+            {
+                selectedEntry = new CachedProxyEntry(entryKey, created, estimatedBytes)
+                {
+                    ActiveRentals = 1,
+                    Evicted       = true,
+                };
+            }
+            else
+            {
+                var existing = FindNodeLocked(entryKey);
+                if (existing is not null)
+                {
+                    redundantProxy = created;
+                    _proxyLru.Remove(existing);
+                    _proxyLru.AddFirst(existing);
+                    existing.Value.ActiveRentals++;
+                    selectedEntry = existing.Value;
+                    reused        = true;
+                }
+                else
+                {
+                    var entry = new CachedProxyEntry(entryKey, created, estimatedBytes)
+                    {
+                        ActiveRentals = 1,
+                    };
+                    _proxyLru.AddFirst(entry);
+                    _cachedProxyBytes += estimatedBytes;
+                    selectedEntry      = entry;
+
+                    while (_proxyLru.Count > MaxCachedProxies || _cachedProxyBytes > MaxCachedProxyBytes)
+                    {
+                        var tail = _proxyLru.Last;
+                        if (tail is null)
+                        {
+                            break;
+                        }
+
+                        _proxyLru.RemoveLast();
+                        _cachedProxyBytes  -= tail.Value.EstimatedBytes;
+                        tail.Value.Evicted  = true;
+                        if (tail.Value.ActiveRentals == 0)
+                        {
+                            evictedProxies ??= [];
+                            evictedProxies.Add(tail.Value.Proxy);
+                        }
+                    }
+                }
+            }
+        }
+
+        redundantProxy?.Dispose();
+        DisposeRange(evictedProxies);
+        return new ProxyLease(this, selectedEntry, reused);
+    }
+
+    private ProxyLease CreateEphemeralLease(LoadedImage source, PreviewProxyLevel level)
+    {
+        var proxy = CreateOrientedProxy(source, level);
+        var entry = new CachedProxyEntry(default, proxy, 0)
+        {
+            ActiveRentals = 1,
+            Evicted       = true,
+        };
+        return new ProxyLease(this, entry, reused: false);
+    }
+
+    private LinkedListNode<CachedProxyEntry>? FindNodeLocked(ProxyCacheKey key)
+    {
+        for (var node = _proxyLru.First; node is not null; node = node.Next)
+        {
+            if (node.Value.Key.Equals(key))
+            {
+                return node;
+            }
+        }
+
+        return null;
+    }
+
+    private LinkedListNode<CachedProxyEntry>? FindBestHigherResolutionNodeLocked(string fullPath, long length,
+        long lastWriteUtcTicks, ImageFileFormat format, int orientation, PreviewProxyLevel requestedLevel)
+    {
+        LinkedListNode<CachedProxyEntry>? best = null;
+        for (var node = _proxyLru.First; node is not null; node = node.Next)
+        {
+            var candidateKey = node.Value.Key;
+            if (!PathComparer.Equals(candidateKey.FullPath, fullPath)
+                || candidateKey.FileLength != length
+                || candidateKey.LastWriteUtcTicks != lastWriteUtcTicks
+                || candidateKey.Format != format
+                || candidateKey.Orientation != orientation)
+            {
+                continue;
+            }
+
+            if (candidateKey.Level != PreviewProxyLevel.Original && (int)candidateKey.Level < (int)requestedLevel)
+            {
+                continue;
+            }
+
+            if (best is null)
+            {
+                best = node;
+                continue;
+            }
+
+            // 优先匹配分辨率更接近需求档位的代理，避免不必要的高像素渲染成本。
+            var bestIsOriginal      = best.Value.Key.Level == PreviewProxyLevel.Original;
+            var candidateIsOriginal = candidateKey.Level == PreviewProxyLevel.Original;
+            if (bestIsOriginal && !candidateIsOriginal)
+            {
+                best = node;
+            }
+            else if (!bestIsOriginal && !candidateIsOriginal && (int)candidateKey.Level < (int)best.Value.Key.Level)
+            {
+                best = node;
+            }
+        }
+
+        return best;
+    }
+
+    private void EvictStaleFileVersionsLocked(string fullPath, long length, long lastWriteUtcTicks,
+        out List<ManagedNativePreviewProxy>? toDispose)
+    {
+        toDispose = null;
+        for (var node = _proxyLru.First; node is not null;)
+        {
+            var next = node.Next;
+            var key  = node.Value.Key;
+            if (PathComparer.Equals(key.FullPath, fullPath)
+                && (key.FileLength != length || key.LastWriteUtcTicks != lastWriteUtcTicks))
+            {
+                _proxyLru.Remove(node);
+                _cachedProxyBytes  -= node.Value.EstimatedBytes;
+                node.Value.Evicted  = true;
+                if (node.Value.ActiveRentals == 0)
+                {
+                    toDispose ??= [];
+                    toDispose.Add(node.Value.Proxy);
+                }
+            }
+
+            node = next;
+        }
+    }
+
+    private void ReleaseLease(CachedProxyEntry entry)
+    {
+        ManagedNativePreviewProxy? toDispose = null;
+        lock (_proxyLock)
+        {
+            entry.ActiveRentals = Math.Max(0, entry.ActiveRentals - 1);
+            if (entry.ActiveRentals == 0 && entry.Evicted)
+            {
+                toDispose = entry.Proxy;
+            }
+        }
+
+        toDispose?.Dispose();
+    }
+
+    private static void DisposeRange(List<ManagedNativePreviewProxy>? proxies)
+    {
+        if (proxies is null)
+        {
+            return;
+        }
+
+        foreach (var proxy in proxies)
+        {
+            proxy.Dispose();
+        }
+    }
+
+    private static long EstimateProxyBytes(ManagedNativePreviewProxy proxy) =>
+        (long)proxy.Width * proxy.Height * 4L;
+
+    private ManagedNativePreviewProxy CreateOrientedProxy(LoadedImage source, PreviewProxyLevel targetLevel)
     {
         var path = Encoding.UTF8.GetBytes(Path.GetFullPath(source.SourcePath));
         var pin  = GCHandle.Alloc(path, GCHandleType.Pinned);
@@ -87,11 +475,13 @@ public sealed class ContainerNativeRenderer(
                 },
                 Orientation        = NativeImageOrientationMapper.Map(source.Metadata.Orientation),
                 ColorConfiguration = NativePreviewColorConfiguration.SourceIccToSrgb,
-                TargetLongEdge     = (uint)PreviewProxyLevel.Original,
+                TargetLongEdge     = (uint)targetLevel,
                 SourcePathUtf8     = pin.AddrOfPinnedObject(),
                 SourcePathSize     = (ulong)path.Length,
             };
-            return ManagedNativePreviewProxyFactory.CreatePreviewProxy(in request);
+            var proxy = ManagedNativePreviewProxyFactory.CreatePreviewProxy(in request);
+            Interlocked.Increment(ref _proxyCreationCount);
+            return proxy;
         }
         finally
         {
@@ -122,6 +512,34 @@ public sealed class ContainerNativeRenderer(
     {
         EnsureNativeContract();
         _exporter.Write(CreateExportRequest(plan, source, output), source.Metadata.Orientation);
+    }
+
+    public void Dispose()
+    {
+        List<ManagedNativePreviewProxy>? toDispose = null;
+        lock (_proxyLock)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            foreach (var entry in _proxyLru)
+            {
+                entry.Evicted = true;
+                if (entry.ActiveRentals == 0)
+                {
+                    toDispose ??= [];
+                    toDispose.Add(entry.Proxy);
+                }
+            }
+
+            _proxyLru.Clear();
+            _cachedProxyBytes = 0;
+        }
+
+        DisposeRange(toDispose);
     }
 
     // Preview transports bare composition JSON, so its existing ABI cannot
@@ -171,6 +589,84 @@ public sealed class ContainerNativeRenderer(
         {
             throw new ContainerLayoutException("source.pixelSize",
                 "The source does not match the captured output context.");
+        }
+    }
+
+    private readonly record struct ProxyCacheKey(
+        string FullPath,
+        long FileLength,
+        long LastWriteUtcTicks,
+        ImageFileFormat Format,
+        int Orientation,
+        PreviewProxyLevel Level) : IEquatable<ProxyCacheKey>
+    {
+        public bool Equals(ProxyCacheKey other) =>
+            PathComparer.Equals(FullPath, other.FullPath)
+            && FileLength == other.FileLength
+            && LastWriteUtcTicks == other.LastWriteUtcTicks
+            && Format == other.Format
+            && Orientation == other.Orientation
+            && Level == other.Level;
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(FullPath, PathComparer);
+            hash.Add(FileLength);
+            hash.Add(LastWriteUtcTicks);
+            hash.Add(Format);
+            hash.Add(Orientation);
+            hash.Add(Level);
+            return hash.ToHashCode();
+        }
+    }
+
+    private sealed class CachedProxyEntry(
+        ProxyCacheKey key,
+        ManagedNativePreviewProxy proxy,
+        long estimatedBytes)
+    {
+        public ProxyCacheKey Key
+        {
+            get;
+        } = key;
+
+        public ManagedNativePreviewProxy Proxy
+        {
+            get;
+        } = proxy;
+
+        public long EstimatedBytes
+        {
+            get;
+        } = estimatedBytes;
+
+        public int ActiveRentals
+        {
+            get;
+            set;
+        }
+
+        public bool Evicted
+        {
+            get;
+            set;
+        }
+    }
+
+    private sealed class ProxyLease(ContainerNativeRenderer owner, CachedProxyEntry entry, bool reused) : IDisposable
+    {
+        private int _released;
+
+        public ManagedNativePreviewProxy Proxy => entry.Proxy;
+        public bool                      Reused => reused;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _released, 1) == 0)
+            {
+                owner.ReleaseLease(entry);
+            }
         }
     }
 }

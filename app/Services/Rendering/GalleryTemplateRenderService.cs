@@ -1,3 +1,4 @@
+using Avalonia.Media.Imaging;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
@@ -59,7 +60,8 @@ public sealed class GalleryTemplateRenderService(
     TemplatePreviewService previews,
     ContainerNativeRenderer renderer,
     TemplateDocumentSerializer serializer,
-    OutputPathPlanner pathPlanner) : IGalleryTemplateRenderService
+    OutputPathPlanner pathPlanner,
+    PreviewPerformanceDiagnostics? diagnostics = null) : IGalleryTemplateRenderService
 {
     private readonly ImageService            _images   = images ?? throw new ArgumentNullException(nameof(images));
     private readonly TemplatePreviewService  _previews = previews ?? throw new ArgumentNullException(nameof(previews));
@@ -69,6 +71,9 @@ public sealed class GalleryTemplateRenderService(
         serializer ?? throw new ArgumentNullException(nameof(serializer));
 
     private readonly OutputPathPlanner _paths = pathPlanner ?? throw new ArgumentNullException(nameof(pathPlanner));
+
+    private readonly PreviewPerformanceDiagnostics _diagnostics =
+        diagnostics ?? PreviewPerformanceDiagnostics.Disabled;
 
     public Task<GalleryPhotoValidationResult> ValidateAsync(GalleryPhotoRenderInput input,
         CancellationToken cancellationToken = default)
@@ -88,15 +93,39 @@ public sealed class GalleryTemplateRenderService(
         var captured = Capture(input);
         return Task.Run(() =>
         {
-            var evaluated = Validate(captured, cancellationToken, ReusablePreviewSource(captured));
-            var bitmap = _renderer.RenderPreview(evaluated.Plan, evaluated.Source, previewLongEdge, cancellationToken);
-            if (cancellationToken.IsCancellationRequested)
+            using var operation = _diagnostics.Start("gallery-preview", captured.Snapshot.ContentHash);
+            using var scope     = operation?.Enter("worker");
+            try
             {
-                bitmap.Dispose();
-                cancellationToken.ThrowIfCancellationRequested();
-            }
+                var evaluated = Validate(captured, cancellationToken, ReusablePreviewSource(captured), previewLongEdge);
+                operation?.SetSource(evaluated.Plan.OutputContext.OrientedSourceSize,
+                    _renderer.SelectProxyLevel(evaluated.Plan, previewLongEdge));
+                WriteableBitmap bitmap;
+                using (PreviewTimingOperation.MeasureCurrent("render_preview"))
+                {
+                    bitmap = _renderer.RenderPreview(evaluated.Plan, evaluated.Source, previewLongEdge,
+                        cancellationToken);
+                }
 
-            return new TemplatePreviewResult(bitmap, evaluated.Plan, evaluated.Source);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    bitmap.Dispose();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                operation?.Complete("committed");
+                return new TemplatePreviewResult(bitmap, evaluated.Plan, evaluated.Source);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                operation?.Complete("canceled");
+                throw;
+            }
+            catch (Exception exception)
+            {
+                operation?.Complete("failed", exception);
+                throw;
+            }
         }, cancellationToken);
     }
 
@@ -166,15 +195,19 @@ public sealed class GalleryTemplateRenderService(
     }
 
     private GalleryPhotoValidationResult Validate(GalleryPhotoRenderInput input, CancellationToken cancellationToken,
-        LoadedImage? previewSource = null)
+        LoadedImage? previewSource = null, int? previewLongEdgeHint = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ContainerNativeRenderer.EnsureTemplateNativeContract();
-        var source = previewSource ?? _images.Open(input.SourcePath);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (input.MetadataOverride is { } metadata)
+        LoadedImage source;
+        using (PreviewTimingOperation.MeasureCurrent("source_load"))
         {
-            source = source.WithMetadata(metadata.ApplyTo(source.Metadata));
+            source = previewSource ?? _images.Open(input.SourcePath);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (input.MetadataOverride is { } metadata)
+            {
+                source = source.WithMetadata(metadata.ApplyTo(source.Metadata));
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(source.Metadata.ReadError))
@@ -183,8 +216,13 @@ public sealed class GalleryTemplateRenderService(
         }
 
         var size = PreviewImageGeometry.GetOrientedPixelSize(source);
-        var plan = _previews.BuildPlan(input.Snapshot, source, new ContainerOutputContext(size, size, input.OutputPpi),
-            cancellationToken);
+        ContainerNativePlan plan;
+        using (PreviewTimingOperation.MeasureCurrent("evaluate_plan"))
+        {
+            plan = _previews.BuildPlanCore(input.Snapshot, source,
+                new ContainerOutputContext(size, size, input.OutputPpi), previewLongEdgeHint, cancellationToken);
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         return new GalleryPhotoValidationResult(plan, source);
     }

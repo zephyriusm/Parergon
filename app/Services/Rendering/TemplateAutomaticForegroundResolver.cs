@@ -13,17 +13,23 @@ namespace Parergon.App.Services.Rendering;
 /// <summary>Scores declared reference boxes before any container decoration or content is painted.</summary>
 internal static class TemplateAutomaticForegroundResolver
 {
-    private static readonly ArgbColor Dark  = new(255, 0, 0, 0);
-    private static readonly ArgbColor Light = new(255, 255, 255, 255);
+    internal const           int       ContrastSampleLongEdge = 256;
+    private static readonly  ArgbColor Dark                   = new(255, 0, 0, 0);
+    private static readonly  ArgbColor Light                  = new(255, 255, 255, 255);
 
     public static ContainerPaintDocument Resolve(TemplateEvaluationResult evaluated, ContainerNativePlan plan,
-        LoadedImage source, ContainerNativeRenderer renderer, CancellationToken cancellationToken)
+        LoadedImage source, ContainerNativeRenderer renderer, CancellationToken cancellationToken,
+        int? previewLongEdgeHint = null)
     {
-        var              document   = evaluated.Document;
-        var              colors     = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
-        var              references = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
-        WriteableBitmap? photo      = null;
-        WriteableBitmap? background = null;
+        using var        timing              = PreviewTimingOperation.MeasureCurrent("auto_contrast");
+        var              preferredProxyLevel = previewLongEdgeHint is > 0
+            ? renderer.SelectProxyLevel(plan, previewLongEdgeHint.Value)
+            : (PreviewProxyLevel?)null;
+        var              document            = evaluated.Document;
+        var              colors              = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
+        var              references          = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
+        WriteableBitmap? photo               = null;
+        WriteableBitmap? background          = null;
         try
         {
             foreach (var (appearance, request) in evaluated.AutomaticForegrounds)
@@ -41,15 +47,21 @@ internal static class TemplateAutomaticForegroundResolver
                 {
                     if (request.Reference == ContrastReference.Photo)
                     {
-                        photo ??= renderer.RenderPreview(PhotoBase(plan), source, cancellationToken);
+                        photo ??= renderer.RenderPreviewCore(PhotoBase(plan), source, ContrastSampleLongEdge,
+                            preferredProxyLevel, recordDiagnostics: false, cancellationToken);
                         color =   Score(photo, new DuRect(0, 0, photo.PixelSize.Width, photo.PixelSize.Height));
                     }
                     else
                     {
-                        background ??= renderer.RenderPreview(PlacementBase(document, plan), source, cancellationToken);
-                        var rect = placement.Bounds.Intersect(plan.Layout.Canvas);
-                        var k    = plan.OutputContext.PixelsPerDu;
-                        color = Score(background, new DuRect(rect.X * k, rect.Y * k, rect.Width * k, rect.Height * k));
+                        background ??= renderer.RenderPreviewCore(PlacementBase(document, plan), source,
+                            ContrastSampleLongEdge, preferredProxyLevel, recordDiagnostics: false, cancellationToken);
+                        var rect   = placement.Bounds.Intersect(plan.Layout.Canvas);
+                        var scaleX = (double)background.PixelSize.Width / plan.Layout.CanvasPixelSize.Width;
+                        var scaleY = (double)background.PixelSize.Height / plan.Layout.CanvasPixelSize.Height;
+                        var k      = plan.OutputContext.PixelsPerDu;
+                        color = Score(background,
+                            new DuRect(rect.X * k * scaleX, rect.Y * k * scaleY, rect.Width * k * scaleX,
+                                rect.Height * k * scaleY));
                     }
 
                     references.Add(key, color);
