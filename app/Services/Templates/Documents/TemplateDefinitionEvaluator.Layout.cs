@@ -80,17 +80,18 @@ public sealed partial class TemplateDefinitionEvaluator
             switch (source)
             {
                 case TextNode text:
-                    var content = Text(text.Content, path + ".content");
+                    var labelText = ResolveLabelText(text.Label, text.Content);
+                    var content   = Text(text.Content, path + ".content", labelText);
                     if (content.HideNode || string.IsNullOrWhiteSpace(content.Value) &&
                         source.EmptyBehavior == EmptyBehavior.Collapse)
                     {
                         return Inactive(source, id);
                     }
 
-                    if (text.Label is { } label)
+                    if (text.Label is { } label && labelText is { Length: > 0 })
                     {
-                        return Labelled(label, content.Value, style, parent, source.NodeId, id, infoBarId, empty, path,
-                            labelColumn);
+                        return Labelled(label, labelText, content.Value, style, parent, source.NodeId, id, infoBarId,
+                            empty, path, labelColumn);
                     }
 
                     _leaves.Add(id, TextPaint(content.Value, style, id, infoBarId, path));
@@ -141,11 +142,47 @@ public sealed partial class TemplateDefinitionEvaluator
         private const double LabelMinimumWidth  = 75d / 35;
         private const double LabelMinimumHeight = 54d / 35;
 
+        private static string? ResolveLabelText(TextLabel? label, DesignTextContent content)
+        {
+            if (label is null)
+            {
+                return null;
+            }
+
+            if (label.Text.Length > 0)
+            {
+                return label.Text;
+            }
+
+            if (content.Segments is not [MetadataBinding binding])
+            {
+                return null;
+            }
+
+            return binding.Field switch
+            {
+                MetadataFieldNames.ExposureAperture => "F",
+                MetadataFieldNames.ExposureShutterSpeed => "S",
+                MetadataFieldNames.ExposureIso => "ISO",
+                MetadataFieldNames.ExposureFocalLength or MetadataFieldNames.ExposureFocalLength35mm => "FL",
+                MetadataFieldNames.ExposureCompensation => "EV",
+                MetadataFieldNames.CameraMake or MetadataFieldNames.CameraModel => "CAM",
+                MetadataFieldNames.LensMake or MetadataFieldNames.LensModel => "LENS",
+                MetadataFieldNames.CaptureDateTimeOriginal or MetadataFieldNames.CaptureOffsetTimeOriginal
+                    or MetadataFieldNames.CaptureSubSecTimeOriginal => "DATE",
+                MetadataFieldNames.GpsLatitude or MetadataFieldNames.GpsLongitude or MetadataFieldNames.GpsAltitude
+                    or MetadataFieldNames.GpsDirection => "GPS",
+                MetadataFieldNames.AuthorArtist or MetadataFieldNames.AuthorCopyright => "BY",
+                _ => null,
+            };
+        }
+
         /// <summary>
         /// A labelled text is one design object drawn as a caption and a value side by side. The object's own
         /// layout ID is the pair, so selection and highlighting cover both; the parts get derived IDs.
         /// </summary>
-        private EvaluatedNode Labelled(TextLabel label, string value, ResolvedStyle style, ResolvedStyle container,
+        private EvaluatedNode Labelled(TextLabel label, string labelText, string value, ResolvedStyle style,
+            ResolvedStyle container,
             string nodeId, string id,
             string infoBarId, LayoutEmptyBehavior empty, string path, double labelColumn)
         {
@@ -155,7 +192,7 @@ public sealed partial class TemplateDefinitionEvaluator
             var boxId     = Key(infoBarId, nodeId, 'x');
             _leaves.Add(valueId, TextPaint(value, style, valueId, infoBarId, path));
             _leaves.Add(captionId,
-                TextPaint(label.Text, CaptionStyle(style, container), captionId, infoBarId, path + ".label"));
+                TextPaint(labelText, CaptionStyle(style, container), captionId, infoBarId, path + ".label"));
             var outlined = label.Box == TextLabelBox.Outline;
             var box = new LayoutContainer(boxId)
             {
@@ -227,17 +264,17 @@ public sealed partial class TemplateDefinitionEvaluator
                 if (source.Children[index].Node is not TextNode
                     {
                         Enabled: true, Label: { Box: TextLabelBox.Outline } label
-                    } text)
+                    } text || ResolveLabelText(label, text.Content) is not { Length: > 0 } labelText)
                 {
                     continue;
                 }
 
                 var own         = Cascade(style, text.StyleId, text.TextStyle);
                 var captionPath = path + ".children[" + index + "].node.label";
-                var paint = TextPaint(label.Text, CaptionStyle(own, style), Key(infoBarId, text.NodeId, 'c'), infoBarId,
+                var paint = TextPaint(labelText, CaptionStyle(own, style), Key(infoBarId, text.NodeId, 'c'), infoBarId,
                     captionPath);
                 widest = Math.Max(widest,
-                    TextWidthDu(paint, label.Text, captionPath) + 2 * own.FontSize.Value * LabelPaddingX);
+                    TextWidthDu(paint, labelText, captionPath) + 2 * own.FontSize.Value * LabelPaddingX);
                 count++;
             }
 

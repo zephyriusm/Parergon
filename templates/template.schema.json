@@ -77,7 +77,7 @@
                         "textStyle": { "$ref": "#/definitions/textStyle" },
                         "layout": { "const": "horizontal" },
                         "gap": { "type": "number" },
-                        "mainAlign": { "enum": ["start", "center", "end"] },
+                        "mainAlign": { "enum": ["start", "center", "end", "spaceBetween"] },
                         "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
                         "separator": { "$ref": "#/definitions/separator" },
                         "asCard": { "type": "boolean" },
@@ -129,7 +129,7 @@
                         "textStyle": { "$ref": "#/definitions/textStyle" },
                         "layout": { "const": "vertical" },
                         "gap": { "type": "number" },
-                        "mainAlign": { "enum": ["start", "center", "end"] },
+                        "mainAlign": { "enum": ["start", "center", "end", "spaceBetween"] },
                         "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
                         "separator": { "$ref": "#/definitions/separator" },
                         "asCard": { "type": "boolean" },
@@ -444,7 +444,6 @@
                 {
                     "type": "object",
                     "properties": { "text": { "type": "string" }, "box": { "enum": ["none", "outline"] } },
-                    "required": ["text"],
                     "additionalProperties": false
                 }
             ]
@@ -517,7 +516,7 @@
                         "textStyle": { "$ref": "#/definitions/textStyle" },
                         "layout": { "const": "horizontal" },
                         "gap": { "type": "number" },
-                        "mainAlign": { "enum": ["start", "center", "end"] },
+                        "mainAlign": { "enum": ["start", "center", "end", "spaceBetween"] },
                         "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
                         "separator": { "$ref": "#/definitions/separator" },
                         "asCard": { "type": "boolean" },
@@ -564,7 +563,7 @@
                         "textStyle": { "$ref": "#/definitions/textStyle" },
                         "layout": { "const": "vertical" },
                         "gap": { "type": "number" },
-                        "mainAlign": { "enum": ["start", "center", "end"] },
+                        "mainAlign": { "enum": ["start", "center", "end", "spaceBetween"] },
                         "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
                         "separator": { "$ref": "#/definitions/separator" },
                         "asCard": { "type": "boolean" },

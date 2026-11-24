@@ -159,14 +159,16 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
             };
         }
 
-        if (step.Index == 0 && (layout.MainAlign == MainAlignment.Start || afterFill))
+        if (step.Index == 0 && (layout.MainAlign is MainAlignment.Start or MainAlignment.SpaceBetween || afterFill))
         {
             return information
                 ? Text("Gallery_PositionLeftInformation", "Left information")
                 : Text("Gallery_PositionLeftEnd", "Left end");
         }
 
-        if (step.Index == children.Length - 1 && (layout.MainAlign == MainAlignment.End || beforeFill))
+        if (step.Index == children.Length - 1 &&
+            (layout.MainAlign == MainAlignment.End ||
+             (layout.MainAlign == MainAlignment.SpaceBetween && children.Length >= 2) || beforeFill))
         {
             return information
                 ? Text("Gallery_PositionRightInformation", "Right information")

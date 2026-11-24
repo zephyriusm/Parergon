@@ -231,7 +231,8 @@ public enum MainAlignment
 {
     Start,
     Center,
-    End
+    End,
+    SpaceBetween
 }
 
 public enum CrossAlignment
@@ -1063,11 +1064,12 @@ public enum TextLabelBox
 
 public sealed record TextLabel
 {
-    public required string Text
+    /// <summary>Empty string derives an automatic short code from the text's photo field.</summary>
+    public string Text
     {
         get;
         init;
-    }
+    } = "";
 
     /// <summary>None draws the caption alone; Outline draws it inside a rounded frame.</summary>
     public TextLabelBox Box

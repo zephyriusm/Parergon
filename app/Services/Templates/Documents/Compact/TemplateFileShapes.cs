@@ -114,7 +114,7 @@ internal static class TemplateFileShapes
         .Add("height", AxisSize, fallback: J("""{"mode":"content","min":0}"""));
 
     private static readonly ObjectShape Label = new ObjectShape("a label").WithPrimary("text")
-        .Add("text", Text, required: true).Add("box", E<TextLabelBox>(), fallback: "none");
+        .Add("text", Text, fallback: "").Add("box", E<TextLabelBox>(), fallback: "none");
 
     private static readonly ObjectShape Border = new ObjectShape("a container border")
         .Add("width", Number, required: true).Add("color", Color, required: true);

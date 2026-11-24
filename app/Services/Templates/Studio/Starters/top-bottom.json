@@ -22,11 +22,11 @@
                 "id": "bottom-info-root",
                 "layout": "horizontal",
                 "gap": 24,
+                "mainAlign": "spaceBetween",
                 "children": [
                     {
                         "kind": "container",
                         "id": "bottom-info-identity",
-                        "size": { "width": "fill" },
                         "layout": "vertical",
                         "gap": 6,
                         "crossAlign": "start",

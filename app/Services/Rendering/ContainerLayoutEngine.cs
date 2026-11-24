@@ -521,7 +521,24 @@ public sealed class ContainerLayoutEngine
                 (Index: index, Size: horizontal ? child.Slot.Width : child.Slot.Height))
             .Where(item => item.Size.Mode == LayoutAxisSizeMode.Fill).ToArray();
         AllocateFill(available, sizes, fills, node.Gaps.Sum());
-        var cursor = AlignOffset(container.MainAlignment, available - sizes.Sum() - node.Gaps.Sum());
+        var gapsSum  = node.Gaps.Sum();
+        var extraGap = 0d;
+        if (container.MainAlignment == LayoutAlignment.SpaceBetween)
+        {
+            var excess = sizes.Sum() + gapsSum - available;
+            if (excess > 0 && available >= 0)
+            {
+                ShrinkOverflowingItems(node, horizontal, sizes, excess);
+            }
+
+            var remaining = available - sizes.Sum() - gapsSum;
+            if (remaining > 0 && node.Children.Count >= 2)
+            {
+                extraGap = remaining / (node.Children.Count - 1);
+            }
+        }
+
+        var cursor = AlignOffset(container.MainAlignment, available - sizes.Sum() - gapsSum);
         for (var index = 0; index < node.Children.Count; index++)
         {
             var child     = node.Children[index];
@@ -546,12 +563,13 @@ public sealed class ContainerLayoutEngine
                 continue;
             }
 
+            var effectiveGap = node.Gaps[index] + extraGap;
             if (container.Separator is { } separator
                 && !child.Node.IsSeparatorBarrier && child.Node.HasSemanticContent
                 && !node.Children[index + 1].Node.IsSeparatorBarrier &&
                 node.Children[index + 1].Node.HasSemanticContent)
             {
-                var mainOffset     = cursor + (node.Gaps[index] - separator.NaturalMainSize) / 2;
+                var mainOffset     = cursor + (effectiveGap - separator.NaturalMainSize) / 2;
                 var separatorCross = separator.CrossSize ?? crossAvailable;
                 separators.Add(horizontal
                     ? new DuRect(content.X + mainOffset, content.Y + (crossAvailable - separatorCross) / 2,
@@ -560,8 +578,79 @@ public sealed class ContainerLayoutEngine
                         separatorCross, separator.NaturalMainSize));
             }
 
-            cursor += node.Gaps[index];
+            cursor += effectiveGap;
         }
+    }
+
+    /// <summary>
+    /// Compresses flexible items widest-first when a SpaceBetween stack overflows its main axis,
+    /// keeping narrow or fixed siblings inside the container bounds so fitting truncates the widest text first.
+    /// </summary>
+    private static void ShrinkOverflowingItems(MeasuredLayoutNode node, bool horizontal, double[] sizes, double excess)
+    {
+        var candidates = new List<(int Index, double Minimum)>();
+        for (var index = 0; index < node.Children.Count; index++)
+        {
+            var min = NonShrinkableExtent(node.Children[index], horizontal);
+            if (sizes[index] > min)
+            {
+                candidates.Add((index, min));
+            }
+        }
+
+        // 按可压缩文本净宽从大到小优先扣减，避免包含 Logo/分割线的复合信息组因外框更宽而先被截断。
+        foreach (var (index, min) in candidates.OrderByDescending(item => sizes[item.Index] - item.Minimum))
+        {
+            if (excess <= 0)
+            {
+                break;
+            }
+
+            var take = Math.Min(excess, sizes[index] - min);
+            sizes[index] -= take;
+            excess       -= take;
+        }
+    }
+
+    private static double NonShrinkableExtent(MeasuredLayoutChild item, bool horizontal)
+    {
+        var spec = horizontal ? item.Slot.Width : item.Slot.Height;
+        var size = horizontal ? item.Node.Size.Width : item.Node.Size.Height;
+        if (spec.Mode == LayoutAxisSizeMode.Fixed)
+        {
+            return size;
+        }
+
+        var declaredMin = Math.Min(size, Math.Max(0, spec.Minimum));
+        if (item.Node.Node is LayoutLeaf leaf)
+        {
+            return leaf.Kind is LayoutLeafKind.Rule or LayoutLeafKind.Spacer || leaf.IntrinsicAspectRatio.HasValue
+                ? size
+                : declaredMin;
+        }
+
+        if (item.Node.Node is not LayoutContainer container)
+        {
+            return declaredMin;
+        }
+
+        var padding = horizontal ? container.Padding.Horizontal : container.Padding.Vertical;
+        double structural;
+        if (container.Kind == LayoutContainerKind.Stack)
+        {
+            structural = (container.Direction == LayoutStackDirection.Horizontal) == horizontal
+                ? padding + item.Node.Gaps.Sum() +
+                  item.Node.Children.Sum(child => NonShrinkableExtent(child, horizontal))
+                : padding + (item.Node.Children.Count == 0
+                    ? 0
+                    : item.Node.Children.Max(child => NonShrinkableExtent(child, horizontal)));
+        }
+        else
+        {
+            structural = size;
+        }
+
+        return Math.Clamp(Math.Max(declaredMin, structural), 0, size);
     }
 
     private static void ArrangeGrid(
@@ -779,7 +868,8 @@ public sealed class ContainerLayoutEngine
                                             || !Enum.IsDefined(container.MainAlignment) ||
                                             container.MainAlignment == LayoutAlignment.Stretch
                                             || !Enum.IsDefined(container.CrossAlignment) ||
-                                            !Enum.IsDefined(container.Overflow))
+                                            container.CrossAlignment == LayoutAlignment.SpaceBetween
+                                            || !Enum.IsDefined(container.Overflow))
         {
             throw new ContainerLayoutException(path, "Unsupported container layout or alignment.");
         }
@@ -843,8 +933,10 @@ public sealed class ContainerLayoutEngine
 
             ValidateAxisSize(slot.Width, childPath + ".width");
             ValidateAxisSize(slot.Height, childPath + ".height");
-            if ((slot.HorizontalAlignment is { } horizontal && !Enum.IsDefined(horizontal))
-                || (slot.VerticalAlignment is { } vertical && !Enum.IsDefined(vertical)))
+            if ((slot.HorizontalAlignment is { } horizontal &&
+                 (!Enum.IsDefined(horizontal) || horizontal == LayoutAlignment.SpaceBetween))
+                || (slot.VerticalAlignment is { } vertical &&
+                    (!Enum.IsDefined(vertical) || vertical == LayoutAlignment.SpaceBetween)))
             {
                 throw new ContainerLayoutException(childPath, "Unsupported child alignment.");
             }

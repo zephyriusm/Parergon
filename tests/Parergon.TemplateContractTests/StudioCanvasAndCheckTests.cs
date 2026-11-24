@@ -54,6 +54,51 @@ public sealed class StudioCanvasAndCheckTests
         });
 
     [Fact]
+    public Task Bundled_classic_camera_with_SpaceBetween_keeps_right_exposure_intact_on_9_16_overflow() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var services = new ServiceCollection().AddWatermarkApplication()
+                .AddSingleton<ILocalizationService>(new LocalizationService("zh-CN", preferencePath: null))
+                .AddSingleton(new ApplicationConfigurationService(null, null))
+                .BuildServiceProvider();
+            var path = Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json");
+            var definition = Serializer.DeserializeTemplateFile(File.ReadAllText(path), path).Definition;
+            var check      = services.GetRequiredService<StudioOverflowCheckService>();
+            var cases      = check.Check(definition, TestContext.Current.CancellationToken);
+            Assert.All(cases.Where(item => item.Ratio == "3:2"), item => Assert.True(item.Report.Fits, item.LensModel));
+
+            var evaluator = services.GetRequiredService<TemplateDefinitionEvaluator>();
+            var plans     = services.GetRequiredService<Parergon.App.Services.Rendering.ContainerNativePlanBuilder>();
+            var metadata = new ImageMetadataOverride
+            {
+                HasLens                = true,
+                LensModel              = "iPhone 15 Pro Max back triple camera 6.86mm f/1.78",
+                HasCamera              = true,
+                CameraMake             = "Apple",
+                CameraModel            = "iPhone 15 Pro Max",
+                HasFocalLength         = true,
+                FocalLengthMillimeters = 6.86,
+                HasAperture            = true,
+                Aperture               = 1.8,
+                HasShutter             = true,
+                ShutterSpeedSeconds    = 1m / 2000m,
+                HasIso                 = true,
+                Iso                    = 12800,
+                HasCaptured            = true,
+                DateTimeOriginal       = new DateTime(2026, 1, 5, 20, 8, 23),
+            }.ApplyTo(new ImageMetadata());
+            var size      = new RasterImageSize(3375, 6000);
+            var output    = new ContainerOutputContext(size, size, 300);
+            var evaluated = evaluator.Evaluate(Serializer.CreateSnapshot(definition), metadata, output);
+            var plan      = plans.Build(evaluated.Document, output);
+            var texts     = plan.Composition.InfoBarPlacements.SelectMany(p => p.Items).OfType<NativeTextInfoBarItem>().ToArray();
+            // 右侧拍摄参数完整保留，绝不因 9:16 镜头名超长被挤出截断。
+            var exposureText = texts.Single(item => item.Text.Contains("f/1.8", StringComparison.Ordinal)).Text;
+            Assert.DoesNotContain("…", exposureText, StringComparison.Ordinal);
+            return Task.CompletedTask;
+        });
+
+    [Fact]
     public Task The_whole_layout_sets_the_info_bar_size_beside_the_borders() => Run(async (_, workspace) =>
     {
         workspace.SelectCanvasCommand.Execute(null);

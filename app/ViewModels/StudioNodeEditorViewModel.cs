@@ -152,11 +152,12 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
             }
 
             // Turning a stack keeps its objects where they are on screen: the alignment along the old
-            // direction becomes the alignment across the new one. Stretch has no counterpart along a direction.
+            // direction becomes the alignment across the new one. Stretch has no counterpart along a direction,
+            // and SpaceBetween has no counterpart across it.
             var (main, cross) = (_mainAlign, _crossAlign);
             _stackDirection   = value;
             _mainAlign        = cross == CrossAlignment.Stretch ? MainAlignment.Start : (MainAlignment)(int)cross;
-            _crossAlign       = (CrossAlignment)(int)main;
+            _crossAlign       = main == MainAlignment.SpaceBetween ? CrossAlignment.Start : (CrossAlignment)(int)main;
             Input("direction", value.ToString(), SourceStack?.Direction.ToString() ?? "");
             if (_mainAlign != main)
             {
@@ -264,28 +265,51 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
 
     // The panel asks "left or right" and "up or down" instead of "along or across the direction":
     // which of the two stored alignments each row sets follows the direction.
-    private CrossAlignment HorizontalAlign => IsHorizontalStack ? (CrossAlignment)(int)_mainAlign : _crossAlign;
-    private CrossAlignment VerticalAlign   => IsHorizontalStack ? _crossAlign : (CrossAlignment)(int)_mainAlign;
-    public  bool           IsAlignLeft     => HorizontalAlign == CrossAlignment.Start;
-    public  bool           IsAlignCenter   => HorizontalAlign == CrossAlignment.Center;
-    public  bool           IsAlignRight    => HorizontalAlign == CrossAlignment.End;
-    public  bool           IsStretchWidth  => HorizontalAlign == CrossAlignment.Stretch;
-    public  bool           IsAlignTop      => VerticalAlign == CrossAlignment.Start;
-    public  bool           IsAlignMiddle   => VerticalAlign == CrossAlignment.Center;
-    public  bool           IsAlignBottom   => VerticalAlign == CrossAlignment.End;
-    public  bool           IsStretchHeight => VerticalAlign == CrossAlignment.Stretch;
+    public bool IsAlignLeft => IsHorizontalStack
+        ? _mainAlign == MainAlignment.Start
+        : _crossAlign == CrossAlignment.Start;
 
-    /// <summary>Objects can only be stretched across the direction.</summary>
+    public bool IsAlignCenter => IsHorizontalStack
+        ? _mainAlign == MainAlignment.Center
+        : _crossAlign == CrossAlignment.Center;
+
+    public bool IsAlignRight => IsHorizontalStack
+        ? _mainAlign == MainAlignment.End
+        : _crossAlign == CrossAlignment.End;
+
+    public bool IsStretchWidth           => !IsHorizontalStack && _crossAlign == CrossAlignment.Stretch;
+    public bool IsHorizontalSpaceBetween => IsHorizontalStack && _mainAlign == MainAlignment.SpaceBetween;
+
+    public bool IsAlignTop => IsHorizontalStack
+        ? _crossAlign == CrossAlignment.Start
+        : _mainAlign == MainAlignment.Start;
+
+    public bool IsAlignMiddle => IsHorizontalStack
+        ? _crossAlign == CrossAlignment.Center
+        : _mainAlign == MainAlignment.Center;
+
+    public bool IsAlignBottom => IsHorizontalStack
+        ? _crossAlign == CrossAlignment.End
+        : _mainAlign == MainAlignment.End;
+
+    public bool IsStretchHeight        => IsHorizontalStack && _crossAlign == CrossAlignment.Stretch;
+    public bool IsVerticalSpaceBetween => IsVerticalStack && _mainAlign == MainAlignment.SpaceBetween;
+
+    /// <summary>Objects can only be stretched across the direction, and space-between runs along it.</summary>
     public bool CanStretchWidth => IsVerticalStack;
 
-    public bool CanStretchHeight => IsHorizontalStack;
+    public bool CanStretchHeight          => IsHorizontalStack;
+    public bool CanSpaceBetweenHorizontal => IsHorizontalStack;
+    public bool CanSpaceBetweenVertical   => IsVerticalStack;
 
     /// <summary>False while the objects already fill that way, so moving them would change nothing.</summary>
-    public bool CanAlignHorizontal => IsHorizontalStack ? _mainRoom : _crossRoom;
+    public bool CanAlignHorizontal =>
+        IsHorizontalStack ? (_mainRoom || _mainAlign == MainAlignment.SpaceBetween) : _crossRoom;
 
-    public bool CanAlignVertical => IsHorizontalStack ? _crossRoom : _mainRoom;
+    public bool CanAlignVertical =>
+        IsHorizontalStack ? _crossRoom : (_mainRoom || _mainAlign == MainAlignment.SpaceBetween);
 
-    /// <summary>Start, Center, End or Stretch.</summary>
+    /// <summary>Start, Center, End, Stretch or SpaceBetween.</summary>
     public RelayCommand<string> AlignHorizontalCommand
     {
         get;
@@ -298,18 +322,19 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
 
     private void AlignAxis(bool horizontalAxis, string? name)
     {
-        if (!Enum.TryParse<CrossAlignment>(name, out var align))
+        if (horizontalAxis != IsHorizontalStack)
         {
+            if (Enum.TryParse<CrossAlignment>(name, out var cross))
+            {
+                SetCrossAlign(cross);
+            }
+
             return;
         }
 
-        if (horizontalAxis != IsHorizontalStack)
+        if (Enum.TryParse<MainAlignment>(name, out var main))
         {
-            SetCrossAlign(align);
-        }
-        else if (align != CrossAlignment.Stretch)
-        {
-            SetMainAlign((MainAlignment)(int)align);
+            SetMainAlign(main);
         }
     }
 
@@ -337,9 +362,11 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
     private static readonly string[] AlignmentNames =
     [
         nameof(MainAlign), nameof(CrossAlign), nameof(IsAlignLeft), nameof(IsAlignCenter),
-        nameof(IsAlignRight), nameof(IsStretchWidth), nameof(IsAlignTop), nameof(IsAlignMiddle), nameof(IsAlignBottom),
-        nameof(IsStretchHeight),
-        nameof(CanStretchWidth), nameof(CanStretchHeight), nameof(CanAlignHorizontal), nameof(CanAlignVertical)
+        nameof(IsAlignRight), nameof(IsStretchWidth), nameof(IsHorizontalSpaceBetween),
+        nameof(IsAlignTop), nameof(IsAlignMiddle), nameof(IsAlignBottom), nameof(IsStretchHeight),
+        nameof(IsVerticalSpaceBetween), nameof(CanStretchWidth), nameof(CanStretchHeight),
+        nameof(CanSpaceBetweenHorizontal), nameof(CanSpaceBetweenVertical),
+        nameof(CanAlignHorizontal), nameof(CanAlignVertical)
     ];
 
     public string StackGap

@@ -11,7 +11,7 @@ public sealed partial class TemplateDefinitionEvaluator
     {
         private sealed record EvaluatedText(string Value, bool HideNode);
 
-        private EvaluatedText Text(DesignTextContent content, string path)
+        private EvaluatedText Text(DesignTextContent content, string path, string? labelText = null)
         {
             var        segments   = new List<string>();
             var        hideNode   = false;
@@ -30,6 +30,7 @@ public sealed partial class TemplateDefinitionEvaluator
                 }
 
                 var binding     = (MetadataBinding)segment;
+                var prefix      = StripRedundantLabelPrefix(binding, labelText, content.Segments.Length == 1);
                 var segmentPath = path + ".segments[" + index.ToString(CultureInfo.InvariantCulture) + "]";
                 try
                 {
@@ -51,7 +52,7 @@ public sealed partial class TemplateDefinitionEvaluator
 
                     if (!string.IsNullOrEmpty(value))
                     {
-                        segments.Add(binding.Prefix + value + binding.Suffix);
+                        segments.Add(prefix + value + binding.Suffix);
                     }
                 }
                 catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
@@ -68,6 +69,30 @@ public sealed partial class TemplateDefinitionEvaluator
             }
 
             return new(string.Join(content.Separator, segments), hideNode);
+        }
+
+        private static string StripRedundantLabelPrefix(MetadataBinding binding, string? labelText, bool singleSegment)
+        {
+            if (!singleSegment || string.IsNullOrEmpty(labelText))
+            {
+                return binding.Prefix;
+            }
+
+            // 仅对带标签的单个字段节点剥离与左侧铭牌重复的前缀，不影响普通文本节点的 prefix/suffix。
+            var trimmed = binding.Prefix.Trim();
+            if (labelText == "F" && binding.Field == MetadataFieldNames.ExposureAperture
+                                 && trimmed.Equals("f/", StringComparison.OrdinalIgnoreCase))
+            {
+                return "";
+            }
+
+            if (labelText == "ISO" && binding.Field == MetadataFieldNames.ExposureIso
+                                   && trimmed.Equals("ISO", StringComparison.OrdinalIgnoreCase))
+            {
+                return "";
+            }
+
+            return binding.Prefix;
         }
 
         private string Format(object raw, MetadataBinding binding, string path)

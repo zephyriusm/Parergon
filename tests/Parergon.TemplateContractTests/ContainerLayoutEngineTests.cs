@@ -497,6 +497,71 @@ public sealed class ContainerLayoutEngineTests
         Assert.NotEmpty(exception.Path);
     }
 
+    [Fact]
+    public void SpaceBetween_distributes_free_space_between_items_and_centers_separators()
+    {
+        var root = Stack(Slot("first"), Slot("second"), Slot("third")) with
+        {
+            MainAlignment = LayoutAlignment.SpaceBetween,
+            Gap           = 4,
+            Separator     = new LayoutSeparator(2, CrossSize: 6),
+        };
+        var measurement = _engine.Measure(root, Definite(100, 10), Natural(10, 5));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
+
+        // 3 个 10 宽子项占 30，剩余 70 均分给 2 个间隔，每个间隔 35（首在 [0..10]，中在 [45..55]，尾在 [90..100]）。
+        Assert.Equal(0, Child(box, "first").Bounds.X);
+        Assert.Equal(45, Child(box, "second").Bounds.X);
+        Assert.Equal(90, Child(box, "third").Bounds.X);
+        Assert.Equal(100, Child(box, "third").Bounds.Right);
+        Assert.Equal(2, box.Separators.Count);
+        Assert.Equal(26.5, box.Separators[0].X, 6);
+        Assert.Equal(71.5, box.Separators[1].X, 6);
+
+        // 只有一个子项时退化为靠始端。
+        var single = Stack(Slot("only")) with { MainAlignment = LayoutAlignment.SpaceBetween };
+        var singleBox = _engine.Arrange(_engine.Measure(single, Definite(100, 10), Natural(10, 5)),
+            new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
+        Assert.Equal(0, Child(singleBox, "only").Bounds.X);
+    }
+
+    [Fact]
+    public void SpaceBetween_compresses_widest_flexible_item_first_when_content_overflows()
+    {
+        var root = Stack(
+            Slot("wide-lens"),
+            Slot("fixed-logo", width: LayoutAxisSize.Fixed(12)),
+            Slot("narrow-exposure")) with
+        {
+            MainAlignment = LayoutAlignment.SpaceBetween,
+            Gap           = 4,
+        };
+        var measurer = new LeafMeasurer(leaf => leaf.Id switch
+        {
+            "wide-lens" => new LayoutLeafMeasurement(new DuSize(120, 10)),
+            "fixed-logo" => new LayoutLeafMeasurement(new DuSize(12, 10)),
+            _ => new LayoutLeafMeasurement(new DuSize(30, 10)),
+        });
+        var measurement = _engine.Measure(root, Definite(100, 10), measurer);
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 100, 10), new DuRect(0, 0, 100, 10));
+
+        // 总需求 = 120 + 12 + 30 + 8 = 170，超出 70；全部 70 由最宽弹性项 wide-lens 吸收（120 -> 50）。
+        Assert.Equal(50, Child(box, "wide-lens").Bounds.Width);
+        Assert.Equal(12, Child(box, "fixed-logo").Bounds.Width);
+        Assert.Equal(30, Child(box, "narrow-exposure").Bounds.Width);
+        Assert.Equal(100, Child(box, "narrow-exposure").Bounds.Right);
+    }
+
+    [Fact]
+    public void SpaceBetween_is_rejected_on_cross_alignment_and_child_slots()
+    {
+        var invalidCross = Stack(Slot("item")) with { CrossAlignment = LayoutAlignment.SpaceBetween };
+        Assert.Throws<ContainerLayoutException>(() => _engine.Measure(invalidCross, Intrinsic(), Natural(10, 10)));
+
+        var invalidSlot = Stack(Slot("item") with { VerticalAlignment = LayoutAlignment.SpaceBetween });
+        Assert.Throws<ContainerLayoutException>(() => _engine.Measure(invalidSlot, Intrinsic(), Natural(10, 10)));
+    }
+
     private static LayoutContainer Stack(params LayoutChildSlot[] children) => new("root")
     {
         Direction = LayoutStackDirection.Horizontal, CrossAlignment = LayoutAlignment.Start, Children = children,

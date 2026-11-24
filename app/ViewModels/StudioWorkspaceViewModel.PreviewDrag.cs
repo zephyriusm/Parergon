@@ -249,7 +249,9 @@ public sealed partial class StudioWorkspaceViewModel
 
         var horizontal = stack.Direction == StackDirection.Horizontal;
         var content    = box.ContentBounds;
-        var used       = horizontal ? children[^1].Right - children[0].X : children[^1].Bottom - children[0].Y;
+        var used = stack.MainAlign == MainAlignment.SpaceBetween && children.Length >= 2
+            ? children.Sum(child => horizontal ? child.Width : child.Height) + (children.Length - 1) * stack.Gap
+            : horizontal ? children[^1].Right - children[0].X : children[^1].Bottom - children[0].Y;
         var main       = (horizontal ? content.Width : content.Height) - used > 1;
         var across     = horizontal ? content.Height : content.Width;
         var cross = stack.CrossAlign == CrossAlignment.Stretch

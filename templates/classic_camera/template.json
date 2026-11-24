@@ -31,11 +31,11 @@
                 "id": "classic-root",
                 "layout": "horizontal",
                 "gap": 24,
+                "mainAlign": "spaceBetween",
                 "children": [
                     {
                         "kind": "container",
                         "id": "identity-group",
-                        "size": { "width": "fill" },
                         "layout": "vertical",
                         "gap": 8,
                         "crossAlign": "start",

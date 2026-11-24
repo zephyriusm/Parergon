@@ -80,7 +80,7 @@
                                     }
                                 ],
                                 "separator": "  ",
-                                "label": { "text": "F", "box": "outline" }
+                                "label": { "box": "outline" }
                             },
                             {
                                 "kind": "text",
@@ -95,7 +95,7 @@
                                     }
                                 ],
                                 "separator": "  ",
-                                "label": { "text": "S", "box": "outline" }
+                                "label": { "box": "outline" }
                             },
                             {
                                 "kind": "text",
@@ -110,7 +110,7 @@
                                     }
                                 ],
                                 "separator": "  ",
-                                "label": { "text": "ISO", "box": "outline" }
+                                "label": { "box": "outline" }
                             }
                         ]
                     }

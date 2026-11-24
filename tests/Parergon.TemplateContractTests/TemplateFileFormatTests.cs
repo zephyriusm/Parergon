@@ -71,6 +71,8 @@ public sealed class TemplateFileFormatTests
     [InlineData("\"id\": \"model\"", "\"id\": \"model\", \"label\": \"F\"", false)]
     [InlineData("\"id\": \"model\", \"label\": \"F\"",
         "\"id\": \"model\", \"label\": { \"text\": \"F\", \"box\": \"none\" }", true, "\"id\": \"model\"")]
+    [InlineData("\"id\": \"model\", \"label\": { \"box\": \"outline\" }",
+        "\"id\": \"model\", \"label\": { \"text\": \"\", \"box\": \"outline\" }", true, "\"id\": \"model\"")]
     [InlineData("\"layout\": \"horizontal\"",
         "\"layout\": \"horizontal\", \"gap\": 0, \"mainAlign\": \"start\", \"crossAlign\": \"center\", \"padding\": 0, \"radius\": 0, \"overflow\": \"clip\", \"asCard\": false")]
     [InlineData("\"layout\": \"horizontal\", \"separator\": \"|\"",
@@ -375,7 +377,7 @@ public sealed class TemplateFileFormatTests
                             Separator = Pick("", "  ", " | ")
                         },
                     Label = Chance(30)
-                        ? new TextLabel { Text = Pick("F", "ISO"), Box = Pick(Enum.GetValues<TextLabelBox>()) }
+                        ? new TextLabel { Text = Pick("", "F", "ISO"), Box = Pick(Enum.GetValues<TextLabelBox>()) }
                         : null,
                     Size = Chance(30) ? new NodeSize { Width = Axis(), Height = Axis() } : null,
                 },

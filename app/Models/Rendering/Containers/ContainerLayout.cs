@@ -33,7 +33,8 @@ public enum LayoutAlignment
     Start,
     Center,
     End,
-    Stretch
+    Stretch,
+    SpaceBetween
 }
 
 public enum LayoutOverflow

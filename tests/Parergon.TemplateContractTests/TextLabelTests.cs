@@ -36,10 +36,9 @@ public sealed class TextLabelTests
     }
 
     [Theory]
-    [InlineData("")]
     [InlineData("   ")]
     [InlineData("F\n")]
-    public void A_label_needs_visible_text(string text)
+    public void A_label_needs_visible_text_when_explicit(string text)
     {
         var source     = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var definition = WithTexts(source, Labelled("aperture", text, TextLabelBox.None));
@@ -48,6 +47,109 @@ public sealed class TextLabelTests
         Assert.Contains(
             new TemplateDocumentValidator().Validate(WithTexts(source, Labelled("aperture", "F", (TextLabelBox)9))),
             error => error.Path.EndsWith(".label.box", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Automatic_label_derives_short_codes_for_single_metadata_fields_and_hides_otherwise()
+    {
+        using var services = Services();
+        var       source   = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
+        var focal = new TextNode
+        {
+            NodeId = "focal",
+            Content = new DesignTextContent
+            {
+                Segments = [new MetadataBinding { Field = MetadataFieldNames.ExposureFocalLength, Suffix = "mm" }]
+            },
+            Label = new TextLabel { Box = TextLabelBox.Outline },
+        };
+        var gps = new TextNode
+        {
+            NodeId = "gps",
+            Content = new DesignTextContent
+            {
+                Segments =
+                [
+                    new MetadataBinding
+                    {
+                        Field = MetadataFieldNames.GpsLatitude, Formatter = new GpsCoordinatesFormatter()
+                    }
+                ]
+            },
+            Label = new TextLabel { Box = TextLabelBox.Outline },
+        };
+        var literal = Labelled("literal", "", TextLabelBox.Outline);
+        var mixed = new TextNode
+        {
+            NodeId = "mixed",
+            Content = new DesignTextContent
+            {
+                Segments =
+                [
+                    new MetadataBinding { Field = MetadataFieldNames.CameraMake },
+                    new MetadataBinding { Field = MetadataFieldNames.CameraModel }
+                ],
+                Separator = " "
+            },
+            Label = new TextLabel { Box = TextLabelBox.Outline },
+        };
+
+        var plan = Plan(services, WithTexts(source, StackDirection.Horizontal, focal, gps, literal, mixed),
+            new ImageMetadata
+            {
+                CameraMake             = "Sony",
+                CameraModel            = "ILCE-7M4",
+                FocalLengthMillimeters = 50,
+                GpsLatitude            = 35.68,
+                GpsLongitude           = 139.76,
+            });
+        var textValues = Texts(plan).Select(item => item.Text).ToArray();
+        Assert.Equal(["FL", "50mm", "GPS", "35.6800° N, 139.7600° E", "VALUE", "SONY ILCE-7M4"], textValues);
+        // 自定义文本或多字段混合时自动隐藏标签，不会画空框或孤立框。
+        Assert.DoesNotContain("", textValues);
+    }
+
+    [Fact]
+    public void Labelled_aperture_and_iso_strip_redundant_prefixes_without_affecting_plain_text()
+    {
+        using var services = Services();
+        var       source   = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
+        var labelledAperture = new TextNode
+        {
+            NodeId = "labelled-f",
+            Content = new DesignTextContent
+            {
+                Segments = [new MetadataBinding { Field = MetadataFieldNames.ExposureAperture, Prefix = "f/" }]
+            },
+            Label = new TextLabel { Box = TextLabelBox.Outline },
+        };
+        var labelledIso = new TextNode
+        {
+            NodeId = "labelled-iso",
+            Content = new DesignTextContent
+            {
+                Segments = [new MetadataBinding { Field = MetadataFieldNames.ExposureIso, Prefix = "ISO " }]
+            },
+            Label = new TextLabel { Box = TextLabelBox.Outline },
+        };
+        var plainAperture = new TextNode
+        {
+            NodeId = "plain-f",
+            Content = new DesignTextContent
+            {
+                Segments = [new MetadataBinding { Field = MetadataFieldNames.ExposureAperture, Prefix = "f/" }]
+            },
+        };
+
+        var plan = Plan(services,
+            WithTexts(source, StackDirection.Vertical, labelledAperture, labelledIso, plainAperture),
+            new ImageMetadata { Aperture = 2.8, Iso = 100 });
+        var textValues = Texts(plan).Select(item => item.Text).ToArray();
+        Assert.Contains("F", textValues);
+        Assert.Contains("2.8", textValues);
+        Assert.Contains("ISO", textValues);
+        Assert.Contains("100", textValues);
+        Assert.Contains("f/2.8", textValues);
     }
 
     [Fact]
@@ -158,10 +260,11 @@ public sealed class TextLabelTests
     private static ServiceProvider Services() =>
         new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
 
-    private ContainerNativePlan Plan(IServiceProvider services, TemplateDefinition definition)
+    private ContainerNativePlan Plan(IServiceProvider services, TemplateDefinition definition,
+        ImageMetadata? metadata = null)
     {
         var source = new LoadedImage("source.png", ImageFileFormat.Png, new RasterImageSize(6000, 4000), null,
-            new ImageMetadata());
+            metadata ?? new ImageMetadata());
         return V8PipelineTestFixtures.Plan(services, source, _serializer.CreateSnapshot(definition));
     }
 

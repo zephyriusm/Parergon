@@ -992,6 +992,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="StudioEnum_MainAlignment_Start" xml:space="preserve"><value>Start</value></data>
   <data name="StudioEnum_MainAlignment_Center" xml:space="preserve"><value>Center</value></data>
   <data name="StudioEnum_MainAlignment_End" xml:space="preserve"><value>End</value></data>
+  <data name="StudioEnum_MainAlignment_SpaceBetween" xml:space="preserve"><value>Space between</value></data>
   <data name="StudioEnum_CrossAlignment_Start" xml:space="preserve"><value>Start</value></data>
   <data name="StudioEnum_CrossAlignment_Center" xml:space="preserve"><value>Center</value></data>
   <data name="StudioEnum_CrossAlignment_End" xml:space="preserve"><value>End</value></data>
@@ -1324,6 +1325,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_AlignMiddle" xml:space="preserve"><value>Centre vertically</value></data>
   <data name="Studio_AlignBottom" xml:space="preserve"><value>Align bottom</value></data>
   <data name="Studio_AlignStretchHeight" xml:space="preserve"><value>Fill the height</value></data>
+  <data name="Studio_AlignSpaceBetweenHorizontal" xml:space="preserve"><value>Space between left and right</value></data>
+  <data name="Studio_AlignSpaceBetweenVertical" xml:space="preserve"><value>Space between top and bottom</value></data>
   <data name="Studio_AlignNoRoomHorizontal" xml:space="preserve"><value>The content already fills the width, so moving it left or right changes nothing.</value></data>
   <data name="Studio_AlignNoRoomVertical" xml:space="preserve"><value>The content already fills the height, so moving it up or down changes nothing.</value></data>
   <data name="Studio_PanelPadding" xml:space="preserve"><value>Padding</value></data>

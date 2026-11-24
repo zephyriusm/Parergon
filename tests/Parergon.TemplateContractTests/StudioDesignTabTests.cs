@@ -375,6 +375,16 @@ public sealed class StudioDesignTabTests
         editor.AlignHorizontalCommand.Execute("Stretch");
         await workspace.LiveApplyWork;
         Assert.Equal((MainAlignment.Center, CrossAlignment.Stretch), (Stack().MainAlign, Stack().CrossAlign));
+
+        // 主轴设为两端分布后，切换方向时不会生成非法的交叉对齐，且方向按钮保持可切换回常规对齐。
+        editor.AlignVerticalCommand.Execute("SpaceBetween");
+        await workspace.LiveApplyWork;
+        Assert.Equal(MainAlignment.SpaceBetween, Stack().MainAlign);
+        Assert.True(editor.IsVerticalSpaceBetween && !editor.IsAlignTop && editor.CanAlignVertical);
+
+        editor.StackDirection = StackDirection.Horizontal;
+        await workspace.LiveApplyWork;
+        Assert.Equal((StackDirection.Horizontal, CrossAlignment.Start), (Stack().Direction, Stack().CrossAlign));
     }
 
     [Fact]

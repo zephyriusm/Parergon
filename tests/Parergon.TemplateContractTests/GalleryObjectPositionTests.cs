@@ -181,6 +181,16 @@ public sealed class GalleryObjectPositionTests
         };
         definition = WithRoot(definition, compact);
         Assert.Equal("Bottom bar · Item 2", Position(definition, "second"));
+
+        var distributed = new ContainerNode
+        {
+            NodeId   = "distributed",
+            Layout   = new StackLayout { Direction = StackDirection.Horizontal, MainAlign = MainAlignment.SpaceBetween },
+            Children = [new() { Node = Text("left") }, new() { Node = Text("right") }]
+        };
+        definition = WithRoot(definition, distributed);
+        Assert.Equal("Bottom bar · Left end", Position(definition, "left"));
+        Assert.Equal("Bottom bar · Right end", Position(definition, "right"));
     }
 
     private static ILocalizationService Chinese => new LocalizationService("zh-CN", preferencePath: null);
