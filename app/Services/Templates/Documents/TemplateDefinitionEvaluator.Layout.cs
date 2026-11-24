@@ -116,16 +116,6 @@ public sealed partial class TemplateDefinitionEvaluator
                     return Graphic(source, id, infoBarId, style,
                         ResolveGraphic(() => _owner._logos.ResolveRequired(assetId), path + ".source"),
                         logo.Tint, logo.Opacity, path);
-                case RuleNode rule:
-                    _leaves.Add(id,
-                        new ContainerRectanglePaint(DuSize.Zero, Foreground(rule.Foreground, id, infoBarId))
-                        {
-                            StrokeWidthDu  = rule.StrokeWidth,
-                            HorizontalRule = rule.Direction == RuleDirection.Horizontal,
-                        });
-                    return new(new LayoutLeaf(id, LayoutLeafKind.Rule) { EmptyBehavior = empty }, true, false);
-                case SpacerNode:
-                    return new(new LayoutLeaf(id, LayoutLeafKind.Spacer) { EmptyBehavior = empty }, true, false);
                 default:
                     throw Failure(path, "Unsupported node kind.");
             }
@@ -466,12 +456,42 @@ public sealed partial class TemplateDefinitionEvaluator
             if (stack.Separator is LineSeparator line)
             {
                 _separatorColors.Add(id, Foreground(line.Foreground, id, infoBarId));
-                return new LayoutSeparator(line.Width) { CrossLength = Length(line.Length) };
+                _separatorKinds.Add(id, LayoutSeparatorKind.Line);
+                var lineLength = line.Length is RelativeLength
+                    {
+                        Reference: LengthReference.ParentHeight or LengthReference.ParentWidth
+                    } relative
+                    ? relative with
+                    {
+                        Reference = stack.Direction == StackDirection.Horizontal
+                            ? LengthReference.ParentHeight
+                            : LengthReference.ParentWidth
+                    }
+                    : line.Length;
+                return new LayoutSeparator(line.Width)
+                {
+                    Kind = LayoutSeparatorKind.Line, CrossLength = Length(lineLength)
+                };
+            }
+
+            if (stack.Separator is CrossSeparator cross)
+            {
+                _separatorColors.Add(id, Foreground(cross.Foreground, id, infoBarId));
+                _separatorKinds.Add(id, LayoutSeparatorKind.Cross);
+                return new LayoutSeparator(0) { Kind = LayoutSeparatorKind.Cross, ShortSideRatio = cross.Scale };
+            }
+
+            if (stack.Separator is DotSeparator dot)
+            {
+                _separatorColors.Add(id, Foreground(dot.Foreground, id, infoBarId));
+                _separatorKinds.Add(id, LayoutSeparatorKind.Dot);
+                return new LayoutSeparator(0) { Kind = LayoutSeparatorKind.Dot, ShortSideRatio = dot.Scale };
             }
 
             var glyph = (GlyphSeparator)stack.Separator!;
             var paint = TextPaint(glyph.Text, style, id, infoBarId, path);
             _glyphSeparators.Add(id, paint);
+            _separatorKinds.Add(id, LayoutSeparatorKind.Glyph);
             var pixels = _output.ResolveFontSizeDu(paint.FontSize, path + ".fontSize") * _output.PixelsPerDu;
             var font   = paint.ResolvedFont!;
             try

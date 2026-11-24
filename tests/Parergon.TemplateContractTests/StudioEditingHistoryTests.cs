@@ -140,7 +140,7 @@ public sealed class StudioEditingHistoryTests
         workspace.AddTextCommand.Execute(null);
         workspace.UndoCommand.Execute(null);
         Assert.True(workspace.RedoCommand.CanExecute(null));
-        workspace.AddSpacerCommand.Execute(null);
+        workspace.AddLogoCommand.Execute(null);
         Assert.False(workspace.RedoCommand.CanExecute(null));
 
         var oldDraft = workspace.ActiveDraft!;

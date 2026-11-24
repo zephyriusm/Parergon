@@ -455,8 +455,6 @@
   <data name="Studio_Open" xml:space="preserve"><value>打开</value></data>
   <data name="Studio_AddText" xml:space="preserve"><value>+ 文字</value></data>
   <data name="Studio_AddContainer" xml:space="preserve"><value>+ 容器</value></data>
-  <data name="Studio_AddSpacer" xml:space="preserve"><value>+ 留白</value></data>
-  <data name="Studio_AddRule" xml:space="preserve"><value>+ 线条</value></data>
   <data name="Studio_AddLogo" xml:space="preserve"><value>+ Logo</value></data>
   <data name="Studio_MoveUp" xml:space="preserve"><value>上移</value></data>
   <data name="Studio_MoveDown" xml:space="preserve"><value>下移</value></data>
@@ -477,8 +475,6 @@
   <data name="Studio_InfoBar" xml:space="preserve"><value>信息栏</value></data>
   <data name="Studio_NodeContainer" xml:space="preserve"><value>容器</value></data>
   <data name="Studio_NodeText" xml:space="preserve"><value>文字</value></data>
-  <data name="Studio_NodeSpacer" xml:space="preserve"><value>留白</value></data>
-  <data name="Studio_NodeRule" xml:space="preserve"><value>装饰线</value></data>
   <data name="Studio_NodeLogo" xml:space="preserve"><value>Logo</value></data>
   <data name="Studio_ComplexContentHint" xml:space="preserve"><value>当前内容包含多个片段或格式设置。选择静态文字或简单绑定将替换这些内容。</value></data>
   <data name="Studio_ChoosePreviewPhoto" xml:space="preserve"><value>选择样片</value></data>
@@ -890,6 +886,7 @@
   <data name="StudioProp_RowGap" xml:space="preserve"><value>行间距</value></data>
   <data name="StudioProp_Rows" xml:space="preserve"><value>行</value></data>
   <data name="StudioProp_Rules" xml:space="preserve"><value>规则</value></data>
+  <data name="StudioProp_Scale" xml:space="preserve"><value>比例</value></data>
   <data name="StudioProp_Segments" xml:space="preserve"><value>文字片段</value></data>
   <data name="StudioProp_Separator" xml:space="preserve"><value>分隔符</value></data>
   <data name="StudioProp_Size" xml:space="preserve"><value>尺寸</value></data>
@@ -928,7 +925,9 @@
   <data name="StudioType_CanvasOverlayReference" xml:space="preserve"><value>画布</value></data>
   <data name="StudioType_ContainerNode" xml:space="preserve"><value>容器</value></data>
   <data name="StudioType_ContentAxisSize" xml:space="preserve"><value>适应内容</value></data>
+  <data name="StudioType_CrossSeparator" xml:space="preserve"><value>叉号</value></data>
   <data name="StudioType_DateTimeFormatter" xml:space="preserve"><value>日期时间</value></data>
+  <data name="StudioType_DotSeparator" xml:space="preserve"><value>圆点</value></data>
   <data name="StudioType_FallbackTextPolicy" xml:space="preserve"><value>显示替代文字</value></data>
   <data name="StudioType_FillAxisSize" xml:space="preserve"><value>占满剩余空间</value></data>
   <data name="StudioType_FixedAxisSize" xml:space="preserve"><value>固定</value></data>
@@ -954,12 +953,10 @@
   <data name="StudioType_PhotoOverlayReference" xml:space="preserve"><value>照片</value></data>
   <data name="StudioType_PlacementCapabilityTarget" xml:space="preserve"><value>放置</value></data>
   <data name="StudioType_RegisteredLogoSource" xml:space="preserve"><value>指定 Logo</value></data>
-  <data name="StudioType_RuleNode" xml:space="preserve"><value>线条</value></data>
   <data name="StudioType_ShutterSpeedFormatter" xml:space="preserve"><value>快门速度</value></data>
   <data name="StudioType_SolidBackground" xml:space="preserve"><value>纯色</value></data>
   <data name="StudioType_SolidForeground" xml:space="preserve"><value>纯色</value></data>
   <data name="StudioType_SolidGraphicTint" xml:space="preserve"><value>纯色</value></data>
-  <data name="StudioType_SpacerNode" xml:space="preserve"><value>弹性空白</value></data>
   <data name="StudioType_StackLayout" xml:space="preserve"><value>堆叠</value></data>
   <data name="StudioType_TemplateCapabilityTarget" xml:space="preserve"><value>模板</value></data>
   <data name="StudioType_TextFormatter" xml:space="preserve"><value>文本</value></data>
@@ -997,8 +994,6 @@
   <data name="StudioEnum_CrossAlignment_Center" xml:space="preserve"><value>居中</value></data>
   <data name="StudioEnum_CrossAlignment_End" xml:space="preserve"><value>末尾</value></data>
   <data name="StudioEnum_CrossAlignment_Stretch" xml:space="preserve"><value>拉伸</value></data>
-  <data name="StudioEnum_RuleDirection_Horizontal" xml:space="preserve"><value>横线</value></data>
-  <data name="StudioEnum_RuleDirection_Vertical" xml:space="preserve"><value>竖线</value></data>
   <data name="StudioEnum_OverlayClip_Canvas" xml:space="preserve"><value>画布</value></data>
   <data name="StudioEnum_OverlayClip_Reference" xml:space="preserve"><value>参照区域</value></data>
   <data name="StudioEnum_OverlayAnchor_TopLeft" xml:space="preserve"><value>左上</value></data>

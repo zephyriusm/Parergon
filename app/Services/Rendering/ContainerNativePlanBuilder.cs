@@ -62,7 +62,7 @@ public sealed partial class ContainerNativePlanBuilder(
             ? ResolveFitting(document.Layout, output, leaves)
             : ResolveRaw(document.Layout, output, leaves);
         ValidatePaintTargets(document.Layout, leaves.Keys, decorations.Keys, surfaces.Keys,
-            separators.Keys.Concat(glyphs.Keys));
+            separators.Keys.Concat(glyphs.Keys).Concat(document.SeparatorKinds.Keys));
         var commands = new List<NativeInfoBarItem>();
         var k        = output.PixelsPerDu;
         foreach (var placement in layout.Placements)
@@ -176,8 +176,15 @@ public sealed partial class ContainerNativePlanBuilder(
             var visibleSeparators = box.Separators.Where(separator => separator.HasArea).ToArray();
             if (visibleSeparators.Length > 0)
             {
-                if (glyphs.TryGetValue(box.NodeId, out var glyph))
+                var kind = document.SeparatorKinds.GetValueOrDefault(box.NodeId, LayoutSeparatorKind.Line);
+                if (kind == LayoutSeparatorKind.Glyph || glyphs.ContainsKey(box.NodeId))
                 {
+                    if (!glyphs.TryGetValue(box.NodeId, out var glyph))
+                    {
+                        throw new ContainerLayoutException(path,
+                            "A generated separator requires evaluated line or glyph paint.");
+                    }
+
                     var prepared = measurer.PrepareText(box.NodeId, glyph);
                     foreach (var separator in visibleSeparators)
                     {
@@ -195,9 +202,52 @@ public sealed partial class ContainerNativePlanBuilder(
                             "A generated separator requires evaluated line or glyph paint.");
                     }
 
-                    foreach (var separator in visibleSeparators)
+                    if (color.Alpha != 0 && box.Clip.HasArea)
                     {
-                        Rectangle(separator, box.Clip, color, path + ".separator");
+                        switch (kind)
+                        {
+                            case LayoutSeparatorKind.Dot:
+                                foreach (var separator in visibleSeparators)
+                                {
+                                    var physical = ToPixels(separator, k);
+                                    commands.Add(new NativeDividerInfoBarItem(CommandId(), physical, ToPixels(box.Clip, k),
+                                        color,
+                                        new NativeRectangleDecoration(
+                                            CornerRadiusPx: Math.Min(physical.Width, physical.Height) / 2.0)));
+                                }
+
+                                break;
+                            case LayoutSeparatorKind.Cross:
+                                var crossPath  = CrossConnectorSvgPath();
+                                var opaqueTint = new ArgbColor(255, color.Red, color.Green, color.Blue);
+                                double? opacity = color.Alpha == 255 ? null : color.Alpha / 255.0;
+                                foreach (var separator in visibleSeparators)
+                                {
+                                    var physical = ToPixels(separator, k);
+                                    if (Math.Round(physical.Width) < 1 || Math.Round(physical.Height) < 1)
+                                    {
+                                        continue;
+                                    }
+
+                                    commands.Add(new NativeLogoInfoBarItem(CommandId(), physical, ToPixels(box.Clip, k),
+                                        new NativeResolvedLogo("connector.cross", crossPath, NativeLogoFormat.Svg,
+                                            new NativeLogoIntrinsicSize(24, 24))
+                                        {
+                                            PreserveColor = false,
+                                            TintColor     = opaqueTint,
+                                            Opacity       = opacity,
+                                        }));
+                                }
+
+                                break;
+                            default:
+                                foreach (var separator in visibleSeparators)
+                                {
+                                    Rectangle(separator, box.Clip, color, path + ".separator");
+                                }
+
+                                break;
+                        }
                     }
                 }
             }
@@ -305,6 +355,17 @@ public sealed partial class ContainerNativePlanBuilder(
 
     private static ContentPixelRect ToPixels(DuRect rect, double k) =>
         new(rect.X * k, rect.Y * k, rect.Width * k, rect.Height * k);
+
+    private static string CrossConnectorSvgPath()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "assets", "connectors", "cross.svg");
+        if (!File.Exists(path))
+        {
+            throw new ContainerLayoutException("separator.cross", $"Connector asset '{path}' does not exist.");
+        }
+
+        return path;
+    }
 
     private static NativeLogoFormat MapFormat(LogoFormat format) => format switch
     {

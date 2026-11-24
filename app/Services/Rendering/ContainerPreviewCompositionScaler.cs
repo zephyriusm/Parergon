@@ -57,7 +57,10 @@ internal static class ContainerPreviewCompositionScaler
         var layout = new NativeResolvedLayout(canvas, photoBounds,
             new NativeResolvedFrame(Side(frame.Top), Side(frame.Right), Side(frame.Bottom), Side(frame.Left)),
             composition.Layout.Overlays.Select(overlay => overlay with { Bounds = Pixel(overlay.Bounds) }).ToArray());
-        var bars = composition.InfoBarPlacements.Select(bar => bar with { Items = bar.Items.Select(Item).ToArray(), })
+        var bars = composition.InfoBarPlacements.Select(bar => bar with
+            {
+                Items = bar.Items.Select(Item).Where(item => !IsSubPixelLogo(item)).ToArray(),
+            })
             .ToArray();
         return new NativeCompositionPlan(layout, bars, composition.Background,
             composition.Photo is { } photo
@@ -112,6 +115,10 @@ internal static class ContainerPreviewCompositionScaler
 
             return side with { Bounds = bounds };
         }
+
+        static bool IsSubPixelLogo(NativeInfoBarItem item) => item is NativeLogoInfoBarItem logo &&
+                                                               (Math.Round(logo.Bounds.Width) < 1 ||
+                                                                Math.Round(logo.Bounds.Height) < 1);
 
         NativeInfoBarItem Item(NativeInfoBarItem item) => item switch
         {

@@ -88,56 +88,6 @@
                                           AutoLabel="{DynamicResource Studio_LogoSizeAuto}" />
                 </Grid>
             </StackPanel>
-            <StackPanel Spacing="8" IsVisible="{Binding IsSpacer}">
-                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupSpacer}" HorizontalAlignment="Left" />
-                <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
-                    <TextBlock Text="{Binding SpacerAxisLabel}" VerticalAlignment="Center" />
-                    <Border x:Name="StudioSpacerModeInput" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Stretch">
-                        <UniformGrid Columns="2">
-                            <RadioButton x:Name="StudioSpacerFill" GroupName="StudioSpacerMode" Classes="inspector-segment"
-                                         Content="{DynamicResource Studio_SpacerFill}"
-                                         IsChecked="{Binding IsSpacerFill, Mode=OneWay}" Command="{Binding SetSpacerFillCommand}" />
-                            <RadioButton x:Name="StudioSpacerFixed" GroupName="StudioSpacerMode" Classes="inspector-segment"
-                                         Content="{DynamicResource Studio_SpacerFixed}"
-                                         IsChecked="{Binding IsSpacerFixed, Mode=OneWay}" Command="{Binding SetSpacerFixedCommand}" />
-                        </UniformGrid>
-                    </Border>
-                </Grid>
-                <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsSpacerFixed}">
-                    <views:UnitNumberField x:Name="StudioSpacerSizeInput" Grid.Column="1"
-                                           Text="{Binding SpacerSize, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="False"
-                                           AutomationProperties.Name="{Binding SpacerAxisLabel}" />
-                </Grid>
-            </StackPanel>
-            <StackPanel Spacing="8" IsVisible="{Binding IsRule}">
-                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupLine}" HorizontalAlignment="Left" />
-                <Border x:Name="StudioRuleDirectionTrack" Classes="segment-track" HorizontalAlignment="Stretch">
-                    <UniformGrid Rows="1">
-                        <RadioButton x:Name="StudioRuleDirectionHorizontal" GroupName="StudioRuleDirection" Classes="inspector-segment" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{DynamicResource Studio_Horizontal}"
-                                     IsChecked="{Binding IsHorizontalRule, Mode=OneWay}" Command="{Binding SetHorizontalRuleCommand}" />
-                        <RadioButton x:Name="StudioRuleDirectionVertical" GroupName="StudioRuleDirection" Classes="inspector-segment" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{DynamicResource Studio_Vertical}"
-                                     IsChecked="{Binding IsVerticalRule, Mode=OneWay}" Command="{Binding SetVerticalRuleCommand}" />
-                    </UniformGrid>
-                </Border>
-                <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-                    <TextBlock Text="{DynamicResource Studio_PanelLength}" VerticalAlignment="Center" />
-                    <views:UnitNumberField x:Name="StudioLineLengthInput" Grid.Column="1"
-                                           Text="{Binding Length, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="False"
-                                           AutomationProperties.Name="{DynamicResource Studio_PanelLength}" />
-                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelThickness}" VerticalAlignment="Center" />
-                    <views:UnitNumberField x:Name="StudioLineThicknessInput" Grid.Row="1" Grid.Column="1"
-                                           Text="{Binding Thickness, Mode=TwoWay}" Unit="du" NormalizationMode="StrokeDu" AllowZero="False"
-                                           AutomationProperties.Name="{DynamicResource Studio_PanelThickness}" />
-                    <TextBlock Grid.Row="2" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
-                    <views:ColorField x:Name="StudioLineColorInput" Grid.Row="2" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch"
-                                      ColorText="{Binding LineColor, Mode=TwoWay}"
-                                      EmptyColor="#FF000000"
-                                      PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
-                                      AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
-                </Grid>
-                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelLineColorAuto}" TextWrapping="Wrap"
-                           IsVisible="{Binding IsLineColorAutomatic}" HorizontalAlignment="Left" />
-            </StackPanel>
         </StackPanel>
         <!-- 文字样式：双列 *,* 均分、小标题在上（方案 4A 取消继承提示与右键重置菜单） -->
         <StackPanel Spacing="8" IsVisible="{Binding HasTextStyle}">

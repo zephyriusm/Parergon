@@ -51,6 +51,7 @@ public sealed partial class TemplateDefinitionEvaluator
         private readonly Dictionary<string, ContainerDecoration> _decorations = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateModels.ArgbColor> _surfaces = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateModels.ArgbColor> _separatorColors = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, LayoutSeparatorKind> _separatorKinds = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ContainerTextPaint> _glyphSeparators = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateAutomaticForeground> _automatic = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateOccurrence> _occurrences = new(StringComparer.Ordinal);
@@ -125,6 +126,7 @@ public sealed partial class TemplateDefinitionEvaluator
                 Decorations = ReadOnly(_decorations),
                 SurfaceColors = ReadOnly(_surfaces),
                 SeparatorColors = ReadOnly(_separatorColors),
+                SeparatorKinds = ReadOnly(_separatorKinds),
                 GlyphSeparators = ReadOnly(_glyphSeparators),
                 FrameColors = new ReadOnlyDictionary<TemplateModels.CanvasSide, TemplateModels.ArgbColor>(_frameColors),
                 CanvasColor = background.SolidColor ?? new TemplateModels.ArgbColor(0, 0, 0, 0),

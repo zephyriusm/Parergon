@@ -108,21 +108,23 @@ public sealed class TemplateDocumentContractTests
                 new ChildSlot
                 {
                     Layout = new ChildLayout { Row = 1, Column = 0 },
-                    Node = new RuleNode
+                    Node = new TextNode
                     {
-                        NodeId      = "rule",
-                        Direction   = RuleDirection.Horizontal,
-                        StrokeWidth = 0.5,
-                        Foreground  = new AutoContrastForeground { Reference = ContrastReference.Photo }
+                        NodeId = "grid-caption",
+                        Content = new DesignTextContent
+                        {
+                            Segments = [new LiteralSegment { Value = "Shot" }]
+                        }
                     },
                 },
                 new ChildSlot
                 {
                     Layout = new ChildLayout { Row = 1, Column = 1 },
-                    Node = new SpacerNode
+                    Node = new TextNode
                     {
-                        NodeId = "space",
-                        Size   = new NodeSize { Width = new FixedAxisSize { Value = new AbsoluteLength(12) } }
+                        NodeId  = "grid-note",
+                        Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "RAW" }] },
+                        Size    = new NodeSize { Width = new FixedAxisSize { Value = new AbsoluteLength(12) } }
                     },
                 },
             ],
@@ -149,8 +151,8 @@ public sealed class TemplateDocumentContractTests
         Assert.Collection(savedGrid.Children,
             slot => Assert.IsType<LogoNode>(slot.Node),
             slot => Assert.IsType<LogoNode>(slot.Node),
-            slot => Assert.IsType<RuleNode>(slot.Node),
-            slot => Assert.IsType<SpacerNode>(slot.Node));
+            slot => Assert.IsType<TextNode>(slot.Node),
+            slot => Assert.IsType<TextNode>(slot.Node));
         Assert.Equal(json, _serializer.SerializeSnapshot(restored));
     }
 

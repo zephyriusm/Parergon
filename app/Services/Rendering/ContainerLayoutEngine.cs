@@ -79,6 +79,7 @@ public sealed class ContainerLayoutEngine
         private readonly EvaluationState[]          _trackAllocationStates = new EvaluationState[2];
         private          AxisResolver[]?            _childResolvers;
         private          double[]?                  _mainSizes;
+        private          double?                    _resolvedSeparatorMainSize;
         private          EvaluationState            _mainState;
 
         public AxisResolver(PreparedNode prepared, DuSize photo, Func<bool, AxisConstraint> constraint, string path)
@@ -143,17 +144,36 @@ public sealed class ContainerLayoutEngine
                     axis => InnerDimension(axis, _path), $"{_path}.columns[{index}]")).ToArray(),
                 Rows = container.Rows.Select((spec, index) => ResolveBounds(spec,
                     axis => InnerDimension(axis, _path), $"{_path}.rows[{index}]")).ToArray(),
-                Separator = container.Separator is { CrossLength: { } crossLength } separator
-                    ? separator with
-                    {
-                        CrossSize = ResolveLength(crossLength, axis => InnerDimension(axis, _path),
-                            _path + ".separator.length"),
-                        CrossLength = null
-                    }
-                    : container.Separator,
+                Separator = ResolveMeasuredSeparator(container),
             };
             return NewMeasurement(_prepared with { Node = captured }, size, measured, columns, rows,
                 container.Kind == LayoutContainerKind.Stack ? StackGaps() : []);
+        }
+
+        private LayoutSeparator? ResolveMeasuredSeparator(LayoutContainer container)
+        {
+            if (container.Separator is not { } separator)
+            {
+                return null;
+            }
+
+            if (separator.ShortSideRatio is { } ratio)
+            {
+                var side = _resolvedSeparatorMainSize ??= ResolveSymmetricSeparatorSize(container, ratio);
+                return separator with { NaturalMainSize = side, CrossSize = side, ShortSideRatio = null };
+            }
+
+            if (separator.CrossLength is { } crossLength)
+            {
+                return separator with
+                {
+                    CrossSize = ResolveLength(crossLength, axis => InnerDimension(axis, _path),
+                        _path + ".separator.length"),
+                    CrossLength = null
+                };
+            }
+
+            return separator;
         }
 
         private double Dimension(bool width, string? requestPath = null)
@@ -309,13 +329,55 @@ public sealed class ContainerLayoutEngine
 
         private double[] StackGaps()
         {
-            var container = (LayoutContainer)_prepared.Node;
+            var     container         = (LayoutContainer)_prepared.Node;
+            var     separator         = container.Separator;
+            double? separatorMainSize = null;
             return Enumerable.Range(0, Math.Max(0, _children.Length - 1)).Select(index =>
-                IsSeparatorPair(_children[index].Node, _children[index + 1].Node) &&
-                container.Separator is { } separator
-                    ? Math.Max(container.Gap, separator.NaturalMainSize)
-                    : container.Gap).ToArray();
+            {
+                if (separator is null || !IsSeparatorPair(_children[index].Node, _children[index + 1].Node))
+                {
+                    return container.Gap;
+                }
+
+                separatorMainSize ??= separator.ShortSideRatio is { } ratio
+                    ? _resolvedSeparatorMainSize ??= ResolveSymmetricSeparatorSize(container, ratio)
+                    : separator.NaturalMainSize;
+                // 有可见分隔符时在两侧均保留完整 gap，确保连接符不紧贴内容。
+                return separatorMainSize.Value > 0 ? container.Gap * 2 + separatorMainSize.Value : container.Gap;
+            }).ToArray();
         }
+
+        private double ResolveSymmetricSeparatorSize(LayoutContainer container, double ratio)
+        {
+            double basis;
+            if (container.Direction == LayoutStackDirection.Horizontal)
+            {
+                basis = InnerDimension(false, _path + ".separator.scale");
+            }
+            else
+            {
+                var innerWidth = InnerDimension(true, _path + ".separator.scale");
+                var maxChildH  = 0d;
+                var children   = Children();
+                for (var index = 0; index < _children.Length; index++)
+                {
+                    var heightSpec = _children[index].Slot.Height;
+                    if (heightSpec.Mode != LayoutAxisSizeMode.Fill && !ReferencesParentHeight(heightSpec))
+                    {
+                        maxChildH = Math.Max(maxChildH, children[index].Dimension(false));
+                    }
+                }
+
+                basis = maxChildH > 0 ? Math.Min(innerWidth, maxChildH) : innerWidth;
+            }
+
+            return Math.Max(0, basis * ratio);
+        }
+
+        private static bool ReferencesParentHeight(LayoutAxisSize size) =>
+            size.Length?.Reference == LayoutLengthReference.ParentHeight ||
+            size.MinimumLength?.Reference == LayoutLengthReference.ParentHeight ||
+            size.MaximumLength?.Reference == LayoutLengthReference.ParentHeight;
 
         private double[] TrackSizes(bool width)
         {
@@ -892,6 +954,12 @@ public sealed class ContainerLayoutEngine
             if (separator.CrossLength is { } crossLength)
             {
                 ValidateLength(crossLength, path + ".separator.crossLength");
+            }
+
+            if (separator.ShortSideRatio is { } ratio && (!double.IsFinite(ratio) || ratio <= 0 || ratio > 1))
+            {
+                throw new ContainerLayoutException(path + ".separator.shortSideRatio",
+                    "Separator short-side ratio must be finite and between 0 and 1.");
             }
 
             if (separator.CrossSize is { } crossSize)

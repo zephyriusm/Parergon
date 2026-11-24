@@ -62,14 +62,24 @@
                         "id": "capture-group",
                         "layout": "horizontal",
                         "gap": 20,
+                        "separator": {
+                            "kind": "line",
+                            "width": 1,
+                            "length": { "ratio": 0.7, "reference": "parent.height" },
+                            "color": "#FFA6A6A6"
+                        },
                         "children": [
                             {
                                 "kind": "container",
                                 "id": "camera-brand",
-                                "textStyle": { "fontSize": 32, "color": "#FF9A9A9A" },
                                 "layout": "horizontal",
-                                "gap": 20,
-                                "separator": "|",
+                                "gap": 12,
+                                "separator": {
+                                    "kind": "line",
+                                    "width": 1,
+                                    "length": { "ratio": 0.6, "reference": "parent.height" },
+                                    "color": "#FFA6A6A6"
+                                },
                                 "children": [
                                     {
                                         "kind": "logo",
@@ -84,14 +94,6 @@
                                         "source": "none"
                                     }
                                 ]
-                            },
-                            {
-                                "kind": "rule",
-                                "id": "capture-divider",
-                                "size": { "width": 1, "height": 56 },
-                                "direction": "vertical",
-                                "strokeWidth": 1,
-                                "color": "#FFA6A6A6"
                             },
                             {
                                 "kind": "container",

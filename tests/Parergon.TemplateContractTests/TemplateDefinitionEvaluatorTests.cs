@@ -427,7 +427,15 @@ public sealed class TemplateDefinitionEvaluatorTests
     {
         var classic = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
             "templates", "classic_camera", "template.json")));
-        var metadata = new ImageMetadata { CameraMake = "SONY", CameraModel = "ILCE-7M4" };
+        var metadata = new ImageMetadata
+        {
+            CameraMake             = "SONY",
+            CameraModel            = "ILCE-7M4",
+            FocalLengthMillimeters = 50,
+            Aperture               = 2.8,
+            ShutterSpeedSeconds    = 0.01m,
+            Iso                    = 100,
+        };
 
         TemplateEvaluationResult Run(LogoSourceSpec secondary, SeparatorSpec? separator = null)
         {
@@ -444,15 +452,49 @@ public sealed class TemplateDefinitionEvaluatorTests
         static IEnumerable<string> Ids(TemplateEvaluationResult result, string nodeId) =>
             result.Occurrences.Where(pair => pair.Value.NodeId == nodeId).Select(pair => pair.Key);
 
-        // Out of the box Logo 2 is "none": it is removed before layout, so no separator and no extra gap.
+        // Out of the box Logo 2 is "none": both camera-brand and capture-group suppress their separators.
         var single = Run(new NoLogoSource());
-        Assert.DoesNotContain(Ids(single, "camera-brand"), single.Document.GlyphSeparators.ContainsKey);
+        Assert.DoesNotContain(Ids(single, "camera-brand"), single.Document.SeparatorColors.ContainsKey);
         Assert.Single(Ids(single, "camera-logo"));
+        Assert.Contains(Ids(single, "capture-group"),
+            id => Assert.IsType<LayoutContainer>(FindLayout(single.Document.Layout.InfoBars[0].Root, id)).Separator is not null);
+
+        // When both primary and secondary logos are "none", capture-group has no orphan divider left behind.
+        var noLogo = Evaluator().Evaluate(_serializer.CreateSnapshot(classic with
+        {
+            InfoBars =
+            [
+                .. classic.InfoBars.Select(bar => bar with
+                {
+                    Root = RewriteLogos(bar.Root, new NoLogoSource(), new NoLogoSource())
+                })
+            ]
+        }), metadata, Output);
+        Assert.DoesNotContain(Ids(noLogo, "capture-group"), noLogo.Document.SeparatorColors.ContainsKey);
 
         var pair  = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" });
         var group = Assert.Single(Ids(pair, "camera-brand"));
-        Assert.Equal("|", pair.Document.GlyphSeparators[group].Text);
+        Assert.Equal(LayoutSeparatorKind.Line, pair.Document.SeparatorKinds[group]);
+        Assert.True(pair.Document.SeparatorColors.ContainsKey(group));
         Assert.Contains(Ids(pair, "camera-logo-secondary"), pair.Document.Leaves.ContainsKey);
+
+        var crossed = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" },
+            new CrossSeparator { Foreground = new SolidForeground { Color = "#FF888888" } });
+        group = Assert.Single(Ids(crossed, "camera-brand"));
+        Assert.Equal(LayoutSeparatorKind.Cross, crossed.Document.SeparatorKinds[group]);
+        Assert.Equal(new Shared.ArgbColor(255, 136, 136, 136), crossed.Document.SeparatorColors[group]);
+
+        // Vertical stack automatically flips parent.height reference on LineSeparator to parent.width.
+        var flipped = Evaluator().Evaluate(_serializer.CreateSnapshot(classic with
+        {
+            InfoBars =
+            [
+                .. classic.InfoBars.Select(bar => bar with { Root = FlipContainer(bar.Root, "capture-group") })
+            ]
+        }), metadata, Output);
+        var captureId    = Assert.Single(Ids(flipped, "capture-group"));
+        var captureGroup = Assert.IsType<LayoutContainer>(FindLayout(flipped.Document.Layout.InfoBars[0].Root, captureId));
+        Assert.Equal(LayoutLengthReference.ParentWidth, captureGroup.Separator!.CrossLength!.Reference);
 
         // Plain space is a zero-width line: the gap stays, nothing is drawn in it.
         var spaced = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" },
@@ -464,6 +506,46 @@ public sealed class TemplateDefinitionEvaluatorTests
         Assert.False(spaced.Document.GlyphSeparators.ContainsKey(group));
         Assert.True(spaced.Document.SeparatorColors.ContainsKey(group));
     }
+
+    private static LayoutContainer? FindLayout(LayoutNode node, string id) => node switch
+    {
+        LayoutContainer c when c.Id == id => c,
+        LayoutContainer c => c.Children.Select(slot => FindLayout(slot.Node, id)).FirstOrDefault(found => found is not null),
+        _ => null,
+    };
+
+    private static DesignNode RewriteLogos(DesignNode node, LogoSourceSpec primary, LogoSourceSpec secondary) =>
+        node switch
+        {
+            LogoNode logo when logo.NodeId == "camera-logo" => logo with { Source = primary },
+            LogoNode logo when logo.NodeId == "camera-logo-secondary" => logo with { Source = secondary },
+            ContainerNode container => container with
+            {
+                Children =
+                [
+                    .. container.Children.Select(child =>
+                        child with { Node = RewriteLogos(child.Node, primary, secondary) })
+                ],
+            },
+            _ => node,
+        };
+
+    private static DesignNode FlipContainer(DesignNode node, string id) =>
+        node switch
+        {
+            ContainerNode container when container.NodeId == id && container.Layout is StackLayout stack => container with
+            {
+                Layout = stack with { Direction = StackDirection.Vertical }
+            },
+            ContainerNode container => container with
+            {
+                Children =
+                [
+                    .. container.Children.Select(child => child with { Node = FlipContainer(child.Node, id) })
+                ],
+            },
+            _ => node,
+        };
 
     private static DesignNode Rewrite(DesignNode node, LogoSourceSpec secondary, SeparatorSpec? separator) =>
         node switch

@@ -405,11 +405,33 @@ public sealed class StudioNodeEditorViewModel : ViewModelBase
                 throw new StudioInputException("Studio_InvalidGap", "Enter a finite nonnegative spacing value.");
             }
 
+            var separator = stack.Separator is LineSeparator
+                {
+                    Length: RelativeLength
+                    {
+                        Reference: LengthReference.ParentHeight or LengthReference.ParentWidth
+                    } length
+                } line
+                ? line with
+                {
+                    Length = length with
+                    {
+                        Reference = StackDirection == StackDirection.Horizontal
+                            ? LengthReference.ParentHeight
+                            : LengthReference.ParentWidth
+                    }
+                }
+                : stack.Separator;
+
             candidate = container with
             {
                 Layout = stack with
                 {
-                    Direction = StackDirection, Gap = gap, MainAlign = _mainAlign, CrossAlign = _crossAlign
+                    Direction = StackDirection,
+                    Gap       = gap,
+                    MainAlign = _mainAlign,
+                    CrossAlign = _crossAlign,
+                    Separator = separator
                 }
             };
         }

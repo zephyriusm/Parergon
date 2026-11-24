@@ -834,4 +834,85 @@ public sealed class ContainerNativeRenderTests
 
         return count;
     }
+
+    [Fact]
+    public Task Cross_and_dot_connectors_render_with_tinting_and_anti_aliased_round_shapes() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var crossRoot = new LayoutContainer("cross-root")
+            {
+                Direction      = LayoutStackDirection.Horizontal,
+                CrossAlignment = LayoutAlignment.Center,
+                Gap            = 8,
+                Separator      = new LayoutSeparator(0) { Kind = LayoutSeparatorKind.Cross, ShortSideRatio = 0.5 },
+                Children =
+                [
+                    new LayoutChildSlot(new LayoutLeaf("first"))
+                    {
+                        Width = LayoutAxisSize.Fixed(20), Height = LayoutAxisSize.Fixed(40),
+                    },
+                    new LayoutChildSlot(new LayoutLeaf("second"))
+                    {
+                        Width = LayoutAxisSize.Fixed(20), Height = LayoutAxisSize.Fixed(40),
+                    },
+                ],
+            };
+            var tint = new ArgbColor(180, 220, 40, 40);
+            var crossDocument = OverlayDocument(crossRoot,
+                new Dictionary<string, ContainerLeafPaint>
+                {
+                    ["first"]  = new ContainerRectanglePaint(new DuSize(20, 40), Black),
+                    ["second"] = new ContainerRectanglePaint(new DuSize(20, 40), Black),
+                }) with
+            {
+                Decorations     = new Dictionary<string, ContainerDecoration> { ["cross-root"] = new(White) },
+                SeparatorColors = new Dictionary<string, ArgbColor> { ["cross-root"] = tint },
+                SeparatorKinds  = new Dictionary<string, LayoutSeparatorKind> { ["cross-root"] = LayoutSeparatorKind.Cross },
+            };
+            var source   = CreateSource("connector-render", 800, 600);
+            var renderer = CreateRenderer();
+            var crossPlan = CreateBuilder().Build(crossDocument, Context(800, 600));
+            var crossLogo = Assert.Single(crossPlan.Composition.InfoBarPlacements.SelectMany(p => p.Items)
+                .OfType<NativeLogoInfoBarItem>());
+            Assert.Equal("connector.cross", crossLogo.Logo.AssetId);
+            Assert.Equal(new ArgbColor(255, 220, 40, 40), crossLogo.Logo.TintColor);
+            Assert.Equal(180d / 255d, crossLogo.Logo.Opacity!.Value, 3);
+            using (var crossPreview = renderer.RenderPreview(crossPlan, source, TestContext.Current.CancellationToken))
+            {
+                // 确认跨两个色块中央区域的 SVG cross 确实被着色为偏红像素而非纯黑或空白。
+                var cx = (int)Math.Round(crossLogo.Bounds.X + crossLogo.Bounds.Width / 2);
+                var cy = (int)Math.Round(crossLogo.Bounds.Y + crossLogo.Bounds.Height / 2);
+                var centerPixel = Pixel(crossPreview, cx, cy);
+                Assert.True(centerPixel.Red > centerPixel.Blue + 30,
+                    $"Expected tinted cross pixel to be reddish, got {centerPixel}");
+            }
+
+            var dotRoot = crossRoot with
+            {
+                Id        = "dot-root",
+                Separator = new LayoutSeparator(0) { Kind = LayoutSeparatorKind.Dot, ShortSideRatio = 0.25 },
+            };
+            var dotDocument = OverlayDocument(dotRoot,
+                new Dictionary<string, ContainerLeafPaint>
+                {
+                    ["first"]  = new ContainerRectanglePaint(new DuSize(20, 40), Black),
+                    ["second"] = new ContainerRectanglePaint(new DuSize(20, 40), Black),
+                }) with
+            {
+                Decorations     = new Dictionary<string, ContainerDecoration> { ["dot-root"] = new(White) },
+                SeparatorColors = new Dictionary<string, ArgbColor> { ["dot-root"] = new ArgbColor(255, 20, 120, 220) },
+                SeparatorKinds  = new Dictionary<string, LayoutSeparatorKind> { ["dot-root"] = LayoutSeparatorKind.Dot },
+            };
+            var dotPlan = CreateBuilder().Build(dotDocument, Context(800, 600));
+            var dotItem = Assert.Single(dotPlan.Composition.InfoBarPlacements.SelectMany(p => p.Items)
+                .OfType<NativeDividerInfoBarItem>(), item => item.Color.Blue == 220);
+            Assert.NotNull(dotItem.Decoration);
+            Assert.True(dotItem.Decoration!.CornerRadiusPx > 0);
+            using var dotPreview = renderer.RenderPreview(dotPlan, source, TestContext.Current.CancellationToken);
+            var dx = (int)Math.Round(dotItem.Bounds.X + dotItem.Bounds.Width / 2);
+            var dy = (int)Math.Round(dotItem.Bounds.Y + dotItem.Bounds.Height / 2);
+            var dotCenter = Pixel(dotPreview, dx, dy);
+            Assert.True(dotCenter.Blue > dotCenter.Red + 80, $"Expected blue dot center, got {dotCenter}");
+            return Task.CompletedTask;
+        });
 }

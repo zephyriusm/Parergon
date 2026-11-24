@@ -28,6 +28,9 @@
         <None Include="..\..\assets\logos\**\*"
               Link="assets\logos\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\assets\connectors\**\*"
+              Link="assets\connectors\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\raster-logos\DJI.jpg"
               Link="fixtures\DJI.jpg"
               CopyToOutputDirectory="PreserveNewest" />

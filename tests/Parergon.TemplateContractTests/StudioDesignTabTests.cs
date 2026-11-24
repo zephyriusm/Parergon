@@ -297,7 +297,16 @@ public sealed class StudioDesignTabTests
     {
         using var workspace = Open();
 
-        // 先在后代文本节点写入显式字号、颜色、字重和行高。
+        // 先为 metadata-group 配置字符分隔符与独立颜色，用于验证向下统一时的保护跳过逻辑。
+        Select(workspace, "metadata-group");
+        workspace.ObjectPanel!.Separator =
+            workspace.ObjectPanel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Glyph);
+        workspace.ObjectPanel.SeparatorText = "|";
+        workspace.TextStyleEditor!.Color    = "#FF9A9A9A";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+
+        // 在后代文本节点写入显式字号、颜色、字重和行高。
         Select(workspace, "lens-model");
         var lensStyle = workspace.TextStyleEditor!;
         lensStyle.FontSize   = "20";
@@ -307,7 +316,7 @@ public sealed class StudioDesignTabTests
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
 
-        // 在根容器修改颜色和斜体：应清除所有非分隔符组后代节点上的对应覆盖，但不清字号、字重与行高，并跳过 camera-brand（GlyphSeparator）。
+        // 在根容器修改颜色和斜体：应清除非字符分隔符组后代节点上的对应覆盖，但不清字号、字重与行高，并跳过字符分隔符组。
         Select(workspace, "classic-root");
         var rootStyle = workspace.TextStyleEditor!;
         rootStyle.Color = "#FF0000FF";
@@ -326,10 +335,10 @@ public sealed class StudioDesignTabTests
         Assert.Equal(700, lensNodeStyle.Font!.Weight!.Value);
         Assert.Equal(1.5, lensNodeStyle.LineHeight!.Value!.Multiplier);
 
-        // camera-brand 使用 GlyphSeparator "|"，必须跳过保护其原本配色（#FF9A9A9A）与正体样式。
-        var brandStyle = Node(workspace, "camera-brand").TextStyle!;
-        Assert.Equal("#FF9A9A9A", Assert.IsType<SolidForeground>(brandStyle.Foreground!.Value).Color);
-        Assert.Null(brandStyle.Font);
+        // metadata-group 使用 GlyphSeparator "|"，必须跳过保护其原本配色（#FF9A9A9A）与正体样式。
+        var glyphGroupStyle = Node(workspace, "metadata-group").TextStyle!;
+        Assert.Equal("#FF9A9A9A", Assert.IsType<SolidForeground>(glyphGroupStyle.Foreground!.Value).Color);
+        Assert.Null(glyphGroupStyle.Font);
 
         // 在容器调整字号同样不影响后代显式字号。
         Select(workspace, "identity-group");
@@ -484,7 +493,7 @@ public sealed class StudioDesignTabTests
         var panel = workspace.ObjectPanel!;
         Assert.True(panel.IsContainer && panel.IsStack && !panel.IsInfoBarRoot && panel.CanShowBoxStyle);
         Assert.False(panel.IsBoxStyleExpanded);
-        Assert.Equal((StudioObjectPanelViewModel.Glyph, "|"), (panel.Separator!.Value, panel.SeparatorText));
+        Assert.Equal((StudioObjectPanelViewModel.Line, "1"), (panel.Separator!.Value, panel.SeparatorThickness));
 
         // 仅点击 [+] 展开底框样式不产生脏草稿；点击 [−] 无改动时不提交修改。
         panel.AddBoxStyleCommand.Execute(null);
@@ -648,33 +657,23 @@ public sealed class StudioDesignTabTests
     }
 
     [Fact]
-    public async Task A_line_panel_keeps_length_and_thickness_along_its_direction()
+    public async Task Flipping_stack_direction_keeps_line_separator_cross_axis_reference_consistent()
     {
         using var workspace = Open();
-        Select(workspace, "camera-model");
-        workspace.AddRuleCommand.Execute(null);
-        var id    = workspace.SelectedNode!.NodeId;
-        var panel = workspace.ObjectPanel!;
-        Assert.True(panel.IsRule && panel.IsHorizontalRule);
-        Assert.Equal(("48", "1"), (panel.Length, panel.Thickness));
-
-        panel.SetVerticalRuleCommand.Execute(null);
-        panel.Length    = "56";
-        panel.Thickness = "2";
-        panel.LineColor = "#CCCCCC";
+        Select(workspace, "camera-brand");
+        workspace.NodeEditor!.StackDirection = StackDirection.Vertical;
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
-        var rule = (RuleNode)Node(workspace, id);
-        Assert.Equal(RuleDirection.Vertical, rule.Direction);
-        Assert.Equal(2, rule.StrokeWidth);
-        Assert.Equal(2, ((AbsoluteLength)((FixedAxisSize)rule.Size!.Width).Value).Value);
-        Assert.Equal(56, ((AbsoluteLength)((FixedAxisSize)rule.Size.Height).Value).Value);
-        Assert.Equal("#FFCCCCCC", Assert.IsType<SolidForeground>(rule.Foreground).Color);
+        var verticalBrand = (ContainerNode)Node(workspace, "camera-brand");
+        var verticalLine  = Assert.IsType<LineSeparator>(Assert.IsType<StackLayout>(verticalBrand.Layout).Separator);
+        Assert.Equal(LengthReference.ParentWidth, Assert.IsType<RelativeLength>(verticalLine.Length).Reference);
 
-        workspace.ObjectPanel!.Thickness = "0";
+        workspace.NodeEditor!.StackDirection = StackDirection.Horizontal;
         await workspace.LiveApplyWork;
-        Assert.True(workspace.HasError);
-        Assert.Equal(2, ((RuleNode)Node(workspace, id)).StrokeWidth);
+        var horizontalBrand = (ContainerNode)Node(workspace, "camera-brand");
+        var horizontalLine =
+            Assert.IsType<LineSeparator>(Assert.IsType<StackLayout>(horizontalBrand.Layout).Separator);
+        Assert.Equal(LengthReference.ParentHeight, Assert.IsType<RelativeLength>(horizontalLine.Length).Reference);
     }
 
     [Fact]
@@ -701,44 +700,6 @@ public sealed class StudioDesignTabTests
         workspace.ObjectPanel!.SetLabelNoneCommand.Execute(null);
         await workspace.LiveApplyWork;
         Assert.Null(((TextNode)Node(workspace, "camera-model")).Label);
-    }
-
-    [Fact]
-    public async Task A_spacer_panel_switches_fill_and_fixed_along_its_parent_direction()
-    {
-        using var workspace = Open();
-        Select(workspace, "classic-root");
-        workspace.AddSpacerCommand.Execute(null);
-        var id    = workspace.SelectedNode!.NodeId;
-        var panel = workspace.ObjectPanel!;
-        Assert.True(panel.IsSpacer && panel.IsSpacerHorizontal && panel.IsSpacerFixed);
-        Assert.Equal(("宽", "24"), (panel.SpacerAxisLabel, panel.SpacerSize));
-
-        panel.SetSpacerFillCommand.Execute(null);
-        await workspace.LiveApplyWork;
-        Assert.False(workspace.HasError, workspace.ErrorMessage);
-        var spacer = (SpacerNode)Node(workspace, id);
-        Assert.IsType<FillAxisSize>(spacer.Size!.Width);
-        Assert.Equal(24d, ((AbsoluteLength)Assert.IsType<FixedAxisSize>(spacer.Size.Height).Value).Value);
-
-        // 选中纵向容器内子对象后新增 Spacer，将插入同一纵向父容器内并切换为控制 Height 主轴。
-        Select(workspace, "lens-model");
-        workspace.AddSpacerCommand.Execute(null);
-        var verticalId    = workspace.SelectedNode!.NodeId;
-        var verticalPanel = workspace.ObjectPanel!;
-        Assert.True(verticalPanel.IsSpacer && !verticalPanel.IsSpacerHorizontal);
-        Assert.Equal("高", verticalPanel.SpacerAxisLabel);
-
-        verticalPanel.SpacerSize = "36";
-        await workspace.LiveApplyWork;
-        Assert.False(workspace.HasError, workspace.ErrorMessage);
-        Assert.Equal(36d,
-            ((AbsoluteLength)Assert.IsType<FixedAxisSize>(((SpacerNode)Node(workspace, verticalId)).Size!.Height).Value)
-            .Value);
-
-        verticalPanel.SpacerSize = "0";
-        await workspace.LiveApplyWork;
-        Assert.True(workspace.HasError);
     }
 
     [Fact]

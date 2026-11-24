@@ -455,8 +455,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Studio_AddText" xml:space="preserve"><value>+ Text</value></data>
   <data name="Studio_AddContainer" xml:space="preserve"><value>+ Container</value></data>
-  <data name="Studio_AddSpacer" xml:space="preserve"><value>+ Spacer</value></data>
-  <data name="Studio_AddRule" xml:space="preserve"><value>+ Rule</value></data>
   <data name="Studio_AddLogo" xml:space="preserve"><value>+ Logo</value></data>
   <data name="Studio_MoveUp" xml:space="preserve"><value>Up</value></data>
   <data name="Studio_MoveDown" xml:space="preserve"><value>Down</value></data>
@@ -477,8 +475,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_InfoBar" xml:space="preserve"><value>Info bar</value></data>
   <data name="Studio_NodeContainer" xml:space="preserve"><value>Container</value></data>
   <data name="Studio_NodeText" xml:space="preserve"><value>Text</value></data>
-  <data name="Studio_NodeSpacer" xml:space="preserve"><value>Spacer</value></data>
-  <data name="Studio_NodeRule" xml:space="preserve"><value>Rule</value></data>
   <data name="Studio_NodeLogo" xml:space="preserve"><value>Logo</value></data>
   <data name="Studio_ComplexContentHint" xml:space="preserve"><value>This content has multiple segments or formatting. Choosing literal text or a simple binding replaces that content.</value></data>
   <data name="Studio_ChoosePreviewPhoto" xml:space="preserve"><value>Choose sample photo</value></data>
@@ -890,6 +886,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="StudioProp_RowGap" xml:space="preserve"><value>Row gap</value></data>
   <data name="StudioProp_Rows" xml:space="preserve"><value>Rows</value></data>
   <data name="StudioProp_Rules" xml:space="preserve"><value>Rules</value></data>
+  <data name="StudioProp_Scale" xml:space="preserve"><value>Scale</value></data>
   <data name="StudioProp_Segments" xml:space="preserve"><value>Segments</value></data>
   <data name="StudioProp_Separator" xml:space="preserve"><value>Separator</value></data>
   <data name="StudioProp_Size" xml:space="preserve"><value>Size</value></data>
@@ -928,7 +925,9 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="StudioType_CanvasOverlayReference" xml:space="preserve"><value>Canvas</value></data>
   <data name="StudioType_ContainerNode" xml:space="preserve"><value>Container</value></data>
   <data name="StudioType_ContentAxisSize" xml:space="preserve"><value>Fit content</value></data>
+  <data name="StudioType_CrossSeparator" xml:space="preserve"><value>Cross</value></data>
   <data name="StudioType_DateTimeFormatter" xml:space="preserve"><value>Date and time</value></data>
+  <data name="StudioType_DotSeparator" xml:space="preserve"><value>Dot</value></data>
   <data name="StudioType_FallbackTextPolicy" xml:space="preserve"><value>Show replacement text</value></data>
   <data name="StudioType_FillAxisSize" xml:space="preserve"><value>Fill remaining space</value></data>
   <data name="StudioType_FixedAxisSize" xml:space="preserve"><value>Fixed</value></data>
@@ -954,12 +953,10 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="StudioType_PhotoOverlayReference" xml:space="preserve"><value>Photo</value></data>
   <data name="StudioType_PlacementCapabilityTarget" xml:space="preserve"><value>Placement</value></data>
   <data name="StudioType_RegisteredLogoSource" xml:space="preserve"><value>Chosen logo</value></data>
-  <data name="StudioType_RuleNode" xml:space="preserve"><value>Line</value></data>
   <data name="StudioType_ShutterSpeedFormatter" xml:space="preserve"><value>Shutter speed</value></data>
   <data name="StudioType_SolidBackground" xml:space="preserve"><value>Solid color</value></data>
   <data name="StudioType_SolidForeground" xml:space="preserve"><value>Solid color</value></data>
   <data name="StudioType_SolidGraphicTint" xml:space="preserve"><value>Solid color</value></data>
-  <data name="StudioType_SpacerNode" xml:space="preserve"><value>Flexible space</value></data>
   <data name="StudioType_StackLayout" xml:space="preserve"><value>Stack</value></data>
   <data name="StudioType_TemplateCapabilityTarget" xml:space="preserve"><value>Template</value></data>
   <data name="StudioType_TextFormatter" xml:space="preserve"><value>Text</value></data>
@@ -997,8 +994,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="StudioEnum_CrossAlignment_Center" xml:space="preserve"><value>Center</value></data>
   <data name="StudioEnum_CrossAlignment_End" xml:space="preserve"><value>End</value></data>
   <data name="StudioEnum_CrossAlignment_Stretch" xml:space="preserve"><value>Stretch</value></data>
-  <data name="StudioEnum_RuleDirection_Horizontal" xml:space="preserve"><value>Horizontal</value></data>
-  <data name="StudioEnum_RuleDirection_Vertical" xml:space="preserve"><value>Vertical</value></data>
   <data name="StudioEnum_OverlayClip_Canvas" xml:space="preserve"><value>Canvas</value></data>
   <data name="StudioEnum_OverlayClip_Reference" xml:space="preserve"><value>Reference area</value></data>
   <data name="StudioEnum_OverlayAnchor_TopLeft" xml:space="preserve"><value>Top left</value></data>

@@ -43,6 +43,12 @@ public sealed record ContainerPaintDocument
         init;
     } = new Dictionary<string, ArgbColor>();
 
+    public IReadOnlyDictionary<string, LayoutSeparatorKind> SeparatorKinds
+    {
+        get;
+        init;
+    } = new Dictionary<string, LayoutSeparatorKind>();
+
     public IReadOnlyDictionary<string, ContainerTextPaint> GlyphSeparators
     {
         get;

@@ -25,8 +25,6 @@
                             <MenuItem Header="{DynamicResource Studio_OutlineAdd}">
                                 <MenuItem Header="{DynamicResource Studio_NodeText}" Command="{Binding AddTextCommand}" />
                                 <MenuItem Header="{DynamicResource Studio_NodeContainer}" Command="{Binding AddContainerCommand}" />
-                                <MenuItem Header="{DynamicResource Studio_NodeSpacer}" Command="{Binding AddSpacerCommand}" />
-                                <MenuItem Header="{DynamicResource Studio_NodeRule}" Command="{Binding AddRuleCommand}" />
                                 <MenuItem Header="{DynamicResource Studio_NodeLogo}" Command="{Binding AddLogoCommand}" />
                             </MenuItem>
                             <MenuItem Header="{DynamicResource Studio_OutlineDuplicate}" Command="{Binding DuplicateHereCommand}" />

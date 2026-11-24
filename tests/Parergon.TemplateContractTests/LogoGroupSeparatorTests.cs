@@ -89,7 +89,7 @@ public sealed class LogoGroupSeparatorTests
         Assert.Empty(Of(With(Group(StackDirection.Vertical)), "brand"));
         var mixed = Group() with
         {
-            Children = [.. Group().Children, new ChildSlot { Node = new SpacerNode { NodeId = "gap" } }]
+            Children = [.. Group().Children, new ChildSlot { Node = Text("label") }]
         };
         Assert.Empty(Of(With(mixed), "brand"));
         Assert.True(GalleryLogoGroup.IsGroup(Group()));

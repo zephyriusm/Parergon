@@ -243,12 +243,6 @@ public enum CrossAlignment
     Stretch
 }
 
-public enum RuleDirection
-{
-    Horizontal,
-    Vertical
-}
-
 public enum OverlayClip
 {
     Canvas,
@@ -765,8 +759,6 @@ public sealed record MetadataPresentVisibility(string Field) : VisibilityConditi
 [JsonDerivedType(typeof(ContainerNode), "container")]
 [JsonDerivedType(typeof(TextNode), "text")]
 [JsonDerivedType(typeof(LogoNode), "logo")]
-[JsonDerivedType(typeof(RuleNode), "rule")]
-[JsonDerivedType(typeof(SpacerNode), "spacer")]
 public abstract record DesignNode
 {
     public required string NodeId
@@ -1003,6 +995,8 @@ public sealed record ChildLayout
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(LineSeparator), "line")]
+[JsonDerivedType(typeof(CrossSeparator), "cross")]
+[JsonDerivedType(typeof(DotSeparator), "dot")]
 [JsonDerivedType(typeof(GlyphSeparator), "glyph")]
 public abstract record SeparatorSpec;
 
@@ -1019,6 +1013,36 @@ public sealed record LineSeparator : SeparatorSpec
         get;
         init;
     }
+
+    public required ForegroundSpec Foreground
+    {
+        get;
+        init;
+    }
+}
+
+public sealed record CrossSeparator : SeparatorSpec
+{
+    public double Scale
+    {
+        get;
+        init;
+    } = 0.32;
+
+    public required ForegroundSpec Foreground
+    {
+        get;
+        init;
+    }
+}
+
+public sealed record DotSeparator : SeparatorSpec
+{
+    public double Scale
+    {
+        get;
+        init;
+    } = 0.12;
 
     public required ForegroundSpec Foreground
     {
@@ -1246,26 +1270,3 @@ public sealed record LogoNode : DesignNode
         init;
     } = 1;
 }
-
-public sealed record RuleNode : DesignNode
-{
-    public required RuleDirection Direction
-    {
-        get;
-        init;
-    }
-
-    public required double StrokeWidth
-    {
-        get;
-        init;
-    }
-
-    public required ForegroundSpec Foreground
-    {
-        get;
-        init;
-    }
-}
-
-public sealed record SpacerNode : DesignNode;

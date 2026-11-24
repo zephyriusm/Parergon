@@ -390,18 +390,27 @@ public sealed class ContainerLayoutEngineTests
     }
 
     [Fact]
-    public void Separator_uses_one_maximum_gap_slot_and_does_not_enlarge_natural_cross_size()
+    public void Separator_uses_symmetric_full_gaps_and_zero_main_size_stays_single_gap()
     {
         var root = Stack(Slot("first"), Slot("second")) with
         {
             Gap = 4, Separator = new LayoutSeparator(2, CrossSize: 100),
         };
         var measurement = _engine.Measure(root, Intrinsic(), Natural(10, 5));
-        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 24, 5), new DuRect(0, 0, 24, 5));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 30, 5), new DuRect(0, 0, 30, 5));
 
-        Assert.Equal(new DuSize(24, 5), measurement.DesiredSize);
-        Assert.Equal(14, Child(box, "second").Bounds.X);
-        Assert.Single(box.Separators);
+        Assert.Equal(new DuSize(30, 5), measurement.DesiredSize);
+        Assert.Equal(20, Child(box, "second").Bounds.X);
+        var sep = Assert.Single(box.Separators);
+        Assert.Equal(14, sep.X, 6);
+        Assert.Equal(2, sep.Width, 6);
+
+        // 零宽占位分隔符退化为单侧 gap。
+        var zero = root with { Separator = new LayoutSeparator(0, CrossSize: 0) };
+        var zeroMeasurement = _engine.Measure(zero, Intrinsic(), Natural(10, 5));
+        var zeroBox         = _engine.Arrange(zeroMeasurement, new DuRect(0, 0, 24, 5), new DuRect(0, 0, 24, 5));
+        Assert.Equal(new DuSize(24, 5), zeroMeasurement.DesiredSize);
+        Assert.Equal(14, Child(zeroBox, "second").Bounds.X);
     }
 
     [Theory]
@@ -434,9 +443,9 @@ public sealed class ContainerLayoutEngineTests
         };
         var measurer    = new LeafMeasurer(leaf => new LayoutLeafMeasurement(new DuSize(10, 5), leaf.Id != "empty"));
         var measurement = _engine.Measure(root, Intrinsic(), measurer);
-        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 24, 5), new DuRect(0, 0, 24, 5));
+        var box         = _engine.Arrange(measurement, new DuRect(0, 0, 28, 5), new DuRect(0, 0, 28, 5));
 
-        Assert.Equal(24, measurement.DesiredSize.Width);
+        Assert.Equal(28, measurement.DesiredSize.Width);
         Assert.Single(box.Separators);
         Assert.Equal(2, box.Children.Count);
     }
@@ -560,6 +569,41 @@ public sealed class ContainerLayoutEngineTests
 
         var invalidSlot = Stack(Slot("item") with { VerticalAlignment = LayoutAlignment.SpaceBetween });
         Assert.Throws<ContainerLayoutException>(() => _engine.Measure(invalidSlot, Intrinsic(), Natural(10, 10)));
+    }
+
+    [Fact]
+    public void Symmetric_connector_scales_from_inner_height_horizontally_and_shortest_row_vertically()
+    {
+        var horizontal = Stack(Slot("first"), Slot("second")) with
+        {
+            Gap       = 5,
+            Separator = new LayoutSeparator(0) { Kind = LayoutSeparatorKind.Cross, ShortSideRatio = 0.5 },
+        };
+        var hMeas = _engine.Measure(horizontal, Intrinsic(), Natural(10, 20));
+        var hBox  = _engine.Arrange(hMeas, new DuRect(0, 0, hMeas.DesiredSize.Width, hMeas.DesiredSize.Height),
+            new DuRect(0, 0, hMeas.DesiredSize.Width, hMeas.DesiredSize.Height));
+        // 高 20 * 0.5 = 10；总宽 = 10 + (5 * 2 + 10) + 10 = 40。
+        Assert.Equal(40, hMeas.DesiredSize.Width, 6);
+        var hSep = Assert.Single(hBox.Separators);
+        Assert.Equal((10d, 10d, 15d, 5d), (hSep.Width, hSep.Height, hSep.X, hSep.Y));
+
+        var vertical = new LayoutContainer("root")
+        {
+            Direction      = LayoutStackDirection.Vertical,
+            CrossAlignment = LayoutAlignment.Start,
+            Gap            = 4,
+            Children       = [Slot("wide-tall"), Slot("narrow-short")],
+            Separator      = new LayoutSeparator(0) { Kind = LayoutSeparatorKind.Dot, ShortSideRatio = 0.25 },
+        };
+        var vMeas = _engine.Measure(vertical, Intrinsic(),
+            new LeafMeasurer(leaf => leaf.Id == "wide-tall"
+                ? new LayoutLeafMeasurement(new DuSize(120, 20))
+                : new LayoutLeafMeasurement(new DuSize(80, 12))));
+        // 最大非 Fill 子项高 = 20，小于宽 120，所以基准 = 20 -> 直径 = 20 * 0.25 = 5；总高 = 20 + (4 * 2 + 5) + 12 = 45。
+        Assert.Equal(45, vMeas.DesiredSize.Height, 6);
+        var vBox = _engine.Arrange(vMeas, new DuRect(0, 0, 120, 45), new DuRect(0, 0, 120, 45));
+        var vSep = Assert.Single(vBox.Separators);
+        Assert.Equal((5d, 5d, 24d), (vSep.Width, vSep.Height, vSep.Y));
     }
 
     private static LayoutContainer Stack(params LayoutChildSlot[] children) => new("root")

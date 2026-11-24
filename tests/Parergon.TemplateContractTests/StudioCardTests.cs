@@ -103,13 +103,22 @@ public sealed class StudioCardTests
         Assert.Equal(color, card.TextStyle?.Foreground);
         Assert.All(card.Children, slot => Assert.Null(slot.Node.TextStyle));
 
-        // The brand group's size and color reach its logos only through the group; dissolved, the logos keep them.
-        var brand      = _editor.CombineAsCard(definition, ["camera-brand"]);
-        var groupStyle = Container(brand.Definition, "camera-brand").TextStyle!;
-        var dissolved  = _editor.SplitCard(brand.Definition, "camera-logo", dissolve: true);
+        // 显式赋予组文字样式且子节点无 StyleId 覆盖时，解散卡片会把继承的样式下推到子节点。
+        var styled = Update(definition, "identity-group", node => ((ContainerNode)node) with
+        {
+            TextStyle = new TextStyle
+            {
+                FontSize = new StyleValue<DesignFontSize> { Value = new DesignFontSize { Value = 32 } },
+                Foreground = color,
+            },
+            Children = [.. ((ContainerNode)node).Children.Select(slot => slot with { Node = slot.Node with { StyleId = null } })],
+        });
+        var groupStyle = Container(styled, "identity-group").TextStyle!;
+        var dissolved  = _editor.SplitCard(styled, "camera-model", dissolve: true);
         var root       = (ContainerNode)dissolved.Definition.InfoBars[0].Root;
-        Assert.Equal(["camera-logo", "camera-logo-secondary"], root.Children.Take(2).Select(slot => slot.Node.NodeId));
-        Assert.All(root.Children.Take(2), slot =>
+        var pushed     = root.Children.Where(slot => slot.Node.NodeId is "camera-model" or "lens-model").ToArray();
+        Assert.Equal(2, pushed.Length);
+        Assert.All(pushed, slot =>
         {
             Assert.Equal(groupStyle.FontSize, slot.Node.TextStyle?.FontSize);
             Assert.Equal(groupStyle.Foreground, slot.Node.TextStyle?.Foreground);

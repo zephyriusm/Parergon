@@ -282,7 +282,6 @@ public sealed partial class StudioWorkspaceViewModel
         OnPropertyChanged(nameof(PreviewBitmap));
         OnPropertyChanged(nameof(HasPreviewBitmap));
         OnPropertyChanged(nameof(PreviewPlan));
-        _objectPanel?.NotifyMeasuredSizeChanged();
         _layoutPanel?.NotifyMeasuredSizeChanged();
         RefreshArrangementRoom();
         OnPropertyChanged(nameof(PreviewContextSummary));

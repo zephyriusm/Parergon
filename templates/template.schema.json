@@ -266,51 +266,6 @@
                     },
                     "required": ["kind", "id", "source"],
                     "additionalProperties": false
-                },
-                {
-                    "type": "object",
-                    "properties": {
-                        "kind": { "const": "rule" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
-                        "direction": { "enum": ["horizontal", "vertical"] },
-                        "strokeWidth": { "type": "number" },
-                        "color": { "$ref": "#/definitions/textColour" },
-                        "row": { "type": "integer" },
-                        "column": { "type": "integer" },
-                        "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
-                        "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
-                    },
-                    "required": ["kind", "id", "direction", "strokeWidth", "color"],
-                    "additionalProperties": false
-                },
-                {
-                    "type": "object",
-                    "properties": {
-                        "kind": { "const": "spacer" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
-                        "row": { "type": "integer" },
-                        "column": { "type": "integer" },
-                        "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
-                        "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
-                    },
-                    "required": ["kind", "id"],
-                    "additionalProperties": false
                 }
             ]
         },
@@ -680,41 +635,6 @@
                     },
                     "required": ["kind", "id", "source"],
                     "additionalProperties": false
-                },
-                {
-                    "type": "object",
-                    "properties": {
-                        "kind": { "const": "rule" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
-                        "direction": { "enum": ["horizontal", "vertical"] },
-                        "strokeWidth": { "type": "number" },
-                        "color": { "$ref": "#/definitions/textColour" }
-                    },
-                    "required": ["kind", "id", "direction", "strokeWidth", "color"],
-                    "additionalProperties": false
-                },
-                {
-                    "type": "object",
-                    "properties": {
-                        "kind": { "const": "spacer" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" }
-                    },
-                    "required": ["kind", "id"],
-                    "additionalProperties": false
                 }
             ]
         },
@@ -854,6 +774,26 @@
                         "color": { "$ref": "#/definitions/textColour" }
                     },
                     "required": ["kind", "width", "length", "color"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "const": "cross" },
+                        "scale": { "type": "number" },
+                        "color": { "$ref": "#/definitions/textColour" }
+                    },
+                    "required": ["kind", "color"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "const": "dot" },
+                        "scale": { "type": "number" },
+                        "color": { "$ref": "#/definitions/textColour" }
+                    },
+                    "required": ["kind", "color"],
                     "additionalProperties": false
                 }
             ]

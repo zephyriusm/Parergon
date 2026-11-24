@@ -336,11 +336,10 @@ public sealed class StudioInteractionViewTests
                     1.0);
                 // Six hex digits still fit in the half-width colour field.
                 Assert.True(colour.HexInput.Bounds.Width > 0 && colour.Bounds.Width >= 96);
-                Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") ||
-                             Shown("StudioLineLengthInput") || Shown("StudioSpacerModeInput"));
+                Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput"));
                 Capture(view, "studio-panel-text");
 
-                // 恢复根容器为横向居中排列以便后续检查容器、Spacer 与信息栏交互。
+                // 恢复根容器为横向居中排列以便后续检查容器、Logo 与信息栏交互。
                 studio.SelectedNode = studio.RootNodes[0];
                 studio.NodeEditor!.StackDirection = StackDirection.Horizontal;
                 studio.NodeEditor.AlignHorizontalCommand.Execute("Center");
@@ -352,8 +351,7 @@ public sealed class StudioInteractionViewTests
                 await DrainAsync(window, view);
                 Assert.True(Shown("StudioLogoSourceInput") && Shown("StudioLogoTintInput") &&
                             Shown("StudioLogoSizeInput") && Shown("StudioLogoOpacityInput"));
-                Assert.False(Shown("StudioTextStyleGroup") || Shown("StudioLabelModeInput") ||
-                             Shown("StudioSpacerModeInput") || Shown("StudioLineLengthInput"));
+                Assert.False(Shown("StudioTextStyleGroup") || Shown("StudioLabelModeInput"));
                 var logoSource  = view.FindStudioControl<Control>("StudioLogoSourceInput")!;
                 var logoTint    = view.FindStudioControl<ColorModeEditor>("StudioLogoTintInput")!;
                 var logoOpacity = view.FindStudioControl<Control>("StudioLogoOpacityInput")!;
@@ -393,50 +391,6 @@ public sealed class StudioInteractionViewTests
                         .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
                     $"The logo tint hex value is {logoTintTyped.Bounds.Width} wide.");
                 Capture(view, "studio-panel-logo-solid");
-
-                studio.AddRuleCommand.Execute(null);
-                await DrainAsync(window, view);
-                Assert.True(Shown("StudioLineLengthInput") && Shown("StudioLineThicknessInput") &&
-                            Shown("StudioLineColorInput"));
-                Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") ||
-                             Shown("StudioSpacerModeInput") || Shown("StudioTextStyleGroup"));
-                var lineLength = view.FindStudioControl<Control>("StudioLineLengthInput")!;
-                var lineColor  = view.FindStudioControl<ColorField>("StudioLineColorInput")!;
-                Assert.Equal(lineLength.Bounds.Width, lineColor.Bounds.Width, 1.0);
-                Assert.Equal(Left(lineLength) + lineLength.Bounds.Width, Left(lineColor) + lineColor.Bounds.Width, 1.0);
-                lineColor.HexInput.Text = "CCCCCC";
-                Assert.True(lineColor.CommitHex());
-                await studio.LiveApplyWork;
-                await DrainAsync(window, view);
-                Assert.False(studio.HasError, studio.ErrorMessage);
-                Assert.Equal("#FFCCCCCC", studio.ObjectPanel!.LineColor);
-                var lineColorTyped = lineColor.HexInput.GetVisualDescendants()
-                    .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
-                Assert.Equal(13, lineColorTyped.FontSize, 0.1);
-                Assert.True(
-                    lineColorTyped.Bounds.Width <= lineColorTyped.GetVisualAncestors()
-                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
-                    $"The line colour value is {lineColorTyped.Bounds.Width} wide.");
-                Capture(view, "studio-panel-line");
-
-                studio.AddSpacerCommand.Execute(null);
-                await DrainAsync(window, view);
-                Assert.True(Shown("StudioSpacerModeInput") && Shown("StudioSpacerSizeInput"));
-                Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") ||
-                             Shown("StudioLineLengthInput"));
-                var spacerModeControl = view.FindStudioControl<Control>("StudioSpacerModeInput")!;
-                var spacerSizeControl = view.FindStudioControl<UnitNumberField>("StudioSpacerSizeInput")!;
-                Assert.Equal(Left(spacerModeControl) + spacerModeControl.Bounds.Width,
-                    Left(spacerSizeControl) + spacerSizeControl.Bounds.Width, 1.0);
-                view.FindStudioControl<RadioButton>("StudioSpacerFill")!.Command!.Execute(null);
-                await studio.LiveApplyWork;
-                await DrainAsync(window, view);
-                Assert.False(Shown("StudioSpacerSizeInput"));
-                view.FindStudioControl<RadioButton>("StudioSpacerFixed")!.Command!.Execute(null);
-                await studio.LiveApplyWork;
-                await DrainAsync(window, view);
-                Assert.True(Shown("StudioSpacerSizeInput"));
-                Capture(view, "studio-panel-spacer");
 
                 studio.SelectedNode = studio.RootNodes[0];
                 await DrainAsync(window, view);
@@ -839,15 +793,6 @@ public sealed class StudioInteractionViewTests
                 await DrainAsync(window, view);
                 Assert.Equal("#FF224466", Assert.IsType<SolidBackground>(studio.ActiveDraft.WorkingDefinition.Background).Color);
 
-                // 线条方向分段控件由 Border.segment-track 包裹
-                studio.AddRuleCommand.Execute(null);
-                await DrainAsync(window, view);
-                var ruleTrack = view.FindStudioControl<Border>("StudioRuleDirectionTrack")!;
-                Assert.Contains("segment-track", ruleTrack.Classes);
-                var ruleSegments = ruleTrack.GetVisualDescendants().OfType<RadioButton>().ToArray();
-                Assert.Equal(2, ruleSegments.Length);
-                Assert.All(ruleSegments, radio => Assert.Contains("inspector-segment", radio.Classes));
-
                 // 导出表单分段控件改用 Border.segment-track，无 inspector-segmented 残留
                 using var exportServices = new ServiceCollection()
                     .AddWatermarkApplication()
@@ -943,16 +888,6 @@ public sealed class StudioInteractionViewTests
                 await DrainAsync(window, view);
                 var logoGrid = Assert.IsType<Grid>(view.FindStudioControl<Control>("StudioLogoSourceInput")!.Parent);
                 Assert.Equal(new GridLength(72), logoGrid.ColumnDefinitions[0].Width);
-
-                studio.AddSpacerCommand.Execute(null);
-                await DrainAsync(window, view);
-                var spacerGrid = Assert.IsType<Grid>(view.FindStudioControl<Control>("StudioSpacerModeInput")!.Parent);
-                Assert.Equal(new GridLength(72), spacerGrid.ColumnDefinitions[0].Width);
-
-                studio.AddRuleCommand.Execute(null);
-                await DrainAsync(window, view);
-                var ruleGrid = Assert.IsType<Grid>(view.FindStudioControl<Control>("StudioLineLengthInput")!.Parent);
-                Assert.Equal(new GridLength(72), ruleGrid.ColumnDefinitions[0].Width);
             }
             finally
             {

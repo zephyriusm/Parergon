@@ -8,8 +8,6 @@ public enum StudioNewNodeKind
 {
     Text,
     Container,
-    Spacer,
-    Rule,
     Logo
 }
 
@@ -307,25 +305,10 @@ public sealed partial class StudioStructureEditor
             {
                 NodeId = id, Layout = new StackLayout { Direction = StackDirection.Horizontal },
             },
-            StudioNewNodeKind.Spacer => new SpacerNode { NodeId = id, Size = FixedSize(24, 24) },
-            StudioNewNodeKind.Rule => new RuleNode
-            {
-                NodeId      = id,
-                Size        = FixedSize(48, 1),
-                Direction   = RuleDirection.Horizontal,
-                StrokeWidth = 1,
-                Foreground  = new SolidForeground { Color = "#FF111111" },
-            },
             StudioNewNodeKind.Logo => new LogoNode { NodeId = id, Size = null, Source = new NoLogoSource(), },
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
-
-    private static NodeSize FixedSize(double width, double height) => new()
-    {
-        Width  = new FixedAxisSize { Value = new AbsoluteLength(width) },
-        Height = new FixedAxisSize { Value = new AbsoluteLength(height) },
-    };
 
     private static ChildLayout NewChildLayout(ContainerNode parent)
     {

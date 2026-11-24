@@ -13,8 +13,6 @@ public sealed class StudioStructureEditorTests
     [Theory]
     [InlineData(StudioNewNodeKind.Text)]
     [InlineData(StudioNewNodeKind.Container)]
-    [InlineData(StudioNewNodeKind.Spacer)]
-    [InlineData(StudioNewNodeKind.Rule)]
     [InlineData(StudioNewNodeKind.Logo)]
     public void Adding_allocates_one_new_identity_and_keeps_existing_structure_and_policy(StudioNewNodeKind kind)
     {
@@ -141,7 +139,7 @@ public sealed class StudioStructureEditorTests
         Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition,
             root with { Size = new NodeSize() }));
         Assert.Throws<InvalidOperationException>(() => editor.UpdateNode(source.Definition,
-            new SpacerNode { NodeId = root.Children[0].Node.NodeId }));
+            new LogoNode { NodeId = root.Children[0].Node.NodeId, Source = new AutoLogoSource() }));
         var text = (TextNode)root.Children[0].Node;
         var literal = editor.UpdateNode(source.Definition,
             text with { Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "Edited" }] }, });

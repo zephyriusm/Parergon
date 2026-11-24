@@ -315,13 +315,6 @@ public sealed partial class TemplateDocumentValidator
                         Tint(logo.Tint, item.Path + ".tint");
                         UnitInterval(logo.Opacity, item.Path + ".opacity");
                         break;
-                    case RuleNode rule:
-                        EnumValue(rule.Direction, item.Path + ".direction");
-                        Nonnegative(rule.StrokeWidth, item.Path + ".strokeWidth");
-                        Foreground(rule.Foreground, item.Path + ".foreground");
-                        break;
-                    case SpacerNode:
-                        break;
                     default:
                         Error(item.Path, "The node kind is unsupported.");
                         break;
@@ -767,6 +760,14 @@ public sealed partial class TemplateDocumentValidator
                     Length(line.Length, path + ".length");
                     Foreground(line.Foreground, path + ".foreground");
                     break;
+                case CrossSeparator cross:
+                    ScaleRatio(cross.Scale, path + ".scale");
+                    Foreground(cross.Foreground, path + ".foreground");
+                    break;
+                case DotSeparator dot:
+                    ScaleRatio(dot.Scale, path + ".scale");
+                    Foreground(dot.Foreground, path + ".foreground");
+                    break;
                 case GlyphSeparator glyph:
                     Text(glyph.Text, path + ".text");
                     if (string.IsNullOrWhiteSpace(glyph.Text))
@@ -776,8 +777,16 @@ public sealed partial class TemplateDocumentValidator
 
                     break;
                 default:
-                    Error(path, "A line or glyph separator is required.");
+                    Error(path, "A supported separator is required.");
                     break;
+            }
+        }
+
+        private void ScaleRatio(double value, string path)
+        {
+            if (!double.IsFinite(value) || value <= 0 || value > 1)
+            {
+                Error(path, "The separator scale must be finite and between 0 and 1.");
             }
         }
 

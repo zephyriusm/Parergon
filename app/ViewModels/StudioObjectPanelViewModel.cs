@@ -11,8 +11,7 @@ namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// The short panel for one selected object: the values an author sets for its kind. A logo has its
-/// source, tint, opacity and size; a line its direction, length, thickness and colour; a spacer its
-/// single-axis sizing mode; a text its label; a container its arrangement, separator and optional box
+/// source, tint, opacity and size; a text its label; a container its arrangement, separator and optional box
 /// style. Values that this panel cannot express stay untouched in the template definition.
 /// </summary>
 public sealed partial class StudioObjectPanelViewModel : ViewModelBase
@@ -30,27 +29,21 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
 
     private readonly Action<string, string, string> _setInput;
     private readonly ILocalizationService           _localization;
-    private readonly Func<DuSize?>?                   _measureSize;
     private          DesignNode                     _source;
-    private          StackDirection?                _parentDirection;
     private          Dictionary<string, string>     _original;
     private readonly Dictionary<string, string>     _current;
 
     internal StudioObjectPanelViewModel(DesignNode source, IReadOnlyList<StudioPropertyOption> logos,
         Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs,
         ILocalizationService localization,
-        InfoBar? bar = null,
-        Func<DuSize?>? measureSize = null,
-        StackDirection? parentDirection = null)
+        InfoBar? bar = null)
     {
-        _bar             = bar;
-        _source          = source;
-        _parentDirection = parentDirection;
-        _setInput        = setInput;
-        _localization    = localization;
-        _measureSize     = measureSize;
-        _original        = Read(source, bar, parentDirection);
-        _current         = new(_original, StringComparer.Ordinal);
+        _bar          = bar;
+        _source       = source;
+        _setInput     = setInput;
+        _localization = localization;
+        _original     = Read(source, bar);
+        _current      = new(_original, StringComparer.Ordinal);
         if (inputs is not null)
         {
             foreach (var name in _original.Keys)
@@ -81,23 +74,17 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
             new("none", T("Studio_LabelNone", "None")), new("plain", T("Studio_LabelPlain", "Text")),
             new("outline", T("Studio_LabelOutline", "Framed"))
         ];
-        SetSpacerFillCommand    = new RelayCommand(SetSpacerFill);
-        SetSpacerFixedCommand   = new RelayCommand(SetSpacerFixed);
-        SetLabelNoneCommand     = new RelayCommand(() => Set("label", "none"));
-        SetLabelPlainCommand    = new RelayCommand(() => Set("label", "plain"));
-        SetLabelOutlineCommand  = new RelayCommand(() => Set("label", "outline"));
-        AddBoxStyleCommand      = new RelayCommand(AddBoxStyle);
-        RemoveBoxStyleCommand   = new RelayCommand(RemoveBoxStyle);
-        SetHorizontalRuleCommand = new RelayCommand(() => SetRuleDirection(RuleDirection.Horizontal));
-        SetVerticalRuleCommand   = new RelayCommand(() => SetRuleDirection(RuleDirection.Vertical));
+        SetLabelNoneCommand    = new RelayCommand(() => Set("label", "none"));
+        SetLabelPlainCommand   = new RelayCommand(() => Set("label", "plain"));
+        SetLabelOutlineCommand = new RelayCommand(() => Set("label", "outline"));
+        AddBoxStyleCommand     = new RelayCommand(AddBoxStyle);
+        RemoveBoxStyleCommand  = new RelayCommand(RemoveBoxStyle);
         InitializeContainerOptions(localization);
     }
 
     private string Key(string name) => InputPrefix + _source.NodeId + "." + name;
-    public bool IsLogo   => _source is LogoNode;
-    public bool IsRule   => _source is RuleNode;
-    public bool IsSpacer => _source is SpacerNode;
-    public bool IsText   => _source is TextNode;
+    public bool IsLogo => _source is LogoNode;
+    public bool IsText => _source is TextNode;
 
     public bool HasChanges => _original.Any(item => _current[item.Key] != item.Value);
 
@@ -114,68 +101,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     public IReadOnlyList<StudioPropertyOption> LabelOptions
     {
         get;
-    }
-
-    // Spacer（沿父容器主轴单向切换：自动填满 / 固定）
-    public bool IsSpacerHorizontal => _parentDirection != StackDirection.Vertical;
-
-    public string SpacerAxisLabel => IsSpacerHorizontal
-        ? _localization.Get("Studio_PanelWidth", "Width")
-        : _localization.Get("Studio_PanelHeight", "Height");
-
-    public bool IsSpacerFill  => _current["spacerMode"] == Fill;
-    public bool IsSpacerFixed => _current["spacerMode"] == Fixed;
-
-    public string? SuggestedSpacerSize => DuInputPolicy.TryFormatMeasuredWhole(
-        IsSpacerHorizontal ? _measureSize?.Invoke()?.Width : _measureSize?.Invoke()?.Height,
-        allowZero: false);
-
-    internal void NotifyMeasuredSizeChanged() => OnPropertyChanged(nameof(SuggestedSpacerSize));
-
-    public string SpacerSize
-    {
-        get => _current["spacerSize"];
-        set => Set("spacerSize", value);
-    }
-
-    public RelayCommand SetSpacerFillCommand
-    {
-        get;
-    }
-
-    public RelayCommand SetSpacerFixedCommand
-    {
-        get;
-    }
-
-    private void SetSpacerFill()
-    {
-        if (IsSpacerFill)
-        {
-            return;
-        }
-
-        if (_current["spacerSize"].Length != 0)
-        {
-            Set("spacerSize", "");
-        }
-
-        Set("spacerMode", Fill);
-    }
-
-    private void SetSpacerFixed()
-    {
-        if (IsSpacerFixed)
-        {
-            return;
-        }
-
-        if (_current["spacerSize"].Length == 0)
-        {
-            Set("spacerSize", SuggestedSpacerSize ?? "24");
-        }
-
-        Set("spacerMode", Fixed);
     }
 
     // Logo
@@ -218,51 +143,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
         get => _current["logoSize"];
         set => Set("logoSize", value);
     }
-
-    // Line
-    public bool IsHorizontalRule => _current["direction"] == nameof(RuleDirection.Horizontal);
-    public bool IsVerticalRule   => _current["direction"] == nameof(RuleDirection.Vertical);
-
-    public RelayCommand SetHorizontalRuleCommand
-    {
-        get;
-    }
-
-    public RelayCommand SetVerticalRuleCommand
-    {
-        get;
-    }
-
-    public void SetRuleDirection(RuleDirection direction) => Set("direction", direction.ToString(),
-        nameof(IsHorizontalRule), nameof(IsVerticalRule));
-
-    public string Length
-    {
-        get => _current["length"];
-        set => Set("length", value);
-    }
-
-    public string Thickness
-    {
-        get => _current["thickness"];
-        set => Set("thickness", value);
-    }
-
-    public string LineColor
-    {
-        get => _current["lineColor"];
-        set => Set("lineColor", value, nameof(LinePickerColor));
-    }
-
-    public string LinePickerColor
-    {
-        get => ColorPattern.IsMatch(LineColor) ? LineColor : "#FF000000";
-        set => LineColor = value;
-    }
-
-    /// <summary>The line follows the photo or the bar behind it; the panel leaves that as it is.</summary>
-    public bool IsLineColorAutomatic =>
-        _source is RuleNode { Foreground: AutoContrastForeground } && LineColor.Length == 0;
 
     // Text label
     public StudioPropertyOption? Label
@@ -324,39 +204,17 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
 
     private static string Number(double value) => value.ToString("G", CultureInfo.InvariantCulture);
 
-    private static string ReadLength(AxisSize? axis) => axis switch
+    private static Dictionary<string, string> Read(DesignNode node, InfoBar? bar = null)
     {
-        FixedAxisSize { Value: AbsoluteLength length, Min: AbsoluteLength { Value: 0 }, Max: null } =>
-            Number(length.Value),
-        _ => "",
-    };
-
-    private static (string Mode, string Size) ReadSpacerMainAxis(AxisSize? axis) => axis switch
-    {
-        FixedAxisSize { Value: AbsoluteLength length } => (Fixed, Number(length.Value)),
-        _ => (Fill, ""),
-    };
-
-    private static Dictionary<string, string> Read(DesignNode node, InfoBar? bar = null,
-        StackDirection? parentDirection = null)
-    {
-        var spacerAxis = parentDirection == StackDirection.Vertical ? node.Size?.Height : node.Size?.Width;
-        var (spacerMode, spacerSize) = ReadSpacerMainAxis(spacerAxis);
         var fields = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["spacerMode"] = spacerMode,
-            ["spacerSize"] = spacerSize,
-            ["source"]     = "",
-            ["tint"]       = "none",
-            ["tintColor"]  = "",
-            ["opacity"]    = "100",
-            ["logoSize"]   = "",
-            ["direction"]  = nameof(RuleDirection.Horizontal),
-            ["length"]     = "",
-            ["thickness"]  = "",
-            ["lineColor"]  = "",
-            ["label"]      = "none",
-            ["labelText"]  = "",
+            ["source"]    = "",
+            ["tint"]      = "none",
+            ["tintColor"] = "",
+            ["opacity"]   = "100",
+            ["logoSize"]  = "",
+            ["label"]     = "none",
+            ["labelText"] = "",
         };
         switch (node)
         {
@@ -377,15 +235,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
                 fields["opacity"]   = Number(Math.Round(logo.Opacity * 100, 2));
                 fields["logoSize"]  = LogoSizePolicy.ReadDisplaySize(logo.Size);
                 break;
-            case RuleNode rule:
-                fields["direction"] = rule.Direction.ToString();
-                // A line's length is its size along its direction; its thickness is the stroke.
-                fields["length"]    = rule.Direction == RuleDirection.Horizontal
-                    ? ReadLength(node.Size?.Width)
-                    : ReadLength(node.Size?.Height);
-                fields["thickness"] = Number(rule.StrokeWidth);
-                fields["lineColor"] = rule.Foreground is SolidForeground color ? color.Color : "";
-                break;
             case TextNode { Label: { } label }:
                 fields["label"]     = label.Box == TextLabelBox.Outline ? "outline" : "plain";
                 fields["labelText"] = label.Text;
@@ -397,27 +246,21 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     }
 
     /// <summary>Follows the published version of the same object, keeping this panel and its controls alive.</summary>
-    internal bool TryRebase(DesignNode node, InfoBar? bar = null, StackDirection? parentDirection = null)
+    internal bool TryRebase(DesignNode node, InfoBar? bar = null)
     {
         if ((bar is null) != (_bar is null) || bar is not null && bar.Id != _bar!.Id)
         {
             return false;
         }
 
-        if (node is SpacerNode && _parentDirection != parentDirection)
-        {
-            return false;
-        }
-
-        _bar             = bar;
-        _parentDirection = parentDirection;
+        _bar = bar;
         if (node.NodeId != _source.NodeId || node.GetType() != _source.GetType())
         {
             return false;
         }
 
         _source = node;
-        var published = Read(node, bar, parentDirection);
+        var published = Read(node, bar);
         foreach (var (name, value) in published)
         {
             // A number typed as "24.0" stays as typed while it means the published value.
@@ -472,21 +315,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
 
         switch (node)
         {
-            case SpacerNode spacer when Changed("spacerMode", "spacerSize"):
-                AxisSize mainAxis = _current["spacerMode"] == Fixed
-                    ? new FixedAxisSize
-                    {
-                        Value = new AbsoluteLength(WholeDu(_current["spacerSize"], "Studio_InvalidSize",
-                            "Enter a size greater than zero.", allowZero: false))
-                    }
-                    : new FillAxisSize();
-                var existing = spacer.Size;
-                return spacer with
-                {
-                    Size = _parentDirection == StackDirection.Vertical
-                        ? new NodeSize { Width = existing?.Width ?? new ContentAxisSize(), Height = mainAxis }
-                        : new NodeSize { Width = mainAxis, Height = existing?.Height ?? new ContentAxisSize() }
-                };
             case LogoNode logo:
                 if (Changed("source"))
                 {
@@ -543,31 +371,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
                 }
 
                 return logo;
-            case RuleNode rule:
-                if (Changed("direction", "length", "thickness"))
-                {
-                    var direction = Enum.Parse<RuleDirection>(_current["direction"]);
-                    var thickness = StrokeDu(_current["thickness"], "Studio_InvalidThickness",
-                        "Enter a thickness greater than zero.", allowZero: false);
-                    var length = WholeDu(_current["length"], "Studio_InvalidLength", "Enter a length greater than zero.",
-                        allowZero: false);
-                    AxisSize Along(double value) => new FixedAxisSize { Value = new AbsoluteLength(value) };
-                    rule = rule with
-                    {
-                        Direction = direction,
-                        StrokeWidth = thickness,
-                        Size = direction == RuleDirection.Horizontal
-                            ? new NodeSize { Width = Along(length), Height    = Along(thickness) }
-                            : new NodeSize { Width = Along(thickness), Height = Along(length) },
-                    };
-                }
-
-                if (Changed("lineColor") && _current["lineColor"].Length != 0)
-                {
-                    rule = rule with { Foreground = new SolidForeground { Color = Colour(_current["lineColor"]) } };
-                }
-
-                return rule;
             case TextNode text when Changed("label", "labelText"):
                 if (_current["label"] == "none")
                 {

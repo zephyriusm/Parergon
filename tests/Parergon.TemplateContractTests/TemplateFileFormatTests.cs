@@ -78,6 +78,12 @@ public sealed class TemplateFileFormatTests
     [InlineData("\"layout\": \"horizontal\", \"separator\": \"|\"",
         "\"layout\": \"horizontal\", \"separator\": { \"kind\": \"glyph\", \"text\": \"|\" }", true,
         "\"layout\": \"horizontal\"")]
+    [InlineData("\"layout\": \"horizontal\", \"separator\": { \"kind\": \"cross\", \"color\": \"#FFA6A6A6\" }",
+        "\"layout\": \"horizontal\", \"separator\": { \"kind\": \"cross\", \"scale\": 0.32, \"color\": { \"kind\": \"solid\", \"color\": \"#FFA6A6A6\" } }",
+        true, "\"layout\": \"horizontal\"")]
+    [InlineData("\"layout\": \"horizontal\", \"separator\": { \"kind\": \"dot\", \"color\": \"#FFA6A6A6\" }",
+        "\"layout\": \"horizontal\", \"separator\": { \"kind\": \"dot\", \"scale\": 0.12, \"color\": { \"kind\": \"solid\", \"color\": \"#FFA6A6A6\" } }",
+        true, "\"layout\": \"horizontal\"")]
     [InlineData("[{ \"kind\": \"field\", \"field\": \"camera.model\" }]",
         "[{ \"kind\": \"field\", \"field\": \"camera.model\", \"prefix\": \"\", \"suffix\": \"\" }]")]
     [InlineData("[{ \"kind\": \"field\", \"field\": \"camera.model\" }]",
@@ -325,10 +331,12 @@ public sealed class TemplateFileFormatTests
             };
         }
 
-        SeparatorSpec? Separator() => random.Next(4) switch
+        SeparatorSpec? Separator() => random.Next(5) switch
         {
             0 => new GlyphSeparator { Text = Pick("|", "·", "line", "glyph") },
             1 => new LineSeparator { Width = 1, Length = Length(), Foreground = Fore() },
+            2 => new CrossSeparator { Scale = Pick(0.32, 0.4), Foreground = Fore() },
+            3 => new DotSeparator { Scale = Pick(0.12, 0.2), Foreground = Fore() },
             _ => null,
         };
 
@@ -340,7 +348,7 @@ public sealed class TemplateFileFormatTests
 
         DesignNode Leaf()
         {
-            DesignNode node = random.Next(5) switch
+            DesignNode node = random.Next(3) switch
             {
                 0 => new LogoNode
                 {
@@ -358,15 +366,6 @@ public sealed class TemplateFileFormatTests
                     },
                     Opacity = Pick(1d, 0.5),
                 },
-                1 => new RuleNode
-                {
-                    NodeId      = NextId(),
-                    Direction   = Pick(Enum.GetValues<RuleDirection>()),
-                    StrokeWidth = Pick(1d, 2.5),
-                    Foreground  = Fore(),
-                    Size        = Box(1, 40)
-                },
-                2 => new SpacerNode { NodeId = NextId(), Size = Box(12, 12) },
                 _ => new TextNode
                 {
                     NodeId = NextId(),

@@ -317,14 +317,11 @@ public sealed class UnitNumberFieldTests
                     input => input.Name == "StudioOverlayInsetXInput");
                 overlayFlyout.Hide();
 
-                // 非根容器按需底框样式中的内边距（含前置图标）、边框宽/圆角及 Spacer 固定尺寸均使用 UnitNumberField。
+                // 非根容器按需底框样式中的内边距（含前置图标）、边框宽/圆角与 Logo 不透明度均使用 UnitNumberField。
                 studio.SelectedNode = studio.RootNodes[0];
                 await StudioInteractionViewTests.DrainAsync(window, view);
                 Assert.Equal("%", Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioLogoOpacityInput")).Unit);
-                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioLineLengthInput"));
-                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioLineThicknessInput"));
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioStackGapInput"));
-                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioSpacerSizeInput"));
 
                 studio.AddContainerCommand.Execute(null);
                 await StudioInteractionViewTests.DrainAsync(window, view);

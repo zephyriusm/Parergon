@@ -86,6 +86,12 @@ internal static class TemplateFileShapes
             shorthand: true)
         .Add("line", new ObjectShape("a line separator")
             .Add("width", Number, required: true).Add("length", Length, required: true)
+            .Add("color", Foreground, required: true, full: "foreground"))
+        .Add("cross", new ObjectShape("a cross separator")
+            .Add("scale", Number, fallback: 0.32)
+            .Add("color", Foreground, required: true, full: "foreground"))
+        .Add("dot", new ObjectShape("a dot separator")
+            .Add("scale", Number, fallback: 0.12)
             .Add("color", Foreground, required: true, full: "foreground"));
 
     private static readonly UnionShape Visibility = new UnionShape("a visibility rule", "when")
@@ -175,12 +181,7 @@ internal static class TemplateFileShapes
         .Add("logo", NodeBody("a logo")
             .Add("source", LogoSource, required: true)
             .Add("tint", Tint, fallback: J("""{"mode":"none"}"""))
-            .Add("opacity", Number, fallback: 1))
-        .Add("rule", NodeBody("a line")
-            .Add("direction", E<RuleDirection>(), required: true)
-            .Add("strokeWidth", Number, required: true)
-            .Add("color", Foreground, required: true, full: "foreground"))
-        .Add("spacer", NodeBody("a spacer"));
+            .Add("opacity", Number, fallback: 1));
 
     private static ObjectShape Bar(string name) => new ObjectShape(name)
         .Add("id", Id, required: true)

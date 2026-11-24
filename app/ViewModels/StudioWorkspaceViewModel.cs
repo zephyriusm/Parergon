@@ -96,8 +96,6 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             () => IsLibraryDialogOpen && !IsBusy && !IsSaving);
         AddTextCommand      = AddCommand(StudioNewNodeKind.Text);
         AddContainerCommand = AddCommand(StudioNewNodeKind.Container);
-        AddSpacerCommand    = AddCommand(StudioNewNodeKind.Spacer);
-        AddRuleCommand      = AddCommand(StudioNewNodeKind.Rule);
         AddLogoCommand      = AddCommand(StudioNewNodeKind.Logo);
         RemoveNodeCommand = new RelayCommand(RemoveSelection,
             () => CanStructureEdit && OutlineSelection.Any(node => !node.IsRoot));
@@ -387,16 +385,6 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     }
 
     public RelayCommand AddContainerCommand
-    {
-        get;
-    }
-
-    public RelayCommand AddSpacerCommand
-    {
-        get;
-    }
-
-    public RelayCommand AddRuleCommand
     {
         get;
     }
@@ -761,7 +749,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
                      NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand,
                      DeleteCurrentTemplateCommand, ApplyInputsCommand, DiscardInputsCommand, SaveCommand,
                      SaveAsCommand, SaveCopyCommand, ConfirmNameCommand, ConfirmDiscardCommand, CancelDialogCommand,
-                     AddTextCommand, AddContainerCommand, AddSpacerCommand, AddRuleCommand, AddLogoCommand,
+                     AddTextCommand, AddContainerCommand, AddLogoCommand,
                      RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand,
                      RenameLibraryEntryCommand, DeleteLibraryEntryCommand, ConfirmLibraryOperationCommand
                  })

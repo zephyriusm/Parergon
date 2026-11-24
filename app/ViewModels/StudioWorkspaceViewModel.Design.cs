@@ -129,17 +129,14 @@ public sealed partial class StudioWorkspaceViewModel
                 key.StartsWith(StudioObjectPanelViewModel.InputPrefix + node.NodeId + ".", StringComparison.Ordinal)) ==
             true;
         var bar = node is { IsRoot: true } && HasDraft ? _activeDraft!.WorkingDefinition.FindBar(node.InfoBarId) : null;
-        var parentDirection = node is not null && HasDraft
-            ? FindParentStackDirection(_activeDraft!.WorkingDefinition, node.NodeId)
-            : null;
         if (node is null)
         {
             _objectPanel = null;
         }
-        else if (buffered || _objectPanel?.TryRebase(node.Node, bar, parentDirection) != true)
+        else if (buffered || _objectPanel?.TryRebase(node.Node, bar) != true)
         {
             _objectPanel = new StudioObjectPanelViewModel(node.Node, LogoOptions, SetInput, _activeDraft?.InputBuffers,
-                _localization, bar, () => MeasureNodeSize(node.Node.NodeId), parentDirection);
+                _localization, bar);
         }
 
         foreach (var name in new[]
@@ -149,42 +146,6 @@ public sealed partial class StudioWorkspaceViewModel
         {
             OnPropertyChanged(name);
         }
-    }
-
-    private static StackDirection? FindParentStackDirection(TemplateDefinition definition, string nodeId)
-    {
-        foreach (var bar in definition.InfoBars)
-        {
-            if (FindParentStackDirection(bar.Root, nodeId) is { } direction)
-            {
-                return direction;
-            }
-        }
-
-        return null;
-    }
-
-    private static StackDirection? FindParentStackDirection(DesignNode current, string nodeId)
-    {
-        if (current is not ContainerNode container)
-        {
-            return null;
-        }
-
-        foreach (var child in container.Children)
-        {
-            if (child.Node.NodeId == nodeId)
-            {
-                return (container.Layout as StackLayout)?.Direction;
-            }
-
-            if (FindParentStackDirection(child.Node, nodeId) is { } nested)
-            {
-                return nested;
-            }
-        }
-
-        return null;
     }
 
     private GalleryFieldEditorViewModel? _contentEditor;

@@ -106,13 +106,7 @@ public sealed partial class GalleryInstanceService
                     Separator = Typed<SeparatorSpec>(edit.Value)
                 }
             },
-            "stack.direction" => ((ContainerNode)node) with
-            {
-                Layout = ((StackLayout)((ContainerNode)node).Layout) with
-                {
-                    Direction = Typed<StackDirection>(edit.Value)
-                }
-            },
+            "stack.direction" => FlipSeparatorReference((ContainerNode)node, Typed<StackDirection>(edit.Value)),
             "stack.crossAlign" => ((ContainerNode)node) with
             {
                 Layout = ((StackLayout)((ContainerNode)node).Layout) with
@@ -122,5 +116,28 @@ public sealed partial class GalleryInstanceService
             },
             _ => throw new InvalidOperationException("Unsupported node field."),
         };
+    }
+
+    private static ContainerNode FlipSeparatorReference(ContainerNode container, StackDirection direction)
+    {
+        var stack = (StackLayout)container.Layout;
+        var separator = stack.Separator is LineSeparator
+            {
+                Length: RelativeLength
+                {
+                    Reference: LengthReference.ParentHeight or LengthReference.ParentWidth
+                } length
+            } line
+            ? line with
+            {
+                Length = length with
+                {
+                    Reference = direction == StackDirection.Horizontal
+                        ? LengthReference.ParentHeight
+                        : LengthReference.ParentWidth
+                }
+            }
+            : stack.Separator;
+        return container with { Layout = stack with { Direction = direction, Separator = separator } };
     }
 }

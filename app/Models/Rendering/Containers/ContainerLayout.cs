@@ -148,9 +148,29 @@ public sealed record LayoutLeaf(string Id, LayoutLeafKind Kind = LayoutLeafKind.
     }
 }
 
+public enum LayoutSeparatorKind
+{
+    Line,
+    Dot,
+    Cross,
+    Glyph
+}
+
 public sealed record LayoutSeparator(double NaturalMainSize, double? CrossSize = null)
 {
+    public LayoutSeparatorKind Kind
+    {
+        get;
+        init;
+    } = LayoutSeparatorKind.Line;
+
     public LayoutLength? CrossLength
+    {
+        get;
+        init;
+    }
+
+    public double? ShortSideRatio
     {
         get;
         init;
