@@ -53,50 +53,98 @@
                                  IsChecked="{Binding IsInfoBar, Mode=OneWay}" Command="{Binding SetInfoBarCommand}" />
                 </UniformGrid>
             </Border>
-            <!-- 边框配置：统一 52px 紧凑标签列宽，尾部联动开关同步四边。 -->
-            <StackPanel x:Name="StudioEdgeBorderGroup" Spacing="6" IsVisible="{Binding IsBorder}">
-                <Grid ColumnDefinitions="52,72,Auto,*,Auto" ColumnSpacing="6">
+            <!-- 边框配置：统一 72px 标签列与右侧控件撑满对齐，尾部联动开关同步四边。 -->
+            <StackPanel x:Name="StudioEdgeBorderGroup" Spacing="8" IsVisible="{Binding IsBorder}">
+                <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
                     <TextBlock Text="{DynamicResource Studio_BarThickness}" VerticalAlignment="Center" />
-                    <views:UnitNumberField x:Name="StudioEdgeBorderThicknessInput" Grid.Column="1" Text="{Binding BorderThickness, Mode=TwoWay}"
-                                           Unit="du" NormalizationMode="WholeDu" AllowZero="True"
-                                           IsEnabled="{Binding CanEditBorderThickness}"
-                                           AutomationProperties.Name="{DynamicResource Studio_BarThickness}" />
-                    <views:BlockColorPicker x:Name="StudioEdgeBorderColorInput" Grid.Column="2" ColorText="{Binding BorderPickerColor, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Studio_FieldColor}" />
-                    <ToggleButton x:Name="StudioSameBordersSwitch" Grid.Column="4" Classes="layout-toggle" IsChecked="{Binding SameBorders, Mode=TwoWay}"
-                                  IsVisible="{Binding HasSeveralBorders}" ToolTip.Tip="{DynamicResource Studio_SameBorders}" AutomationProperties.Name="{DynamicResource Studio_SameBorders}">
-                        <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Link}" />
-                    </ToggleButton>
+                    <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <views:UnitNumberField x:Name="StudioEdgeBorderThicknessInput" HorizontalAlignment="Stretch"
+                                               Text="{Binding BorderThickness, Mode=TwoWay}"
+                                               Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                               IsEnabled="{Binding CanEditBorderThickness}"
+                                               AutomationProperties.Name="{DynamicResource Studio_BarThickness}" />
+                        <ToggleButton x:Name="StudioSameBordersSwitch" Grid.Column="1" Classes="layout-toggle" IsChecked="{Binding SameBorders, Mode=TwoWay}"
+                                      IsVisible="{Binding HasSeveralBorders}" ToolTip.Tip="{DynamicResource Studio_SameBorders}" AutomationProperties.Name="{DynamicResource Studio_SameBorders}">
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Link}" />
+                        </ToggleButton>
+                    </Grid>
+                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
+                    <views:ColorField x:Name="StudioEdgeBorderColorInput" Grid.Row="1" Grid.Column="1" Classes="fill"
+                                      HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                      ColorText="{Binding BorderPickerColor, Mode=TwoWay}"
+                                      EmptyColor="#FFFFFFFF"
+                                      ToolTip.Tip="{DynamicResource Studio_FieldColor}"
+                                      AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
                 </Grid>
                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_ValueInTemplateFile}" IsVisible="{Binding IsBorderThicknessCustom}" TextWrapping="Wrap" HorizontalAlignment="Left" />
             </StackPanel>
-            <!-- 信息栏边配置：统一 52px 紧凑标签列宽。 -->
-            <StackPanel x:Name="StudioEdgeBarGroup" Spacing="6" IsVisible="{Binding IsInfoBar}">
-                <Grid ColumnDefinitions="52,82,*" ColumnSpacing="6">
+            <!-- 信息栏边配置：统一 72px 标签列；厚度采用 SizeModeEditor + 随内容扩展行，留白采用成对前置图标 UnitNumberField。 -->
+            <StackPanel x:Name="StudioEdgeBarGroup" Spacing="8" IsVisible="{Binding IsInfoBar}">
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
                     <TextBlock Text="{DynamicResource Studio_BarThickness}" VerticalAlignment="Center" />
-                    <ComboBox x:Name="StudioEdgeBarModeInput" Grid.Column="1" ItemsSource="{Binding BarModes}" SelectedItem="{Binding BarMode, Mode=TwoWay}" IsEnabled="{Binding !IsBarCustom}" HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3" IsVisible="{Binding IsBarContent}">
-                        <TextBox x:Name="StudioEdgeBarMinInput" Width="44" Text="{Binding BarMin, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Studio_BarMin}" />
-                        <TextBlock Text="–" VerticalAlignment="Center" Classes="panel-subtitle" />
-                        <TextBox x:Name="StudioEdgeBarMaxInput" Width="44" Text="{Binding BarMax, Mode=TwoWay}" IsEnabled="{Binding CanEditBarMax}" PlaceholderText="∞" ToolTip.Tip="{DynamicResource Studio_BarMaxHint}" />
-                        <TextBlock Text="du" VerticalAlignment="Center" Classes="panel-subtitle" />
-                    </StackPanel>
-                    <views:UnitNumberField x:Name="StudioEdgeBarValueInput" Grid.Column="2" Width="76" HorizontalAlignment="Left"
-                                           Text="{Binding BarValue, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="False"
-                                           IsVisible="{Binding IsBarFixed}" AutomationProperties.Name="{DynamicResource Studio_BarThickness}" />
+                    <views:SizeModeEditor x:Name="StudioEdgeBarThicknessInput" Grid.Column="1"
+                                          Options="{Binding BarModes}"
+                                          SelectedOption="{Binding BarMode, Mode=TwoWay}"
+                                          ValueText="{Binding BarValue, Mode=TwoWay}"
+                                          SuggestedValue="{Binding SuggestedBarValue}"
+                                          FixedValue="fixed"
+                                          AllowZero="False"
+                                          IsEnabled="{Binding !IsBarCustom}"
+                                          ModeAutomationName="{DynamicResource Studio_BarThickness}"
+                                          ValueAutomationName="{DynamicResource Studio_BarThickness}" />
                 </Grid>
-                <Grid ColumnDefinitions="52,Auto,48,Auto,48,*,Auto" ColumnSpacing="4">
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8" Margin="0,-2,0,0" IsVisible="{Binding IsBarContent}">
+                    <Grid Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="6">
+                        <views:UnitNumberField x:Name="StudioEdgeBarMinInput"
+                                               Text="{Binding BarMin, Mode=TwoWay}"
+                                               PrefixText="{DynamicResource Studio_BarMinShort}"
+                                               Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                               ToolTip.Tip="{DynamicResource Studio_BarMin}"
+                                               AutomationProperties.Name="{DynamicResource Studio_BarMin}" />
+                        <views:UnitNumberField x:Name="StudioEdgeBarMaxInput" Grid.Column="1"
+                                               Text="{Binding BarMax, Mode=TwoWay}"
+                                               PrefixText="{DynamicResource Studio_BarMaxShort}"
+                                               Unit="du" NormalizationMode="WholeDu" AllowZero="True" AllowEmpty="True"
+                                               PlaceholderText="∞" IsEnabled="{Binding CanEditBarMax}"
+                                               ToolTip.Tip="{DynamicResource Studio_BarMaxHint}"
+                                               AutomationProperties.Name="{DynamicResource Studio_BarMaxHint}" />
+                    </Grid>
+                </Grid>
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
                     <TextBlock Text="{DynamicResource Studio_OverlayInset}" VerticalAlignment="Center" />
-                    <PathIcon Grid.Column="1" Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveHorizontal}" Foreground="{DynamicResource Brush.Text.Secondary}" ToolTip.Tip="{DynamicResource Studio_InsetHorizontal}" />
-                    <TextBox x:Name="StudioEdgeInsetXInput" Grid.Column="2" Text="{Binding InsetX, Mode=TwoWay}" IsEnabled="{Binding CanEditInset}" ToolTip.Tip="{DynamicResource Studio_InsetHorizontal}" />
-                    <PathIcon Grid.Column="3" Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveVertical}" Foreground="{DynamicResource Brush.Text.Secondary}" ToolTip.Tip="{DynamicResource Studio_InsetVertical}" Margin="4,0,0,0" />
-                    <TextBox x:Name="StudioEdgeInsetYInput" Grid.Column="4" Text="{Binding InsetY, Mode=TwoWay}" IsEnabled="{Binding CanEditInset}" ToolTip.Tip="{DynamicResource Studio_InsetVertical}" />
-                    <!-- 仅左右侧栏可用：控制信息栏是否延伸穿过上下边框直达画布边缘。 -->
-                    <ToggleButton x:Name="StudioEdgeSpanSwitch" Grid.Column="6" Classes="layout-toggle" IsChecked="{Binding SpansCanvas, Mode=TwoWay}" IsVisible="{Binding CanSpan}"
-                                  ToolTip.Tip="{DynamicResource Studio_BarSpansCanvas}" AutomationProperties.Name="{DynamicResource Studio_BarSpansCanvas}">
-                        <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.ArrowUpDown}" />
-                    </ToggleButton>
+                    <Grid Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="6">
+                        <views:UnitNumberField x:Name="StudioEdgeInsetXInput"
+                                               Text="{Binding InsetX, Mode=TwoWay}"
+                                               PrefixIcon="{StaticResource Geometry.MoveHorizontal}"
+                                               Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                               IsEnabled="{Binding CanEditInset}"
+                                               ToolTip.Tip="{DynamicResource Studio_InsetHorizontal}"
+                                               AutomationProperties.Name="{DynamicResource Studio_InsetHorizontal}" />
+                        <views:UnitNumberField x:Name="StudioEdgeInsetYInput" Grid.Column="1"
+                                               Text="{Binding InsetY, Mode=TwoWay}"
+                                               PrefixIcon="{StaticResource Geometry.MoveVertical}"
+                                               Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                               IsEnabled="{Binding CanEditInset}"
+                                               ToolTip.Tip="{DynamicResource Studio_InsetVertical}"
+                                               AutomationProperties.Name="{DynamicResource Studio_InsetVertical}" />
+                    </Grid>
+                </Grid>
+                <!-- 仅左右侧栏可用：控制信息栏是否延伸穿过上下边框直达画布边缘。 -->
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding CanSpan}">
+                    <TextBlock Text="{DynamicResource Studio_BarSpanLabel}" VerticalAlignment="Center" />
+                    <Border x:Name="StudioEdgeSpanSwitch" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Stretch"
+                            ToolTip.Tip="{DynamicResource Studio_BarSpansCanvas}">
+                        <UniformGrid Columns="2">
+                            <RadioButton x:Name="StudioEdgeSpanPhoto" GroupName="StudioEdgeSpan" Classes="inspector-segment"
+                                         Content="{DynamicResource Studio_BarSpanPhoto}"
+                                         IsChecked="{Binding IsSpanPhoto, Mode=OneWay}"
+                                         Command="{Binding SetSpanPhotoCommand}" />
+                            <RadioButton x:Name="StudioEdgeSpanCanvas" GroupName="StudioEdgeSpan" Classes="inspector-segment"
+                                         Content="{DynamicResource Studio_BarSpanCanvas}"
+                                         IsChecked="{Binding IsSpanCanvas, Mode=OneWay}"
+                                         Command="{Binding SetSpanCanvasCommand}" />
+                        </UniformGrid>
+                    </Border>
                 </Grid>
                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_ValueInTemplateFile}" IsVisible="{Binding IsInsetCustom}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                 <StackPanel x:Name="StudioWidenGroup" Spacing="6" IsVisible="{Binding CanWiden}">
@@ -163,7 +211,7 @@
                                              AutomationProperties.Name="{DynamicResource Studio_BackgroundBlur}" />
                 </Grid>
                 <TextBlock Grid.Row="2" Text="{DynamicResource StudioProp_PhotoCornerRadius}" VerticalAlignment="Center" />
-                <views:UnitNumberField x:Name="StudioPhotoRadiusInput" Grid.Row="2" Grid.Column="1" Width="80" HorizontalAlignment="Left"
+                <views:UnitNumberField x:Name="StudioPhotoRadiusInput" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"
                                        Text="{Binding PhotoRadius, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
                                        AutomationProperties.Name="{DynamicResource StudioProp_PhotoCornerRadius}" />
             </Grid>

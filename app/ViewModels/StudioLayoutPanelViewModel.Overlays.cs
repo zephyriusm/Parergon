@@ -201,6 +201,7 @@ public sealed partial class StudioLayoutPanelViewModel
 
     internal void NotifyMeasuredSizeChanged()
     {
+        OnPropertyChanged(nameof(SuggestedBarValue));
         OnPropertyChanged(nameof(SuggestedOverlayWidth));
         OnPropertyChanged(nameof(SuggestedOverlayHeight));
     }

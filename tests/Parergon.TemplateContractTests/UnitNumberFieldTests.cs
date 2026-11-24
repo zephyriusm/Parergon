@@ -6,6 +6,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Templates.Studio;
@@ -87,6 +88,51 @@ public sealed class UnitNumberFieldTests
 
             AutomationProperties.SetName(optionalHost.Field, "Opacity");
             Assert.Equal("Opacity", AutomationProperties.GetName(optionalHost.Field.ValueInput));
+        });
+
+    [Fact]
+    public Task Prefix_icon_and_text_adjust_visibility_padding_and_focus_click() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var host = new FieldHost("12", mode: UnitNumberNormalizationMode.WholeDu);
+            Assert.False(host.Field.PrefixHost.IsVisible);
+            Assert.False(host.Field.PrefixIconView.IsVisible);
+            Assert.False(host.Field.PrefixLabel.IsVisible);
+            Assert.Equal(8d, host.Field.ValueInput.Padding.Left, 0.1);
+
+            host.Field.PrefixText = "最小";
+            host.Relayout();
+            Assert.True(host.Field.PrefixHost.IsVisible);
+            Assert.True(host.Field.PrefixLabel.IsVisible);
+            Assert.False(host.Field.PrefixIconView.IsVisible);
+            Assert.Equal("最小", host.Field.PrefixLabel.Text);
+            Assert.Equal(4d, host.Field.ValueInput.Padding.Left, 0.1);
+
+            // 点击左侧前缀区域同样聚焦并全选内部输入框。
+            host.Field.Shell.RaiseEvent(new PointerPressedEventArgs(
+                host.Field.Shell,
+                new Pointer(0, PointerType.Mouse, true),
+                host.Field.Shell,
+                new Point(10, host.Field.Shell.Bounds.Height / 2),
+                0,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed),
+                KeyModifiers.None));
+            Assert.True(host.Field.ValueInput.IsFocused);
+            Assert.Equal(0, host.Field.ValueInput.SelectionStart);
+            Assert.Equal(2, host.Field.ValueInput.SelectionEnd);
+
+            host.Field.PrefixIcon = StreamGeometry.Parse("M5 12h14");
+            host.Relayout();
+            Assert.True(host.Field.PrefixHost.IsVisible);
+            Assert.True(host.Field.PrefixIconView.IsVisible);
+            Assert.False(host.Field.PrefixLabel.IsVisible);
+            Assert.Equal(4d, host.Field.ValueInput.Padding.Left, 0.1);
+
+            host.Field.PrefixIcon = null;
+            host.Field.PrefixText = null;
+            host.Relayout();
+            Assert.False(host.Field.PrefixHost.IsVisible);
+            Assert.Equal(8d, host.Field.ValueInput.Padding.Left, 0.1);
         });
 
     [Fact]
@@ -233,12 +279,12 @@ public sealed class UnitNumberFieldTests
                 Assert.Equal(UnitNumberNormalizationMode.WholeDu, photoRadius.NormalizationMode);
 
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeBorderThicknessInput"));
-                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeBarValueInput"));
-                // 刻意保留紧凑的成对与无单位框不变更。
-                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioEdgeBarMinInput"));
-                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioEdgeBarMaxInput"));
-                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioEdgeInsetXInput"));
-                Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioEdgeInsetYInput"));
+                Assert.IsType<ColorField>(view.FindStudioControl<Control>("StudioEdgeBorderColorInput"));
+                Assert.IsType<SizeModeEditor>(view.FindStudioControl<Control>("StudioEdgeBarThicknessInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeBarMinInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeBarMaxInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeInsetXInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeInsetYInput"));
 
                 studio.LayoutPanel!.PhotoRadius = "NaN";
                 Assert.False(studio.TryApplyInputs());

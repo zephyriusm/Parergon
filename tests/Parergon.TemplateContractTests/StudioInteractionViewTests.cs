@@ -330,13 +330,13 @@ public sealed class StudioInteractionViewTests
                     $"ExpanderHeader clipped on right: Right={moreHeader.Bounds.Right}, ContainerWidth={moreHeaderContainer.Bounds.Width}");
                 Assert.True(moreHeader.CornerRadius.TopLeft >= 6,
                     $"Expected rounded header corner, got {moreHeader.CornerRadius}");
-                Assert.Equal(8, moreHeader.Padding.Left, 0.5);
-                Assert.Equal(8, moreHeader.Padding.Right, 0.5);
+                Assert.Equal(0, moreHeader.Padding.Left, 0.5);
+                Assert.Equal(0, moreHeader.Padding.Right, 0.5);
                 var moreHeaderText = Assert.Single(moreHeader.GetVisualDescendants().OfType<TextBlock>(), text =>
                     text.IsVisible && !string.IsNullOrEmpty(text.Text));
                 Assert.Equal(Left(labelModeControl), Left(moreHeaderText), 1.0);
-                Assert.Equal(Left(labelModeControl) - 8, Left(moreHeader), 1.0);
-                Assert.Equal(Left(sizeHeightModeControl) + sizeHeightModeControl.Bounds.Width + 8,
+                Assert.Equal(Left(labelModeControl), Left(moreHeader), 1.0);
+                Assert.Equal(Left(sizeHeightModeControl) + sizeHeightModeControl.Bounds.Width,
                     Left(moreHeader) + moreHeader.Bounds.Width, 1.0);
                 Capture(view, "studio-panel-text");
                 ((IPseudoClasses)moreHeader.Classes).Set(":pointerover", true);
@@ -611,6 +611,9 @@ public sealed class StudioInteractionViewTests
                 studio.LayoutPanel.SetInfoBarCommand.Execute(null);
                 await DrainAsync(window, view);
                 Assert.True(Shown("StudioWidenGroup") && Shown("StudioEdgeSpanSwitch"));
+                view.FindStudioControl<RadioButton>("StudioEdgeSpanCanvas")!.Command!.Execute(null);
+                await DrainAsync(window, view);
+                Assert.True(studio.LayoutPanel!.SpansCanvas);
                 Capture(view, "studio-panel-layout-side");
 
                 // An overlay's details open in a popup below its row, inside the right panel, never over the picture.
@@ -900,7 +903,7 @@ public sealed class StudioInteractionViewTests
                 var canvasInspector = Assert.Single(view.GetVisualDescendants().OfType<StudioCanvasInspectorView>());
                 Assert.Single(view.GetVisualDescendants().OfType<StudioObjectInspectorView>());
 
-                // 整体布局面板：标准 72px 单列与 52px 紧凑边线区
+                // 整体布局面板：统一 72px 标签基线，所有右侧输入/复合控件与背景分段右对齐
                 studio.SelectCanvasCommand.Execute(null);
                 await DrainAsync(window, view);
 
@@ -917,20 +920,26 @@ public sealed class StudioInteractionViewTests
                 studio.LayoutPanel!.BottomEdge.SelectCommand.Execute(null);
                 await DrainAsync(window, view);
                 Assert.True(studio.LayoutPanel.IsInfoBar);
+                double RightEdgeX(Control control) =>
+                    control.TranslatePoint(new Point(control.Bounds.Width, 0), canvasInspector)!.Value.X;
+                var bgRight = RightEdgeX(view.FindStudioControl<Control>("StudioCanvasBackgroundMode")!);
+                Assert.Equal(bgRight, RightEdgeX(view.FindStudioControl<Control>("StudioPhotoRadiusInput")!), 1.0);
                 var barGroup = view.FindStudioControl<StackPanel>("StudioEdgeBarGroup")!;
                 var barGrids = barGroup.Children.OfType<Grid>().ToArray();
-                Assert.Equal(new GridLength(52), barGrids[0].ColumnDefinitions[0].Width);
-                Assert.Equal(new GridLength(52), barGrids[1].ColumnDefinitions[0].Width);
-                var barMax = view.FindStudioControl<TextBox>("StudioEdgeBarMaxInput")!;
-                Assert.True(barMax.TranslatePoint(new Point(barMax.Bounds.Width, 0), canvasInspector)!.Value.X <=
-                            canvasInspector.Bounds.Width + 0.5);
+                Assert.Equal(4, barGrids.Length);
+                Assert.All(barGrids, grid => Assert.Equal(new GridLength(72), grid.ColumnDefinitions[0].Width));
+                Assert.Equal(bgRight, RightEdgeX(view.FindStudioControl<SizeModeEditor>("StudioEdgeBarThicknessInput")!), 1.0);
+                var barMax = view.FindStudioControl<UnitNumberField>("StudioEdgeBarMaxInput")!;
+                Assert.Equal(bgRight, RightEdgeX(barMax), 1.0);
+                Assert.Equal(bgRight, RightEdgeX(view.FindStudioControl<UnitNumberField>("StudioEdgeInsetYInput")!), 1.0);
 
                 studio.LayoutPanel.TopEdge.SelectCommand.Execute(null);
                 studio.LayoutPanel.SetBorderCommand.Execute(null);
                 await DrainAsync(window, view);
                 var borderGroup = view.FindStudioControl<StackPanel>("StudioEdgeBorderGroup")!;
                 var borderGrid  = borderGroup.Children.OfType<Grid>().First();
-                Assert.Equal(new GridLength(52), borderGrid.ColumnDefinitions[0].Width);
+                Assert.Equal(new GridLength(72), borderGrid.ColumnDefinitions[0].Width);
+                Assert.Equal(bgRight, RightEdgeX(view.FindStudioControl<ColorField>("StudioEdgeBorderColorInput")!), 1.0);
                 studio.UndoCommand.Execute(null);
                 await DrainAsync(window, view);
 

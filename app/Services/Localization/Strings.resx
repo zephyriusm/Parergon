@@ -1257,8 +1257,13 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_SameBorders" xml:space="preserve"><value>All borders the same</value></data>
   <data name="Studio_BarFitContent" xml:space="preserve"><value>Fits content</value></data>
   <data name="Studio_BarMin" xml:space="preserve"><value>At least</value></data>
+  <data name="Studio_BarMinShort" xml:space="preserve"><value>Min</value></data>
+  <data name="Studio_BarMaxShort" xml:space="preserve"><value>Max</value></data>
   <data name="Studio_NoLimit" xml:space="preserve"><value>No limit</value></data>
   <data name="Studio_BarSpansCanvas" xml:space="preserve"><value>Run past the top and bottom edges</value></data>
+  <data name="Studio_BarSpanLabel" xml:space="preserve"><value>Height</value></data>
+  <data name="Studio_BarSpanPhoto" xml:space="preserve"><value>Photo</value></data>
+  <data name="Studio_BarSpanCanvas" xml:space="preserve"><value>Canvas</value></data>
   <data name="Studio_ValueInTemplateFile" xml:space="preserve"><value>This value is defined in the template file and is kept as it is.</value></data>
   <data name="Studio_GroupCanvas" xml:space="preserve"><value>Canvas</value></data>
   <data name="Studio_GroupOverlays" xml:space="preserve"><value>Overlays</value></data>

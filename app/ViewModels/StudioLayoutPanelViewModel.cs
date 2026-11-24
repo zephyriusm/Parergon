@@ -135,6 +135,8 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         SetNoneCommand    = new RelayCommand(() => SetKind(None));
         SetBorderCommand  = new RelayCommand(() => SetKind(Border));
         SetInfoBarCommand = new RelayCommand(() => SetKind(InfoBar));
+        SetSpanPhotoCommand  = new RelayCommand(() => SpansCanvas = false);
+        SetSpanCanvasCommand = new RelayCommand(() => SpansCanvas = true);
         AddOverlayCommand = new RelayCommand(() => _actions.AddOverlay());
     }
 
@@ -256,6 +258,9 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
     public bool IsBarFixed   => _current[S("barMode")] == Fixed;
     public bool IsBarCustom  => _original[S("barMode")] == Custom;
 
+    public string? SuggestedBarValue =>
+        DuInputPolicy.TryFormatMeasuredWhole(_measureBarThickness?.Invoke(_side), allowZero: false);
+
     public string BarMin
     {
         get => _current[S("barMin")];
@@ -305,6 +310,19 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
     {
         get => _current[S("span")] == nameof(PlacementSpan.Canvas);
         set => Set(S("span"), value ? nameof(PlacementSpan.Canvas) : nameof(PlacementSpan.Photo));
+    }
+
+    public bool IsSpanPhoto  => !SpansCanvas;
+    public bool IsSpanCanvas => SpansCanvas;
+
+    public RelayCommand SetSpanPhotoCommand
+    {
+        get;
+    }
+
+    public RelayCommand SetSpanCanvasCommand
+    {
+        get;
     }
 
     // The canvas.

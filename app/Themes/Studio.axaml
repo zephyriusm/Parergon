@@ -224,13 +224,13 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
         <Setter Property="CornerRadius" Value="0" />
-        <Setter Property="Margin" Value="-8,4,-8,0" />
+        <Setter Property="Margin" Value="0,4,0,0" />
         <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="Expander.studio-inspector-expander /template/ ToggleButton#ExpanderHeader">
         <Setter Property="MinHeight" Value="40" />
         <Setter Property="Margin" Value="0,4,0,0" />
-        <Setter Property="Padding" Value="8,8" />
+        <Setter Property="Padding" Value="0,8" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Medium}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -240,7 +240,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Expander.studio-inspector-expander /template/ Border#ExpanderContent">
-        <Setter Property="Padding" Value="8,8,8,4" />
+        <Setter Property="Padding" Value="0,8,0,4" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
 </Styles>

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.Views;
@@ -35,6 +36,12 @@ public partial class UnitNumberField : UserControl
         AvaloniaProperty.Register<UnitNumberField, string>(nameof(Text), "",
             defaultBindingMode: BindingMode.TwoWay);
 
+    public static readonly StyledProperty<string?> PrefixTextProperty =
+        AvaloniaProperty.Register<UnitNumberField, string?>(nameof(PrefixText));
+
+    public static readonly StyledProperty<Geometry?> PrefixIconProperty =
+        AvaloniaProperty.Register<UnitNumberField, Geometry?>(nameof(PrefixIcon));
+
     public static readonly StyledProperty<string> UnitProperty =
         AvaloniaProperty.Register<UnitNumberField, string>(nameof(Unit), "du");
 
@@ -62,6 +69,7 @@ public partial class UnitNumberField : UserControl
         DataContextChanged              += (_, _) => OnDataContextSwitched();
         DetachedFromVisualTree          += (_, _) => OnDetached();
 
+        SyncPrefix();
         SyncUnit();
         SyncPlaceholder();
         SyncAutomationName();
@@ -72,6 +80,18 @@ public partial class UnitNumberField : UserControl
     {
         get => GetValue(TextProperty);
         set => SetValue(TextProperty, value);
+    }
+
+    public string? PrefixText
+    {
+        get => GetValue(PrefixTextProperty);
+        set => SetValue(PrefixTextProperty, value);
+    }
+
+    public Geometry? PrefixIcon
+    {
+        get => GetValue(PrefixIconProperty);
+        set => SetValue(PrefixIconProperty, value);
     }
 
     public string Unit
@@ -109,6 +129,12 @@ public partial class UnitNumberField : UserControl
     public Border Shell => UnitNumberShell;
 
     public TextBlock UnitLabel => UnitNumberUnitLabel;
+
+    public Panel PrefixHost => UnitNumberPrefixHost;
+
+    public PathIcon PrefixIconView => UnitNumberPrefixIcon;
+
+    public TextBlock PrefixLabel => UnitNumberPrefixLabel;
 
     public void FocusValueInput()
     {
@@ -174,6 +200,10 @@ public partial class UnitNumberField : UserControl
         if (change.Property == TextProperty && !_syncing)
         {
             SyncFromExternalText();
+        }
+        else if (change.Property == PrefixIconProperty || change.Property == PrefixTextProperty)
+        {
+            SyncPrefix();
         }
         else if (change.Property == UnitProperty)
         {
@@ -294,14 +324,35 @@ public partial class UnitNumberField : UserControl
         _hasUncommittedEdit = false;
     }
 
+    private void SyncPrefix()
+    {
+        var icon          = PrefixIcon;
+        var hasIcon       = icon is not null;
+        var prefixText    = PrefixText ?? "";
+        var hasPrefixText = !hasIcon && !string.IsNullOrWhiteSpace(prefixText);
+        UnitNumberPrefixHost.IsVisible  = hasIcon || hasPrefixText;
+        UnitNumberPrefixIcon.Data       = icon;
+        UnitNumberPrefixIcon.IsVisible  = hasIcon;
+        UnitNumberPrefixLabel.Text      = hasPrefixText ? prefixText : "";
+        UnitNumberPrefixLabel.IsVisible = hasPrefixText;
+        SyncInputPadding();
+    }
+
     private void SyncUnit()
     {
         var unit    = Unit ?? "";
         var hasUnit = !string.IsNullOrWhiteSpace(unit);
         UnitNumberUnitLabel.Text      = unit;
         UnitNumberUnitLabel.IsVisible = hasUnit;
-        UnitNumberInput.Padding       = new Thickness(8, 0, hasUnit ? 2 : 8, 0);
+        SyncInputPadding();
         AutomationProperties.SetHelpText(this, hasUnit ? unit : null);
+    }
+
+    private void SyncInputPadding()
+    {
+        var hasPrefix = PrefixIcon is not null || !string.IsNullOrWhiteSpace(PrefixText);
+        var hasUnit   = !string.IsNullOrWhiteSpace(Unit);
+        UnitNumberInput.Padding = new Thickness(hasPrefix ? 4 : 8, 0, hasUnit ? 2 : 8, 0);
     }
 
     private void SyncPlaceholder() => UnitNumberInput.PlaceholderText = PlaceholderText;

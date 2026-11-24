@@ -4,14 +4,20 @@
              x:CompileBindings="False"
              MinWidth="0" Height="32" MinHeight="32"
              HorizontalAlignment="Stretch" VerticalAlignment="Center">
-    <!-- 单值内嵌单位输入框：复用复合输入壳体，左侧数值输入 + 右侧内嵌只读单位（无下拉槽）。 -->
+    <!-- 单值内嵌单位输入框：复用复合输入壳体，支持可选左侧前缀（图标或短文字）+ 数值输入 + 右侧内嵌只读单位。 -->
     <Border x:Name="UnitNumberShell" Classes="composite-input-shell unit-number-shell"
             PointerPressed="OnShellPointerPressed">
-        <Grid ColumnDefinitions="*,Auto">
-            <TextBox x:Name="UnitNumberInput" Classes="composite-input-box"
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            <Panel x:Name="UnitNumberPrefixHost" IsVisible="False" IsHitTestVisible="False"
+                   VerticalAlignment="Center" Margin="8,0,0,0">
+                <PathIcon x:Name="UnitNumberPrefixIcon" Classes="lucide" Width="14" Height="14"
+                          Foreground="{DynamicResource Brush.Text.Secondary}" IsVisible="False" />
+                <TextBlock x:Name="UnitNumberPrefixLabel" Classes="composite-input-unit" IsVisible="False" />
+            </Panel>
+            <TextBox x:Name="UnitNumberInput" Grid.Column="1" Classes="composite-input-box"
                      Padding="8,0,2,0"
                      KeyDown="OnInputKeyDown" LostFocus="OnInputLostFocus" />
-            <TextBlock x:Name="UnitNumberUnitLabel" Grid.Column="1" Classes="composite-input-unit"
+            <TextBlock x:Name="UnitNumberUnitLabel" Grid.Column="2" Classes="composite-input-unit"
                        Text="du" Margin="2,0,8,0" />
         </Grid>
     </Border>
