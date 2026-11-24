@@ -12,6 +12,7 @@
         <StreamGeometry x:Key="Geometry.Restore">M10 8H20A2 2 0 0 1 22 10V20A2 2 0 0 1 20 22H10A2 2 0 0 1 8 20V10A2 2 0 0 1 10 8Z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Close">M18 6 6 18 M6 6 l12 12</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Plus">M5 12h14 M12 5v14</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.Minus">M5 12h14</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Check">M20 6 9 17l-5-5</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Refresh">M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16 M8 16H3v5</StreamGeometry>
         <StreamGeometry x:Key="Geometry.Reset">M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5</StreamGeometry>
@@ -57,5 +58,7 @@
         <StreamGeometry x:Key="Geometry.AlignVerticalJustifyStart">M7 16H17A2 2 0 0 1 19 18V20A2 2 0 0 1 17 22H7A2 2 0 0 1 5 20V18A2 2 0 0 1 7 16Z M9 6H15A2 2 0 0 1 17 8V10A2 2 0 0 1 15 12H9A2 2 0 0 1 7 10V8A2 2 0 0 1 9 6Z M2 2h20</StreamGeometry>
         <StreamGeometry x:Key="Geometry.AlignVerticalJustifyCenter">M7 16H17A2 2 0 0 1 19 18V20A2 2 0 0 1 17 22H7A2 2 0 0 1 5 20V18A2 2 0 0 1 7 16Z M9 2H15A2 2 0 0 1 17 4V6A2 2 0 0 1 15 8H9A2 2 0 0 1 7 6V4A2 2 0 0 1 9 2Z M2 12h20</StreamGeometry>
         <StreamGeometry x:Key="Geometry.AlignVerticalJustifyEnd">M7 12H17A2 2 0 0 1 19 14V16A2 2 0 0 1 17 18H7A2 2 0 0 1 5 16V14A2 2 0 0 1 7 12Z M9 2H15A2 2 0 0 1 17 4V6A2 2 0 0 1 15 8H9A2 2 0 0 1 7 6V4A2 2 0 0 1 9 2Z M2 22h20</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignHorizontalSpaceBetween">M5 5H7A2 2 0 0 1 9 7V17A2 2 0 0 1 7 19H5A2 2 0 0 1 3 17V7A2 2 0 0 1 5 5Z M17 7H19A2 2 0 0 1 21 9V15A2 2 0 0 1 19 17H17A2 2 0 0 1 15 15V9A2 2 0 0 1 17 7Z M3 2v20 M21 2v20</StreamGeometry>
+        <StreamGeometry x:Key="Geometry.AlignVerticalSpaceBetween">M7 3H17A2 2 0 0 1 19 5V7A2 2 0 0 1 17 9H7A2 2 0 0 1 5 7V5A2 2 0 0 1 7 3Z M9 15H15A2 2 0 0 1 17 17V19A2 2 0 0 1 15 21H9A2 2 0 0 1 7 19V17A2 2 0 0 1 9 15Z M2 3h20 M2 21h20</StreamGeometry>
     </Styles.Resources>
 </Styles>

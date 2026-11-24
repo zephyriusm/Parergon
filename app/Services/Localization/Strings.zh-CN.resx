@@ -1335,6 +1335,12 @@
   <data name="Studio_AlignNoRoomHorizontal" xml:space="preserve"><value>内容已占满宽度，调整左右位置没有效果。</value></data>
   <data name="Studio_AlignNoRoomVertical" xml:space="preserve"><value>内容已占满高度，调整上下位置没有效果。</value></data>
   <data name="Studio_PanelPadding" xml:space="preserve"><value>内边距</value></data>
+  <data name="Studio_GroupBoxStyle" xml:space="preserve"><value>底框样式</value></data>
+  <data name="Studio_AddBoxStyle" xml:space="preserve"><value>添加底框样式</value></data>
+  <data name="Studio_RemoveBoxStyle" xml:space="preserve"><value>移除底框样式</value></data>
+  <data name="Studio_LabelAutoPlaceholder" xml:space="preserve"><value>留空按字段自动生成</value></data>
+  <data name="Studio_SpacerFill" xml:space="preserve"><value>自动填满</value></data>
+  <data name="Studio_SpacerFixed" xml:space="preserve"><value>固定</value></data>
   <data name="Studio_PanelLineStyle" xml:space="preserve"><value>粗细 · 颜色</value></data>
   <data name="Studio_PanelOverflowHint" xml:space="preserve"><value>容器放不下里面的内容时：裁掉超出的部分，或允许内容超出容器。</value></data>
 </root>

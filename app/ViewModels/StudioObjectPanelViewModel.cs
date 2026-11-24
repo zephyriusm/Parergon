@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
@@ -9,11 +10,10 @@ using Parergon.App.Services.Rendering;
 namespace Parergon.App.ViewModels;
 
 /// <summary>
-/// The short panel for one selected object: the few values an author sets for its kind. A logo has its
-/// source, box, tint and opacity; a line its direction, length, thickness and colour; a spacer its box; a
-/// text its label. Every kind also has a size, a field it depends on, and what happens when it is empty.
-/// Values that this panel cannot express (a relative length, a minimum or maximum) are shown as
-/// “defined in the template file” and left untouched.
+/// The short panel for one selected object: the values an author sets for its kind. A logo has its
+/// source, tint, opacity and size; a line its direction, length, thickness and colour; a spacer its
+/// single-axis sizing mode; a text its label; a container its arrangement, separator and optional box
+/// style. Values that this panel cannot express stay untouched in the template definition.
 /// </summary>
 public sealed partial class StudioObjectPanelViewModel : ViewModelBase
 {
@@ -32,6 +32,7 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     private readonly ILocalizationService           _localization;
     private readonly Func<DuSize?>?                   _measureSize;
     private          DesignNode                     _source;
+    private          StackDirection?                _parentDirection;
     private          Dictionary<string, string>     _original;
     private readonly Dictionary<string, string>     _current;
 
@@ -39,15 +40,17 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
         Action<string, string, string> setInput, IReadOnlyDictionary<string, string>? inputs,
         ILocalizationService localization,
         InfoBar? bar = null,
-        Func<DuSize?>? measureSize = null)
+        Func<DuSize?>? measureSize = null,
+        StackDirection? parentDirection = null)
     {
-        _bar          = bar;
-        _source       = source;
-        _setInput     = setInput;
-        _localization = localization;
-        _measureSize  = measureSize;
-        _original     = Read(source, bar);
-        _current      = new(_original, StringComparer.Ordinal);
+        _bar             = bar;
+        _source          = source;
+        _parentDirection = parentDirection;
+        _setInput        = setInput;
+        _localization    = localization;
+        _measureSize     = measureSize;
+        _original        = Read(source, bar, parentDirection);
+        _current         = new(_original, StringComparer.Ordinal);
         if (inputs is not null)
         {
             foreach (var name in _original.Keys)
@@ -58,6 +61,8 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
                 }
             }
         }
+
+        _boxStyleExpanded = CanShowBoxStyle && HasActiveBoxStyle;
 
         string T(string key, string fallback) => localization.Get(key, fallback);
         SourceOptions =
@@ -76,18 +81,16 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
             new("none", T("Studio_LabelNone", "None")), new("plain", T("Studio_LabelPlain", "Text")),
             new("outline", T("Studio_LabelOutline", "Framed"))
         ];
-        SizeOptions =
-        [
-            new(Content, T("Studio_SizeContent", "Fit content")), new(Fixed, T("Studio_SizeFixed", "Fixed")),
-            new(Fill, T("Studio_SizeFill", "Fill"))
-        ];
-        CustomSizeOptions = [.. SizeOptions, new(Custom, T("Studio_SizeCustom", "Defined in the template file"))];
+        SetSpacerFillCommand    = new RelayCommand(SetSpacerFill);
+        SetSpacerFixedCommand   = new RelayCommand(SetSpacerFixed);
+        SetLabelNoneCommand     = new RelayCommand(() => Set("label", "none"));
+        SetLabelPlainCommand    = new RelayCommand(() => Set("label", "plain"));
+        SetLabelOutlineCommand  = new RelayCommand(() => Set("label", "outline"));
+        AddBoxStyleCommand      = new RelayCommand(AddBoxStyle);
+        RemoveBoxStyleCommand   = new RelayCommand(RemoveBoxStyle);
+        SetHorizontalRuleCommand = new RelayCommand(() => SetRuleDirection(RuleDirection.Horizontal));
+        SetVerticalRuleCommand   = new RelayCommand(() => SetRuleDirection(RuleDirection.Vertical));
         InitializeContainerOptions(localization);
-        EmptyOptions =
-        [
-            new(nameof(EmptyBehavior.Collapse), T("Studio_EmptyCollapse", "Take no space")),
-            new(nameof(EmptyBehavior.Keep), T("Studio_EmptyKeep", "Keep its space"))
-        ];
     }
 
     private string Key(string name) => InputPrefix + _source.NodeId + "." + name;
@@ -95,12 +98,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     public bool IsRule   => _source is RuleNode;
     public bool IsSpacer => _source is SpacerNode;
     public bool IsText   => _source is TextNode;
-
-    /// <summary>A spacer is a box whose width and height are set independently.</summary>
-    public bool HasBox => IsSpacer;
-
-    /// <summary>Texts and containers size themselves; their size sits under “More”.</summary>
-    public bool HasSizeUnderMore => _source is TextNode or ContainerNode && _bar is null;
 
     public bool HasChanges => _original.Any(item => _current[item.Key] != item.Value);
 
@@ -119,94 +116,66 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
         get;
     }
 
-    public IReadOnlyList<StudioPropertyOption> SizeOptions
+    // Spacer（沿父容器主轴单向切换：自动填满 / 固定）
+    public bool IsSpacerHorizontal => _parentDirection != StackDirection.Vertical;
+
+    public string SpacerAxisLabel => IsSpacerHorizontal
+        ? _localization.Get("Studio_PanelWidth", "Width")
+        : _localization.Get("Studio_PanelHeight", "Height");
+
+    public bool IsSpacerFill  => _current["spacerMode"] == Fill;
+    public bool IsSpacerFixed => _current["spacerMode"] == Fixed;
+
+    public string? SuggestedSpacerSize => DuInputPolicy.TryFormatMeasuredWhole(
+        IsSpacerHorizontal ? _measureSize?.Invoke()?.Width : _measureSize?.Invoke()?.Height,
+        allowZero: false);
+
+    internal void NotifyMeasuredSizeChanged() => OnPropertyChanged(nameof(SuggestedSpacerSize));
+
+    public string SpacerSize
+    {
+        get => _current["spacerSize"];
+        set => Set("spacerSize", value);
+    }
+
+    public RelayCommand SetSpacerFillCommand
     {
         get;
     }
 
-    public IReadOnlyList<StudioPropertyOption> CustomSizeOptions
+    public RelayCommand SetSpacerFixedCommand
     {
         get;
     }
 
-    public IReadOnlyList<StudioPropertyOption> EmptyOptions
+    private void SetSpacerFill()
     {
-        get;
-    }
-
-    public IReadOnlyList<StudioPropertyOption> WidthOptions =>
-        _original["widthMode"] == Custom ? CustomSizeOptions : SizeOptions;
-
-    public IReadOnlyList<StudioPropertyOption> HeightOptions =>
-        _original["heightMode"] == Custom ? CustomSizeOptions : SizeOptions;
-
-    // Size
-    public StudioPropertyOption? WidthMode
-    {
-        get => Option(WidthOptions, "widthMode");
-        set => ChooseAxisMode("widthMode", "width", value, SuggestedWidth, nameof(IsWidthFixed));
-    }
-
-    public StudioPropertyOption? HeightMode
-    {
-        get => Option(HeightOptions, "heightMode");
-        set => ChooseAxisMode("heightMode", "height", value, SuggestedHeight, nameof(IsHeightFixed));
-    }
-
-    public bool IsWidthFixed  => _current["widthMode"] == Fixed;
-    public bool IsHeightFixed => _current["heightMode"] == Fixed;
-
-    public string? SuggestedWidth  => DuInputPolicy.TryFormatMeasuredWhole(_measureSize?.Invoke()?.Width);
-    public string? SuggestedHeight => DuInputPolicy.TryFormatMeasuredWhole(_measureSize?.Invoke()?.Height);
-
-    internal void NotifyMeasuredSizeChanged()
-    {
-        OnPropertyChanged(nameof(SuggestedWidth));
-        OnPropertyChanged(nameof(SuggestedHeight));
-    }
-
-    private void ChooseAxisMode(
-        string modeField,
-        string valueField,
-        StudioPropertyOption? value,
-        string? suggestedValue,
-        string flagName)
-    {
-        if (value is null || string.Equals(_current[modeField], value.Value, StringComparison.Ordinal))
+        if (IsSpacerFill)
         {
             return;
         }
 
-        if (value.Value == Fixed && _current[valueField].Length == 0 && suggestedValue is not null)
+        if (_current["spacerSize"].Length != 0)
         {
-            Set(valueField, suggestedValue);
-        }
-        else if (value.Value != Fixed && _current[valueField].Length != 0)
-        {
-            Set(valueField, "");
+            Set("spacerSize", "");
         }
 
-        Set(modeField, value.Value, flagName);
+        Set("spacerMode", Fill);
     }
 
-    public string Width
+    private void SetSpacerFixed()
     {
-        get => _current["width"];
-        set => Set("width", value);
-    }
+        if (IsSpacerFixed)
+        {
+            return;
+        }
 
-    public string Height
-    {
-        get => _current["height"];
-        set => Set("height", value);
-    }
+        if (_current["spacerSize"].Length == 0)
+        {
+            Set("spacerSize", SuggestedSpacerSize ?? "24");
+        }
 
-    // Empty. A “shown when the photo has …” condition has no control: a text without its information is empty
-    // anyway, and the condition would hide it before the template's replacement text. One already in a template stays.
-    public StudioPropertyOption? WhenEmpty
-    {
-        get => Option(EmptyOptions, "empty");
-        set => Choose("empty", value);
+        Set("spacerMode", Fixed);
     }
 
     // Logo
@@ -254,11 +223,15 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     public bool IsHorizontalRule => _current["direction"] == nameof(RuleDirection.Horizontal);
     public bool IsVerticalRule   => _current["direction"] == nameof(RuleDirection.Vertical);
 
-    public CommunityToolkit.Mvvm.Input.RelayCommand SetHorizontalRuleCommand =>
-        new(() => SetRuleDirection(RuleDirection.Horizontal));
+    public RelayCommand SetHorizontalRuleCommand
+    {
+        get;
+    }
 
-    public CommunityToolkit.Mvvm.Input.RelayCommand SetVerticalRuleCommand =>
-        new(() => SetRuleDirection(RuleDirection.Vertical));
+    public RelayCommand SetVerticalRuleCommand
+    {
+        get;
+    }
 
     public void SetRuleDirection(RuleDirection direction) => Set("direction", direction.ToString(),
         nameof(IsHorizontalRule), nameof(IsVerticalRule));
@@ -298,7 +271,25 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
         set => Choose("label", value, nameof(HasLabel));
     }
 
-    public bool HasLabel => _current["label"] != "none";
+    public bool HasLabel       => _current["label"] != "none";
+    public bool IsLabelNone    => _current["label"] == "none";
+    public bool IsLabelPlain   => _current["label"] == "plain";
+    public bool IsLabelOutline => _current["label"] == "outline";
+
+    public RelayCommand SetLabelNoneCommand
+    {
+        get;
+    }
+
+    public RelayCommand SetLabelPlainCommand
+    {
+        get;
+    }
+
+    public RelayCommand SetLabelOutlineCommand
+    {
+        get;
+    }
 
     public string LabelText
     {
@@ -333,26 +324,28 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
 
     private static string Number(double value) => value.ToString("G", CultureInfo.InvariantCulture);
 
-    private static (string Mode, string Value) ReadAxis(AxisSize? axis) => axis switch
+    private static string ReadLength(AxisSize? axis) => axis switch
     {
-        null or ContentAxisSize { Min: AbsoluteLength { Value: 0 }, Max: null } => (Content, ""),
-        FixedAxisSize { Value: AbsoluteLength length, Min: AbsoluteLength { Value: 0 }, Max: null } => (Fixed,
-            Number(length.Value)),
-        FillAxisSize { Min: AbsoluteLength { Value: 0 }, Max: null, Weight: 1 } => (Fill, ""),
-        _ => (Custom, ""),
+        FixedAxisSize { Value: AbsoluteLength length, Min: AbsoluteLength { Value: 0 }, Max: null } =>
+            Number(length.Value),
+        _ => "",
     };
 
-    private static Dictionary<string, string> Read(DesignNode node, InfoBar? bar = null)
+    private static (string Mode, string Size) ReadSpacerMainAxis(AxisSize? axis) => axis switch
     {
-        var (widthMode, width)   = ReadAxis(node.Size?.Width);
-        var (heightMode, height) = ReadAxis(node.Size?.Height);
+        FixedAxisSize { Value: AbsoluteLength length } => (Fixed, Number(length.Value)),
+        _ => (Fill, ""),
+    };
+
+    private static Dictionary<string, string> Read(DesignNode node, InfoBar? bar = null,
+        StackDirection? parentDirection = null)
+    {
+        var spacerAxis = parentDirection == StackDirection.Vertical ? node.Size?.Height : node.Size?.Width;
+        var (spacerMode, spacerSize) = ReadSpacerMainAxis(spacerAxis);
         var fields = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["widthMode"]  = widthMode,
-            ["width"]      = width,
-            ["heightMode"] = heightMode,
-            ["height"]     = height,
-            ["empty"]      = node.EmptyBehavior.ToString(),
+            ["spacerMode"] = spacerMode,
+            ["spacerSize"] = spacerSize,
             ["source"]     = "",
             ["tint"]       = "none",
             ["tintColor"]  = "",
@@ -387,7 +380,9 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
             case RuleNode rule:
                 fields["direction"] = rule.Direction.ToString();
                 // A line's length is its size along its direction; its thickness is the stroke.
-                fields["length"]    = rule.Direction == RuleDirection.Horizontal ? width : height;
+                fields["length"]    = rule.Direction == RuleDirection.Horizontal
+                    ? ReadLength(node.Size?.Width)
+                    : ReadLength(node.Size?.Height);
                 fields["thickness"] = Number(rule.StrokeWidth);
                 fields["lineColor"] = rule.Foreground is SolidForeground color ? color.Color : "";
                 break;
@@ -402,21 +397,27 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     }
 
     /// <summary>Follows the published version of the same object, keeping this panel and its controls alive.</summary>
-    internal bool TryRebase(DesignNode node, InfoBar? bar = null)
+    internal bool TryRebase(DesignNode node, InfoBar? bar = null, StackDirection? parentDirection = null)
     {
         if ((bar is null) != (_bar is null) || bar is not null && bar.Id != _bar!.Id)
         {
             return false;
         }
 
-        _bar = bar;
+        if (node is SpacerNode && _parentDirection != parentDirection)
+        {
+            return false;
+        }
+
+        _bar             = bar;
+        _parentDirection = parentDirection;
         if (node.NodeId != _source.NodeId || node.GetType() != _source.GetType())
         {
             return false;
         }
 
         _source = node;
-        var published = Read(node, bar);
+        var published = Read(node, bar, parentDirection);
         foreach (var (name, value) in published)
         {
             // A number typed as "24.0" stays as typed while it means the published value.
@@ -429,6 +430,11 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
         }
 
         _original = new(_current, StringComparer.Ordinal);
+        if (CanShowBoxStyle && HasActiveBoxStyle)
+        {
+            _boxStyleExpanded = true;
+        }
+
         OnPropertyChanged(string.Empty);
         return true;
     }
@@ -456,17 +462,6 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
         return color.Length == 7 ? "#FF" + color[1..] : color;
     }
 
-    private AxisSize Axis(string mode, string value, AxisSize? published) => _current[mode] switch
-    {
-        Content => new ContentAxisSize(),
-        Fill => new FillAxisSize(),
-        Fixed => new FixedAxisSize
-        {
-            Value = new AbsoluteLength(WholeDu(_current[value], "Studio_InvalidSize", "Enter a size of zero or more."))
-        },
-        _ => published ?? new ContentAxisSize(),
-    };
-
     /// <summary>The node with the changed values written; untouched values stay as published.</summary>
     internal DesignNode BuildCandidate(DesignNode node)
     {
@@ -475,30 +470,23 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
             return node;
         }
 
-        if (Changed("widthMode", "width", "heightMode", "height") && node is not RuleNode and not LogoNode &&
-            _bar is null)
-        {
-            var size = node.Size ?? new NodeSize();
-            if (Changed("widthMode", "width"))
-            {
-                size = size with { Width = Axis("widthMode", "width", node.Size?.Width) };
-            }
-
-            if (Changed("heightMode", "height"))
-            {
-                size = size with { Height = Axis("heightMode", "height", node.Size?.Height) };
-            }
-
-            node = node with { Size = size };
-        }
-
-        if (Changed("empty"))
-        {
-            node = node with { EmptyBehavior = Enum.Parse<EmptyBehavior>(_current["empty"]) };
-        }
-
         switch (node)
         {
+            case SpacerNode spacer when Changed("spacerMode", "spacerSize"):
+                AxisSize mainAxis = _current["spacerMode"] == Fixed
+                    ? new FixedAxisSize
+                    {
+                        Value = new AbsoluteLength(WholeDu(_current["spacerSize"], "Studio_InvalidSize",
+                            "Enter a size greater than zero.", allowZero: false))
+                    }
+                    : new FillAxisSize();
+                var existing = spacer.Size;
+                return spacer with
+                {
+                    Size = _parentDirection == StackDirection.Vertical
+                        ? new NodeSize { Width = existing?.Width ?? new ContentAxisSize(), Height = mainAxis }
+                        : new NodeSize { Width = mainAxis, Height = existing?.Height ?? new ContentAxisSize() }
+                };
             case LogoNode logo:
                 if (Changed("source"))
                 {
@@ -586,7 +574,7 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
                     return text with { Label = null };
                 }
 
-                if (string.IsNullOrWhiteSpace(_current["labelText"]))
+                if (_current["labelText"].Any(char.IsControl))
                 {
                     throw new StudioInputException("Studio_InvalidLabel", "Enter the label's text, such as F or ISO.");
                 }

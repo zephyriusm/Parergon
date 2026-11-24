@@ -1,11 +1,12 @@
+using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 
 namespace Parergon.App.ViewModels;
 
 /// <summary>
-/// A container's own values: the separator drawn between its objects, and under “More” its padding,
-/// background, border line, corner radius and whether it clips. An info bar root also shows the bar's
-/// background; the bar's thickness and inset belong to the whole layout, beside the frame.
+/// A container's own values: the separator drawn between its objects and, for non-root containers,
+/// on-demand box style (background, border line, corner radius and padding). An info bar root shows
+/// the bar's background; its thickness and inset belong to the whole layout, beside the frame.
 /// </summary>
 public sealed partial class StudioObjectPanelViewModel
 {
@@ -17,12 +18,37 @@ public sealed partial class StudioObjectPanelViewModel
     public const string Blurred = "blurred";
 
     private InfoBar? _bar;
+    private bool     _boxStyleExpanded;
 
     public bool IsContainer => _source is ContainerNode;
     public bool IsStack     => _source is ContainerNode { Layout: StackLayout };
 
     /// <summary>The root of an info bar: it has the bar's background and no size of its own.</summary>
     public bool IsInfoBarRoot => _bar is not null;
+
+    /// <summary>Only non-root containers offer an optional box style section in Studio.</summary>
+    public bool CanShowBoxStyle => IsContainer && !IsInfoBarRoot;
+
+    /// <summary>Whether this container currently has any non-default box style value.</summary>
+    public bool HasActiveBoxStyle =>
+        _current["background"] != None
+        || BorderWidth.Length != 0
+        || Radius is not ("" or "0")
+        || IsPaddingCustom
+        || PaddingX is not ("" or "0")
+        || PaddingY is not ("" or "0");
+
+    public bool IsBoxStyleExpanded => CanShowBoxStyle && (_boxStyleExpanded || HasActiveBoxStyle);
+
+    public RelayCommand AddBoxStyleCommand
+    {
+        get;
+    }
+
+    public RelayCommand RemoveBoxStyleCommand
+    {
+        get;
+    }
 
     public IReadOnlyList<StudioPropertyOption> SeparatorOptions
     {
@@ -37,12 +63,6 @@ public sealed partial class StudioObjectPanelViewModel
     } = [];
 
     public IReadOnlyList<StudioPropertyOption> BarBackgroundOptions
-    {
-        get;
-        private set;
-    } = [];
-
-    public IReadOnlyList<StudioPropertyOption> OverflowOptions
     {
         get;
         private set;
@@ -88,7 +108,7 @@ public sealed partial class StudioObjectPanelViewModel
         set => Set("paddingY", value);
     }
 
-    public bool IsPaddingCustom => _original["paddingCustom"] == "true";
+    public bool IsPaddingCustom => _current["paddingCustom"] == "true";
     public bool CanEditPadding  => !IsPaddingCustom;
 
     public StudioPropertyOption? Background
@@ -142,12 +162,6 @@ public sealed partial class StudioObjectPanelViewModel
     /// <summary>Corners show only on a background or a border line; a radius already set stays editable.</summary>
     public bool ShowsRadius => _current["background"] != None || HasBorder || Radius is not ("0" or "");
 
-    public StudioPropertyOption? Overflow
-    {
-        get => Option(OverflowOptions, "overflow");
-        set => Choose("overflow", value);
-    }
-
     public StudioPropertyOption? BarBackground
     {
         get => Option(BarBackgroundOptions, "barBackground");
@@ -166,6 +180,41 @@ public sealed partial class StudioObjectPanelViewModel
     {
         get => ColorPattern.IsMatch(BarColor) ? BarColor : "#FFFFFFFF";
         set => BarColor = value;
+    }
+
+    private void AddBoxStyle()
+    {
+        if (!CanShowBoxStyle || _boxStyleExpanded)
+        {
+            return;
+        }
+
+        _boxStyleExpanded = true;
+        OnPropertyChanged(nameof(IsBoxStyleExpanded));
+    }
+
+    private void RemoveBoxStyle()
+    {
+        if (!CanShowBoxStyle)
+        {
+            return;
+        }
+
+        _boxStyleExpanded = false;
+        if (!HasActiveBoxStyle)
+        {
+            OnPropertyChanged(nameof(IsBoxStyleExpanded));
+            return;
+        }
+
+        Set("background", None);
+        Set("backgroundColor", "");
+        Set("borderWidth", "");
+        Set("borderColor", "#FF000000");
+        Set("radius", "0");
+        Set("paddingCustom", "false");
+        Set("paddingX", "0");
+        Set("paddingY", "0");
     }
 
     private void InitializeContainerOptions(Services.Localization.ILocalizationService localization)
@@ -189,11 +238,6 @@ public sealed partial class StudioObjectPanelViewModel
             new(Solid, T("Studio_BackgroundSolid", "Colour")),
             new(Blurred, T("Studio_BackgroundBlurred", "Blurred photo"))
         ];
-        OverflowOptions =
-        [
-            new(nameof(OverflowMode.Clip), T("Studio_OverflowClip", "Cut off")),
-            new(nameof(OverflowMode.Visible), T("Studio_OverflowVisible", "Let it show"))
-        ];
     }
 
     private static void ReadContainer(Dictionary<string, string> fields, DesignNode node, InfoBar? bar)
@@ -210,7 +254,6 @@ public sealed partial class StudioObjectPanelViewModel
         fields["borderWidth"]        = "";
         fields["borderColor"]        = "#FF000000";
         fields["radius"]             = "0";
-        fields["overflow"]           = nameof(OverflowMode.Clip);
         fields["barBackground"]      = Solid;
         fields["barColor"]           = "";
         if (node is ContainerNode container)
@@ -257,8 +300,7 @@ public sealed partial class StudioObjectPanelViewModel
                 fields["borderColor"] = border.Color;
             }
 
-            fields["radius"]   = Number(container.Radius);
-            fields["overflow"] = container.Overflow.ToString();
+            fields["radius"] = Number(container.Radius);
         }
 
         if (bar is not null)
@@ -306,7 +348,7 @@ public sealed partial class StudioObjectPanelViewModel
             container = container with { Layout = stack with { Separator = separator } };
         }
 
-        if (Changed("paddingX", "paddingY") && !IsPaddingCustom)
+        if (Changed("paddingX", "paddingY", "paddingCustom") && !IsPaddingCustom)
         {
             var x = WholeDu(_current["paddingX"], "Studio_InvalidPadding", "Enter a padding of zero or more.");
             var y = WholeDu(_current["paddingY"], "Studio_InvalidPadding", "Enter a padding of zero or more.");
@@ -354,11 +396,6 @@ public sealed partial class StudioObjectPanelViewModel
             {
                 Radius = WholeDu(_current["radius"], "Studio_InvalidRadius", "Enter a corner radius of zero or more.")
             };
-        }
-
-        if (Changed("overflow"))
-        {
-            container = container with { Overflow = Enum.Parse<OverflowMode>(_current["overflow"]) };
         }
 
         return container;

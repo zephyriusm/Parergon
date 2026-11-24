@@ -174,7 +174,7 @@ public sealed partial class StudioWorkspaceViewModel
                 "Studio_InvalidAspectRatio" => "StudioWidenRatioInput",
                 "Studio_WidenNeedsContent" => "StudioEdgeBarThicknessInput",
                 "Studio_InvalidOffset" => "StudioOverlayOffsetXInput",
-                "Studio_InvalidSize" => "StudioSizeWidthInput",
+                "Studio_InvalidSize" => "StudioSpacerSizeInput",
                 "Studio_InvalidOverlaySize" => "StudioOverlayWidthInput",
                 "Studio_InvalidOverlayInset" => "StudioOverlayInsetXInput",
                 _ => null,

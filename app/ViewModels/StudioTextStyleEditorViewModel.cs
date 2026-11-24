@@ -13,8 +13,8 @@ namespace Parergon.App.ViewModels;
 /// The text style of one text or container, as the values actually used: font, weight, italic, size,
 /// colour, alignment and line height. A value the object does not set itself shows what it takes from
 /// the template, the info bar, the containers around it or its shared style; nothing is shown as
-/// “inherit”. Only the values the author changes are written to the object, and each can be handed
-/// back to the level above with “Use the value from above”.
+/// “inherit”. Editing a child omits redundant overrides matching the level above; editing a container
+/// propagates down by clearing descendant overrides on the changed fields except font size.
 /// </summary>
 public sealed class StudioTextStyleEditorViewModel : ViewModelBase
 {
@@ -40,7 +40,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
     private Fields _inherited;
 
     private Fields _original;
-    private State  _state;
+    private Fields _shown;
     private bool   _alignmentRoom;
 
     /// <summary>The values shown. Font size and line height are kept as typed.</summary>
@@ -52,9 +52,6 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
         string Color,
         string Align,
         string LineHeight);
-
-    /// <summary>The values shown and the ones handed back to the level above.</summary>
-    private sealed record State(Fields Shown, string[] Reset);
 
     /// <summary>A text style with every value filled in.</summary>
     internal sealed record Resolved(
@@ -83,29 +80,22 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
         _localization  = localization;
         _inherited     = Show(Apply(parent, shared, null));
         _original      = Show(Apply(parent, shared, source.TextStyle));
-        _state = inputs is not null && inputs.TryGetValue(Key, out var buffered)
-            ? JsonSerializer.Deserialize<State>(buffered) ?? new State(_original, [])
-            : new State(_original, []);
+        _shown = inputs is not null && inputs.TryGetValue(Key, out var buffered)
+            ? JsonSerializer.Deserialize<Fields>(buffered) ?? _original
+            : _original;
         AlignOptions =
         [
             .. Enum.GetNames<TextAlignment>().Select(value =>
                 new StudioPropertyOption(value, Text("StudioEnum_TextAlignment_" + value, value)))
         ];
-        ToggleItalicCommand = new RelayCommand(() => Set(Shown with { Italic = !Shown.Italic }, ItalicField));
+        ToggleItalicCommand = new RelayCommand(() => Set(_shown with { Italic = !_shown.Italic }));
         AlignLeftCommand    = new RelayCommand(() => SetAlign(TextAlignment.Left));
         AlignCenterCommand  = new RelayCommand(() => SetAlign(TextAlignment.Center));
         AlignRightCommand   = new RelayCommand(() => SetAlign(TextAlignment.Right));
-        ResetCommand = new RelayCommand<string?>(field =>
-        {
-            if (field is not null)
-            {
-                Reset(field);
-            }
-        }, field => field is not null && CanReset(field));
     }
 
     private string Key   => InputPrefix + _source.NodeId;
-    private Fields Shown => _state.Shown;
+    private Fields Shown => _shown;
 
     /// <summary>The installed families, and the one in use if it is not installed.</summary>
     public IReadOnlyList<StudioPropertyOption> FamilyOptions =>
@@ -175,7 +165,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
                 return;
             }
 
-            Set(Shown with { Weight = FontWeightTiers.Weight(tier) }, WeightField);
+            Set(Shown with { Weight = FontWeightTiers.Weight(tier) });
         }
     }
 
@@ -205,14 +195,14 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
     public string FontSize
     {
         get => Shown.Size;
-        set => Set(Shown with { Size = value?.Trim() ?? "" }, SizeField);
+        set => Set(Shown with { Size = value?.Trim() ?? "" });
     }
 
     /// <summary>#AARRGGBB; empty while the colour is chosen automatically against the photo.</summary>
     public string Color
     {
         get => Shown.Color;
-        set => Set(Shown with { Color = value?.Trim() ?? "" }, ColorField);
+        set => Set(Shown with { Color = value?.Trim() ?? "" });
     }
 
     public string PickerColor
@@ -230,7 +220,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
         {
             if (value is not null)
             {
-                Set(Shown with { Align = value.Value }, AlignField);
+                Set(Shown with { Align = value.Value });
             }
         }
     }
@@ -267,36 +257,15 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
     public string LineHeight
     {
         get => Shown.LineHeight;
-        set => Set(Shown with { LineHeight = value?.Trim() ?? "" }, LineHeightField);
+        set => Set(Shown with { LineHeight = value?.Trim() ?? "" });
     }
 
-    /// <summary>Hands one value back to the level above: the object stops setting it.</summary>
-    public RelayCommand<string?> ResetCommand
-    {
-        get;
-    }
+    public bool HasChanges => _shown != _original;
 
-    public bool HasChanges => _state.Shown != _original || _state.Reset.Length > 0;
-
-    internal bool CanReset(string field) => Declared(field) && !_state.Reset.Contains(field) ||
-                                            Value(Shown, field) != Value(_original, field);
-
-    private void Reset(string field)
-    {
-        if (!CanReset(field))
-        {
-            return;
-        }
-
-        var shown = With(Shown, field, Value(_inherited, field));
-        var reset = Declared(field) ? _state.Reset.Append(field).Distinct().ToArray() : _state.Reset;
-        Publish(new State(shown, reset));
-    }
-
-    private void SetAlign(TextAlignment align) => Set(Shown with { Align = align.ToString() }, AlignField);
+    private void SetAlign(TextAlignment align) => Set(Shown with { Align = align.ToString() });
 
     /// <summary>A new family keeps the weight and slant asked for; what it lacks is met by its nearest face.</summary>
-    private void SetFamily(string family) => Set(Shown with { Family = family }, FamilyField);
+    private void SetFamily(string family) => Set(Shown with { Family = family });
 
     private IEnumerable<FontResource> Faces(string family) => FontWeightTiers.Family(_faces, family);
 
@@ -313,21 +282,21 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
             : name;
     }
 
-    private void Set(Fields next, params string[] fields)
+    private void Set(Fields next)
     {
-        if (next == Shown)
+        if (next == _shown)
         {
             return;
         }
 
-        Publish(new State(next, [.. _state.Reset.Except(fields)]));
+        Publish(next);
     }
 
-    private void Publish(State next)
+    private void Publish(Fields next)
     {
-        _state = next;
+        _shown = next;
         NotifyAll();
-        _setInput(Key, JsonSerializer.Serialize(_state), JsonSerializer.Serialize(new State(_original, [])));
+        _setInput(Key, JsonSerializer.Serialize(_shown), JsonSerializer.Serialize(_original));
     }
 
     private void NotifyAll()
@@ -343,11 +312,12 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
         {
             OnPropertyChanged(name);
         }
-
-        ResetCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>The node with the changed values written to its own style; values handed back are removed.</summary>
+    /// <summary>
+    /// Writes changed values to this node, omitting values that match what it inherits; on a container,
+    /// clears descendant overrides on changed fields (except font size) while skipping GlyphSeparator groups.
+    /// </summary>
     internal DesignNode BuildCandidate(DesignNode node)
     {
         if (!HasChanges)
@@ -355,119 +325,239 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
             return node;
         }
 
-        bool Write(string field) => Value(Shown, field) != Value(_original, field) && !_state.Reset.Contains(field);
-        bool Clear(string field) => _state.Reset.Contains(field);
-        var style = node.TextStyle ?? new TextStyle();
-        var font  = style.Font ?? new FontRequest();
-        if (Clear(FamilyField))
-        {
-            font = font with { FamilyId = null };
-        }
-        else if (Write(FamilyField))
-        {
-            font = font with { FamilyId = StyleValue<string>.Explicit(Shown.Family) };
-        }
+        bool Write(string field) => Value(_shown, field) != Value(_original, field);
+        var  style = node.TextStyle ?? new TextStyle();
+        var  font  = style.Font ?? new FontRequest();
 
-        if (Clear(WeightField))
-        {
-            font = font with { Weight = null };
-        }
-        else if (Write(WeightField))
-        {
-            font = font with { Weight = StyleValue<int>.Explicit(Shown.Weight) };
-        }
+        var writeFamily     = Write(FamilyField);
+        var writeWeight     = Write(WeightField);
+        var writeItalic     = Write(ItalicField);
+        var writeSize       = Write(SizeField);
+        var writeColor      = Write(ColorField);
+        var writeAlign      = Write(AlignField);
+        var writeLineHeight = Write(LineHeightField);
 
-        if (Clear(ItalicField))
-        {
-            font = font with { Slant = null };
-        }
-        else if (Write(ItalicField))
+        if (writeFamily)
         {
             font = font with
             {
-                Slant = StyleValue<FontSlant>.Explicit(Shown.Italic ? FontSlant.Italic : FontSlant.Normal)
+                FamilyId = string.Equals(_shown.Family, _inherited.Family, StringComparison.Ordinal)
+                    ? null
+                    : StyleValue<string>.Explicit(_shown.Family)
             };
         }
 
-        style = style with
+        if (writeWeight)
         {
-            Font = font.FamilyId is null && font.Weight is null && font.Slant is null &&
-                   font.FallbackFamilyIds is null
-                ? null
-                : font
-        };
-        if (Clear(SizeField))
-        {
-            style = style with { FontSize = null };
+            font = font with
+            {
+                Weight = _shown.Weight == _inherited.Weight
+                    ? null
+                    : StyleValue<int>.Explicit(_shown.Weight)
+            };
         }
-        else if (Write(SizeField))
+
+        if (writeItalic)
         {
-            if (!double.TryParse(Shown.Size, NumberStyles.Float, CultureInfo.InvariantCulture, out var size) ||
+            font = font with
+            {
+                Slant = _shown.Italic == _inherited.Italic
+                    ? null
+                    : StyleValue<FontSlant>.Explicit(_shown.Italic ? FontSlant.Italic : FontSlant.Normal)
+            };
+        }
+
+        style = style with { Font = font };
+
+        if (writeSize)
+        {
+            if (!double.TryParse(_shown.Size, NumberStyles.Float, CultureInfo.InvariantCulture, out var size) ||
                 !double.IsFinite(size) || size <= 0)
             {
                 throw new StudioInputException("Studio_InvalidFontSize", "Enter a font size greater than zero.");
             }
 
-            style = style with { FontSize = StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = size }) };
-        }
-
-        if (Clear(ColorField))
-        {
-            style = style with { Foreground = null };
-        }
-        else if (Write(ColorField))
-        {
-            if (!System.Text.RegularExpressions.Regex.IsMatch(Shown.Color, "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"))
-            {
-                throw new StudioInputException("Studio_InvalidColor", "Enter a colour as #RRGGBB.");
-            }
-
-            // Templates store #AARRGGBB; a typed #RRGGBB is opaque.
-            var color = Shown.Color.ToUpperInvariant();
-            if (color.Length == 7)
-            {
-                color = "#FF" + color[1..];
-            }
-
+            var sameAsInherited =
+                double.TryParse(_inherited.Size, NumberStyles.Float, CultureInfo.InvariantCulture, out var inheritedSize)
+                && inheritedSize == size;
             style = style with
             {
-                Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = color })
+                FontSize = sameAsInherited
+                    ? null
+                    : StyleValue<DesignFontSize>.Explicit(new DesignFontSize { Value = size })
             };
         }
 
-        if (Clear(AlignField))
+        if (writeColor)
         {
-            style = style with { Alignment = null };
-        }
-        else if (Write(AlignField))
-        {
-            style = style with
+            if (_shown.Color.Length == 0)
             {
-                Alignment = StyleValue<TextAlignment>.Explicit(Enum.Parse<TextAlignment>(Shown.Align))
-            };
-        }
+                if (_inherited.Color.Length != 0)
+                {
+                    throw new StudioInputException("Studio_InvalidColor", "Enter a colour as #RRGGBB.");
+                }
 
-        if (Clear(LineHeightField))
-        {
-            style = style with { LineHeight = null };
-        }
-        else if (Write(LineHeightField))
-        {
-            if (!double.TryParse(Shown.LineHeight, NumberStyles.Float, CultureInfo.InvariantCulture,
-                    out var multiplier) || !double.IsFinite(multiplier) || multiplier <= 0)
-            {
-                throw new StudioInputException("Studio_InvalidLineHeight", "Enter a line height greater than zero.");
+                style = style with { Foreground = null };
             }
+            else
+            {
+                if (!System.Text.RegularExpressions.Regex.IsMatch(_shown.Color, "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"))
+                {
+                    throw new StudioInputException("Studio_InvalidColor", "Enter a colour as #RRGGBB.");
+                }
 
+                // Templates store #AARRGGBB; a typed #RRGGBB is opaque.
+                var color = _shown.Color.ToUpperInvariant();
+                if (color.Length == 7)
+                {
+                    color = "#FF" + color[1..];
+                }
+
+                style = style with
+                {
+                    Foreground = string.Equals(color, _inherited.Color, StringComparison.OrdinalIgnoreCase)
+                        ? null
+                        : StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = color })
+                };
+            }
+        }
+
+        if (writeAlign)
+        {
             style = style with
             {
-                LineHeight = StyleValue<LineHeight>.Explicit(new LineHeight { Multiplier = multiplier })
+                Alignment = string.Equals(_shown.Align, _inherited.Align, StringComparison.Ordinal)
+                    ? null
+                    : StyleValue<TextAlignment>.Explicit(Enum.Parse<TextAlignment>(_shown.Align))
             };
+        }
+
+        if (writeLineHeight)
+        {
+            if (_shown.LineHeight.Length == 0)
+            {
+                if (_inherited.LineHeight.Length != 0)
+                {
+                    throw new StudioInputException("Studio_InvalidLineHeight",
+                        "Enter a line height greater than zero.");
+                }
+
+                style = style with { LineHeight = null };
+            }
+            else
+            {
+                if (!double.TryParse(_shown.LineHeight, NumberStyles.Float, CultureInfo.InvariantCulture,
+                        out var multiplier) || !double.IsFinite(multiplier) || multiplier <= 0)
+                {
+                    throw new StudioInputException("Studio_InvalidLineHeight",
+                        "Enter a line height greater than zero.");
+                }
+
+                var sameAsInherited =
+                    double.TryParse(_inherited.LineHeight, NumberStyles.Float, CultureInfo.InvariantCulture,
+                        out var inheritedMultiplier) && inheritedMultiplier == multiplier;
+                style = style with
+                {
+                    LineHeight = sameAsInherited
+                        ? null
+                        : StyleValue<LineHeight>.Explicit(new LineHeight { Multiplier = multiplier })
+                };
+            }
+        }
+
+        var updated = node with { TextStyle = NormalizeStyle(style) };
+        if (updated is ContainerNode container &&
+            (writeFamily || writeWeight || writeItalic || writeColor || writeAlign || writeLineHeight))
+        {
+            // 容器样式向下统一：清除后代节点对应改动项的显式覆盖（排除字号），跳过带字符分隔符的组合容器。
+            return container with
+            {
+                Children =
+                [
+                    .. container.Children.Select(slot => slot with
+                    {
+                        Node = ClearDescendantOverrides(slot.Node, writeFamily, writeWeight, writeItalic, writeColor,
+                            writeAlign, writeLineHeight)
+                    })
+                ]
+            };
+        }
+
+        return updated;
+    }
+
+    private static TextStyle? NormalizeStyle(TextStyle? style)
+    {
+        if (style is null)
+        {
+            return null;
+        }
+
+        var font = style.Font;
+        if (font is not null && font.FamilyId is null && font.Weight is null && font.Slant is null &&
+            font.FallbackFamilyIds is null)
+        {
+            style = style with { Font = null };
         }
 
         var empty = style.Font is null && style.FontSize is null && style.LineHeight is null &&
                     style.Foreground is null && style.Alignment is null;
-        return node with { TextStyle = empty ? null : style };
+        return empty ? null : style;
+    }
+
+    private static DesignNode ClearDescendantOverrides(
+        DesignNode node,
+        bool family,
+        bool weight,
+        bool italic,
+        bool color,
+        bool align,
+        bool lineHeight)
+    {
+        // 保护带字符分隔符的品牌/铭牌组合容器（如 camera-brand）及其内部子项不被外层容器样式覆盖。
+        if (node is ContainerNode { Layout: StackLayout { Separator: GlyphSeparator } })
+        {
+            return node;
+        }
+
+        if (node.TextStyle is { } style)
+        {
+            var font = style.Font;
+            if (font is not null)
+            {
+                font = font with
+                {
+                    FamilyId = family ? null : font.FamilyId,
+                    Weight   = weight ? null : font.Weight,
+                    Slant    = italic ? null : font.Slant,
+                };
+            }
+
+            style = style with
+            {
+                Font       = font,
+                Foreground = color ? null : style.Foreground,
+                Alignment  = align ? null : style.Alignment,
+                LineHeight = lineHeight ? null : style.LineHeight,
+            };
+            node = node with { TextStyle = NormalizeStyle(style) };
+        }
+
+        if (node is not ContainerNode container)
+        {
+            return node;
+        }
+
+        return container with
+        {
+            Children =
+            [
+                .. container.Children.Select(slot => slot with
+                {
+                    Node = ClearDescendantOverrides(slot.Node, family, weight, italic, color, align, lineHeight)
+                })
+            ]
+        };
     }
 
     /// <summary>Follows the published version of the same object, keeping this editor (and its controls) alive.</summary>
@@ -485,7 +575,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
         _inherited     = Show(Apply(parent, shared, null));
         var published = Show(Apply(parent, shared, node.TextStyle));
         // A number typed as "24.0" stays as typed while it means the published value.
-        var typed     = Shown;
+        var typed = _shown;
         _original = published with
         {
             Size = SameNumber(typed.Size, published.Size) ? typed.Size : published.Size,
@@ -493,7 +583,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
                 ? typed.LineHeight
                 : published.LineHeight,
         };
-        _state = new State(_original, []);
+        _shown = _original;
         NotifyAll();
         return true;
     }

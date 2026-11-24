@@ -243,4 +243,30 @@
         <Setter Property="Padding" Value="0,8,0,4" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
+    <Style Selector="ToggleButton.studio-visibility-toggle, ToggleButton.studio-visibility-toggle:checked">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ToggleButton.studio-visibility-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.studio-visibility-toggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector="ToggleButton.studio-visibility-toggle PathIcon.hidden-icon">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ToggleButton.studio-visibility-toggle:unchecked PathIcon.hidden-icon">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ToggleButton.studio-visibility-toggle:unchecked PathIcon.visible-icon">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
 </Styles>

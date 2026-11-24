@@ -1335,6 +1335,12 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_AlignNoRoomHorizontal" xml:space="preserve"><value>The content already fills the width, so moving it left or right changes nothing.</value></data>
   <data name="Studio_AlignNoRoomVertical" xml:space="preserve"><value>The content already fills the height, so moving it up or down changes nothing.</value></data>
   <data name="Studio_PanelPadding" xml:space="preserve"><value>Padding</value></data>
+  <data name="Studio_GroupBoxStyle" xml:space="preserve"><value>Box style</value></data>
+  <data name="Studio_AddBoxStyle" xml:space="preserve"><value>Add box style</value></data>
+  <data name="Studio_RemoveBoxStyle" xml:space="preserve"><value>Remove box style</value></data>
+  <data name="Studio_LabelAutoPlaceholder" xml:space="preserve"><value>Auto from field when empty</value></data>
+  <data name="Studio_SpacerFill" xml:space="preserve"><value>Fill</value></data>
+  <data name="Studio_SpacerFixed" xml:space="preserve"><value>Fixed</value></data>
   <data name="Studio_PanelLineStyle" xml:space="preserve"><value>Thickness · colour</value></data>
   <data name="Studio_PanelOverflowHint" xml:space="preserve"><value>When the container cannot hold what is inside: cut off what does not fit, or let it show past the container.</value></data>
 </root>

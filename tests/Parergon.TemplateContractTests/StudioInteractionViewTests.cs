@@ -206,19 +206,51 @@ public sealed class StudioInteractionViewTests
 
                 studio.SelectedNode = studio.RootNodes[0].Children[0];
                 await DrainAsync(window, view);
-                Assert.True(Shown("StudioNodeNameInput") && Shown("StudioTextStyleGroup") && Shown("StudioMoreGroup"));
-                Assert.False(view.FindStudioControl<Expander>("StudioMoreGroup")!.IsExpanded);
-                Assert.Contains(view.FindStudioControl<Expander>("StudioMoreGroup")!,
-                    view.FindStudioControl<Control>("StudioLabelModeInput")!.GetLogicalAncestors());
+                Assert.Null(view.FindStudioControl<Expander>("StudioMoreGroup"));
+                Assert.Null(view.FindStudioControl<Control>("StudioSizeWidthInput"));
+                Assert.Null(view.FindStudioControl<Control>("StudioWhenEmptyInput"));
+                Assert.Null(view.FindStudioControl<Control>("StudioOverflowInput"));
+                Assert.Null(view.FindStudioControl<Control>("StudioVisibleFieldInput"));
+                Assert.Null(view.FindStudioControl<ComboBox>("StudioStyleFamily")!.ContextMenu);
+                Assert.True(Shown("StudioNodeNameInput") && Shown("StudioNodeEnabledToggle") &&
+                            Shown("StudioLabelGroup") && Shown("StudioLabelModeInput") &&
+                            Shown("StudioTextStyleGroup"));
+
+                // 标题栏右侧眼睛按钮控制节点启用/禁用状态。
+                var enabledToggle = view.FindStudioControl<ToggleButton>("StudioNodeEnabledToggle")!;
+                Assert.True(studio.NodeEditor!.Enabled && enabledToggle.IsChecked == true);
+                enabledToggle.IsChecked = false;
+                await DrainAsync(window, view);
+                Assert.False(studio.NodeEditor.Enabled);
+                enabledToggle.IsChecked = true;
+                await DrainAsync(window, view);
+                Assert.True(studio.NodeEditor.Enabled);
+
+                // 标签区已上提至内容下方，切换到带框时展开名称输入框并可留空自动生成短码。
+                var labelModeControl = view.FindStudioControl<Control>("StudioLabelModeInput")!;
+                Assert.False(Shown("StudioLabelTextInput"));
+                view.FindStudioControl<RadioButton>("StudioLabelOutline")!.Command!.Execute(null);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.False(studio.HasError, studio.ErrorMessage);
+                Assert.True(Shown("StudioLabelTextInput"));
+                var labelTextControl = view.FindStudioControl<Control>("StudioLabelTextInput")!;
+                Assert.Equal(labelModeControl.Bounds.Width, labelTextControl.Bounds.Width, 1.0);
+                view.FindStudioControl<RadioButton>("StudioLabelNone")!.Command!.Execute(null);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+
                 // Alignment moves the lines inside the text's box. This text is as wide as its line, so there is none
-                // to offer and italic takes the left half; a width of its own brings the alignment back.
+                // to offer and italic takes the left half; parent vertical + cross stretch brings the alignment back.
                 Assert.False(studio.TextStyleEditor!.ShowsAlignment || Shown("StudioStyleAlign"));
                 Assert.True(Shown("StudioStyleItalic"));
                 Assert.Equal(view.FindStudioControl<Control>("StudioStyleLineHeight")!.TranslatePoint(default, view)!.Value.X,
                     view.FindStudioControl<Control>("StudioStyleItalic")!.TranslatePoint(default, view)!.Value.X, 3.0);
-                studio.ObjectPanel!.WidthMode =
-                    studio.ObjectPanel.WidthOptions.Single(option => option.Value == StudioObjectPanelViewModel.Fill);
+                studio.SelectedNode = studio.RootNodes[0];
+                studio.NodeEditor!.StackDirection = StackDirection.Vertical;
+                studio.NodeEditor.AlignHorizontalCommand.Execute("Stretch");
                 await studio.LiveApplyWork;
+                studio.SelectedNode = studio.RootNodes[0].Children[0];
                 await DrainAsync(window, view);
                 Assert.False(studio.HasError, studio.ErrorMessage);
                 Assert.True(studio.TextStyleEditor!.ShowsAlignment);
@@ -305,44 +337,15 @@ public sealed class StudioInteractionViewTests
                 // Six hex digits still fit in the half-width colour field.
                 Assert.True(colour.HexInput.Bounds.Width > 0 && colour.Bounds.Width >= 96);
                 Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") ||
-                             Shown("StudioLineLengthInput") || Shown("StudioBoxWidthInput"));
-                view.FindStudioControl<Expander>("StudioMoreGroup")!.IsExpanded = true;
-                await DrainAsync(window, view);
-                // A text has a size and what it does when empty; there is no “shown when” condition and nothing about overflow.
-                Assert.True(Shown("StudioLabelModeInput") && Shown("StudioSizeWidthInput") &&
-                            Shown("StudioSizeHeightInput") && Shown("StudioWhenEmptyInput"));
-                Assert.Null(view.FindStudioControl<Control>("StudioVisibleFieldInput"));
-                Assert.False(Shown("StudioOverflowInput") || Shown("StudioPaddingXInput"));
-                var labelModeControl      = view.FindStudioControl<Control>("StudioLabelModeInput")!;
-                var sizeWidthModeControl  = view.FindStudioControl<Control>("StudioSizeWidthInput")!;
-                var sizeHeightModeControl = view.FindStudioControl<Control>("StudioSizeHeightInput")!;
-                var whenEmptyControl      = view.FindStudioControl<Control>("StudioWhenEmptyInput")!;
-                Assert.Equal(labelModeControl.Bounds.Width, sizeWidthModeControl.Bounds.Width, 1.0);
-                Assert.Equal(labelModeControl.Bounds.Width, sizeHeightModeControl.Bounds.Width, 1.0);
-                Assert.Equal(labelModeControl.Bounds.Width, whenEmptyControl.Bounds.Width, 1.0);
-                var moreGroup = view.FindStudioControl<Expander>("StudioMoreGroup")!;
-                var moreHeader = Assert.Single(moreGroup.GetVisualDescendants().OfType<ToggleButton>(), button =>
-                    button.Name == "ExpanderHeader" &&
-                    ReferenceEquals(button.GetVisualAncestors().OfType<Expander>().First(), moreGroup));
-                var moreHeaderContainer = Assert.IsType<LayoutTransformControl>(moreHeader.GetVisualParent());
-                Assert.True(moreHeader.Bounds.X >= 0, $"ExpanderHeader clipped on left: X={moreHeader.Bounds.X}");
-                Assert.True(moreHeader.Bounds.Right <= moreHeaderContainer.Bounds.Width + 0.5,
-                    $"ExpanderHeader clipped on right: Right={moreHeader.Bounds.Right}, ContainerWidth={moreHeaderContainer.Bounds.Width}");
-                Assert.True(moreHeader.CornerRadius.TopLeft >= 6,
-                    $"Expected rounded header corner, got {moreHeader.CornerRadius}");
-                Assert.Equal(0, moreHeader.Padding.Left, 0.5);
-                Assert.Equal(0, moreHeader.Padding.Right, 0.5);
-                var moreHeaderText = Assert.Single(moreHeader.GetVisualDescendants().OfType<TextBlock>(), text =>
-                    text.IsVisible && !string.IsNullOrEmpty(text.Text));
-                Assert.Equal(Left(labelModeControl), Left(moreHeaderText), 1.0);
-                Assert.Equal(Left(labelModeControl), Left(moreHeader), 1.0);
-                Assert.Equal(Left(sizeHeightModeControl) + sizeHeightModeControl.Bounds.Width,
-                    Left(moreHeader) + moreHeader.Bounds.Width, 1.0);
+                             Shown("StudioLineLengthInput") || Shown("StudioSpacerModeInput"));
                 Capture(view, "studio-panel-text");
-                ((IPseudoClasses)moreHeader.Classes).Set(":pointerover", true);
-                await DrainAsync(window, view);
-                Capture(view, "studio-panel-more-hover");
-                ((IPseudoClasses)moreHeader.Classes).Set(":pointerover", false);
+
+                // 恢复根容器为横向居中排列以便后续检查容器、Spacer 与信息栏交互。
+                studio.SelectedNode = studio.RootNodes[0];
+                studio.NodeEditor!.StackDirection = StackDirection.Horizontal;
+                studio.NodeEditor.AlignHorizontalCommand.Execute("Center");
+                studio.NodeEditor.AlignVerticalCommand.Execute("Center");
+                await studio.LiveApplyWork;
                 await DrainAsync(window, view);
 
                 studio.AddLogoCommand.Execute(null);
@@ -350,8 +353,7 @@ public sealed class StudioInteractionViewTests
                 Assert.True(Shown("StudioLogoSourceInput") && Shown("StudioLogoTintInput") &&
                             Shown("StudioLogoSizeInput") && Shown("StudioLogoOpacityInput"));
                 Assert.False(Shown("StudioTextStyleGroup") || Shown("StudioLabelModeInput") ||
-                             Shown("StudioSizeWidthInput") || Shown("StudioBoxWidthInput") ||
-                             Shown("StudioBoxHeightInput") || Shown("StudioLineLengthInput"));
+                             Shown("StudioSpacerModeInput") || Shown("StudioLineLengthInput"));
                 var logoSource  = view.FindStudioControl<Control>("StudioLogoSourceInput")!;
                 var logoTint    = view.FindStudioControl<ColorModeEditor>("StudioLogoTintInput")!;
                 var logoOpacity = view.FindStudioControl<Control>("StudioLogoOpacityInput")!;
@@ -397,7 +399,7 @@ public sealed class StudioInteractionViewTests
                 Assert.True(Shown("StudioLineLengthInput") && Shown("StudioLineThicknessInput") &&
                             Shown("StudioLineColorInput"));
                 Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") ||
-                             Shown("StudioBoxWidthInput") || Shown("StudioTextStyleGroup"));
+                             Shown("StudioSpacerModeInput") || Shown("StudioTextStyleGroup"));
                 var lineLength = view.FindStudioControl<Control>("StudioLineLengthInput")!;
                 var lineColor  = view.FindStudioControl<ColorField>("StudioLineColorInput")!;
                 Assert.Equal(lineLength.Bounds.Width, lineColor.Bounds.Width, 1.0);
@@ -419,22 +421,30 @@ public sealed class StudioInteractionViewTests
 
                 studio.AddSpacerCommand.Execute(null);
                 await DrainAsync(window, view);
-                Assert.True(Shown("StudioBoxWidthInput") && Shown("StudioBoxHeightInput"));
+                Assert.True(Shown("StudioSpacerModeInput") && Shown("StudioSpacerSizeInput"));
                 Assert.False(Shown("StudioLogoSourceInput") || Shown("StudioLogoSizeInput") ||
                              Shown("StudioLineLengthInput"));
-                var boxWidthEditor  = view.FindStudioControl<SizeModeEditor>("StudioBoxWidthInput")!;
-                var boxHeightEditor = view.FindStudioControl<SizeModeEditor>("StudioBoxHeightInput")!;
-                AssertChevronCenter(boxWidthEditor, boxWidthEditor.FindControl<PathIcon>("SizeModeChevronIcon")!);
-                AssertChevronCenter(boxHeightEditor, boxHeightEditor.FindControl<PathIcon>("SizeModeChevronIcon")!);
-                Assert.Equal(Left(boxWidthEditor) + boxWidthEditor.Bounds.Width,
-                    Left(boxHeightEditor) + boxHeightEditor.Bounds.Width, 1.0);
+                var spacerModeControl = view.FindStudioControl<Control>("StudioSpacerModeInput")!;
+                var spacerSizeControl = view.FindStudioControl<UnitNumberField>("StudioSpacerSizeInput")!;
+                Assert.Equal(Left(spacerModeControl) + spacerModeControl.Bounds.Width,
+                    Left(spacerSizeControl) + spacerSizeControl.Bounds.Width, 1.0);
+                view.FindStudioControl<RadioButton>("StudioSpacerFill")!.Command!.Execute(null);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.False(Shown("StudioSpacerSizeInput"));
+                view.FindStudioControl<RadioButton>("StudioSpacerFixed")!.Command!.Execute(null);
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.True(Shown("StudioSpacerSizeInput"));
                 Capture(view, "studio-panel-spacer");
 
                 studio.SelectedNode = studio.RootNodes[0];
                 await DrainAsync(window, view);
                 Assert.True(Shown("StudioInfoBarGroup") && Shown("StudioInfoBarSizeSummary") &&
                             Shown("StudioEditInWholeLayoutButton"));
-                Assert.False(Shown("StudioCardSwitch") || Shown("StudioSizeWidthInput"));
+                // 信息栏根不再重复展示底框样式与内边距。
+                Assert.False(Shown("StudioCardSwitch") || Shown("StudioBoxStyleGroup") ||
+                             Shown("StudioPaddingXInput") || Shown("StudioPaddingYInput"));
                 var barBg      = view.FindStudioControl<ColorModeEditor>("StudioBarBackgroundInput")!;
                 var barBgWidth = barBg.Bounds.Width;
                 Assert.True(barBg.HexInput.IsEffectivelyVisible);
@@ -459,15 +469,16 @@ public sealed class StudioInteractionViewTests
                 await DrainAsync(window, view);
                 Assert.False(studio.HasError, studio.ErrorMessage);
                 Assert.Equal(barBgWidth, barBg.Bounds.Width, 1.0);
-                // Left–right and up–down each have their own row of buttons; a row cannot be stretched sideways.
-                Assert.True(Shown("StudioPaddingXInput") && Shown("StudioPaddingYInput") &&
-                            Shown("StudioAlignHorizontal") && Shown("StudioAlignVertical"));
+                // 排列按钮包含两端分布，并且撑满与两端分布按钮随方向切换位置。
+                Assert.True(Shown("StudioAlignHorizontal") && Shown("StudioAlignVertical"));
+                Assert.True(Shown("StudioAlignSpaceBetweenHorizontal") && !Shown("StudioAlignSpaceBetweenVertical"));
                 Assert.True(Shown("StudioAlignStretchHeight") && !Shown("StudioAlignStretchWidth"));
-                // Every alignment button names what it does when pointed at, also while it is off.
                 foreach (var name in new[]
                          {
-                             "StudioAlignLeft", "StudioAlignCenter", "StudioAlignRight", "StudioAlignStretchWidth",
-                             "StudioAlignTop", "StudioAlignMiddle", "StudioAlignBottom", "StudioAlignStretchHeight"
+                             "StudioAlignLeft", "StudioAlignCenter", "StudioAlignRight",
+                             "StudioAlignSpaceBetweenHorizontal", "StudioAlignStretchWidth",
+                             "StudioAlignTop", "StudioAlignMiddle", "StudioAlignBottom",
+                             "StudioAlignSpaceBetweenVertical", "StudioAlignStretchHeight"
                          })
                 {
                     var button = view.FindStudioControl<RadioButton>(name)!;
@@ -475,28 +486,21 @@ public sealed class StudioInteractionViewTests
                     Assert.NotNull(ToolTip.GetTip(button));
                 }
 
-                // The line colour and the corner radius appear once there is something for them to act on.
-                Assert.False(Shown("StudioRadiusInput") || Shown("StudioBorderColor"));
                 Capture(view, "studio-panel-infobar");
-                // Turned on its side, the stretch button moves to the other group.
                 studio.NodeEditor!.StackDirection = Parergon.App.Models.Templates.Documents.StackDirection.Vertical;
                 await DrainAsync(window, view);
                 Assert.True(Shown("StudioAlignStretchWidth") && !Shown("StudioAlignStretchHeight"));
+                Assert.True(Shown("StudioAlignSpaceBetweenVertical") && !Shown("StudioAlignSpaceBetweenHorizontal"));
                 Capture(view, "studio-panel-infobar-vertical");
                 studio.NodeEditor!.StackDirection = Parergon.App.Models.Templates.Documents.StackDirection.Horizontal;
-                await DrainAsync(window, view);
-                studio.ObjectPanel!.BorderWidth = "1";
-                await DrainAsync(window, view);
-                Assert.True(Shown("StudioRadiusInput") && Shown("StudioBorderColor"));
-                studio.ObjectPanel!.BorderWidth = "";
                 await DrainAsync(window, view);
 
                 studio.AddContainerCommand.Execute(null);
                 await DrainAsync(window, view);
-                Assert.True(Shown("StudioCardSwitch") && Shown("StudioSeparatorGroup") && Shown("StudioSizeWidthInput"));
-                // A line between the objects has its thickness and one colour field beside the kind.
-                Assert.True(Shown("StudioOverflowInput") && !Shown("StudioSeparatorColor") &&
-                            !Shown("StudioSeparatorTextInput"));
+                Assert.True(Shown("StudioCardSwitch") && Shown("StudioSeparatorGroup") &&
+                            Shown("StudioBoxStyleGroup") && Shown("StudioAddBoxStyleButton"));
+                Assert.False(Shown("StudioBoxStyleContent") || Shown("StudioRemoveBoxStyleButton") ||
+                             Shown("StudioSeparatorColor") || Shown("StudioSeparatorTextInput"));
                 studio.ObjectPanel!.Separator =
                     studio.ObjectPanel.SeparatorOptions.Single(option =>
                         option.Value == StudioObjectPanelViewModel.Line);
@@ -524,51 +528,33 @@ public sealed class StudioInteractionViewTests
                 await studio.LiveApplyWork;
                 await DrainAsync(window, view);
                 Assert.False(Shown("StudioInfoBarGroup"));
-                var containerBg        = view.FindStudioControl<ColorModeEditor>("StudioBackgroundInput")!;
-                var containerBorder    = view.FindStudioControl<Control>("StudioBorderWidthInput")!;
-                var containerOverflow  = view.FindStudioControl<Control>("StudioOverflowInput")!;
-                var containerWhenEmpty = view.FindStudioControl<Control>("StudioWhenEmptyInput")!;
-                Assert.Equal(containerBg.Bounds.Width, containerBorder.Bounds.Width, 1.0);
-                Assert.Equal(containerBg.Bounds.Width, containerOverflow.Bounds.Width, 1.0);
-                Assert.Equal(containerBg.Bounds.Width, containerWhenEmpty.Bounds.Width, 1.0);
-                var containerWidthMode = view.FindStudioControl<SizeModeEditor>("StudioSizeWidthInput")!;
-                Assert.Equal(containerBg.Bounds.Width, containerWidthMode.Bounds.Width, 1.0);
-                var containerBgChevron = containerBg.FindControl<Button>("ColorModeButton")!.GetVisualDescendants().OfType<PathIcon>().Single();
-                var containerOverflowChevron = containerOverflow.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph");
-                var containerWidthChevron = containerWidthMode.FindControl<PathIcon>("SizeModeChevronIcon")!;
-                AssertChevronCenter(containerWidthMode, containerWidthChevron);
-                AssertChevronCenter(containerBg, containerBgChevron);
-                AssertChevronCenter(containerOverflow, containerOverflowChevron);
-                Assert.Equal(ChevronCenterX(containerWidthChevron, view), ChevronCenterX(containerBgChevron, view), 1.0);
-                Assert.Equal(ChevronCenterX(containerWidthChevron, view), ChevronCenterX(containerOverflowChevron, view), 1.0);
 
-                // SizeModeEditor 固定态在半栏内占据整宽并完整显示 4 位数字，右侧箭头中心对齐不变
-                studio.ObjectPanel!.WidthMode = studio.ObjectPanel.WidthOptions
-                    .Single(option => option.Value == StudioObjectPanelViewModel.Fixed);
-                studio.ObjectPanel!.Width = "1000";
-                await studio.LiveApplyWork;
+                // 点击底框样式 [+] 仅展开不产生脏草稿；展开后显示背景、边框、内边距，并在设定边框后显示颜色与圆角。
+                view.FindStudioControl<Button>("StudioAddBoxStyleButton")!.Command!.Execute(null);
                 await DrainAsync(window, view);
-                Assert.True(containerWidthMode.ValueInput.IsEffectivelyVisible);
-                Assert.Equal(containerBg.Bounds.Width, containerWidthMode.Bounds.Width, 1.0);
-                AssertChevronCenter(containerWidthMode, containerWidthChevron);
-                var widthTyped = containerWidthMode.ValueInput.GetVisualDescendants()
-                    .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
-                Assert.Equal("1000", containerWidthMode.ValueInput.Text);
-                Assert.True(
-                    widthTyped.Bounds.Width <= widthTyped.GetVisualAncestors()
-                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width + 0.5,
-                    $"The fixed width input text is {widthTyped.Bounds.Width} wide.");
-                studio.ObjectPanel!.WidthMode = studio.ObjectPanel.WidthOptions
-                    .Single(option => option.Value == StudioObjectPanelViewModel.Content);
-                await studio.LiveApplyWork;
+                Assert.False(studio.HasPendingInputs);
+                Assert.True(Shown("StudioBoxStyleContent") && Shown("StudioRemoveBoxStyleButton"));
+                Assert.False(Shown("StudioRadiusInput") || Shown("StudioBorderColor"));
+                var containerBg     = view.FindStudioControl<ColorModeEditor>("StudioBackgroundInput")!;
+                var containerBorder = view.FindStudioControl<Control>("StudioBorderWidthInput")!;
+                var paddingXInput   = view.FindStudioControl<UnitNumberField>("StudioPaddingXInput")!;
+                var paddingYInput   = view.FindStudioControl<UnitNumberField>("StudioPaddingYInput")!;
+                Assert.Equal(containerBg.Bounds.Width, containerBorder.Bounds.Width, 1.0);
+                Assert.Equal(containerBg.Bounds.Width, paddingXInput.Bounds.Width, 1.0);
+                Assert.Equal(containerBg.Bounds.Width, paddingYInput.Bounds.Width, 1.0);
+                var containerBgChevron = containerBg.FindControl<Button>("ColorModeButton")!.GetVisualDescendants().OfType<PathIcon>().Single();
+                AssertChevronCenter(containerBg, containerBgChevron);
+
+                studio.ObjectPanel!.BorderWidth = "1";
                 await DrainAsync(window, view);
-                Assert.False(containerWidthMode.ValueInput.IsEffectivelyVisible);
+                Assert.True(Shown("StudioRadiusInput") && Shown("StudioBorderColor"));
 
                 Assert.False(containerBg.HexInput.IsEffectivelyVisible);
                 studio.ObjectPanel!.Background = studio.ObjectPanel.BackgroundOptions
                     .Single(option => option.Value == StudioObjectPanelViewModel.Solid);
                 await DrainAsync(window, view);
-                Assert.Equal(containerBorder.Bounds.Width, containerBg.Bounds.Width, 1.0);
+                var borderHost = Assert.IsType<Grid>(containerBorder.Parent);
+                Assert.Equal(borderHost.Bounds.Width, containerBg.Bounds.Width, 1.0);
                 Assert.True(containerBg.HexInput.IsEffectivelyVisible);
                 Assert.Equal("FFFFFF", containerBg.HexInput.Text);
                 studio.ObjectPanel!.BackgroundColor = "#FFCCCCCC";
@@ -581,12 +567,15 @@ public sealed class StudioInteractionViewTests
                     containerBgTyped.Bounds.Width <= containerBgTyped.GetVisualAncestors()
                         .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
                     $"The container background hex value is {containerBgTyped.Bounds.Width} wide.");
-                studio.ObjectPanel!.Background = studio.ObjectPanel.BackgroundOptions
-                    .Single(option => option.Value == StudioObjectPanelViewModel.None);
+                await studio.LiveApplyWork;
+                Assert.False(studio.HasError, studio.ErrorMessage);
+                // 点击底框样式 [−] 清除全部底框设置并收起。
+                view.FindStudioControl<Button>("StudioRemoveBoxStyleButton")!.Command!.Execute(null);
                 await studio.LiveApplyWork;
                 await DrainAsync(window, view);
                 Assert.False(studio.HasError, studio.ErrorMessage);
-                Assert.False(containerBg.HexInput.IsEffectivelyVisible);
+                Assert.False(Shown("StudioBoxStyleContent") || Shown("StudioRemoveBoxStyleButton"));
+                Assert.True(Shown("StudioAddBoxStyleButton"));
                 Capture(view, "studio-panel-container");
 
                 // The whole layout: the four edges, the selected edge's values, the canvas and the overlays.
@@ -598,7 +587,8 @@ public sealed class StudioInteractionViewTests
                 Assert.False(Shown("StudioObjectPanel") || Shown("StudioTextStyleGroup") ||
                              Shown("StudioInfoBarGroup") || Shown("StudioLabelGroup")
                              || Shown("StudioArrangementGroup") || Shown("StudioSeparatorGroup") ||
-                             Shown("StudioMoreGroup"));
+                             Shown("StudioBoxStyleGroup"));
+                Assert.Null(view.FindStudioControl<Control>("StudioMoreGroup"));
                 Assert.Equal(studio.LayoutPanel!.IsInfoBar, Shown("StudioEdgeBarGroup"));
                 Capture(view, "studio-panel-layout");
                 studio.LayoutPanel!.TopEdge.SelectCommand.Execute(null);
@@ -956,8 +946,8 @@ public sealed class StudioInteractionViewTests
 
                 studio.AddSpacerCommand.Execute(null);
                 await DrainAsync(window, view);
-                var boxGrid = Assert.IsType<Grid>(view.FindStudioControl<Control>("StudioBoxWidthInput")!.Parent);
-                Assert.Equal(new GridLength(72), boxGrid.ColumnDefinitions[0].Width);
+                var spacerGrid = Assert.IsType<Grid>(view.FindStudioControl<Control>("StudioSpacerModeInput")!.Parent);
+                Assert.Equal(new GridLength(72), spacerGrid.ColumnDefinitions[0].Width);
 
                 studio.AddRuleCommand.Execute(null);
                 await DrainAsync(window, view);

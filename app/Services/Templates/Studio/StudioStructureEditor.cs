@@ -217,6 +217,67 @@ public sealed partial class StudioStructureEditor
         return Complete(candidate, replacement.NodeId);
     }
 
+    /// <summary>Updates a node's text style and optional downward-cleared descendant styles without touching layout structure.</summary>
+    public StudioStructureEditResult UpdateNodeStyle(TemplateDefinition definition, DesignNode replacement)
+    {
+        ArgumentNullException.ThrowIfNull(replacement);
+        var original = LocateValidated(definition, replacement.NodeId);
+        if (original.Node.GetType() != replacement.GetType())
+        {
+            throw new InvalidOperationException("A property edit cannot change a node kind.");
+        }
+
+        if (original.Node is ContainerNode before && replacement is ContainerNode after
+                                                 && before.Layout.GetType() != after.Layout.GetType())
+        {
+            throw new InvalidOperationException(
+                "Changing the container layout kind requires explicit child-slot conversion.");
+        }
+
+        if (!SameStructureExceptTextStyle(original.Node, replacement))
+        {
+            throw new InvalidOperationException("Style propagation cannot alter node structure or non-style properties.");
+        }
+
+        if (original.Parent is null && replacement.Size is not null)
+        {
+            throw new InvalidOperationException("An InfoBar root receives its size from its Placement.");
+        }
+
+        var candidate = Replace(definition, original, replacement);
+        return Complete(candidate, replacement.NodeId);
+    }
+
+    private static bool SameStructureExceptTextStyle(DesignNode before, DesignNode after)
+    {
+        if (before.GetType() != after.GetType() || before.NodeId != after.NodeId)
+        {
+            return false;
+        }
+
+        if (before is ContainerNode left && after is ContainerNode right)
+        {
+            if (left.Children.Length != right.Children.Length)
+            {
+                return false;
+            }
+
+            for (var index = 0; index < left.Children.Length; index++)
+            {
+                var a = left.Children[index];
+                var b = right.Children[index];
+                if (a.Layout != b.Layout || !SameStructureExceptTextStyle(a.Node, b.Node))
+                {
+                    return false;
+                }
+            }
+
+            return (left with { TextStyle = null, Children = right.Children }) == (right with { TextStyle = null });
+        }
+
+        return (before with { TextStyle = null }) == (after with { TextStyle = null });
+    }
+
     private TemplateSnapshot Capture(TemplateDefinition definition) =>
         _serializer.CreateSnapshot(definition);
 

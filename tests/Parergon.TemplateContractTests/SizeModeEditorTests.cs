@@ -185,46 +185,12 @@ public sealed class SizeModeEditorTests
         {
             workspace.LiveApplyDelay = TimeSpan.FromMilliseconds(1);
 
-            static IEnumerable<StudioNodeViewModel> Flatten(IEnumerable<StudioNodeViewModel> nodes)
-            {
-                foreach (var node in nodes)
-                {
-                    yield return node;
-                    foreach (var child in Flatten(node.Children))
-                    {
-                        yield return child;
-                    }
-                }
-            }
-
-            // 1. 对象“更多 -> 宽/高”从非固定切入固定时，自动填充实测整 du，不触发 Studio_InvalidSize
-            var targetNode = Flatten(workspace.RootNodes).First(item =>
-                !item.IsRoot
-                && item.Node is TextNode or ContainerNode
-                && item.Node.Size?.Width is not FixedAxisSize
-                && workspace.MeasureNodeSize(item.NodeId) is { Width: > 0 });
-            var expectedNodeBox = workspace.MeasureNodeSize(targetNode.NodeId);
-            Assert.NotNull(expectedNodeBox);
-            var expectedNodeWidth = DuInputPolicy.FormatWhole(expectedNodeBox!.Value.Width);
-
-            workspace.SelectedNode = targetNode;
-            var objectPanel = workspace.ObjectPanel!;
-            Assert.True(objectPanel.HasSizeUnderMore);
-            Assert.Equal(expectedNodeWidth, objectPanel.SuggestedWidth);
-            objectPanel.WidthMode = objectPanel.WidthOptions.Single(option =>
-                option.Value == StudioObjectPanelViewModel.Fixed);
-            Assert.Equal(expectedNodeWidth, objectPanel.Width);
-            await workspace.LiveApplyWork;
-            Assert.False(workspace.HasError, workspace.ErrorMessage);
-            var updatedNode = workspace.SelectedNode.Node;
-            Assert.Equal(double.Parse(expectedNodeWidth, CultureInfo.InvariantCulture),
-                ((AbsoluteLength)Assert.IsType<FixedAxisSize>(updatedNode.Size!.Width).Value).Value);
-
-            // 2. 整体布局信息栏厚度与浮层宽/高从随内容切入固定时，同样自动填充实测整 du
+            // 整体布局信息栏厚度与浮层宽/高从随内容切入固定时，自动填充实测整 du，不触发 Studio_InvalidBarSize / Studio_InvalidOverlaySize
             workspace.SelectCanvasCommand.Execute(null);
             var layout = workspace.LayoutPanel!;
             Assert.True(layout.IsInfoBar && layout.IsBarContent);
             var expectedBarThickness = DuInputPolicy.FormatWhole(workspace.MeasureEdgeBarThickness(FrameSide.Bottom)!.Value);
+            Assert.Equal(expectedBarThickness, layout.SuggestedBarValue);
             layout.BarMode = layout.BarModes.Single(option => option.Value == StudioLayoutPanelViewModel.Fixed);
             Assert.Equal(expectedBarThickness, layout.BarValue);
             await workspace.LiveApplyWork;

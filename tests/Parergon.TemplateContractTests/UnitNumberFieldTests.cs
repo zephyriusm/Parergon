@@ -317,15 +317,23 @@ public sealed class UnitNumberFieldTests
                     input => input.Name == "StudioOverlayInsetXInput");
                 overlayFlyout.Hide();
 
-                // 容器与栈布局节点上的单值字段、行高及紧凑色块均符合范围约束。
+                // 非根容器按需底框样式中的内边距（含前置图标）、边框宽/圆角及 Spacer 固定尺寸均使用 UnitNumberField。
                 studio.SelectedNode = studio.RootNodes[0];
                 await StudioInteractionViewTests.DrainAsync(window, view);
                 Assert.Equal("%", Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioLogoOpacityInput")).Unit);
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioLineLengthInput"));
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioLineThicknessInput"));
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioStackGapInput"));
-                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioPaddingXInput"));
-                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioPaddingYInput"));
+                Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioSpacerSizeInput"));
+
+                studio.AddContainerCommand.Execute(null);
+                await StudioInteractionViewTests.DrainAsync(window, view);
+                studio.ObjectPanel!.AddBoxStyleCommand.Execute(null);
+                await StudioInteractionViewTests.DrainAsync(window, view);
+                var paddingX = Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioPaddingXInput"));
+                var paddingY = Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioPaddingYInput"));
+                Assert.NotNull(paddingX.PrefixIcon);
+                Assert.NotNull(paddingY.PrefixIcon);
                 var borderWidth = Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioBorderWidthInput"));
                 Assert.True(borderWidth.AllowEmpty);
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioRadiusInput"));

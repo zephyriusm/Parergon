@@ -170,7 +170,6 @@ public sealed class StudioDesignTabTests
         Assert.Equal(("montserrat", 400, false, "26", "#FF111111", "Left", ""),
             (style.Family!.Value, style.WeightValue, style.IsItalic, style.FontSize, style.Color, style.Align!.Value,
                 style.LineHeight));
-        Assert.False(style.ResetCommand.CanExecute("size"));
         // The text is as wide as its line, so alignment could not show: it is not offered, and italic takes its place.
         Assert.Equal((false, 0), (style.ShowsAlignment, style.ItalicColumn));
 
@@ -192,16 +191,15 @@ public sealed class StudioDesignTabTests
         Assert.Null(text.Font.Slant);
         Assert.Same(style, workspace.TextStyleEditor);
         Assert.True(style.Weight!.Value == "bold" && style.IsAlignCenter && !style.IsAlignLeft);
-        // An alignment the text sets itself stays in view until it is handed back.
+        // An alignment the text sets itself stays in view until matched back to the level above.
         Assert.Equal((true, 1), (style.ShowsAlignment, style.ItalicColumn));
-        style.ResetCommand.Execute("align");
+        style.AlignLeftCommand.Execute(null);
         await workspace.LiveApplyWork;
         Assert.Null(Node(workspace, "camera-model").TextStyle!.Alignment);
         Assert.False(style.ShowsAlignment);
 
-        // Handing the size back shows the shared style's size again.
-        Assert.True(style.ResetCommand.CanExecute("size"));
-        style.ResetCommand.Execute("size");
+        // 改回与外层/共享样式相同的字号后自动省略显式覆写。
+        style.FontSize = "26";
         await workspace.LiveApplyWork;
         Assert.Null(Node(workspace, "camera-model").TextStyle!.FontSize);
         Assert.Equal("26", style.FontSize);
@@ -295,23 +293,61 @@ public sealed class StudioDesignTabTests
     }
 
     [Fact]
-    public async Task A_container_style_reaches_the_texts_inside_and_they_show_it()
+    public async Task A_container_style_propagates_down_except_font_size_and_skips_glyph_separator_groups()
     {
         using var workspace = Open();
-        Select(workspace, "identity-group");
-        var style = workspace.TextStyleEditor!;
-        Assert.Equal(("16", "#FF111111"), (style.FontSize, style.Color));
-        style.Color = "#FF0000FF";
-        style.ToggleItalicCommand.Execute(null);
+
+        // 先在后代文本节点写入显式字号、颜色、字重和行高。
+        Select(workspace, "lens-model");
+        var lensStyle = workspace.TextStyleEditor!;
+        lensStyle.FontSize   = "20";
+        lensStyle.Color      = "#FF993300";
+        lensStyle.Weight     = lensStyle.WeightOptions.Single(option => option.Value == "bold");
+        lensStyle.LineHeight = "1.5";
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
 
-        // The texts inside set neither, so they now show the container's colour and italic.
+        // 在根容器修改颜色和斜体：应清除所有非分隔符组后代节点上的对应覆盖，但不清字号、字重与行高，并跳过 camera-brand（GlyphSeparator）。
+        Select(workspace, "classic-root");
+        var rootStyle = workspace.TextStyleEditor!;
+        rootStyle.Color = "#FF0000FF";
+        rootStyle.ToggleItalicCommand.Execute(null);
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+
         Select(workspace, "lens-model");
-        var lens = workspace.TextStyleEditor!;
-        Assert.Equal(("#FF0000FF", true, "15"), (lens.Color, lens.IsItalic, lens.FontSize));
-        Assert.Null(Node(workspace, "lens-model").TextStyle);
-        Assert.False(lens.ResetCommand.CanExecute("color"));
+        lensStyle = workspace.TextStyleEditor!;
+        Assert.Equal(("#FF0000FF", true, "20", 700, "1.5"),
+            (lensStyle.Color, lensStyle.IsItalic, lensStyle.FontSize, lensStyle.WeightValue, lensStyle.LineHeight));
+        var lensNodeStyle = Node(workspace, "lens-model").TextStyle!;
+        Assert.Null(lensNodeStyle.Foreground);
+        Assert.Null(lensNodeStyle.Font?.Slant);
+        Assert.Equal(20, lensNodeStyle.FontSize!.Value!.Value);
+        Assert.Equal(700, lensNodeStyle.Font!.Weight!.Value);
+        Assert.Equal(1.5, lensNodeStyle.LineHeight!.Value!.Multiplier);
+
+        // camera-brand 使用 GlyphSeparator "|"，必须跳过保护其原本配色（#FF9A9A9A）与正体样式。
+        var brandStyle = Node(workspace, "camera-brand").TextStyle!;
+        Assert.Equal("#FF9A9A9A", Assert.IsType<SolidForeground>(brandStyle.Foreground!.Value).Color);
+        Assert.Null(brandStyle.Font);
+
+        // 在容器调整字号同样不影响后代显式字号。
+        Select(workspace, "identity-group");
+        workspace.TextStyleEditor!.FontSize = "28";
+        await workspace.LiveApplyWork;
+        Assert.Equal(20, Node(workspace, "lens-model").TextStyle!.FontSize!.Value!.Value);
+
+        // 子节点将字重、行高与颜色改回父容器有效值时，省略显式覆写。
+        Select(workspace, "lens-model");
+        lensStyle = workspace.TextStyleEditor!;
+        lensStyle.Weight     = lensStyle.WeightOptions.Single(option => option.Value == "regular");
+        lensStyle.LineHeight = "";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        lensNodeStyle = Node(workspace, "lens-model").TextStyle!;
+        Assert.Null(lensNodeStyle.Font);
+        Assert.Null(lensNodeStyle.LineHeight);
+        Assert.Equal(20, lensNodeStyle.FontSize!.Value!.Value);
     }
 
     [Fact]
@@ -441,13 +477,20 @@ public sealed class StudioDesignTabTests
     }
 
     [Fact]
-    public async Task A_container_panel_sets_its_separator_and_box()
+    public async Task A_container_panel_sets_separator_and_toggles_optional_box_style()
     {
         using var workspace = Open();
         Select(workspace, "camera-brand");
         var panel = workspace.ObjectPanel!;
-        Assert.True(panel.IsContainer && panel.IsStack && !panel.IsInfoBarRoot);
+        Assert.True(panel.IsContainer && panel.IsStack && !panel.IsInfoBarRoot && panel.CanShowBoxStyle);
+        Assert.False(panel.IsBoxStyleExpanded);
         Assert.Equal((StudioObjectPanelViewModel.Glyph, "|"), (panel.Separator!.Value, panel.SeparatorText));
+
+        // 仅点击 [+] 展开底框样式不产生脏草稿；点击 [−] 无改动时不提交修改。
+        panel.AddBoxStyleCommand.Execute(null);
+        Assert.True(panel.IsBoxStyleExpanded);
+        Assert.False(panel.HasChanges);
+        Assert.False(workspace.HasUnsavedChanges);
 
         panel.Separator = panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Line);
         panel.SeparatorThickness = "2";
@@ -457,7 +500,6 @@ public sealed class StudioDesignTabTests
         panel.BackgroundColor = "#202020";
         panel.BorderWidth = "1.5";
         panel.Radius = "6";
-        panel.Overflow = panel.OverflowOptions.Single(option => option.Value == nameof(OverflowMode.Visible));
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var brand = (ContainerNode)Node(workspace, "camera-brand");
@@ -466,15 +508,24 @@ public sealed class StudioDesignTabTests
         Assert.Equal(new Insets { Left = 8, Right = 8, Top = 4, Bottom = 4 }, brand.Padding);
         Assert.Equal("#FF202020", Assert.IsType<SolidBackground>(brand.Background).Color);
         Assert.Equal((1.5, "#FF000000"), (brand.Border!.Width, brand.Border.Color));
-        Assert.Equal((6d, OverflowMode.Visible), (brand.Radius, brand.Overflow));
+        Assert.Equal(6d, brand.Radius);
 
-        workspace.ObjectPanel!.Separator =
+        // 点击 [−] 一次性清除全部底框样式并自动收起。
+        workspace.ObjectPanel!.RemoveBoxStyleCommand.Execute(null);
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        brand = (ContainerNode)Node(workspace, "camera-brand");
+        Assert.Null(brand.Background);
+        Assert.Null(brand.Border);
+        Assert.Equal(0d, brand.Radius);
+        Assert.Equal(new Insets(), brand.Padding);
+        Assert.False(workspace.ObjectPanel!.IsBoxStyleExpanded);
+
+        workspace.ObjectPanel.Separator =
             panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.None);
-        workspace.ObjectPanel.BorderWidth = "";
         await workspace.LiveApplyWork;
         brand = (ContainerNode)Node(workspace, "camera-brand");
         Assert.Null(((StackLayout)brand.Layout).Separator);
-        Assert.Null(brand.Border);
 
         workspace.ObjectPanel.Separator =
             panel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Glyph);
@@ -511,7 +562,7 @@ public sealed class StudioDesignTabTests
         using var workspace = Open();
         Select(workspace, "classic-root");
         var panel = workspace.ObjectPanel!;
-        Assert.True(panel.IsInfoBarRoot && !panel.HasSizeUnderMore);
+        Assert.True(panel.IsInfoBarRoot && !panel.CanShowBoxStyle);
         Assert.Equal("厚度：随内容，最小 92，最大 180 · 留白 左右 24、上下 16", workspace.InfoBarSizeSummary);
 
         panel.BarColor = "#101010";
@@ -539,7 +590,7 @@ public sealed class StudioDesignTabTests
         using var workspace = Open();
         Select(workspace, "camera-logo");
         var panel = workspace.ObjectPanel!;
-        Assert.True(panel.IsLogo && !panel.HasBox && !panel.HasSizeUnderMore);
+        Assert.True(panel.IsLogo && !panel.CanShowBoxStyle);
         Assert.False(workspace.HasTextStyle);
         Assert.Equal("Logo · Logo", workspace.InspectorTitle);
         Assert.Equal(("auto", "52", "100"), (panel.Source!.Value, panel.LogoSize, panel.Opacity));
@@ -627,79 +678,108 @@ public sealed class StudioDesignTabTests
     }
 
     [Fact]
-    public async Task A_text_panel_adds_and_removes_its_label()
+    public async Task A_text_panel_adds_and_removes_its_label_with_automatic_short_code_support()
     {
         using var workspace = Open();
         Select(workspace, "camera-model");
         var panel = workspace.ObjectPanel!;
-        Assert.True(panel.IsText && !panel.HasLabel);
+        Assert.True(panel.IsText && !panel.HasLabel && panel.IsLabelNone);
 
-        panel.Label = panel.LabelOptions.Single(option => option.Value == "outline");
-        await workspace.LiveApplyWork;
-        // A label needs its text before it can be published.
-        Assert.True(workspace.HasError);
-        Assert.Null(((TextNode)Node(workspace, "camera-model")).Label);
-
-        workspace.ObjectPanel!.LabelText = "ISO";
+        // 切到带框且留空时即进入自动短码模式（text == ""），直接生效且无校验错误。
+        panel.SetLabelOutlineCommand.Execute(null);
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
-        var label = ((TextNode)Node(workspace, "camera-model")).Label!;
-        Assert.Equal(("ISO", TextLabelBox.Outline), (label.Text, label.Box));
+        var autoLabel = ((TextNode)Node(workspace, "camera-model")).Label!;
+        Assert.Equal(("", TextLabelBox.Outline), (autoLabel.Text, autoLabel.Box));
 
-        workspace.ObjectPanel!.Label = workspace.ObjectPanel.LabelOptions.Single(option => option.Value == "none");
+        workspace.ObjectPanel!.LabelText = "CAM";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var explicitLabel = ((TextNode)Node(workspace, "camera-model")).Label!;
+        Assert.Equal(("CAM", TextLabelBox.Outline), (explicitLabel.Text, explicitLabel.Box));
+
+        workspace.ObjectPanel!.SetLabelNoneCommand.Execute(null);
         await workspace.LiveApplyWork;
         Assert.Null(((TextNode)Node(workspace, "camera-model")).Label);
     }
 
     [Fact]
-    public async Task More_sets_size_and_what_empty_means()
+    public async Task A_spacer_panel_switches_fill_and_fixed_along_its_parent_direction()
     {
         using var workspace = Open();
-        Select(workspace, "identity-group");
+        Select(workspace, "classic-root");
+        workspace.AddSpacerCommand.Execute(null);
+        var id    = workspace.SelectedNode!.NodeId;
         var panel = workspace.ObjectPanel!;
-        Assert.True(panel.HasSizeUnderMore);
-        Assert.True(workspace.HasTextStyle);
-        Assert.Equal("型号 · 卡片", workspace.InspectorTitle);
-        Assert.Equal((StudioObjectPanelViewModel.Fill, StudioObjectPanelViewModel.Content),
-            (panel.WidthMode!.Value, panel.HeightMode!.Value));
+        Assert.True(panel.IsSpacer && panel.IsSpacerHorizontal && panel.IsSpacerFixed);
+        Assert.Equal(("宽", "24"), (panel.SpacerAxisLabel, panel.SpacerSize));
 
-        panel.WidthMode = panel.WidthOptions.Single(option => option.Value == StudioObjectPanelViewModel.Fixed);
-        panel.Width     = "320";
-        panel.WhenEmpty = panel.EmptyOptions.Single(option => option.Value == nameof(EmptyBehavior.Keep));
+        panel.SetSpacerFillCommand.Execute(null);
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
-        var group = Node(workspace, "identity-group");
-        Assert.Equal(320, ((AbsoluteLength)((FixedAxisSize)group.Size!.Width).Value).Value);
-        Assert.IsType<ContentAxisSize>(group.Size.Height);
-        Assert.Equal(EmptyBehavior.Keep, group.EmptyBehavior);
+        var spacer = (SpacerNode)Node(workspace, id);
+        Assert.IsType<FillAxisSize>(spacer.Size!.Width);
+        Assert.Equal(24d, ((AbsoluteLength)Assert.IsType<FixedAxisSize>(spacer.Size.Height).Value).Value);
+
+        // 选中纵向容器内子对象后新增 Spacer，将插入同一纵向父容器内并切换为控制 Height 主轴。
+        Select(workspace, "lens-model");
+        workspace.AddSpacerCommand.Execute(null);
+        var verticalId    = workspace.SelectedNode!.NodeId;
+        var verticalPanel = workspace.ObjectPanel!;
+        Assert.True(verticalPanel.IsSpacer && !verticalPanel.IsSpacerHorizontal);
+        Assert.Equal("高", verticalPanel.SpacerAxisLabel);
+
+        verticalPanel.SpacerSize = "36";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal(36d,
+            ((AbsoluteLength)Assert.IsType<FixedAxisSize>(((SpacerNode)Node(workspace, verticalId)).Size!.Height).Value)
+            .Value);
+
+        verticalPanel.SpacerSize = "0";
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
     }
 
     [Fact]
-    public void A_size_the_panel_cannot_express_is_shown_as_file_defined_and_left_alone()
+    public void Existing_node_size_overflow_and_empty_behavior_remain_untouched_by_panel_edits()
     {
         var relative = new NodeSize
         {
             Width = new ContentAxisSize { Min = new RelativeLength(0.1, LengthReference.PhotoWidth) }
         };
-        var node = new TextNode
+        var node = new ContainerNode
         {
-            NodeId  = "text",
-            Size    = relative,
-            Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "A" }] },
+            NodeId        = "box",
+            Layout        = new StackLayout { Direction = StackDirection.Horizontal },
+            Size          = relative,
+            Overflow      = OverflowMode.Visible,
+            EmptyBehavior = EmptyBehavior.Keep,
+            Padding       = new Insets { Left = 4, Right = 8, Top = 2, Bottom = 2 },
         };
         var panel = new StudioObjectPanelViewModel(node, [], (_, _, _) =>
         {
         }, null, new LocalizationService("zh-CN", preferencePath: null));
-        Assert.Equal(StudioObjectPanelViewModel.Custom, panel.WidthMode!.Value);
-        Assert.Equal("在模板文件中定义", panel.WidthMode.Label);
-        Assert.DoesNotContain(panel.HeightOptions, option => option.Value == StudioObjectPanelViewModel.Custom);
+        Assert.True(panel.IsPaddingCustom && panel.HasActiveBoxStyle);
 
-        panel.WhenEmpty  = panel.EmptyOptions.Single(option => option.Value == nameof(EmptyBehavior.Keep));
-        panel.HeightMode = panel.HeightOptions.Single(option => option.Value == StudioObjectPanelViewModel.Fill);
-        var changed = panel.BuildCandidate(node);
+        panel.Background      = panel.BackgroundOptions.Single(option => option.Value == StudioObjectPanelViewModel.Solid);
+        panel.BackgroundColor = "#FF222222";
+        var changed = (ContainerNode)panel.BuildCandidate(node);
+        Assert.Equal(relative, changed.Size);
+        Assert.Equal(OverflowMode.Visible, changed.Overflow);
         Assert.Equal(EmptyBehavior.Keep, changed.EmptyBehavior);
-        Assert.Equal(relative.Width, changed.Size!.Width);
-        Assert.IsType<FillAxisSize>(changed.Size.Height);
+        Assert.Equal(node.Padding, changed.Padding);
+        Assert.Equal("#FF222222", Assert.IsType<SolidBackground>(changed.Background).Color);
+
+        // 点击移除底框样式可清除包括非对称内边距在内的全部底框属性，同时仍不改动 Size/Overflow/EmptyBehavior。
+        panel.RemoveBoxStyleCommand.Execute(null);
+        var cleared = (ContainerNode)panel.BuildCandidate(node);
+        Assert.False(panel.IsPaddingCustom);
+        Assert.Equal(new Insets(), cleared.Padding);
+        Assert.Null(cleared.Background);
+        Assert.Equal(relative, cleared.Size);
+        Assert.Equal(OverflowMode.Visible, cleared.Overflow);
+        Assert.Equal(EmptyBehavior.Keep, cleared.EmptyBehavior);
     }
 
     [Fact]

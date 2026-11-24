@@ -229,7 +229,7 @@ public sealed partial class StudioWorkspaceViewModel
                                                                && FindNode(definition, _selectedNode.NodeId) is
                                                                    { } styled)
             {
-                var result = _structureEditor.UpdateNode(definition, style.BuildCandidate(styled));
+                var result = _structureEditor.UpdateNodeStyle(definition, style.BuildCandidate(styled));
                 definition = result.Definition;
             }
 

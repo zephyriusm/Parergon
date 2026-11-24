@@ -4,9 +4,9 @@
              xmlns:views="using:Parergon.App.Views"
              x:Class="Parergon.App.Views.StudioObjectInspectorView"
              x:DataType="vm:StudioWorkspaceViewModel">
-    <!-- 选中对象属性面板：单列统一 72px 标签宽，双列区块采用上小标题 + *,* 均分。 -->
+    <!-- 选中对象属性面板：单列统一 72px 标签宽，双列区块采用上小标题 + *,* 均分；无“更多”抽屉，按需显示底框样式。 -->
     <StackPanel Spacing="14">
-        <!-- 对象名称（卡片标题）与启用开关 -->
+        <!-- 对象名称（卡片标题）：启用切换已移至检查器标题栏右侧眼睛按钮。 -->
         <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8">
             <TextBlock Text="{DynamicResource Studio_ObjectName}" IsVisible="{Binding IsNotCard}" />
             <TextBlock Text="{DynamicResource Studio_CardTitle}" IsVisible="{Binding IsCard}" />
@@ -14,7 +14,6 @@
                      PlaceholderText="{DynamicResource Studio_ObjectNameHint}" />
             <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{DynamicResource Studio_CardTitleHint}"
                        IsVisible="{Binding IsCard}" HorizontalAlignment="Left" />
-            <CheckBox Content="{DynamicResource Studio_NodeEnabled}" IsChecked="{Binding Enabled, Mode=TwoWay}" />
         </StackPanel>
         <!-- 信息条根：背景设置与整体布局跳转摘要（标准 72px 标签列） -->
         <StackPanel x:Name="StudioInfoBarGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsInfoBarRoot, FallbackValue=False}">
@@ -42,9 +41,29 @@
             <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupContent}" HorizontalAlignment="Left" />
             <views:GalleryFieldEditorView x:Name="StudioContentChips" DataContext="{Binding ContentEditor}" />
         </StackPanel>
-        <!-- 对象自身参数：Logo、Spacer 与线条，统一 72px 单列标签宽 -->
+        <!-- 对象自身参数：文本标签（上提直达）、Logo、Spacer 单轴与线条，统一 72px 单列标签宽 -->
         <StackPanel x:Name="StudioObjectPanel" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
                     IsVisible="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).HasSelectedNode}">
+            <StackPanel x:Name="StudioLabelGroup" Spacing="8" IsVisible="{Binding IsText}" ToolTip.Tip="{DynamicResource Studio_PanelLabelHint}">
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                    <TextBlock Text="{DynamicResource Studio_GroupLabel}" VerticalAlignment="Center" />
+                    <Border x:Name="StudioLabelModeInput" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Stretch">
+                        <UniformGrid Columns="3">
+                            <RadioButton x:Name="StudioLabelNone" GroupName="StudioLabelMode" Classes="inspector-segment" Content="{DynamicResource Studio_LabelNone}"
+                                         IsChecked="{Binding IsLabelNone, Mode=OneWay}" Command="{Binding SetLabelNoneCommand}" />
+                            <RadioButton x:Name="StudioLabelPlain" GroupName="StudioLabelMode" Classes="inspector-segment" Content="{DynamicResource Studio_LabelPlain}"
+                                         IsChecked="{Binding IsLabelPlain, Mode=OneWay}" Command="{Binding SetLabelPlainCommand}" />
+                            <RadioButton x:Name="StudioLabelOutline" GroupName="StudioLabelMode" Classes="inspector-segment" Content="{DynamicResource Studio_LabelOutline}"
+                                         IsChecked="{Binding IsLabelOutline, Mode=OneWay}" Command="{Binding SetLabelOutlineCommand}" />
+                        </UniformGrid>
+                    </Border>
+                </Grid>
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding HasLabel}">
+                    <TextBlock Text="{DynamicResource Studio_PanelLabelText}" VerticalAlignment="Center" />
+                    <TextBox x:Name="StudioLabelTextInput" Grid.Column="1" Text="{Binding LabelText, Mode=TwoWay}"
+                             PlaceholderText="{DynamicResource Studio_LabelAutoPlaceholder}" />
+                </Grid>
+            </StackPanel>
             <StackPanel Spacing="8" IsVisible="{Binding IsLogo}">
                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupLogo}" HorizontalAlignment="Left" />
                 <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
@@ -71,23 +90,25 @@
             </StackPanel>
             <StackPanel Spacing="8" IsVisible="{Binding IsSpacer}">
                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupSpacer}" HorizontalAlignment="Left" />
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                    <TextBlock Text="{Binding SpacerAxisLabel}" VerticalAlignment="Center" />
+                    <Border x:Name="StudioSpacerModeInput" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Stretch">
+                        <UniformGrid Columns="2">
+                            <RadioButton x:Name="StudioSpacerFill" GroupName="StudioSpacerMode" Classes="inspector-segment"
+                                         Content="{DynamicResource Studio_SpacerFill}"
+                                         IsChecked="{Binding IsSpacerFill, Mode=OneWay}" Command="{Binding SetSpacerFillCommand}" />
+                            <RadioButton x:Name="StudioSpacerFixed" GroupName="StudioSpacerMode" Classes="inspector-segment"
+                                         Content="{DynamicResource Studio_SpacerFixed}"
+                                         IsChecked="{Binding IsSpacerFixed, Mode=OneWay}" Command="{Binding SetSpacerFixedCommand}" />
+                        </UniformGrid>
+                    </Border>
+                </Grid>
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsSpacerFixed}">
+                    <views:UnitNumberField x:Name="StudioSpacerSizeInput" Grid.Column="1"
+                                           Text="{Binding SpacerSize, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="False"
+                                           AutomationProperties.Name="{Binding SpacerAxisLabel}" />
+                </Grid>
             </StackPanel>
-            <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding HasBox}">
-                <TextBlock Text="{DynamicResource Studio_PanelWidth}" VerticalAlignment="Center" />
-                <views:SizeModeEditor x:Name="StudioBoxWidthInput" Grid.Column="1"
-                                      Options="{Binding WidthOptions}"
-                                      SelectedOption="{Binding WidthMode, Mode=TwoWay}"
-                                      ValueText="{Binding Width, Mode=TwoWay}"
-                                      SuggestedValue="{Binding SuggestedWidth}"
-                                      ModeAutomationName="{DynamicResource Studio_PanelWidth}" />
-                <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelHeight}" VerticalAlignment="Center" />
-                <views:SizeModeEditor x:Name="StudioBoxHeightInput" Grid.Row="1" Grid.Column="1"
-                                      Options="{Binding HeightOptions}"
-                                      SelectedOption="{Binding HeightMode, Mode=TwoWay}"
-                                      ValueText="{Binding Height, Mode=TwoWay}"
-                                      SuggestedValue="{Binding SuggestedHeight}"
-                                      ModeAutomationName="{DynamicResource Studio_PanelHeight}" />
-            </Grid>
             <StackPanel Spacing="8" IsVisible="{Binding IsRule}">
                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupLine}" HorizontalAlignment="Left" />
                 <Border x:Name="StudioRuleDirectionTrack" Classes="segment-track" HorizontalAlignment="Stretch">
@@ -118,37 +139,29 @@
                            IsVisible="{Binding IsLineColorAutomatic}" HorizontalAlignment="Left" />
             </StackPanel>
         </StackPanel>
-        <!-- 文字样式：双列 *,* 均分、小标题在上 -->
+        <!-- 文字样式：双列 *,* 均分、小标题在上（方案 4A 取消继承提示与右键重置菜单） -->
         <StackPanel Spacing="8" IsVisible="{Binding HasTextStyle}">
             <StackPanel x:Name="StudioTextStyleGroup" Spacing="8" DataContext="{Binding TextStyleEditor}" x:DataType="vm:StudioTextStyleEditorViewModel">
                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextStyle}" HorizontalAlignment="Left" />
                 <ComboBox x:Name="StudioStyleFamily" ItemsSource="{Binding FamilyOptions}" SelectedItem="{Binding Family, Mode=TwoWay}"
                           HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_FieldFont}">
                     <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                    <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="family" /></ContextMenu></ComboBox.ContextMenu>
                 </ComboBox>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                     <ComboBox x:Name="StudioStyleWeight" ItemsSource="{Binding WeightOptions}" SelectedItem="{Binding Weight, Mode=TwoWay}"
                               HorizontalAlignment="Stretch" ToolTip.Tip="{Binding WeightHint}" AutomationProperties.Name="{DynamicResource Studio_FieldWeight}">
                         <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                        <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="weight" /></ContextMenu></ComboBox.ContextMenu>
                     </ComboBox>
                     <views:FontSizeEditor x:Name="StudioStyleFontSize" Grid.Column="1" Unit="Du" Text="{Binding FontSize, Mode=TwoWay}"
-                                          ToolTip.Tip="{DynamicResource Studio_FieldFontSize}" AutomationProperties.Name="{DynamicResource Studio_FieldFontSize}">
-                        <views:FontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="size" /></ContextMenu></views:FontSizeEditor.ContextMenu>
-                    </views:FontSizeEditor>
+                                          ToolTip.Tip="{DynamicResource Studio_FieldFontSize}" AutomationProperties.Name="{DynamicResource Studio_FieldFontSize}" />
                 </Grid>
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldLineHeight}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                     <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_FieldColor}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                     <TextBox x:Name="StudioStyleLineHeight" Grid.Row="1" MinWidth="0" Text="{Binding LineHeight, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
-                             AutomationProperties.Name="{DynamicResource Studio_FieldLineHeight}">
-                        <TextBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="lineHeight" /></ContextMenu></TextBox.ContextMenu>
-                    </TextBox>
+                             AutomationProperties.Name="{DynamicResource Studio_FieldLineHeight}" />
                     <views:ColorField x:Name="StudioStyleColor" Grid.Row="1" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch" ColorText="{Binding Color, Mode=TwoWay}"
-                                      PlaceholderText="{DynamicResource Studio_AutoPlaceholder}" AutomationProperties.Name="{DynamicResource Studio_FieldColor}">
-                        <views:ColorField.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="color" /></ContextMenu></views:ColorField.ContextMenu>
-                    </views:ColorField>
+                                      PlaceholderText="{DynamicResource Studio_AutoPlaceholder}" AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
                 </Grid>
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldAlign}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding ShowsAlignment}" />
@@ -159,19 +172,16 @@
                                          IsChecked="{Binding IsAlignLeft, Mode=OneWay}" Command="{Binding AlignLeftCommand}"
                                          ToolTip.Tip="{DynamicResource Gallery_TextAlignLeft}" AutomationProperties.Name="{DynamicResource Gallery_TextAlignLeft}">
                                 <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.TextAlignLeft}" />
-                                <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="align" /></ContextMenu></RadioButton.ContextMenu>
                             </RadioButton>
                             <RadioButton x:Name="StudioStyleAlignCenter" GroupName="StudioTextAlign" Classes="inspector-segment gallery-typography-button" Width="NaN" MinWidth="0" HorizontalAlignment="Stretch"
                                          IsChecked="{Binding IsAlignCenter, Mode=OneWay}" Command="{Binding AlignCenterCommand}"
                                          ToolTip.Tip="{DynamicResource Gallery_TextAlignCenter}" AutomationProperties.Name="{DynamicResource Gallery_TextAlignCenter}">
                                 <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.TextAlignCenter}" />
-                                <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="align" /></ContextMenu></RadioButton.ContextMenu>
                             </RadioButton>
                             <RadioButton x:Name="StudioStyleAlignRight" GroupName="StudioTextAlign" Classes="inspector-segment gallery-typography-button" Width="NaN" MinWidth="0" HorizontalAlignment="Stretch"
                                          IsChecked="{Binding IsAlignRight, Mode=OneWay}" Command="{Binding AlignRightCommand}"
                                          ToolTip.Tip="{DynamicResource Gallery_TextAlignRight}" AutomationProperties.Name="{DynamicResource Gallery_TextAlignRight}">
                                 <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.TextAlignRight}" />
-                                <RadioButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="align" /></ContextMenu></RadioButton.ContextMenu>
                             </RadioButton>
                         </UniformGrid>
                     </Border>
@@ -180,14 +190,12 @@
                                       Command="{Binding ToggleItalicCommand}" ToolTip.Tip="{Binding ItalicHint}"
                                       AutomationProperties.Name="{DynamicResource Gallery_TextItalic}">
                             <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Italic}" />
-                            <ToggleButton.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Studio_ResetToParent}" Command="{Binding ResetCommand}" CommandParameter="italic" /></ContextMenu></ToggleButton.ContextMenu>
                         </ToggleButton>
                     </Border>
                 </Grid>
-                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_StyleHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
             </StackPanel>
         </StackPanel>
-        <!-- 堆叠排列：双列 *,* 均分、小标题在上 -->
+        <!-- 堆叠排列：双列 *,* 均分、小标题在上（含主轴两端分布按钮） -->
         <StackPanel x:Name="StudioArrangementGroup" DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8" IsVisible="{Binding IsStack, FallbackValue=False}">
             <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupArrangement}" HorizontalAlignment="Left" />
             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8">
@@ -238,6 +246,13 @@
                                 <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.AlignEndVertical}" IsVisible="{Binding IsVerticalStack}" />
                             </Panel>
                         </RadioButton>
+                        <RadioButton x:Name="StudioAlignSpaceBetweenHorizontal" GroupName="StudioAlignHorizontal" Classes="inspector-segment gallery-typography-button" Width="NaN" MinWidth="0" HorizontalAlignment="Stretch" IsVisible="{Binding CanSpaceBetweenHorizontal}"
+                                     IsChecked="{Binding IsHorizontalSpaceBetween, Mode=OneWay}" Command="{Binding AlignHorizontalCommand}" CommandParameter="SpaceBetween"
+                                     ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Studio_AlignSpaceBetweenHorizontal}">
+                            <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Studio_AlignSpaceBetweenHorizontal}" />
+                                <TextBlock Text="{DynamicResource Studio_AlignNoRoomHorizontal}" IsVisible="{Binding !CanAlignHorizontal}" MaxWidth="220" TextWrapping="Wrap" /></StackPanel></ToolTip.Tip>
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.AlignHorizontalSpaceBetween}" />
+                        </RadioButton>
                         <RadioButton x:Name="StudioAlignStretchWidth" GroupName="StudioAlignHorizontal" Classes="inspector-segment gallery-typography-button" Width="NaN" MinWidth="0" HorizontalAlignment="Stretch" IsVisible="{Binding CanStretchWidth}"
                                      IsChecked="{Binding IsStretchWidth, Mode=OneWay}" Command="{Binding AlignHorizontalCommand}" CommandParameter="Stretch"
                                      ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Studio_AlignStretchWidth}">
@@ -279,6 +294,13 @@
                                 <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.AlignVerticalJustifyEnd}" IsVisible="{Binding IsVerticalStack}" />
                             </Panel>
                         </RadioButton>
+                        <RadioButton x:Name="StudioAlignSpaceBetweenVertical" GroupName="StudioAlignVertical" Classes="inspector-segment gallery-typography-button" Width="NaN" MinWidth="0" HorizontalAlignment="Stretch" IsVisible="{Binding CanSpaceBetweenVertical}"
+                                     IsChecked="{Binding IsVerticalSpaceBetween, Mode=OneWay}" Command="{Binding AlignVerticalCommand}" CommandParameter="SpaceBetween"
+                                     ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Studio_AlignSpaceBetweenVertical}">
+                            <ToolTip.Tip><StackPanel Spacing="4"><TextBlock Text="{DynamicResource Studio_AlignSpaceBetweenVertical}" />
+                                <TextBlock Text="{DynamicResource Studio_AlignNoRoomVertical}" IsVisible="{Binding !CanAlignVertical}" MaxWidth="220" TextWrapping="Wrap" /></StackPanel></ToolTip.Tip>
+                            <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.AlignVerticalSpaceBetween}" />
+                        </RadioButton>
                         <RadioButton x:Name="StudioAlignStretchHeight" GroupName="StudioAlignVertical" Classes="inspector-segment gallery-typography-button" Width="NaN" MinWidth="0" HorizontalAlignment="Stretch" IsVisible="{Binding CanStretchHeight}"
                                      IsChecked="{Binding IsStretchHeight, Mode=OneWay}" Command="{Binding AlignVerticalCommand}" CommandParameter="Stretch"
                                      ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Studio_AlignStretchHeight}">
@@ -314,51 +336,25 @@
         </StackPanel>
         <TextBlock x:Name="StudioDirectionHint" Classes="panel-subtitle" Text="{Binding DirectionHint}" IsVisible="{Binding HasDirectionHint}"
                    TextWrapping="Wrap" HorizontalAlignment="Left" />
-        <!-- 更多设置：全部采用双列 *,* 均分、小标题在上 -->
-        <Expander x:Name="StudioMoreGroup" Classes="studio-inspector-expander" Header="{DynamicResource Studio_GroupMore}" HorizontalContentAlignment="Stretch"
-                  IsVisible="{Binding HasSelectedNode}">
-            <StackPanel Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel">
-                <Grid x:Name="StudioLabelGroup" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8"
-                      IsVisible="{Binding IsText}" ToolTip.Tip="{DynamicResource Studio_PanelLabelHint}">
-                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_GroupLabel}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelLabelText}" HorizontalAlignment="Left" Margin="0,0,0,4"
-                               IsVisible="{Binding HasLabel}" />
-                    <ComboBox x:Name="StudioLabelModeInput" Grid.Row="1" ItemsSource="{Binding LabelOptions}" SelectedItem="{Binding Label, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBox x:Name="StudioLabelTextInput" Grid.Row="1" Grid.Column="1" MinWidth="0" Text="{Binding LabelText, Mode=TwoWay}" IsVisible="{Binding HasLabel}" />
-                </Grid>
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" IsVisible="{Binding HasSizeUnderMore}">
-                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelWidth}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelHeight}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <views:SizeModeEditor x:Name="StudioSizeWidthInput" Grid.Row="1"
-                                          Options="{Binding WidthOptions}"
-                                          SelectedOption="{Binding WidthMode, Mode=TwoWay}"
-                                          ValueText="{Binding Width, Mode=TwoWay}"
-                                          SuggestedValue="{Binding SuggestedWidth}"
-                                          ModeAutomationName="{DynamicResource Studio_PanelWidth}" />
-                    <views:SizeModeEditor x:Name="StudioSizeHeightInput" Grid.Row="1" Grid.Column="1"
-                                          Options="{Binding HeightOptions}"
-                                          SelectedOption="{Binding HeightMode, Mode=TwoWay}"
-                                          ValueText="{Binding Height, Mode=TwoWay}"
-                                          SuggestedValue="{Binding SuggestedHeight}"
-                                          ModeAutomationName="{DynamicResource Studio_PanelHeight}" />
-                </Grid>
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding IsContainer}">
-                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPaddingX}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPaddingY}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <views:UnitNumberField x:Name="StudioPaddingXInput" Grid.Row="1"
-                                           Text="{Binding PaddingX, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
-                                           IsEnabled="{Binding CanEditPadding}"
-                                           AutomationProperties.Name="{DynamicResource Studio_PanelPaddingX}" />
-                    <views:UnitNumberField x:Name="StudioPaddingYInput" Grid.Row="1" Grid.Column="1"
-                                           Text="{Binding PaddingY, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
-                                           IsEnabled="{Binding CanEditPadding}"
-                                           AutomationProperties.Name="{DynamicResource Studio_PanelPaddingY}" />
-                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4,0,0" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPaddingCustom}" TextWrapping="Wrap"
-                               IsVisible="{Binding IsPaddingCustom}" HorizontalAlignment="Left" />
-                </Grid>
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" IsVisible="{Binding IsContainer}">
+        <!-- 非根容器按需底框样式：平时折叠为单一标题行 [+]，点击展开或已有样式时自动展开并提供 [−] 一键清除。 -->
+        <StackPanel x:Name="StudioBoxStyleGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
+                    IsVisible="{Binding CanShowBoxStyle, FallbackValue=False}">
+            <Border Height="1" Background="{DynamicResource Brush.Divider}" Margin="0,2,0,0" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupBoxStyle}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                <Button x:Name="StudioAddBoxStyleButton" Grid.Column="1" Classes="ghost" Command="{Binding AddBoxStyleCommand}"
+                        IsVisible="{Binding !IsBoxStyleExpanded}"
+                        ToolTip.Tip="{DynamicResource Studio_AddBoxStyle}" AutomationProperties.Name="{DynamicResource Studio_AddBoxStyle}">
+                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Plus}" />
+                </Button>
+                <Button x:Name="StudioRemoveBoxStyleButton" Grid.Column="1" Classes="ghost" Command="{Binding RemoveBoxStyleCommand}"
+                        IsVisible="{Binding IsBoxStyleExpanded}"
+                        ToolTip.Tip="{DynamicResource Studio_RemoveBoxStyle}" AutomationProperties.Name="{DynamicResource Studio_RemoveBoxStyle}">
+                    <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Minus}" />
+                </Button>
+            </Grid>
+            <StackPanel x:Name="StudioBoxStyleContent" Spacing="8" IsVisible="{Binding IsBoxStyleExpanded}">
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBackground}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                     <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBorder}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                     <views:ColorModeEditor x:Name="StudioBackgroundInput" Grid.Row="1"
@@ -381,22 +377,26 @@
                                            Text="{Binding Radius, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
                                            AutomationProperties.Name="{DynamicResource Studio_PanelRadius}" />
                 </Grid>
-                <UniformGrid Rows="1" Columns="2" ColumnSpacing="8">
-                    <StackPanel IsVisible="{Binding IsContainer}">
-                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelOverflow}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                        <ComboBox x:Name="StudioOverflowInput" ItemsSource="{Binding OverflowOptions}" SelectedItem="{Binding Overflow, Mode=TwoWay}" HorizontalAlignment="Stretch"
-                                  ToolTip.Tip="{DynamicResource Studio_PanelOverflowHint}">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </StackPanel>
-                    <StackPanel>
-                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelWhenEmpty}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                        <ComboBox x:Name="StudioWhenEmptyInput" ItemsSource="{Binding EmptyOptions}" SelectedItem="{Binding WhenEmpty, Mode=TwoWay}" HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </StackPanel>
-                </UniformGrid>
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPadding}" HorizontalAlignment="Left" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                        <views:UnitNumberField x:Name="StudioPaddingXInput"
+                                               Text="{Binding PaddingX, Mode=TwoWay}"
+                                               PrefixIcon="{StaticResource Geometry.MoveHorizontal}"
+                                               Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                               IsEnabled="{Binding CanEditPadding}"
+                                               AutomationProperties.Name="{DynamicResource Studio_PanelPaddingX}" />
+                        <views:UnitNumberField x:Name="StudioPaddingYInput" Grid.Column="1"
+                                               Text="{Binding PaddingY, Mode=TwoWay}"
+                                               PrefixIcon="{StaticResource Geometry.MoveVertical}"
+                                               Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                               IsEnabled="{Binding CanEditPadding}"
+                                               AutomationProperties.Name="{DynamicResource Studio_PanelPaddingY}" />
+                    </Grid>
+                    <TextBlock Margin="0,4,0,0" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPaddingCustom}" TextWrapping="Wrap"
+                               IsVisible="{Binding IsPaddingCustom}" HorizontalAlignment="Left" />
+                </StackPanel>
             </StackPanel>
-        </Expander>
+        </StackPanel>
     </StackPanel>
 </UserControl>

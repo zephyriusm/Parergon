@@ -192,8 +192,21 @@
                                         </Grid>
                                     </StackPanel>
                                 </Border>
-                                <TextBlock x:Name="StudioInspectorTitle" Text="{Binding InspectorTitle}" FontSize="15" FontWeight="SemiBold"
-                                           TextWrapping="Wrap" IsVisible="{Binding HasInspectorTitle}" HorizontalAlignment="Left" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasInspectorTitle}">
+                                    <TextBlock x:Name="StudioInspectorTitle" Text="{Binding InspectorTitle}" FontSize="15" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="StudioNodeEnabledToggle" Grid.Column="1" Classes="studio-visibility-toggle"
+                                                  DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel"
+                                                  IsVisible="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).HasSelectedNode}"
+                                                  IsChecked="{Binding Enabled, Mode=TwoWay}" VerticalAlignment="Center"
+                                                  ToolTip.Tip="{DynamicResource Studio_NodeEnabled}"
+                                                  AutomationProperties.Name="{DynamicResource Studio_NodeEnabled}">
+                                        <Panel>
+                                            <PathIcon Classes="lucide visible-icon" Width="16" Height="16" Data="{StaticResource Geometry.Eye}" />
+                                            <PathIcon Classes="lucide hidden-icon" Width="16" Height="16" Data="{StaticResource Geometry.EyeOff}" />
+                                        </Panel>
+                                    </ToggleButton>
+                                </Grid>
                                 <StackPanel x:Name="StudioQuickProperties" Spacing="14">
                                     <views:StudioCanvasInspectorView x:Name="StudioCanvasInspector" IsVisible="{Binding IsCanvasSelected}" />
                                     <views:StudioObjectInspectorView x:Name="StudioObjectInspector" IsVisible="{Binding HasSelectedNode}" />
