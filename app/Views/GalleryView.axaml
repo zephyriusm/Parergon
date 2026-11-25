@@ -499,7 +499,7 @@
                                                         MinHeight="0"
                                                         Height="NaN"
                                                         FontSize="12"
-                                                        Foreground="{DynamicResource Brush.Accent.Default}"
+                                                        Foreground="{DynamicResource Brush.Accent.Text}"
                                                         IsVisible="{Binding Session.CanOpenExportFolder}"
                                                         Content="{DynamicResource Output_OpenFolder}"
                                                         Click="OnOpenExportFolderClick"

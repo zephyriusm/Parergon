@@ -143,7 +143,7 @@
         <Setter Property="BoxShadow" Value="0 8 24 0 #33000000" />
     </Style>
     <Style Selector=".gallery-workspace Border.drop-overlay-card PathIcon">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
     <Style Selector=".gallery-workspace Border.drop-overlay-card TextBlock">
         <Setter Property="FontSize" Value="{DynamicResource Typography.PanelTitle}" />
@@ -174,7 +174,7 @@
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
     <Style Selector=".gallery-workspace Button.import-item">
         <Setter Property="Width" Value="NaN" />
@@ -256,17 +256,35 @@
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
-    <Style Selector=".gallery-workspace Button.gallery-filter:pointerover">
+    <Style Selector=".gallery-workspace Button.gallery-filter:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
     </Style>
     <Style Selector=".gallery-workspace Button.gallery-filter.selected">
-        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-filter.selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-filter.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-filter.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Pressed}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
     </Style>
     <Style Selector=".gallery-workspace TextBox.style-strip-search">
         <Setter Property="Width" Value="180" />
@@ -374,7 +392,7 @@
             <Setter Property="Margin" Value="2,0" />
         </Style>
         <Style Selector=".gallery-workspace Button.gallery-template.selected TextBlock.gallery-template-name">
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
         </Style>
         <Style Selector=".gallery-workspace Button.gallery-customize">
             <Setter Property="Width" Value="96" />
@@ -421,15 +439,17 @@
     </Style>
     <Style Selector="Border.gallery-batch-hint">
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Padding" Value="10,7" />
     </Style>
     <Style Selector="Border.gallery-batch-hint TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
     </Style>
     <Style Selector="Border.gallery-batch-hint PathIcon">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
     <Style Selector="TextBlock.gallery-mixed-values">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
@@ -452,7 +472,7 @@
         <Setter Property="MinHeight" Value="24" />
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
     <Style Selector="views|GalleryObjectCardView.located Border.gallery-object-card">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
@@ -718,7 +738,7 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
     </Style>
     <Style Selector="Button.gallery-chip-option.checked">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
     <Style Selector="TextBlock.gallery-option-detail">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />

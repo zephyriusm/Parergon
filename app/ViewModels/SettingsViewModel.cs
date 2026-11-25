@@ -14,7 +14,7 @@ public enum SettingsSection
     About
 }
 
-/// <summary>设置界面中的单条主题预设项。</summary>
+/// <summary>设置界面中的单条三色主题预设项。</summary>
 public sealed class ThemePresetItemViewModel
 {
     public ThemePresetItemViewModel(
@@ -22,36 +22,42 @@ public sealed class ThemePresetItemViewModel
         string displayName,
         string description,
         string? badgeText,
-        IBrush previewColorBrush,
+        IBrush accentBrush,
+        IBrush backgroundBrush,
+        IBrush foregroundBrush,
         bool isSelected,
         bool isUserTheme,
         IRelayCommand<string> selectCommand,
         IRelayCommand<string> deleteCommand)
     {
-        Id                = id;
-        DisplayName       = displayName;
-        Description       = description;
-        BadgeText         = badgeText;
-        PreviewColorBrush = previewColorBrush;
-        IsSelected        = isSelected;
-        IsUserTheme       = isUserTheme;
-        SelectCommand     = selectCommand;
-        DeleteCommand     = deleteCommand;
+        Id              = id;
+        DisplayName     = displayName;
+        Description     = description;
+        BadgeText       = badgeText;
+        AccentBrush     = accentBrush;
+        BackgroundBrush = backgroundBrush;
+        ForegroundBrush = foregroundBrush;
+        IsSelected      = isSelected;
+        IsUserTheme     = isUserTheme;
+        SelectCommand   = selectCommand;
+        DeleteCommand   = deleteCommand;
     }
 
-    public string                Id                { get; }
-    public string                DisplayName       { get; }
-    public string                Description       { get; }
-    public string?               BadgeText         { get; }
-    public bool                  HasBadge          => !string.IsNullOrEmpty(BadgeText);
-    public IBrush                PreviewColorBrush { get; }
-    public bool                  IsSelected        { get; }
-    public bool                  IsUserTheme       { get; }
-    public IRelayCommand<string> SelectCommand     { get; }
-    public IRelayCommand<string> DeleteCommand     { get; }
+    public string                Id              { get; }
+    public string                DisplayName     { get; }
+    public string                Description     { get; }
+    public string?               BadgeText       { get; }
+    public bool                  HasBadge        => !string.IsNullOrEmpty(BadgeText);
+    public IBrush                AccentBrush     { get; }
+    public IBrush                BackgroundBrush { get; }
+    public IBrush                ForegroundBrush { get; }
+    public bool                  IsSelected      { get; }
+    public bool                  IsUserTheme     { get; }
+    public IRelayCommand<string> SelectCommand   { get; }
+    public IRelayCommand<string> DeleteCommand   { get; }
 }
 
-/// <summary>独立设置窗口视图模型：统一管理通用（语言）、主题（外观、预设与导入导出）以及关于信息。</summary>
+/// <summary>独立设置窗口视图模型：统一管理通用（语言）、主题（外观、三色预设与导入导出）以及关于信息。</summary>
 public sealed class SettingsViewModel : ViewModelBase, IDisposable
 {
     private readonly ILocalizationService _localization;
@@ -67,7 +73,7 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         SettingsSection initialSection = SettingsSection.Theme)
     {
         _localization  = localization ?? LocalizationService.English;
-        _themeService  = themeService ?? new ThemeService(null, null, null);
+        _themeService  = themeService ?? ThemeService.CreateInMemory();
         _activeSection = initialSection;
 
         SelectSectionCommand  = new RelayCommand<SettingsSection>(SelectSection);
@@ -140,8 +146,22 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
 
     public string ActiveThemeDescription => LocalizeThemeDescription(_themeService.ActiveTheme);
 
-    public string ActiveThemeBadge =>
-        $"{ActiveThemeDisplayName} · {(IsLightTheme ? _localization.Get("Theme_Light", "Light") : _localization.Get("Theme_Dark", "Dark"))}";
+    /// <summary>当前外观模式的本地化名称（深色 / 浅色），供标题栏主题徽章分段显示。</summary>
+    public string ActiveThemeModeName =>
+        IsLightTheme ? _localization.Get("Theme_Light", "Light") : _localization.Get("Theme_Dark", "Dark");
+
+    public string ActiveThemeBadge => $"{ActiveThemeDisplayName} · {ActiveThemeModeName}";
+
+    private ThemeColorSet ActiveColorSet =>
+        IsLightTheme ? _themeService.ActiveTheme.Light : _themeService.ActiveTheme.Dark;
+
+    public string ActiveAccentHex     => ThemeSerializer.FormatOpaque(ActiveColorSet.Accent);
+    public string ActiveBackgroundHex => ThemeSerializer.FormatOpaque(ActiveColorSet.Background);
+    public string ActiveForegroundHex => ThemeSerializer.FormatOpaque(ActiveColorSet.Foreground);
+
+    public IBrush ActiveAccentBrush     => ParseBrush(ActiveColorSet.Accent);
+    public IBrush ActiveBackgroundBrush => ParseBrush(ActiveColorSet.Background);
+    public IBrush ActiveForegroundBrush => ParseBrush(ActiveColorSet.Foreground);
 
     public string FeedbackMessage
     {
@@ -247,6 +267,7 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsEnglishLanguage));
         OnPropertyChanged(nameof(ActiveThemeDisplayName));
         OnPropertyChanged(nameof(ActiveThemeDescription));
+        OnPropertyChanged(nameof(ActiveThemeModeName));
         OnPropertyChanged(nameof(ActiveThemeBadge));
         RefreshPresets();
     }
@@ -258,7 +279,14 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ActiveThemeId));
         OnPropertyChanged(nameof(ActiveThemeDisplayName));
         OnPropertyChanged(nameof(ActiveThemeDescription));
+        OnPropertyChanged(nameof(ActiveThemeModeName));
         OnPropertyChanged(nameof(ActiveThemeBadge));
+        OnPropertyChanged(nameof(ActiveAccentHex));
+        OnPropertyChanged(nameof(ActiveBackgroundHex));
+        OnPropertyChanged(nameof(ActiveForegroundHex));
+        OnPropertyChanged(nameof(ActiveAccentBrush));
+        OnPropertyChanged(nameof(ActiveBackgroundBrush));
+        OnPropertyChanged(nameof(ActiveForegroundBrush));
         RefreshPresets();
     }
 
@@ -267,10 +295,7 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         ThemePresets.Clear();
         foreach (var theme in _themeService.AvailableThemes)
         {
-            var hex = IsLightTheme ? theme.Accent.Light : theme.Accent.Dark;
-            var color = ThemeSerializer.TryParseArgb(hex, out var argb)
-                ? Color.FromArgb(argb.Alpha, argb.Red, argb.Green, argb.Blue)
-                : Colors.Gray;
+            var colors = IsLightTheme ? theme.Light : theme.Dark;
 
             var isDefault = string.Equals(theme.Id, BuiltInThemes.DefaultThemeId, StringComparison.Ordinal);
             var isUser    = theme.Source == ThemeSourceKind.User;
@@ -285,7 +310,9 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
                 displayName: LocalizeThemeName(theme),
                 description: LocalizeThemeDescription(theme),
                 badgeText: badge,
-                previewColorBrush: new SolidColorBrush(color),
+                accentBrush: ParseBrush(colors.Accent),
+                backgroundBrush: ParseBrush(colors.Background),
+                foregroundBrush: ParseBrush(colors.Foreground),
                 isSelected: string.Equals(theme.Id, _themeService.ActiveThemeId, StringComparison.Ordinal),
                 isUserTheme: isUser,
                 selectCommand: SelectThemeCommand,
@@ -293,23 +320,28 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private static IBrush ParseBrush(string hex) =>
+        ThemeSerializer.TryParseArgb(hex, out var argb)
+            ? new SolidColorBrush(Color.FromArgb(argb.Alpha, argb.Red, argb.Green, argb.Blue))
+            : Brushes.Gray;
+
     private string LocalizeThemeName(ThemeDefinition theme) => theme.Id switch
     {
-        BuiltInThemes.DefaultThemeId => _localization.Get("ThemePreset_Obsidian_Name", theme.Name),
-        BuiltInThemes.AmberThemeId   => _localization.Get("ThemePreset_Amber_Name", theme.Name),
-        BuiltInThemes.SlateThemeId   => _localization.Get("ThemePreset_Slate_Name", theme.Name),
-        BuiltInThemes.CrimsonThemeId => _localization.Get("ThemePreset_Crimson_Name", theme.Name),
-        BuiltInThemes.ClassicThemeId => _localization.Get("ThemePreset_Classic_Name", theme.Name),
-        _                            => theme.Name,
+        BuiltInThemes.ClassicThemeId  => _localization.Get("ThemePreset_Classic_Name", theme.Name),
+        BuiltInThemes.ObsidianThemeId => _localization.Get("ThemePreset_Obsidian_Name", theme.Name),
+        BuiltInThemes.AmberThemeId    => _localization.Get("ThemePreset_Amber_Name", theme.Name),
+        BuiltInThemes.SlateThemeId    => _localization.Get("ThemePreset_Slate_Name", theme.Name),
+        BuiltInThemes.CrimsonThemeId  => _localization.Get("ThemePreset_Crimson_Name", theme.Name),
+        _                             => theme.Name,
     };
 
     private string LocalizeThemeDescription(ThemeDefinition theme) => theme.Id switch
     {
-        BuiltInThemes.DefaultThemeId => _localization.Get("ThemePreset_Obsidian_Desc", theme.Description ?? ""),
-        BuiltInThemes.AmberThemeId   => _localization.Get("ThemePreset_Amber_Desc", theme.Description ?? ""),
-        BuiltInThemes.SlateThemeId   => _localization.Get("ThemePreset_Slate_Desc", theme.Description ?? ""),
-        BuiltInThemes.CrimsonThemeId => _localization.Get("ThemePreset_Crimson_Desc", theme.Description ?? ""),
-        BuiltInThemes.ClassicThemeId => _localization.Get("ThemePreset_Classic_Desc", theme.Description ?? ""),
-        _                            => theme.Description ?? "",
+        BuiltInThemes.ClassicThemeId  => _localization.Get("ThemePreset_Classic_Desc", theme.Description ?? ""),
+        BuiltInThemes.ObsidianThemeId => _localization.Get("ThemePreset_Obsidian_Desc", theme.Description ?? ""),
+        BuiltInThemes.AmberThemeId    => _localization.Get("ThemePreset_Amber_Desc", theme.Description ?? ""),
+        BuiltInThemes.SlateThemeId    => _localization.Get("ThemePreset_Slate_Desc", theme.Description ?? ""),
+        BuiltInThemes.CrimsonThemeId  => _localization.Get("ThemePreset_Crimson_Desc", theme.Description ?? ""),
+        _                             => theme.Description ?? "",
     };
 }

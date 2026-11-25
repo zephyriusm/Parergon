@@ -7,50 +7,21 @@ using Parergon.App.Models.Templates;
 
 namespace Parergon.App.Services.Appearance;
 
-/// <summary>主题 JSON 严格序列化、白名单校验与导出规范化工具。</summary>
+/// <summary>三色主题 JSON 严格序列化、白名单校验与导出规范化工具。</summary>
 public static partial class ThemeSerializer
 {
     public const int CurrentFormatVersion = 1;
     public const int MaxFileSizeBytes     = 128 * 1024;
+    public const double MinimumPairAbsLc  = 45.0;
 
     private static readonly HashSet<string> AllowedTopLevelKeys = new(StringComparer.Ordinal)
     {
-        "formatVersion", "id", "name", "author", "description", "accent", "surfaces", "tokens", "metrics"
+        "formatVersion", "id", "name", "author", "description", "light", "dark"
     };
 
-    private static readonly HashSet<string> AllowedVariantKeys = new(StringComparer.Ordinal)
+    private static readonly HashSet<string> AllowedColorKeys = new(StringComparer.Ordinal)
     {
-        "light", "dark"
-    };
-
-    private static readonly HashSet<string> AllowedSurfaceKeys = new(StringComparer.Ordinal)
-    {
-        "window", "panel", "surface", "workspace", "workspaceStage", "chrome", "tabBar"
-    };
-
-    private static readonly HashSet<string> AllowedMetricKeys = new(StringComparer.Ordinal)
-    {
-        "radiusControl", "radiusLarge", "controlHeight"
-    };
-
-    public static readonly IReadOnlySet<string> AllowedTokenKeys = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "Brush.Text.Primary",
-        "Brush.Text.Secondary",
-        "Brush.Text.Tertiary",
-        "Brush.Border.Default",
-        "Brush.Border.Strong",
-        "Brush.Divider",
-        "Brush.Background.Muted",
-        "Brush.Status.Success",
-        "Brush.Status.Warning",
-        "Brush.Status.Error",
-        "Brush.Accent.Default",
-        "Brush.Accent.Hover",
-        "Brush.Accent.Pressed",
-        "Brush.Accent.Soft",
-        "Brush.Accent.SoftHover",
-        "Brush.Accent.Foreground",
+        "accent", "background", "foreground"
     };
 
     private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
@@ -124,32 +95,10 @@ public static partial class ThemeSerializer
             var name        = ReadOptionalString(root, "name", errors) ?? "";
             var author      = ReadOptionalString(root, "author", errors);
             var description = ReadOptionalString(root, "description", errors);
+            var light       = ParseColorSet(root, "light", errors);
+            var dark        = ParseColorSet(root, "dark", errors);
 
-            ThemeAccentPair? accent = null;
-            if (!root.TryGetProperty("accent", out var accentEl) || accentEl.ValueKind != JsonValueKind.Object)
-            {
-                errors.Add("Missing required 'accent' object.");
-            }
-            else
-            {
-                foreach (var prop in accentEl.EnumerateObject())
-                {
-                    if (!AllowedVariantKeys.Contains(prop.Name))
-                    {
-                        errors.Add($"Unsupported accent variant '{prop.Name}'.");
-                    }
-                }
-
-                var lightAccent = ReadOptionalString(accentEl, "light", errors) ?? "";
-                var darkAccent  = ReadOptionalString(accentEl, "dark", errors) ?? "";
-                accent = new ThemeAccentPair(lightAccent, darkAccent);
-            }
-
-            var surfaces = ParseSurfaces(root, errors);
-            var tokens   = ParseTokens(root, errors);
-            var metrics  = ParseMetrics(root, errors);
-
-            if (errors.Count > 0 || accent is null)
+            if (errors.Count > 0 || light is null || dark is null)
             {
                 return new ThemeImportResult(false, null, string.Join(" ", errors));
             }
@@ -164,10 +113,8 @@ public static partial class ThemeSerializer
                 Source        = id.StartsWith("builtin.", StringComparison.OrdinalIgnoreCase)
                     ? ThemeSourceKind.BuiltIn
                     : ThemeSourceKind.User,
-                Accent   = accent,
-                Surfaces = surfaces,
-                Tokens   = tokens,
-                Metrics  = metrics,
+                Light = light,
+                Dark  = dark,
             };
 
             var validation = Validate(candidate, allowBuiltInPrefix);
@@ -212,27 +159,8 @@ public static partial class ThemeSerializer
         ValidateTextField("author", theme.Author, required: false, maxLength: 64, errors);
         ValidateTextField("description", theme.Description, required: false, maxLength: 200, errors);
 
-        if (!TryNormalizeHex(theme.Accent.Light, requireOpaque: true, out _))
-        {
-            errors.Add("accent.light must be an opaque #RRGGBB or #FFRRGGBB hex color.");
-        }
-
-        if (!TryNormalizeHex(theme.Accent.Dark, requireOpaque: true, out _))
-        {
-            errors.Add("accent.dark must be an opaque #RRGGBB or #FFRRGGBB hex color.");
-        }
-
-        ValidateSurfacePalette("surfaces.light", theme.Surfaces?.Light, errors);
-        ValidateSurfacePalette("surfaces.dark", theme.Surfaces?.Dark, errors);
-        ValidateTokenDictionary("tokens.light", theme.Tokens?.Light, errors);
-        ValidateTokenDictionary("tokens.dark", theme.Tokens?.Dark, errors);
-
-        if (theme.Metrics is { } metrics)
-        {
-            ValidateMetric("metrics.radiusControl", metrics.RadiusControl, 0, 16, errors);
-            ValidateMetric("metrics.radiusLarge", metrics.RadiusLarge, 0, 20, errors);
-            ValidateMetric("metrics.controlHeight", metrics.ControlHeight, 26, 40, errors);
-        }
+        ValidateColorSet("light", theme.Light, errors);
+        ValidateColorSet("dark", theme.Dark, errors);
 
         return errors.Count == 0
             ? ThemeValidationResult.Valid
@@ -294,54 +222,25 @@ public static partial class ThemeSerializer
                 writer.WriteString("description", normalized.Description);
             }
 
-            writer.WriteStartObject("accent");
-            writer.WriteString("light", normalized.Accent.Light);
-            writer.WriteString("dark", normalized.Accent.Dark);
-            writer.WriteEndObject();
-
-            if (normalized.Surfaces is { } surfaces && (HasAnySurface(surfaces.Light) || HasAnySurface(surfaces.Dark)))
-            {
-                writer.WriteStartObject("surfaces");
-                WriteSurfacePalette(writer, "light", surfaces.Light);
-                WriteSurfacePalette(writer, "dark", surfaces.Dark);
-                writer.WriteEndObject();
-            }
-
-            if (normalized.Tokens is { } tokens && (tokens.Light is { Count: > 0 } || tokens.Dark is { Count: > 0 }))
-            {
-                writer.WriteStartObject("tokens");
-                WriteTokenDictionary(writer, "light", tokens.Light);
-                WriteTokenDictionary(writer, "dark", tokens.Dark);
-                writer.WriteEndObject();
-            }
-
-            if (normalized.Metrics is { } metrics &&
-                (metrics.RadiusControl.HasValue || metrics.RadiusLarge.HasValue || metrics.ControlHeight.HasValue))
-            {
-                writer.WriteStartObject("metrics");
-                if (metrics.RadiusControl.HasValue)
-                {
-                    writer.WriteNumber("radiusControl", metrics.RadiusControl.Value);
-                }
-
-                if (metrics.RadiusLarge.HasValue)
-                {
-                    writer.WriteNumber("radiusLarge", metrics.RadiusLarge.Value);
-                }
-
-                if (metrics.ControlHeight.HasValue)
-                {
-                    writer.WriteNumber("controlHeight", metrics.ControlHeight.Value);
-                }
-
-                writer.WriteEndObject();
-            }
-
+            WriteColorSet(writer, "light", normalized.Light);
+            WriteColorSet(writer, "dark", normalized.Dark);
             writer.WriteEndObject();
         }
 
         return Encoding.UTF8.GetString(stream.ToArray());
     }
+
+    public static ThemeDefinition Normalize(ThemeDefinition theme) =>
+        theme with
+        {
+            FormatVersion = CurrentFormatVersion,
+            Id            = theme.Id.Trim(),
+            Name          = theme.Name.Trim(),
+            Author        = string.IsNullOrWhiteSpace(theme.Author) ? null : theme.Author.Trim(),
+            Description   = string.IsNullOrWhiteSpace(theme.Description) ? null : theme.Description.Trim(),
+            Light         = NormalizeColorSet(theme.Light),
+            Dark          = NormalizeColorSet(theme.Dark),
+        };
 
     public static bool TryParseArgb(string? text, out ArgbColor argb)
     {
@@ -390,63 +289,85 @@ public static partial class ThemeSerializer
         return true;
     }
 
-    private static ThemeDefinition Normalize(ThemeDefinition theme)
-    {
-        TryNormalizeHex(theme.Accent.Light, requireOpaque: true, out var lightAccent);
-        TryNormalizeHex(theme.Accent.Dark, requireOpaque: true, out var darkAccent);
+    public static string FormatOpaque(string hex) =>
+        TryNormalizeHex(hex, requireOpaque: true, out var argb)
+            ? "#" + argb[3..]
+            : hex;
 
-        return theme with
-        {
-            FormatVersion = CurrentFormatVersion,
-            Id            = theme.Id.Trim(),
-            Name          = theme.Name.Trim(),
-            Author        = string.IsNullOrWhiteSpace(theme.Author) ? null : theme.Author.Trim(),
-            Description   = string.IsNullOrWhiteSpace(theme.Description) ? null : theme.Description.Trim(),
-            Accent        = new ThemeAccentPair(FormatOpaque(lightAccent), FormatOpaque(darkAccent)),
-            Surfaces      = theme.Surfaces is null
-                ? null
-                : new ThemeSurfaceOverrides(NormalizeSurface(theme.Surfaces.Light), NormalizeSurface(theme.Surfaces.Dark)),
-            Tokens = theme.Tokens is null
-                ? null
-                : new ThemeTokenOverrides(NormalizeTokens(theme.Tokens.Light), NormalizeTokens(theme.Tokens.Dark)),
-        };
+    private static ThemeColorSet NormalizeColorSet(ThemeColorSet set) =>
+        new(
+            Accent: FormatOpaque(set.Accent),
+            Background: FormatOpaque(set.Background),
+            Foreground: FormatOpaque(set.Foreground));
+
+    private static void WriteColorSet(Utf8JsonWriter writer, string propertyName, ThemeColorSet set)
+    {
+        writer.WriteStartObject(propertyName);
+        writer.WriteString("accent", set.Accent);
+        writer.WriteString("background", set.Background);
+        writer.WriteString("foreground", set.Foreground);
+        writer.WriteEndObject();
     }
 
-    private static string FormatOpaque(string argb) =>
-        argb.StartsWith("#FF", StringComparison.Ordinal) ? "#" + argb[3..] : argb;
-
-    private static ThemeSurfacePalette? NormalizeSurface(ThemeSurfacePalette? palette)
+    private static ThemeColorSet? ParseColorSet(JsonElement root, string variant, List<string> errors)
     {
-        if (palette is null)
+        if (!root.TryGetProperty(variant, out var el) || el.ValueKind != JsonValueKind.Object)
         {
+            errors.Add($"Missing required '{variant}' object.");
             return null;
         }
 
-        string? Norm(string? value) => TryNormalizeHex(value, requireOpaque: true, out var argb) ? FormatOpaque(argb) : value;
-        return new ThemeSurfacePalette(
-            Norm(palette.Window),
-            Norm(palette.Panel),
-            Norm(palette.Surface),
-            Norm(palette.Workspace),
-            Norm(palette.WorkspaceStage),
-            Norm(palette.Chrome),
-            Norm(palette.TabBar));
+        foreach (var prop in el.EnumerateObject())
+        {
+            if (!AllowedColorKeys.Contains(prop.Name))
+            {
+                errors.Add($"Unsupported color key '{variant}.{prop.Name}'.");
+            }
+        }
+
+        var accent     = ReadOptionalString(el, "accent", errors) ?? "";
+        var background = ReadOptionalString(el, "background", errors) ?? "";
+        var foreground = ReadOptionalString(el, "foreground", errors) ?? "";
+        return new ThemeColorSet(accent, background, foreground);
     }
 
-    private static IReadOnlyDictionary<string, string>? NormalizeTokens(IReadOnlyDictionary<string, string>? tokens)
+    private static void ValidateColorSet(string variant, ThemeColorSet? set, List<string> errors)
     {
-        if (tokens is null || tokens.Count == 0)
+        if (set is null)
         {
-            return null;
+            errors.Add($"Missing required '{variant}' object.");
+            return;
         }
 
-        var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (key, value) in tokens.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        var accentValid = TryNormalizeHex(set.Accent, requireOpaque: true, out _);
+        if (!accentValid)
         {
-            result[key] = TryNormalizeHex(value, requireOpaque: false, out var argb) ? argb : value;
+            errors.Add($"{variant}.accent must be an opaque #RRGGBB or #FFRRGGBB hex color.");
         }
 
-        return result;
+        var bgValid = TryNormalizeHex(set.Background, requireOpaque: true, out var bgNorm);
+        if (!bgValid)
+        {
+            errors.Add($"{variant}.background must be an opaque #RRGGBB or #FFRRGGBB hex color.");
+        }
+
+        var fgValid = TryNormalizeHex(set.Foreground, requireOpaque: true, out var fgNorm);
+        if (!fgValid)
+        {
+            errors.Add($"{variant}.foreground must be an opaque #RRGGBB or #FFRRGGBB hex color.");
+        }
+
+        if (bgValid && fgValid)
+        {
+            var bg   = ArgbColor.Parse(bgNorm);
+            var fg   = ArgbColor.Parse(fgNorm);
+            var absLc = Math.Abs(PerceptualColor.ComputeApcaLc(fg, bg));
+            if (absLc < MinimumPairAbsLc)
+            {
+                errors.Add(
+                    $"{variant}.foreground against {variant}.background has insufficient contrast (|Lc|={absLc:F1} < {MinimumPairAbsLc:F0}).");
+            }
+        }
     }
 
     private static bool HasDuplicatePropertyKeys(string jsonText, out string error)
@@ -515,160 +436,6 @@ public static partial class ThemeSerializer
         return prop.GetString();
     }
 
-    private static ThemeSurfaceOverrides? ParseSurfaces(JsonElement root, List<string> errors)
-    {
-        if (!root.TryGetProperty("surfaces", out var el) || el.ValueKind == JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        if (el.ValueKind != JsonValueKind.Object)
-        {
-            errors.Add("'surfaces' must be a JSON object.");
-            return null;
-        }
-
-        foreach (var prop in el.EnumerateObject())
-        {
-            if (!AllowedVariantKeys.Contains(prop.Name))
-            {
-                errors.Add($"Unsupported surfaces variant '{prop.Name}'.");
-            }
-        }
-
-        return new ThemeSurfaceOverrides(
-            ParseSurfacePalette(el, "light", errors),
-            ParseSurfacePalette(el, "dark", errors));
-    }
-
-    private static ThemeSurfacePalette? ParseSurfacePalette(JsonElement parent, string key, List<string> errors)
-    {
-        if (!parent.TryGetProperty(key, out var el) || el.ValueKind == JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        if (el.ValueKind != JsonValueKind.Object)
-        {
-            errors.Add($"'surfaces.{key}' must be a JSON object.");
-            return null;
-        }
-
-        foreach (var prop in el.EnumerateObject())
-        {
-            if (!AllowedSurfaceKeys.Contains(prop.Name))
-            {
-                errors.Add($"Unsupported surface key 'surfaces.{key}.{prop.Name}'.");
-            }
-        }
-
-        return new ThemeSurfacePalette(
-            Window: ReadOptionalString(el, "window", errors),
-            Panel: ReadOptionalString(el, "panel", errors),
-            Surface: ReadOptionalString(el, "surface", errors),
-            Workspace: ReadOptionalString(el, "workspace", errors),
-            WorkspaceStage: ReadOptionalString(el, "workspaceStage", errors),
-            Chrome: ReadOptionalString(el, "chrome", errors),
-            TabBar: ReadOptionalString(el, "tabBar", errors));
-    }
-
-    private static ThemeTokenOverrides? ParseTokens(JsonElement root, List<string> errors)
-    {
-        if (!root.TryGetProperty("tokens", out var el) || el.ValueKind == JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        if (el.ValueKind != JsonValueKind.Object)
-        {
-            errors.Add("'tokens' must be a JSON object.");
-            return null;
-        }
-
-        foreach (var prop in el.EnumerateObject())
-        {
-            if (!AllowedVariantKeys.Contains(prop.Name))
-            {
-                errors.Add($"Unsupported tokens variant '{prop.Name}'.");
-            }
-        }
-
-        return new ThemeTokenOverrides(
-            ParseTokenDictionary(el, "light", errors),
-            ParseTokenDictionary(el, "dark", errors));
-    }
-
-    private static IReadOnlyDictionary<string, string>? ParseTokenDictionary(JsonElement parent, string key, List<string> errors)
-    {
-        if (!parent.TryGetProperty(key, out var el) || el.ValueKind == JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        if (el.ValueKind != JsonValueKind.Object)
-        {
-            errors.Add($"'tokens.{key}' must be a JSON object.");
-            return null;
-        }
-
-        var map = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var prop in el.EnumerateObject())
-        {
-            if (prop.Value.ValueKind != JsonValueKind.String)
-            {
-                errors.Add($"Token 'tokens.{key}.{prop.Name}' must be a hex string.");
-                continue;
-            }
-
-            map[prop.Name] = prop.Value.GetString() ?? "";
-        }
-
-        return map;
-    }
-
-    private static ThemeMetricOverrides? ParseMetrics(JsonElement root, List<string> errors)
-    {
-        if (!root.TryGetProperty("metrics", out var el) || el.ValueKind == JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        if (el.ValueKind != JsonValueKind.Object)
-        {
-            errors.Add("'metrics' must be a JSON object.");
-            return null;
-        }
-
-        foreach (var prop in el.EnumerateObject())
-        {
-            if (!AllowedMetricKeys.Contains(prop.Name))
-            {
-                errors.Add($"Unsupported metric '{prop.Name}'.");
-            }
-        }
-
-        double? ReadNumber(string key)
-        {
-            if (!el.TryGetProperty(key, out var prop) || prop.ValueKind == JsonValueKind.Null)
-            {
-                return null;
-            }
-
-            if (prop.ValueKind != JsonValueKind.Number || !prop.TryGetDouble(out var number))
-            {
-                errors.Add($"'metrics.{key}' must be a finite number.");
-                return null;
-            }
-
-            return number;
-        }
-
-        return new ThemeMetricOverrides(
-            ReadNumber("radiusControl"),
-            ReadNumber("radiusLarge"),
-            ReadNumber("controlHeight"));
-    }
-
     private static void ValidateTextField(string field, string? value, bool required, int maxLength, List<string> errors)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -691,110 +458,5 @@ public static partial class ThemeSerializer
         {
             errors.Add($"Property '{field}' cannot contain control characters.");
         }
-    }
-
-    private static void ValidateSurfacePalette(string prefix, ThemeSurfacePalette? palette, List<string> errors)
-    {
-        if (palette is null)
-        {
-            return;
-        }
-
-        void Check(string name, string? value)
-        {
-            if (value is not null && !TryNormalizeHex(value, requireOpaque: true, out _))
-            {
-                errors.Add($"{prefix}.{name} must be an opaque #RRGGBB or #FFRRGGBB hex color.");
-            }
-        }
-
-        Check("window", palette.Window);
-        Check("panel", palette.Panel);
-        Check("surface", palette.Surface);
-        Check("workspace", palette.Workspace);
-        Check("workspaceStage", palette.WorkspaceStage);
-        Check("chrome", palette.Chrome);
-        Check("tabBar", palette.TabBar);
-    }
-
-    private static void ValidateTokenDictionary(string prefix, IReadOnlyDictionary<string, string>? tokens, List<string> errors)
-    {
-        if (tokens is null)
-        {
-            return;
-        }
-
-        foreach (var (key, value) in tokens)
-        {
-            if (!AllowedTokenKeys.Contains(key))
-            {
-                errors.Add($"Token '{prefix}.{key}' is not in the allowed semantic brush whitelist.");
-            }
-            else if (!TryNormalizeHex(value, requireOpaque: false, out _))
-            {
-                errors.Add($"Token '{prefix}.{key}' must be a valid #RRGGBB or #AARRGGBB hex color.");
-            }
-        }
-    }
-
-    private static void ValidateMetric(string field, double? value, double min, double max, List<string> errors)
-    {
-        if (!value.HasValue)
-        {
-            return;
-        }
-
-        if (!double.IsFinite(value.Value) || value.Value < min || value.Value > max)
-        {
-            errors.Add($"{field} must be between {min} and {max}.");
-        }
-    }
-
-    private static bool HasAnySurface(ThemeSurfacePalette? palette) =>
-        palette is not null && (
-            palette.Window is not null || palette.Panel is not null || palette.Surface is not null ||
-            palette.Workspace is not null || palette.WorkspaceStage is not null ||
-            palette.Chrome is not null || palette.TabBar is not null);
-
-    private static void WriteSurfacePalette(Utf8JsonWriter writer, string key, ThemeSurfacePalette? palette)
-    {
-        if (!HasAnySurface(palette))
-        {
-            return;
-        }
-
-        writer.WriteStartObject(key);
-        void Write(string name, string? value)
-        {
-            if (value is not null)
-            {
-                writer.WriteString(name, value);
-            }
-        }
-
-        Write("window", palette!.Window);
-        Write("panel", palette.Panel);
-        Write("surface", palette.Surface);
-        Write("workspace", palette.Workspace);
-        Write("workspaceStage", palette.WorkspaceStage);
-        Write("chrome", palette.Chrome);
-        Write("tabBar", palette.TabBar);
-        writer.WriteEndObject();
-    }
-
-    private static void WriteTokenDictionary(Utf8JsonWriter writer, string key, IReadOnlyDictionary<string, string>? tokens)
-    {
-        if (tokens is null || tokens.Count == 0)
-        {
-            return;
-        }
-
-        writer.WriteStartObject(key);
-        foreach (var pair in tokens.OrderBy(item => item.Key, StringComparer.Ordinal))
-        {
-            writer.WriteString(pair.Key, pair.Value);
-        }
-
-        writer.WriteEndObject();
     }
 }

@@ -205,6 +205,74 @@ public static class PerceptualColor
         return primaryLc >= secondaryLc ? primary : secondary;
     }
 
+    /// <summary>在 OKLab 感知均匀空间中按比例 t∈[0,1] 混合两色，避免灰阶或低饱和混合产生假色偏。</summary>
+    public static ArgbColor BlendOklab(ArgbColor from, ArgbColor to, double t)
+    {
+        var clamped = Math.Clamp(t, 0d, 1d);
+        var lab1    = ToOklab(from.Red, from.Green, from.Blue);
+        var lab2    = ToOklab(to.Red, to.Green, to.Blue);
+        var l       = lab1.L + (lab2.L - lab1.L) * clamped;
+        var a       = lab1.A + (lab2.A - lab1.A) * clamped;
+        var b       = lab1.B + (lab2.B - lab1.B) * clamped;
+        var (lr, lg, lb) = OklabToLinearSrgb(l, a, b);
+        var alpha = (byte)Math.Clamp((int)Math.Round(from.Alpha + (to.Alpha - from.Alpha) * clamped), 0, 255);
+        return new ArgbColor(
+            alpha,
+            ToByte(LinearToSrgb(Math.Clamp(lr, 0d, 1d))),
+            ToByte(LinearToSrgb(Math.Clamp(lg, 0d, 1d))),
+            ToByte(LinearToSrgb(Math.Clamp(lb, 0d, 1d))));
+    }
+
+    /// <summary>在指定底色上微调实心填充强调色的明度，确保所选可读前景字满足最小 |Lc| 阈值。</summary>
+    public static (ArgbColor Fill, ArgbColor Foreground) EnsureReadableSolidAccent(
+        ArgbColor seed, double targetMinAbsLc = 60.0)
+    {
+        var fg = SelectReadableForeground(seed);
+        if (Math.Abs(ComputeApcaLc(fg, seed)) >= targetMinAbsLc)
+        {
+            return (seed, fg);
+        }
+
+        var seedLch  = FromArgb(seed);
+        var isLightFg = FromArgb(fg).L > 0.5;
+        // 亮字（#F8FAFC）需要更暗的背景；暗字（#18181B）需要更亮的背景。
+        var lo = seedLch.L;
+        var hi = isLightFg ? 0.04d : 0.96d;
+        var best = seed;
+        for (var i = 0; i < 24; i++)
+        {
+            var mid = (lo + hi) * 0.5d;
+            var candidate = ToArgb(new OklchColor(mid, seedLch.C, seedLch.H), seed.Alpha);
+            if (Math.Abs(ComputeApcaLc(fg, candidate)) >= targetMinAbsLc)
+            {
+                best = candidate;
+                hi = mid;
+            }
+            else
+            {
+                lo = mid;
+            }
+        }
+
+        return (best, fg);
+    }
+
+    private static (double L, double A, double B) ToOklab(byte r, byte g, byte b)
+    {
+        var lr = SrgbToLinear(r / 255d);
+        var lg = SrgbToLinear(g / 255d);
+        var lb = SrgbToLinear(b / 255d);
+
+        var l_ = Math.Cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+        var m_ = Math.Cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+        var s_ = Math.Cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+
+        return (
+            0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+            1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+            0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_);
+    }
+
     private static (double R, double G, double B) OklabToLinearSrgb(double L, double a, double b)
     {
         var l_ = L + 0.3963377774 * a + 0.2158037573 * b;

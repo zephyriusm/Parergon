@@ -37,8 +37,13 @@
   <data name="Settings_ThemeDelete" xml:space="preserve"><value>Delete custom theme</value></data>
   <data name="Settings_ThemeLivePreview" xml:space="preserve"><value>Live preview</value></data>
   <data name="Settings_ThemeLivePreviewButton" xml:space="preserve"><value>Export</value></data>
+  <data name="Settings_ThemeLivePreviewDisabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Settings_ThemeLivePreviewCheck" xml:space="preserve"><value>Option</value></data>
   <data name="Settings_ThemeLivePreviewSegment" xml:space="preserve"><value>Line</value></data>
   <data name="Settings_ThemeLivePreviewAuto" xml:space="preserve"><value>Auto contrast</value></data>
+  <data name="Settings_ThemeColorAccent" xml:space="preserve"><value>Accent</value></data>
+  <data name="Settings_ThemeColorBackground" xml:space="preserve"><value>Background</value></data>
+  <data name="Settings_ThemeColorForeground" xml:space="preserve"><value>Foreground</value></data>
   <data name="Settings_ThemeDefaultBadge" xml:space="preserve"><value>Default</value></data>
   <data name="Settings_ThemeCustomBadge" xml:space="preserve"><value>Imported</value></data>
   <data name="Settings_ThemeImportSuccess" xml:space="preserve"><value>Imported theme "{0}".</value></data>
@@ -55,7 +60,7 @@
   <data name="ThemePreset_Crimson_Name" xml:space="preserve"><value>Film Crimson</value></data>
   <data name="ThemePreset_Crimson_Desc" xml:space="preserve"><value>Classic camera red-dot and seal stamp accent.</value></data>
   <data name="ThemePreset_Classic_Name" xml:space="preserve"><value>Classic Blue</value></data>
-  <data name="ThemePreset_Classic_Desc" xml:space="preserve"><value>Standard crisp cobalt interface accent.</value></data>
+  <data name="ThemePreset_Classic_Desc" xml:space="preserve"><value>Default Semi blue interface accent paired with neutral darkroom surfaces.</value></data>
 
   <data name="About_Description" xml:space="preserve"><value>A desktop app for adding custom borders and watermarks to photos.</value></data>
   <data name="About_Author" xml:space="preserve"><value>Author</value></data>

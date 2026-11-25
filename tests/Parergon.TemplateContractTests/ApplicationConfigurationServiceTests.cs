@@ -331,6 +331,55 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
         Assert.Equal("_watermarked", service.Configuration.Export.OutputSuffix);
     }
 
+    [Fact]
+    public void AppearanceSettingsAndCustomThemesCoexistSparselyWithGlobalAndExport()
+    {
+        var settingsPath = Path.Combine(_directory, "settings.json");
+        var service      = new ApplicationConfigurationService(null, settingsPath);
+        service.SetCameraModelSymbols(true);
+
+        var customTheme = new Parergon.App.Models.Appearance.ThemeDefinition
+        {
+            Id    = "user.studio-teal",
+            Name  = "Studio Teal",
+            Light = new("#0D9488", "#FFFFFF", "#18181B"),
+            Dark  = new("#14B8A6", "#1C2124", "#F4F5F7"),
+        };
+
+        service.SetAppearanceMode(Parergon.App.Services.Appearance.ApplicationTheme.Light);
+        service.UpsertCustomTheme(customTheme, activate: true);
+
+        var reloaded = new ApplicationConfigurationService(null, settingsPath);
+        Assert.True(reloaded.Configuration.Global.CameraModelSymbols);
+        Assert.Equal(Parergon.App.Services.Appearance.ApplicationTheme.Light, reloaded.Configuration.Appearance.Mode);
+        Assert.Equal("user.studio-teal", reloaded.Configuration.Appearance.ActiveThemeId);
+        Assert.Single(reloaded.Configuration.Appearance.CustomThemes);
+
+        Assert.True(reloaded.RemoveCustomTheme("user.studio-teal",
+            Parergon.App.Services.Appearance.BuiltInThemes.DefaultThemeId));
+        reloaded.ResetAppearance();
+
+        var doc = JsonNode.Parse(File.ReadAllText(settingsPath))!.AsObject();
+        Assert.True(doc["global"]!["cameraModelSymbols"]!.GetValue<bool>());
+        Assert.Null(doc["appearance"]);
+    }
+
+    [Theory]
+    [InlineData("""{"schemaVersion":1,"appearance":{"mode":"invalid"}}""")]
+    [InlineData("""{"schemaVersion":1,"appearance":{"activeThemeId":""}}""")]
+    [InlineData("""{"schemaVersion":1,"appearance":{"customThemes":[{"id":"builtin.spoof","name":"Bad","light":{"accent":"#0064FA","background":"#FFFFFF","foreground":"#1C1F23"},"dark":{"accent":"#2575F0","background":"#232429","foreground":"#F4F5F7"}}]}}""")]
+    public void InvalidAppearanceSettingsFallBackToDefaults(string invalidJson)
+    {
+        var settingsPath = Write("settings.json", invalidJson);
+        var service      = new ApplicationConfigurationService(null, settingsPath);
+
+        Assert.Single(service.Warnings);
+        Assert.Equal(Parergon.App.Services.Appearance.ApplicationTheme.Dark, service.Configuration.Appearance.Mode);
+        Assert.Equal(Parergon.App.Services.Appearance.BuiltInThemes.DefaultThemeId,
+            service.Configuration.Appearance.ActiveThemeId);
+        Assert.Empty(service.Configuration.Appearance.CustomThemes);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_directory))

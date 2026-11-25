@@ -37,8 +37,13 @@
   <data name="Settings_ThemeDelete" xml:space="preserve"><value>删除自定义主题</value></data>
   <data name="Settings_ThemeLivePreview" xml:space="preserve"><value>实时效果</value></data>
   <data name="Settings_ThemeLivePreviewButton" xml:space="preserve"><value>导出照片</value></data>
+  <data name="Settings_ThemeLivePreviewDisabled" xml:space="preserve"><value>禁用态</value></data>
+  <data name="Settings_ThemeLivePreviewCheck" xml:space="preserve"><value>复选框</value></data>
   <data name="Settings_ThemeLivePreviewSegment" xml:space="preserve"><value>线条</value></data>
   <data name="Settings_ThemeLivePreviewAuto" xml:space="preserve"><value>自动对比色</value></data>
+  <data name="Settings_ThemeColorAccent" xml:space="preserve"><value>强调色</value></data>
+  <data name="Settings_ThemeColorBackground" xml:space="preserve"><value>背景</value></data>
+  <data name="Settings_ThemeColorForeground" xml:space="preserve"><value>前景</value></data>
   <data name="Settings_ThemeDefaultBadge" xml:space="preserve"><value>默认</value></data>
   <data name="Settings_ThemeCustomBadge" xml:space="preserve"><value>已导入</value></data>
   <data name="Settings_ThemeImportSuccess" xml:space="preserve"><value>已导入主题「{0}」。</value></data>
@@ -55,7 +60,7 @@
   <data name="ThemePreset_Crimson_Name" xml:space="preserve"><value>胶片朱红</value></data>
   <data name="ThemePreset_Crimson_Desc" xml:space="preserve"><value>经典相机红标与印章落款强调色。</value></data>
   <data name="ThemePreset_Classic_Name" xml:space="preserve"><value>经典蓝</value></data>
-  <data name="ThemePreset_Classic_Desc" xml:space="preserve"><value>标准钴蓝界面强调色。</value></data>
+  <data name="ThemePreset_Classic_Desc" xml:space="preserve"><value>默认 Semi 经典蓝强调色配中性暗房底面，保证主按钮与交互一目了然。</value></data>
 
   <data name="About_Description" xml:space="preserve"><value>一款用于为照片添加自定义边框和水印的桌面应用</value></data>
   <data name="About_Author" xml:space="preserve"><value>作者</value></data>

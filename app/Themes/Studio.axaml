@@ -123,20 +123,43 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
     <Style Selector="ToggleButton.layout-toggle:checked">
-        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
     </Style>
     <Style Selector="ToggleButton.layout-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
     </Style>
-    <Style Selector="ToggleButton.layout-toggle:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter,
-                     ToggleButton.layout-toggle:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    <Style Selector="ToggleButton.layout-toggle:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector="ToggleButton.layout-toggle:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Pressed}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector="ToggleButton.layout-toggle:checked PathIcon,
+                     ToggleButton.layout-toggle:checked:pointerover PathIcon,
+                     ToggleButton.layout-toggle:checked:pressed PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector="ToggleButton.layout-toggle:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+    </Style>
+    <Style Selector="ToggleButton.layout-toggle:disabled PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
     </Style>
     <Style Selector="Button.layout-overlay">
         <Setter Property="Padding" Value="8,4" />
@@ -189,7 +212,7 @@
     </Style>
     <Style Selector="Border.outline-card-badge TextBlock">
         <Setter Property="FontSize" Value="11" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
     <Style Selector="TextBlock.draft-state.unsaved">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
@@ -251,6 +274,11 @@
     <Style Selector="Button.primary.studio-danger-confirm:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource SemiColorDangerActive}" />
         <Setter Property="Foreground" Value="{DynamicResource SemiColorWhite}" />
+    </Style>
+    <Style Selector="Button.primary.studio-danger-confirm:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Disabled.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Disabled}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
     </Style>
     <Style Selector="Expander.studio-inspector-expander">
         <Setter Property="HorizontalAlignment" Value="Stretch" />

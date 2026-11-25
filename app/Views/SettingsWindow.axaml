@@ -4,8 +4,8 @@
         xmlns:appearance="using:Parergon.App.Services.Appearance"
         x:Class="Parergon.App.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
-        Width="740" Height="520"
-        MinWidth="640" MinHeight="440"
+        Width="740" Height="560"
+        MinWidth="640" MinHeight="480"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         WindowDecorations="{OnPlatform Windows=BorderOnly, Default=None}"
@@ -28,25 +28,60 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         </Style>
+        <Style Selector="Button.settings-nav /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="{DynamicResource Motion.Normal}" />
+                    <BrushTransition Property="Foreground" Duration="{DynamicResource Motion.Normal}" />
+                </Transitions>
+            </Setter>
+        </Style>
         <Style Selector="Button.settings-nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.State.Hover}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="Button.settings-nav:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.State.Pressed}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="Button.settings-nav:pointerover PathIcon,
+                         Button.settings-nav:pressed PathIcon">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         </Style>
         <Style Selector="Button.settings-nav.selected">
-            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button.settings-nav.selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
         </Style>
         <Style Selector="Button.settings-nav.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
         </Style>
-        <Style Selector="Button.settings-nav.selected PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        <Style Selector="Button.settings-nav.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Pressed}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        </Style>
+        <Style Selector="Button.settings-nav.selected PathIcon,
+                         Button.settings-nav.selected:pointerover PathIcon,
+                         Button.settings-nav.selected:pressed PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        </Style>
+        <Style Selector="Button.settings-nav:disabled">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+        </Style>
+        <Style Selector="Button.settings-nav:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+        </Style>
+        <Style Selector="Button.settings-nav:disabled PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
         </Style>
 
         <Style Selector="Button.settings-option-card">
@@ -56,37 +91,134 @@
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.State.Idle}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         </Style>
+        <Style Selector="Button.settings-option-card /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.State.Idle}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="{DynamicResource Motion.Normal}" />
+                    <BrushTransition Property="BorderBrush" Duration="{DynamicResource Motion.Normal}" />
+                    <BrushTransition Property="Foreground" Duration="{DynamicResource Motion.Normal}" />
+                </Transitions>
+            </Setter>
+        </Style>
         <Style Selector="Button.settings-option-card:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.State.Hover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="Button.settings-option-card:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.State.Pressed}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         </Style>
         <Style Selector="Button.settings-option-card.selected">
-            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button.settings-option-card.selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
         </Style>
         <Style Selector="Button.settings-option-card.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Hover}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        </Style>
+        <Style Selector="Button.settings-option-card.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Pressed}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Pressed}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        </Style>
+        <Style Selector="Button.settings-option-card:disabled">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource Brush.State.Disabled}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Disabled}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+        </Style>
+        <Style Selector="Button.settings-option-card:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.State.Disabled}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Disabled}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+        </Style>
+
+        <!-- 选项卡片内部嵌套元素随四态/选中态自适应反色 -->
+        <Style Selector="TextBlock.option-card-title">
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="Button.settings-option-card.selected TextBlock.option-card-title">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        </Style>
+        <Style Selector="Button.settings-option-card:disabled TextBlock.option-card-title">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+        </Style>
+        <Style Selector="PathIcon.option-card-check">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        </Style>
+        <Style Selector="Border.appearance-thumb.dark">
+            <Setter Property="BorderBrush" Value="#383B44" />
+        </Style>
+        <Style Selector="Border.appearance-thumb.light">
+            <Setter Property="BorderBrush" Value="#D0D4DC" />
+        </Style>
+        <Style Selector="Button.settings-option-card.selected Border.appearance-thumb">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.OnSurfaceBorder}" />
+        </Style>
+        <Style Selector="Border.theme-swatch-neutral">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+        </Style>
+        <Style Selector="Button.settings-option-card.selected Border.theme-swatch-neutral">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.OnSurfaceRing}" />
+        </Style>
+        <Style Selector="Border.theme-swatch-accent">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Background.Surface}" />
+        </Style>
+        <Style Selector="Button.settings-option-card.selected Border.theme-swatch-accent">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Foreground}" />
+        </Style>
+        <Style Selector="Border.theme-preset-badge">
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        </Style>
+        <Style Selector="Button.settings-option-card.selected Border.theme-preset-badge">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.OnSurfaceBadge}" />
+        </Style>
+        <Style Selector="TextBlock.theme-preset-badge-text">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="Button.settings-option-card.selected TextBlock.theme-preset-badge-text">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        </Style>
+        <Style Selector="Button.theme-preset-delete PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="Button.theme-preset-delete:pointerover PathIcon">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="Button.theme-preset-delete.selected PathIcon,
+                         Button.theme-preset-delete.selected:pointerover PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+        </Style>
+        <Style Selector="Button.theme-preset-delete.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.OnSurfaceBadge}" />
         </Style>
 
         <Style Selector="Border.settings-feedback">
             <Setter Property="Padding" Value="10,8" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="Border.settings-feedback.error">
@@ -107,12 +239,44 @@
                         <TextBlock Margin="16,0" VerticalAlignment="Center" FontWeight="SemiBold"
                                    TextAlignment="Left" Text="{DynamicResource Settings_Title}" />
                     </Border>
-                    <Border Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0"
-                            Padding="8,2" CornerRadius="10"
-                            Background="{DynamicResource Brush.Accent.Soft}">
-                        <TextBlock x:Name="SettingsActiveThemeBadge" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource Brush.Accent.Default}"
-                                   Text="{Binding ActiveThemeBadge}" />
+                    <!-- 当前主题徽章：三色色板 + 主题名 | 模式图标 + 模式名（全部整数像素，避免发虚） -->
+                    <Border x:Name="SettingsActiveThemeBadgeHost" Grid.Column="1" VerticalAlignment="Center"
+                            Margin="0,0,6,0" Height="22" Padding="6,0,9,0" CornerRadius="11"
+                            Background="{DynamicResource Brush.Background.Muted}"
+                            BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1"
+                            ToolTip.Tip="{Binding ActiveThemeBadge}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="-3" VerticalAlignment="Center">
+                                <Border Width="10" Height="10" CornerRadius="5"
+                                        Background="{Binding ActiveBackgroundBrush}"
+                                        BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1" />
+                                <Border Width="10" Height="10" CornerRadius="5"
+                                        Background="{Binding ActiveForegroundBrush}"
+                                        BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1" />
+                                <Border Width="10" Height="10" CornerRadius="5"
+                                        Background="{Binding ActiveAccentBrush}"
+                                        BorderBrush="{DynamicResource Brush.Background.Muted}" BorderThickness="1" />
+                            </StackPanel>
+                            <TextBlock x:Name="SettingsActiveThemeBadge" FontSize="12" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Brush.Text.Primary}"
+                                       Text="{Binding ActiveThemeDisplayName}" />
+                            <Border Width="1" Height="10" VerticalAlignment="Center"
+                                    Background="{DynamicResource Brush.Border.Strong}" />
+                            <Panel Width="14" Height="14" VerticalAlignment="Center">
+                                <PathIcon Classes="lucide" Width="14" Height="14"
+                                          IsVisible="{Binding IsDarkTheme}"
+                                          Data="{StaticResource Geometry.Moon}"
+                                          Foreground="{DynamicResource Brush.Text.Secondary}" />
+                                <PathIcon Classes="lucide" Width="14" Height="14"
+                                          IsVisible="{Binding IsLightTheme}"
+                                          Data="{StaticResource Geometry.Sun}"
+                                          Foreground="{DynamicResource Brush.Text.Secondary}" />
+                            </Panel>
+                            <TextBlock FontSize="12" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Brush.Text.Secondary}"
+                                       Text="{Binding ActiveThemeModeName}" />
+                        </StackPanel>
                     </Border>
                     <Button x:Name="SettingsCloseButton" Grid.Column="2" Classes="window-control close"
                             Click="OnCloseClick" ToolTip.Tip="{DynamicResource About_Close}">
@@ -170,24 +334,24 @@
                                         Classes.selected="{Binding IsChineseLanguage}"
                                         Command="{Binding ChangeLanguageCommand}" CommandParameter="zh-CN">
                                     <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Text="{DynamicResource Language_Chinese}" VerticalAlignment="Center"
-                                                   FontWeight="Medium" />
-                                        <PathIcon Grid.Column="1" Classes="lucide" Width="14" Height="14"
+                                        <TextBlock Classes="option-card-title"
+                                                   Text="{DynamicResource Language_Chinese}"
+                                                   VerticalAlignment="Center" />
+                                        <PathIcon Grid.Column="1" Classes="lucide option-card-check"
                                                   IsVisible="{Binding IsChineseLanguage}"
-                                                  Data="{StaticResource Geometry.Check}"
-                                                  Foreground="{DynamicResource Brush.Accent.Default}" />
+                                                  Data="{StaticResource Geometry.Check}" />
                                     </Grid>
                                 </Button>
                                 <Button x:Name="LanguageEnglishButton" Grid.Column="1" Classes="settings-option-card"
                                         Classes.selected="{Binding IsEnglishLanguage}"
                                         Command="{Binding ChangeLanguageCommand}" CommandParameter="en-US">
                                     <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Text="{DynamicResource Language_English}" VerticalAlignment="Center"
-                                                   FontWeight="Medium" />
-                                        <PathIcon Grid.Column="1" Classes="lucide" Width="14" Height="14"
+                                        <TextBlock Classes="option-card-title"
+                                                   Text="{DynamicResource Language_English}"
+                                                   VerticalAlignment="Center" />
+                                        <PathIcon Grid.Column="1" Classes="lucide option-card-check"
                                                   IsVisible="{Binding IsEnglishLanguage}"
-                                                  Data="{StaticResource Geometry.Check}"
-                                                  Foreground="{DynamicResource Brush.Accent.Default}" />
+                                                  Data="{StaticResource Geometry.Check}" />
                                     </Grid>
                                 </Button>
                             </Grid>
@@ -204,20 +368,21 @@
                                             Command="{Binding ChangeThemeCommand}"
                                             CommandParameter="{x:Static appearance:ApplicationTheme.Dark}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                            <Border Width="42" Height="28" CornerRadius="4" Background="#141519"
-                                                    BorderBrush="#383B44" BorderThickness="1" Padding="4">
+                                            <Border Classes="appearance-thumb dark" Width="42" Height="28"
+                                                    CornerRadius="4" Background="#18191D"
+                                                    BorderThickness="1" Padding="4">
                                                 <StackPanel Spacing="4" VerticalAlignment="Center">
                                                     <Border Height="5" Width="20" HorizontalAlignment="Left" CornerRadius="2"
                                                             Background="{DynamicResource Brush.Accent.Default}" />
                                                     <Border Height="6" CornerRadius="2" Background="#252730" />
                                                 </StackPanel>
                                             </Border>
-                                            <TextBlock Grid.Column="1" Text="{DynamicResource Theme_Dark}"
-                                                       VerticalAlignment="Center" FontWeight="Medium" />
-                                            <PathIcon Grid.Column="2" Classes="lucide" Width="14" Height="14"
+                                            <TextBlock Grid.Column="1" Classes="option-card-title"
+                                                       Text="{DynamicResource Theme_Dark}"
+                                                       VerticalAlignment="Center" />
+                                            <PathIcon Grid.Column="2" Classes="lucide option-card-check"
                                                       IsVisible="{Binding IsDarkTheme}"
-                                                      Data="{StaticResource Geometry.Check}"
-                                                      Foreground="{DynamicResource Brush.Accent.Default}" />
+                                                      Data="{StaticResource Geometry.Check}" />
                                         </Grid>
                                     </Button>
                                     <Button x:Name="ThemeLightCardButton" Grid.Column="1" Classes="settings-option-card"
@@ -225,26 +390,27 @@
                                             Command="{Binding ChangeThemeCommand}"
                                             CommandParameter="{x:Static appearance:ApplicationTheme.Light}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                            <Border Width="42" Height="28" CornerRadius="4" Background="#EDEEF0"
-                                                    BorderBrush="#D0D4DC" BorderThickness="1" Padding="4">
+                                            <Border Classes="appearance-thumb light" Width="42" Height="28"
+                                                    CornerRadius="4" Background="#EDEEF0"
+                                                    BorderThickness="1" Padding="4">
                                                 <StackPanel Spacing="4" VerticalAlignment="Center">
                                                     <Border Height="5" Width="20" HorizontalAlignment="Left" CornerRadius="2"
                                                             Background="{DynamicResource Brush.Accent.Default}" />
                                                     <Border Height="6" CornerRadius="2" Background="#FFFFFF" />
                                                 </StackPanel>
                                             </Border>
-                                            <TextBlock Grid.Column="1" Text="{DynamicResource Theme_Light}"
-                                                       VerticalAlignment="Center" FontWeight="Medium" />
-                                            <PathIcon Grid.Column="2" Classes="lucide" Width="14" Height="14"
+                                            <TextBlock Grid.Column="1" Classes="option-card-title"
+                                                       Text="{DynamicResource Theme_Light}"
+                                                       VerticalAlignment="Center" />
+                                            <PathIcon Grid.Column="2" Classes="lucide option-card-check"
                                                       IsVisible="{Binding IsLightTheme}"
-                                                      Data="{StaticResource Geometry.Check}"
-                                                      Foreground="{DynamicResource Brush.Accent.Default}" />
+                                                      Data="{StaticResource Geometry.Check}" />
                                         </Grid>
                                     </Button>
                                 </Grid>
                             </StackPanel>
 
-                            <!-- 主题与强调色 -->
+                            <!-- 三色预设与导入导出 -->
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <TextBlock Classes="inspector-group-title" VerticalAlignment="Center"
@@ -277,28 +443,38 @@
                                                         Command="{Binding SelectCommand}"
                                                         CommandParameter="{Binding Id}">
                                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                                                        <Border Width="14" Height="14" CornerRadius="7"
-                                                                Background="{Binding PreviewColorBrush}"
-                                                                BorderBrush="{DynamicResource Brush.Border.Strong}"
-                                                                BorderThickness="1" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
-                                                                   FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                                                        <!-- 紧凑三色指示组（背景 / 前景 / 强调色） -->
+                                                        <StackPanel Orientation="Horizontal" Spacing="-4" VerticalAlignment="Center">
+                                                            <Border Classes="theme-swatch-neutral" Width="12" Height="12" CornerRadius="6"
+                                                                    Background="{Binding BackgroundBrush}"
+                                                                    BorderThickness="1" />
+                                                            <Border Classes="theme-swatch-neutral" Width="12" Height="12" CornerRadius="6"
+                                                                    Background="{Binding ForegroundBrush}"
+                                                                    BorderThickness="1" />
+                                                            <Border Classes="theme-swatch-accent" Width="12" Height="12" CornerRadius="6"
+                                                                    Background="{Binding AccentBrush}"
+                                                                    BorderThickness="1" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Classes="option-card-title"
+                                                                   Text="{Binding DisplayName}"
+                                                                   TextTrimming="CharacterEllipsis"
                                                                    VerticalAlignment="Center" />
-                                                        <Border Grid.Column="2" IsVisible="{Binding HasBadge}"
+                                                        <Border Grid.Column="2" Classes="theme-preset-badge"
+                                                                IsVisible="{Binding HasBadge}"
                                                                 Padding="6,1" CornerRadius="8"
-                                                                Background="{DynamicResource Brush.Background.Muted}"
                                                                 VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding BadgeText}" FontSize="11"
-                                                                       Foreground="{DynamicResource Brush.Text.Secondary}" />
+                                                            <TextBlock Classes="theme-preset-badge-text"
+                                                                       Text="{Binding BadgeText}" FontSize="11" />
                                                         </Border>
-                                                        <PathIcon Grid.Column="3" Classes="lucide" Width="13" Height="13"
+                                                        <PathIcon Grid.Column="3" Classes="lucide option-card-check"
                                                                   IsVisible="{Binding IsSelected}"
                                                                   Data="{StaticResource Geometry.Check}"
-                                                                  Foreground="{DynamicResource Brush.Accent.Default}"
                                                                   VerticalAlignment="Center" />
                                                     </Grid>
                                                 </Button>
-                                                <Button Classes="ghost" Width="22" Height="22" MinWidth="22" MinHeight="22"
+                                                <Button Classes="ghost theme-preset-delete"
+                                                        Classes.selected="{Binding IsSelected}"
+                                                        Width="22" Height="22" MinWidth="22" MinHeight="22"
                                                         Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top"
                                                         Margin="0,2,2,0"
                                                         IsVisible="{Binding IsUserTheme}"
@@ -306,8 +482,7 @@
                                                         Command="{Binding DeleteCommand}"
                                                         CommandParameter="{Binding Id}">
                                                     <PathIcon Classes="lucide" Width="11" Height="11"
-                                                              Data="{StaticResource Geometry.Close}"
-                                                              Foreground="{DynamicResource Brush.Text.Secondary}" />
+                                                              Data="{StaticResource Geometry.Close}" />
                                                 </Button>
                                             </Grid>
                                         </DataTemplate>
@@ -316,6 +491,61 @@
 
                                 <TextBlock Classes="inspector-help" TextWrapping="Wrap"
                                            Text="{Binding ActiveThemeDescription}" />
+
+                                <!-- 当前主题三色摘要条（强调色 / 背景 / 前景） -->
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                    <Border Padding="8,6" CornerRadius="6"
+                                            Background="{DynamicResource Brush.Background.Panel}"
+                                            BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                            <Border Width="12" Height="12" CornerRadius="3"
+                                                    Background="{Binding ActiveAccentBrush}"
+                                                    BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1"
+                                                    VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{DynamicResource Settings_ThemeColorAccent}"
+                                                       FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding ActiveAccentHex}"
+                                                       FontFamily="{DynamicResource Font.Monospace}" FontSize="11"
+                                                       Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="1" Padding="8,6" CornerRadius="6"
+                                            Background="{DynamicResource Brush.Background.Panel}"
+                                            BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                            <Border Width="12" Height="12" CornerRadius="3"
+                                                    Background="{Binding ActiveBackgroundBrush}"
+                                                    BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1"
+                                                    VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{DynamicResource Settings_ThemeColorBackground}"
+                                                       FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding ActiveBackgroundHex}"
+                                                       FontFamily="{DynamicResource Font.Monospace}" FontSize="11"
+                                                       Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="2" Padding="8,6" CornerRadius="6"
+                                            Background="{DynamicResource Brush.Background.Panel}"
+                                            BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                            <Border Width="12" Height="12" CornerRadius="3"
+                                                    Background="{Binding ActiveForegroundBrush}"
+                                                    BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1"
+                                                    VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{DynamicResource Settings_ThemeColorForeground}"
+                                                       FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding ActiveForegroundHex}"
+                                                       FontFamily="{DynamicResource Font.Monospace}" FontSize="11"
+                                                       Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
                             </StackPanel>
 
                             <!-- 导入/导出状态反馈 -->
@@ -326,40 +556,65 @@
                                            FontSize="12" TextWrapping="Wrap" />
                             </Border>
 
-                            <!-- 实时控件预览条 -->
-                            <Border Padding="12,10" CornerRadius="6"
-                                    Background="{DynamicResource Brush.Background.Panel}"
-                                    BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                    <TextBlock Text="{DynamicResource Settings_ThemeLivePreview}"
-                                               Foreground="{DynamicResource Brush.Text.Secondary}"
-                                               VerticalAlignment="Center" FontSize="12" />
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                        <Button Classes="primary" Height="28" MinHeight="28" Padding="12,0" FontSize="12"
-                                                Content="{DynamicResource Settings_ThemeLivePreviewButton}" />
-                                        <Border Classes="segment-track">
-                                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                                <RadioButton GroupName="SettingsPreviewSeg" Classes="inspector-segment"
-                                                             Height="24" MinHeight="24" IsChecked="True" Padding="10,0"
-                                                             Content="{DynamicResource Settings_ThemeLivePreviewSegment}" />
-                                                <ToggleButton Classes="gallery-typography-button" Height="24" MinHeight="24"
-                                                              Width="24" MinWidth="24" IsChecked="True">
-                                                    <PathIcon Classes="lucide" Width="12" Height="12"
-                                                              Data="{StaticResource Geometry.Italic}" />
-                                                </ToggleButton>
-                                            </StackPanel>
-                                        </Border>
-                                        <Border Padding="8,0" Height="28" CornerRadius="5"
-                                                Background="{DynamicResource Brush.Accent.Soft}"
-                                                BorderBrush="{DynamicResource Brush.Accent.Default}"
-                                                BorderThickness="1">
-                                            <TextBlock Text="{DynamicResource Settings_ThemeLivePreviewAuto}"
-                                                       FontSize="12" FontWeight="Medium" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource Brush.Text.Primary}" />
-                                        </Border>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
+                            <!-- 实时控件预览：标题与其他分组一致；卡片内按「操作按钮 / 选择控件」两行排布，
+                                 控件尺寸、图标尺寸与主界面真实控件完全一致（28px 高、16px 图标），保证像素对齐。 -->
+                            <StackPanel x:Name="ThemeLivePreviewSection" Spacing="8">
+                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Settings_ThemeLivePreview}" />
+                                <Border x:Name="ThemeLivePreviewCard" CornerRadius="8" ClipToBounds="True"
+                                        Background="{DynamicResource Brush.Background.Panel}"
+                                        BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
+                                    <Grid RowDefinitions="Auto,Auto,Auto">
+                                        <!-- 第一行：主按钮 / 次按钮 / 禁用态 -->
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="14,12">
+                                            <Button Classes="primary" Height="28" MinHeight="28" Padding="10,0" FontSize="12">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <PathIcon Classes="lucide" Width="14" Height="14"
+                                                              Data="{StaticResource Geometry.Export}" />
+                                                    <TextBlock VerticalAlignment="Center"
+                                                               Text="{DynamicResource Settings_ThemeLivePreviewButton}" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Classes="secondary" Height="28" MinHeight="28" Padding="10,0" FontSize="12"
+                                                    Content="{DynamicResource Settings_ThemeImport}" />
+                                            <Button Classes="primary" IsEnabled="False" Height="28" MinHeight="28"
+                                                    Padding="10,0" FontSize="12"
+                                                    Content="{DynamicResource Settings_ThemeLivePreviewDisabled}" />
+                                        </StackPanel>
+
+                                        <!-- 整像素分隔线 -->
+                                        <Border Grid.Row="1" Height="1" Background="{DynamicResource Brush.Divider}" />
+
+                                        <!-- 第二行：复选框 + 分段选择 + 字形开关 -->
+                                        <Grid Grid.Row="2" Margin="14,10" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                            <CheckBox VerticalAlignment="Center" IsChecked="True" FontSize="12"
+                                                      Content="{DynamicResource Settings_ThemeLivePreviewCheck}" />
+                                            <Border Grid.Column="2" Classes="segment-track">
+                                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                                    <RadioButton GroupName="SettingsPreviewSeg" Classes="inspector-segment"
+                                                                 Height="28" MinHeight="28" Padding="10,0" FontSize="12"
+                                                                 IsChecked="True"
+                                                                 Content="{DynamicResource Settings_ThemeLivePreviewSegment}" />
+                                                    <RadioButton GroupName="SettingsPreviewSeg" Classes="inspector-segment"
+                                                                 Height="28" MinHeight="28" Padding="10,0" FontSize="12"
+                                                                 Content="{DynamicResource Settings_ThemeLivePreviewAuto}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Grid.Column="3" Classes="segment-track">
+                                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                                    <ToggleButton Classes="gallery-typography-button">
+                                                        <PathIcon Classes="lucide" Width="16" Height="16"
+                                                                  Data="{StaticResource Geometry.Bold}" />
+                                                    </ToggleButton>
+                                                    <ToggleButton Classes="gallery-typography-button" IsChecked="True">
+                                                        <PathIcon Classes="lucide" Width="16" Height="16"
+                                                                  Data="{StaticResource Geometry.Italic}" />
+                                                    </ToggleButton>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
                         </StackPanel>
 
                         <!-- 3. 关于页 -->

@@ -4,7 +4,9 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Parergon.App.Models.Appearance;
+using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Templates;
+using Parergon.App.Services.Configuration;
 
 namespace Parergon.App.Services.Appearance;
 
@@ -18,25 +20,13 @@ public interface IThemeService
 {
     event EventHandler? ThemeChanged;
 
-    ApplicationTheme Theme
-    {
-        get;
-    }
+    ApplicationTheme Theme { get; }
 
-    string ActiveThemeId
-    {
-        get;
-    }
+    string ActiveThemeId { get; }
 
-    ThemeDefinition ActiveTheme
-    {
-        get;
-    }
+    ThemeDefinition ActiveTheme { get; }
 
-    IReadOnlyList<ThemeDefinition> AvailableThemes
-    {
-        get;
-    }
+    IReadOnlyList<ThemeDefinition> AvailableThemes { get; }
 
     void Initialize();
 
@@ -53,65 +43,47 @@ public interface IThemeService
     void ResetToDefault();
 }
 
-/// <summary>持久化深浅外观与主题预设，并通过 PerceptualColor (OKLCH + APCA) 实时热注入全站语义色。</summary>
+/// <summary>统一基于 settings.json 持久化外观设置与用户三色主题，并通过 PerceptualColor (OKLCH + APCA) 实时热注入全站语义色。</summary>
 public sealed class ThemeService : IThemeService
 {
     public const ApplicationTheme DefaultTheme = ApplicationTheme.Dark;
 
-    private readonly string?               _preferencePath;
-    private readonly string?               _presetPreferencePath;
-    private readonly string?               _userThemesDirectory;
-    private readonly List<ThemeDefinition> _userThemes = [];
-    private          ResourceDictionary?   _appliedResources;
+    private readonly ApplicationConfigurationService _configuration;
+    private          ResourceDictionary?             _appliedResources;
 
     public ThemeService()
-        : this(
-            new ApplicationDataPaths().ThemePreferencePath,
-            new ApplicationDataPaths().ThemePresetPreferencePath,
-            new ApplicationDataPaths().ThemesDirectory)
+        : this(new ApplicationConfigurationService())
     {
     }
 
-    public ThemeService(string? preferencePath)
-        : this(preferencePath, null, null)
+    public ThemeService(ApplicationConfigurationService configuration)
     {
+        ArgumentNullException.ThrowIfNull(configuration);
+        _configuration = configuration;
     }
 
-    public ThemeService(string? preferencePath, string? presetPreferencePath, string? userThemesDirectory)
-    {
-        _preferencePath       = preferencePath;
-        _presetPreferencePath = presetPreferencePath;
-        _userThemesDirectory  = userThemesDirectory;
-        Theme                 = TryReadPreference(preferencePath) ?? DefaultTheme;
-        LoadUserThemes();
-
-        var preferredId = TryReadText(presetPreferencePath);
-        ActiveTheme = ResolveThemeById(preferredId) ?? ResolveThemeById(BuiltInThemes.DefaultThemeId)!;
-    }
+    public static ThemeService CreateInMemory() =>
+        new(new ApplicationConfigurationService(null, null));
 
     public event EventHandler? ThemeChanged;
 
-    public ApplicationTheme Theme
-    {
-        get;
-        private set;
-    }
+    public ApplicationTheme Theme => _configuration.Configuration.Appearance.Mode;
+
+    public ThemeDefinition ActiveTheme =>
+        ResolveThemeById(_configuration.Configuration.Appearance.ActiveThemeId)
+        ?? ResolveThemeById(BuiltInThemes.DefaultThemeId)!;
 
     public string ActiveThemeId => ActiveTheme.Id;
 
-    public ThemeDefinition ActiveTheme
-    {
-        get;
-        private set;
-    }
-
     public IReadOnlyList<ThemeDefinition> AvailableThemes =>
-        [.. BuiltInThemes.All, .. _userThemes.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
+    [
+        .. BuiltInThemes.All,
+        .. _configuration.Configuration.Appearance.CustomThemes
+            .Select(item => item.ToDefinition())
+            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase),
+    ];
 
-    public void Initialize()
-    {
-        Apply();
-    }
+    public void Initialize() => Apply();
 
     public void SetTheme(ApplicationTheme theme)
     {
@@ -120,9 +92,8 @@ public sealed class ThemeService : IThemeService
             return;
         }
 
-        Theme = theme;
+        _configuration.SetAppearanceMode(theme);
         Apply();
-        SavePreference();
         ThemeChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -139,14 +110,13 @@ public sealed class ThemeService : IThemeService
             return false;
         }
 
-        if (string.Equals(ActiveTheme.Id, target.Id, StringComparison.Ordinal))
+        if (string.Equals(ActiveThemeId, target.Id, StringComparison.Ordinal))
         {
             return true;
         }
 
-        ActiveTheme = target;
+        _configuration.SetActiveThemeId(target.Id);
         Apply();
-        SavePresetPreference();
         ThemeChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }
@@ -174,30 +144,11 @@ public sealed class ThemeService : IThemeService
                 return parsed;
             }
 
-            var imported  = parsed.Theme with { Source = ThemeSourceKind.User };
-            var canonical = ThemeSerializer.Serialize(imported);
-
-            if (!string.IsNullOrWhiteSpace(_userThemesDirectory))
-            {
-                var targetPath = Path.Combine(_userThemesDirectory, imported.Id + ".json");
-                LegacyApplicationDataMigration.WriteAtomic(targetPath, canonical, overwrite: true);
-            }
-
-            var existingIndex = _userThemes.FindIndex(t => string.Equals(t.Id, imported.Id, StringComparison.Ordinal));
-            if (existingIndex >= 0)
-            {
-                _userThemes[existingIndex] = imported;
-            }
-            else
-            {
-                _userThemes.Add(imported);
-            }
-
+            var imported = parsed.Theme with { Source = ThemeSourceKind.User };
+            _configuration.UpsertCustomTheme(imported, activate);
             if (activate)
             {
-                ActiveTheme = imported;
                 Apply();
-                SavePresetPreference();
             }
 
             ThemeChanged?.Invoke(this, EventArgs.Empty);
@@ -226,36 +177,15 @@ public sealed class ThemeService : IThemeService
             return false;
         }
 
-        var index = _userThemes.FindIndex(t => string.Equals(t.Id, themeId.Trim(), StringComparison.Ordinal));
-        if (index < 0)
+        var wasActive = string.Equals(ActiveThemeId, themeId.Trim(), StringComparison.Ordinal);
+        if (!_configuration.RemoveCustomTheme(themeId, BuiltInThemes.DefaultThemeId))
         {
             return false;
         }
 
-        var removed = _userThemes[index];
-        _userThemes.RemoveAt(index);
-
-        if (!string.IsNullOrWhiteSpace(_userThemesDirectory))
+        if (wasActive)
         {
-            var filePath = Path.Combine(_userThemesDirectory, removed.Id + ".json");
-            try
-            {
-                if (File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                Trace.WriteLine($"User theme file could not be deleted: {exception.Message}");
-            }
-        }
-
-        if (string.Equals(ActiveTheme.Id, removed.Id, StringComparison.Ordinal))
-        {
-            ActiveTheme = ResolveThemeById(BuiltInThemes.DefaultThemeId)!;
             Apply();
-            SavePresetPreference();
         }
 
         ThemeChanged?.Invoke(this, EventArgs.Empty);
@@ -264,58 +194,173 @@ public sealed class ThemeService : IThemeService
 
     public void ResetToDefault()
     {
-        var defaultTheme = ResolveThemeById(BuiltInThemes.DefaultThemeId)!;
-        var changed      = Theme != DefaultTheme || !string.Equals(ActiveTheme.Id, defaultTheme.Id, StringComparison.Ordinal);
-        Theme       = DefaultTheme;
-        ActiveTheme = defaultTheme;
+        var changed = Theme != DefaultTheme ||
+                      !string.Equals(ActiveThemeId, BuiltInThemes.DefaultThemeId, StringComparison.Ordinal);
+        _configuration.ResetAppearance();
         Apply();
-        SavePreference();
-        SavePresetPreference();
         if (changed)
         {
             ThemeChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    internal static ApplicationTheme? Parse(string? value) =>
-        value?.Trim().ToLowerInvariant() switch
-        {
-            "dark" => ApplicationTheme.Dark,
-            "light" => ApplicationTheme.Light,
-            _ => null,
-        };
-
-    /// <summary>根据当前主题定义与深浅外观计算完整派生语义色板（无 Avalonia 依赖，便于纯单测校验）。</summary>
+    /// <summary>根据主题三色种子（accent / background / foreground）派生全站表面、层级文字与双角色强调色。</summary>
     public static DerivedThemePalette BuildPalette(ThemeDefinition theme, ApplicationTheme mode)
     {
-        var isLight       = mode == ApplicationTheme.Light;
-        var surfaces      = isLight ? theme.Surfaces?.Light : theme.Surfaces?.Dark;
-        var defaultSurf   = isLight ? new ArgbColor(255, 255, 255, 255) : new ArgbColor(255, 35, 36, 41);
-        var surface       = ThemeSerializer.TryParseArgb(surfaces?.Surface, out var customSurf) ? customSurf : defaultSurf;
-        var seedHex       = isLight ? theme.Accent.Light : theme.Accent.Dark;
-        var seed          = ThemeSerializer.TryParseArgb(seedHex, out var parsedSeed) ? parsedSeed : PerceptualColor.DefaultDarkForeground;
+        ArgumentNullException.ThrowIfNull(theme);
+        var isLight = mode == ApplicationTheme.Light;
+        var colors  = isLight ? theme.Light : theme.Dark;
 
-        var soft          = PerceptualColor.DeriveSoftSurface(seed, surface, isLight ? 0.085 : 0.115, 0.045);
-        var softHover     = PerceptualColor.DeriveSoftSurface(seed, surface, isLight ? 0.125 : 0.165, 0.055);
-        var accent        = PerceptualColor.AdjustLightnessForContrast(seed, soft, 62.0);
-        var accentHover   = ShiftLightness(accent, isLight ? 0.06 : -0.06);
-        var accentPressed = ShiftLightness(accent, isLight ? 0.11 : -0.11);
-        var accentFg      = PerceptualColor.SelectReadableForeground(accent);
+        var defaultBg     = isLight ? new ArgbColor(255, 255, 255, 255) : new ArgbColor(255, 35, 36, 41);
+        var defaultFg     = isLight ? new ArgbColor(255, 28, 31, 35) : new ArgbColor(255, 244, 245, 247);
+        var defaultAccent = isLight ? new ArgbColor(255, 0, 100, 250) : new ArgbColor(255, 37, 117, 240);
+
+        var bg         = ThemeSerializer.TryParseArgb(colors.Background, out var parsedBg) ? parsedBg : defaultBg;
+        var fg         = ThemeSerializer.TryParseArgb(colors.Foreground, out var parsedFg) ? parsedFg : defaultFg;
+        var accentSeed = ThemeSerializer.TryParseArgb(colors.Accent, out var parsedAccent) ? parsedAccent : defaultAccent;
+
+        var bgLch     = PerceptualColor.FromArgb(bg);
+        var isBgLight = bgLch.L > 0.5d;
+
+        // 1. 中性表面层（沿背景亮度轴阶梯展开，保持原色温）
+        var backgroundSurface        = bg;
+        var backgroundPanel          = bg;
+        var backgroundWindow         = bg;
+        var backgroundTabBar         = ShiftSurfaceLightness(bg, -0.025d);
+        var backgroundChrome         = ShiftSurfaceLightness(bg, -0.050d);
+        var backgroundWorkspace      = ShiftSurfaceLightness(bg, isBgLight ? -0.040d : -0.035d);
+        var backgroundWorkspaceStage = ShiftSurfaceLightness(bg, isBgLight ? -0.075d : -0.060d);
+        var backgroundMuted          = ShiftSurfaceLightness(bg, isBgLight ? -0.045d : +0.055d);
+        var interactionHover         = ShiftSurfaceLightness(bg, isBgLight ? -0.080d : +0.095d);
+        var interactionPressed       = ShiftSurfaceLightness(bg, isBgLight ? -0.115d : +0.135d);
+        var disabledSurface          = ShiftSurfaceLightness(bg, isBgLight ? -0.035d : +0.035d);
+
+        // 2. 分割线、边框与四级文字层级（OKLab 无色偏混合）
+        var divider        = PerceptualColor.BlendOklab(bg, fg, isBgLight ? 0.12d : 0.14d);
+        var borderDefault  = PerceptualColor.BlendOklab(bg, fg, isBgLight ? 0.16d : 0.18d);
+        var borderStrong   = PerceptualColor.BlendOklab(bg, fg, isBgLight ? 0.28d : 0.30d);
+        var borderEmphasis = PerceptualColor.BlendOklab(bg, fg, isBgLight ? 0.42d : 0.44d);
+        var borderDisabled = PerceptualColor.BlendOklab(bg, fg, 0.10d);
+
+        var textPrimary   = fg;
+        var textSecondary = PerceptualColor.BlendOklab(fg, bg, 0.30d);
+        var textTertiary  = PerceptualColor.BlendOklab(fg, bg, 0.48d);
+        var textDisabled  = PerceptualColor.BlendOklab(fg, bg, 0.62d);
+
+        // 3. 角色 A：实心 CTA 填色（保留饱满主色 + 高对比前后景）
+        var (accentDefault, accentFg) = PerceptualColor.EnsureReadableSolidAccent(accentSeed, 60.0d);
+        var accentHover               = DeriveInteractiveFill(accentDefault, accentFg, hover: true);
+        var accentPressed             = DeriveInteractiveFill(accentDefault, accentFg, hover: false);
+
+        // 4. 角色 B：柔和选中底（以轨道 BackgroundMuted 为参照）+ 细描边 + 独立高亮文字
+        var seedLch      = PerceptualColor.FromArgb(accentSeed);
+        var isMonochrome = seedLch.C < 0.03d;
+        ArgbColor accentSoft;
+        ArgbColor accentSoftHover;
+        ArgbColor accentSoftBorder;
+        if (isMonochrome)
+        {
+            accentSoft       = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.095d : 0.110d, 0.010d);
+            accentSoftHover  = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.135d : 0.155d, 0.010d);
+            accentSoftBorder = PerceptualColor.BlendOklab(backgroundMuted, fg, 0.36d);
+        }
+        else
+        {
+            accentSoft       = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.055d : 0.065d, 0.085d);
+            accentSoftHover  = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.095d : 0.105d, 0.100d);
+            accentSoftBorder = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.180d : 0.200d, 0.150d);
+        }
+
+        // 高亮文字同时在 AccentSoft 胶囊底与 BackgroundSurface 主面板底上满足可读性。
+        var accentText = PerceptualColor.AdjustLightnessForContrast(accentSeed, accentSoft, 62.0d);
+        if (Math.Abs(PerceptualColor.ComputeApcaLc(accentText, backgroundSurface)) < 58.0d)
+        {
+            accentText = PerceptualColor.AdjustLightnessForContrast(accentText, backgroundSurface, 60.0d);
+        }
+
+        // 5. 四态中性表面（空闲 / 悬停 / 按下 / 不可用）与实心强调色底上的反色嵌套元素色
+        var stateIdle             = PerceptualColor.BlendOklab(bg, fg, 0.04d);
+        var stateHover            = PerceptualColor.BlendOklab(bg, fg, 0.09d);
+        var statePressed          = PerceptualColor.BlendOklab(bg, fg, 0.13d);
+        var stateDisabled         = PerceptualColor.BlendOklab(bg, fg, 0.02d);
+        var accentOnSurfaceBadge  = new ArgbColor(51, accentFg.Red, accentFg.Green, accentFg.Blue);
+        var accentOnSurfaceBorder = new ArgbColor(89, accentFg.Red, accentFg.Green, accentFg.Blue);
+        var accentOnSurfaceRing   = new ArgbColor(166, accentFg.Red, accentFg.Green, accentFg.Blue);
 
         return new DerivedThemePalette(
-            Surface: surface,
-            AccentDefault: accent,
+            BackgroundWindow: backgroundWindow,
+            BackgroundPanel: backgroundPanel,
+            BackgroundSurface: backgroundSurface,
+            BackgroundWorkspace: backgroundWorkspace,
+            BackgroundWorkspaceStage: backgroundWorkspaceStage,
+            BackgroundChrome: backgroundChrome,
+            BackgroundTabBar: backgroundTabBar,
+            BackgroundMuted: backgroundMuted,
+            TextPrimary: textPrimary,
+            TextSecondary: textSecondary,
+            TextTertiary: textTertiary,
+            TextDisabled: textDisabled,
+            BorderDefault: borderDefault,
+            BorderStrong: borderStrong,
+            BorderEmphasis: borderEmphasis,
+            BorderDisabled: borderDisabled,
+            Divider: divider,
+            InteractionHover: interactionHover,
+            InteractionPressed: interactionPressed,
+            DisabledSurface: disabledSurface,
+            AccentDefault: accentDefault,
             AccentHover: accentHover,
             AccentPressed: accentPressed,
-            AccentSoft: soft,
-            AccentSoftHover: softHover,
-            AccentForeground: accentFg);
+            AccentForeground: accentFg,
+            AccentSoft: accentSoft,
+            AccentSoftHover: accentSoftHover,
+            AccentSoftBorder: accentSoftBorder,
+            AccentText: accentText,
+            StateIdle: stateIdle,
+            StateHover: stateHover,
+            StatePressed: statePressed,
+            StateDisabled: stateDisabled,
+            AccentOnSurfaceBadge: accentOnSurfaceBadge,
+            AccentOnSurfaceBorder: accentOnSurfaceBorder,
+            AccentOnSurfaceRing: accentOnSurfaceRing);
     }
 
-    private static ArgbColor ShiftLightness(ArgbColor color, double deltaL)
+    private static ArgbColor ShiftSurfaceLightness(ArgbColor color, double deltaL)
     {
         var lch = PerceptualColor.FromArgb(color);
-        return PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L + deltaL, 0.04, 0.96), lch.C, lch.H), color.Alpha);
+        return PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L + deltaL, 0.03d, 0.99d), lch.C, lch.H), color.Alpha);
+    }
+
+    private static ArgbColor DeriveInteractiveFill(ArgbColor accent, ArgbColor fg, bool hover)
+    {
+        var lch       = PerceptualColor.FromArgb(accent);
+        var isLightFg = PerceptualColor.FromArgb(fg).L > 0.5d;
+        double delta;
+        if (isLightFg)
+        {
+            // 极暗实心底（如曜石亮色 #18181B）微提亮；正常深/饱和底微压暗，确保白字始终锐利。
+            delta = lch.L < 0.30d
+                ? (hover ? +0.060d : +0.105d)
+                : (hover ? -0.045d : -0.085d);
+        }
+        else
+        {
+            // 浅色实心底（如曜石暗色 #E4E4E7 或琥珀暗色 #F2B749）：过亮时微压暗，否则 Hover 提亮保持高黑字对比度。
+            delta = lch.L > 0.85d
+                ? (hover ? -0.050d : -0.095d)
+                : (hover ? +0.040d : -0.035d);
+        }
+
+        var candidate = PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L + delta, 0.04d, 0.96d), lch.C, lch.H), accent.Alpha);
+        if (Math.Abs(PerceptualColor.ComputeApcaLc(fg, candidate)) >= 55.0d)
+        {
+            return candidate;
+        }
+
+        var opposite = PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L - delta, 0.04d, 0.96d), lch.C, lch.H), accent.Alpha);
+        return Math.Abs(PerceptualColor.ComputeApcaLc(fg, opposite)) >= Math.Abs(PerceptualColor.ComputeApcaLc(fg, candidate))
+            ? opposite
+            : candidate;
     }
 
     private ThemeDefinition? ResolveThemeById(string? id)
@@ -325,60 +370,11 @@ public sealed class ThemeService : IThemeService
             return null;
         }
 
-        return BuiltInThemes.All.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal))
-               ?? _userThemes.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal));
-    }
-
-    private void LoadUserThemes()
-    {
-        _userThemes.Clear();
-        if (string.IsNullOrWhiteSpace(_userThemesDirectory) || !Directory.Exists(_userThemesDirectory))
-        {
-            return;
-        }
-
-        foreach (var file in Directory.EnumerateFiles(_userThemesDirectory, "*.json").OrderBy(p => p, StringComparer.Ordinal))
-        {
-            try
-            {
-                var info = new FileInfo(file);
-                if (info.Length > ThemeSerializer.MaxFileSizeBytes)
-                {
-                    continue;
-                }
-
-                var result = ThemeSerializer.ParseAndValidate(File.ReadAllText(file), allowBuiltInPrefix: false);
-                if (result.Success && result.Theme is not null &&
-                    !_userThemes.Any(t => string.Equals(t.Id, result.Theme.Id, StringComparison.Ordinal)))
-                {
-                    _userThemes.Add(result.Theme with { Source = ThemeSourceKind.User });
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                Trace.WriteLine($"Skipped unreadable user theme '{file}': {exception.Message}");
-            }
-        }
-    }
-
-    private static ApplicationTheme? TryReadPreference(string? path) => Parse(TryReadText(path));
-
-    private static string? TryReadText(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            return null;
-        }
-
-        try
-        {
-            return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            Trace.WriteLine($"UI theme preference could not be read: {exception.Message}");
-            return null;
-        }
+        var trimmed = id.Trim();
+        return BuiltInThemes.All.FirstOrDefault(t => string.Equals(t.Id, trimmed, StringComparison.Ordinal))
+               ?? _configuration.Configuration.Appearance.CustomThemes
+                   .FirstOrDefault(t => string.Equals(t.Id, trimmed, StringComparison.Ordinal))
+                   ?.ToDefinition();
     }
 
     private void Apply()
@@ -389,7 +385,7 @@ public sealed class ThemeService : IThemeService
         }
 
         application.RequestedThemeVariant = Theme == ApplicationTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
-        var nextResources = BuildDynamicResourceDictionary(ActiveTheme, Theme);
+        var nextResources = BuildDynamicResourceDictionary(ActiveTheme);
         if (_appliedResources is not null)
         {
             application.Resources.MergedDictionaries.Remove(_appliedResources);
@@ -399,121 +395,238 @@ public sealed class ThemeService : IThemeService
         _appliedResources = nextResources;
     }
 
-    private static ResourceDictionary BuildDynamicResourceDictionary(ThemeDefinition theme, ApplicationTheme mode)
+    private static ResourceDictionary BuildDynamicResourceDictionary(ThemeDefinition theme)
+    {
+        var root = new ResourceDictionary();
+        root.ThemeDictionaries[ThemeVariant.Light] = BuildVariantResourceDictionary(theme, ApplicationTheme.Light);
+        root.ThemeDictionaries[ThemeVariant.Dark]  = BuildVariantResourceDictionary(theme, ApplicationTheme.Dark);
+        return root;
+    }
+
+    private static ResourceDictionary BuildVariantResourceDictionary(ThemeDefinition theme, ApplicationTheme mode)
     {
         var dict    = new ResourceDictionary();
-        var isLight = mode == ApplicationTheme.Light;
         var palette = BuildPalette(theme, mode);
 
         void SetBrush(string key, ArgbColor color) =>
             dict[key] = new SolidColorBrush(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
 
+        // 表面与层级背景
+        SetBrush("Brush.Background.Window", palette.BackgroundWindow);
+        SetBrush("Brush.Background.Panel", palette.BackgroundPanel);
+        SetBrush("Brush.Background.Surface", palette.BackgroundSurface);
+        SetBrush("Brush.Background.Workspace", palette.BackgroundWorkspace);
+        SetBrush("Brush.Background.WorkspaceStage", palette.BackgroundWorkspaceStage);
+        SetBrush("Brush.Background.Chrome", palette.BackgroundChrome);
+        SetBrush("Brush.Background.TabBar", palette.BackgroundTabBar);
+        SetBrush("Brush.Background.Muted", palette.BackgroundMuted);
+        SetBrush("Brush.Disabled.Surface", palette.DisabledSurface);
+        SetBrush("Brush.Interaction.Hover", palette.InteractionHover);
+        SetBrush("Brush.Interaction.Pressed", palette.InteractionPressed);
+        SetBrush("Brush.Chrome.Hover", palette.InteractionHover);
+        SetBrush("Brush.Chrome.Pressed", palette.InteractionPressed);
+
+        // 文字与边框
+        SetBrush("Brush.Text.Primary", palette.TextPrimary);
+        SetBrush("Brush.Text.Secondary", palette.TextSecondary);
+        SetBrush("Brush.Text.Tertiary", palette.TextTertiary);
+        SetBrush("Brush.Text.Disabled", palette.TextDisabled);
+        SetBrush("Brush.Border.Default", palette.BorderDefault);
+        SetBrush("Brush.Border.Strong", palette.BorderStrong);
+        SetBrush("Brush.Border.Window", palette.BorderDefault);
+        SetBrush("Brush.Border.Emphasis", palette.BorderEmphasis);
+        SetBrush("Brush.Border.Disabled", palette.BorderDisabled);
+        SetBrush("Brush.Divider", palette.Divider);
+
+        // 双角色强调色与选中语义
         SetBrush("Brush.Accent.Default", palette.AccentDefault);
         SetBrush("Brush.Accent.Hover", palette.AccentHover);
         SetBrush("Brush.Accent.Pressed", palette.AccentPressed);
+        SetBrush("Brush.Accent.Foreground", palette.AccentForeground);
         SetBrush("Brush.Accent.Soft", palette.AccentSoft);
         SetBrush("Brush.Accent.SoftHover", palette.AccentSoftHover);
-        SetBrush("Brush.Accent.Foreground", palette.AccentForeground);
+        SetBrush("Brush.Accent.SoftBorder", palette.AccentSoftBorder);
+        SetBrush("Brush.Accent.Text", palette.AccentText);
+        SetBrush("Brush.Accent.OnSurfaceBadge", palette.AccentOnSurfaceBadge);
+        SetBrush("Brush.Accent.OnSurfaceBorder", palette.AccentOnSurfaceBorder);
+        SetBrush("Brush.Accent.OnSurfaceRing", palette.AccentOnSurfaceRing);
+        SetBrush("Brush.State.Idle", palette.StateIdle);
+        SetBrush("Brush.State.Hover", palette.StateHover);
+        SetBrush("Brush.State.Pressed", palette.StatePressed);
+        SetBrush("Brush.State.Disabled", palette.StateDisabled);
         SetBrush("Brush.Selection.Border", palette.AccentDefault);
         SetBrush("Brush.Selection.Surface", palette.AccentSoft);
         SetBrush("Brush.Interaction.Focus", palette.AccentSoft);
 
-        // 同步覆盖 Semi 主色系列，避免原生控件悬停或选中时回退到科技蓝。
+        // 覆盖 Semi 全局主色与控件专属资源键，确保原生控件无默认蓝残留。
         SetBrush("SemiColorPrimary", palette.AccentDefault);
         SetBrush("SemiColorPrimaryPointerover", palette.AccentHover);
         SetBrush("SemiColorPrimaryActive", palette.AccentPressed);
         SetBrush("SemiColorPrimaryLight", palette.AccentSoft);
         SetBrush("SemiColorPrimaryLightPointerover", palette.AccentSoftHover);
         SetBrush("SemiColorPrimaryLightActive", palette.AccentSoftHover);
+        SetBrush("SemiColorLink", palette.AccentText);
+        SetBrush("SemiColorLinkPointerover", palette.AccentText);
+        SetBrush("SemiColorLinkPressed", palette.AccentDefault);
+        SetBrush("SemiColorLinkVisited", palette.AccentText);
+        SetBrush("SemiColorFocusBorder", palette.AccentDefault);
 
-        var surfaces = isLight ? theme.Surfaces?.Light : theme.Surfaces?.Dark;
-        if (surfaces is not null)
-        {
-            void TrySetSurface(string key, string? hex)
-            {
-                if (ThemeSerializer.TryParseArgb(hex, out var argb))
-                {
-                    SetBrush(key, argb);
-                }
-            }
+        // Solid / Default Button
+        SetBrush("ButtonSolidForeground", palette.AccentForeground);
+        SetBrush("ButtonSolidPrimaryBackground", palette.AccentDefault);
+        SetBrush("ButtonSolidPrimaryBorderBrush", palette.AccentDefault);
+        SetBrush("ButtonSolidPrimaryPointeroverBackground", palette.AccentHover);
+        SetBrush("ButtonSolidPrimaryPointeroverBorderBrush", palette.AccentHover);
+        SetBrush("ButtonSolidPrimaryPressedBackground", palette.AccentPressed);
+        SetBrush("ButtonSolidPrimaryPressedBorderBrush", palette.AccentPressed);
+        SetBrush("ButtonSolidPrimaryPressedForeground", palette.AccentForeground);
+        SetBrush("ButtonSolidDisabledBackground", palette.DisabledSurface);
+        SetBrush("ButtonSolidDisabledBorderBrush", palette.BorderDisabled);
+        SetBrush("ButtonSolidDisabledForeground", palette.TextDisabled);
+        SetBrush("ButtonDefaultPrimaryForeground", palette.AccentText);
 
-            TrySetSurface("Brush.Background.Window", surfaces.Window);
-            TrySetSurface("Brush.Background.Panel", surfaces.Panel);
-            TrySetSurface("Brush.Background.Surface", surfaces.Surface);
-            TrySetSurface("Brush.Background.Workspace", surfaces.Workspace);
-            TrySetSurface("Brush.Background.WorkspaceStage", surfaces.WorkspaceStage);
-            TrySetSurface("Brush.Background.Chrome", surfaces.Chrome);
-            TrySetSurface("Brush.Background.TabBar", surfaces.TabBar);
-        }
+        // CheckBox
+        SetBrush("CheckBoxCheckedDefaultBackground", palette.AccentDefault);
+        SetBrush("CheckBoxCheckedDefaultBorderBrush", palette.AccentDefault);
+        SetBrush("CheckBoxCheckedPointeroverBackground", palette.AccentHover);
+        SetBrush("CheckBoxCheckedPointeroverBorderBrush", palette.AccentHover);
+        SetBrush("CheckBoxCheckedPressedBackground", palette.AccentPressed);
+        SetBrush("CheckBoxCheckedPressedBorderBrush", palette.AccentPressed);
+        SetBrush("CheckBoxGlyphFill", palette.AccentForeground);
+        SetBrush("CheckBoxPointeroverBorderBrush", palette.AccentDefault);
+        SetBrush("CheckBoxPressedBorderBrush", palette.AccentPressed);
+        SetBrush("CheckBoxDefaultBorderBrush", palette.BorderStrong);
+        SetBrush("CheckBoxDefaultDisabledBackground", palette.DisabledSurface);
+        SetBrush("CheckBoxDefaultDisabledBorderBrush", palette.BorderDisabled);
+        SetBrush("CheckBoxCheckedDisabledBackground", palette.DisabledSurface);
+        SetBrush("CheckBoxCheckedDisabledBorderBrush", palette.BorderDisabled);
+        SetBrush("CheckBoxDisabledForeground", palette.TextDisabled);
+        SetBrush("CheckBoxForeground", palette.TextPrimary);
 
-        var tokenOverrides = isLight ? theme.Tokens?.Light : theme.Tokens?.Dark;
-        if (tokenOverrides is not null)
-        {
-            foreach (var (key, hex) in tokenOverrides)
-            {
-                if (ThemeSerializer.AllowedTokenKeys.Contains(key) &&
-                    ThemeSerializer.TryParseArgb(hex, out var argb))
-                {
-                    SetBrush(key, argb);
-                }
-            }
-        }
+        // TabItem
+        SetBrush("TabItemLinePipeSelectedBackground", palette.AccentDefault);
+        SetBrush("TabItemLinePipeBackground", palette.Divider);
+        SetBrush("TabItemLinePipePointeroverBorderBrush", palette.AccentSoftBorder);
+        SetBrush("TabItemLinePipePressedBorderBrush", palette.AccentDefault);
+        SetBrush("TabItemLineHeaderForeground", palette.TextSecondary);
+        SetBrush("TabItemLineHeaderPointeroverForeground", palette.TextPrimary);
+        SetBrush("TabItemLineHeaderSelectedForeground", palette.TextPrimary);
+        SetBrush("TabItemIconSelectedForeground", palette.AccentText);
+        SetBrush("TabItemButtonHeaderSelectedForeground", palette.AccentText);
+        SetBrush("TabItemButtonHeaderSelectedBackground", palette.AccentSoft);
+        SetBrush("TabItemHeaderDisabledForeground", palette.TextDisabled);
 
-        if (theme.Metrics is { } metrics)
-        {
-            if (metrics.RadiusControl.HasValue)
-            {
-                var r = new CornerRadius(metrics.RadiusControl.Value);
-                dict["Radius.Control"]               = r;
-                dict["ButtonCornerRadius"]           = r;
-                dict["TextBoxDefaultCornerRadius"]   = r;
-                dict["ComboBoxSelectorCornerRadius"] = r;
-                dict["NumericUpDownCornerRadius"]    = r;
-            }
+        // Slider
+        SetBrush("SliderTrackForeground", palette.AccentDefault);
+        SetBrush("SliderTrackBackground", palette.BackgroundMuted);
+        SetBrush("SliderThumbBackground", palette.BackgroundSurface);
+        SetBrush("SliderThumbBorderBrush", palette.AccentDefault);
+        SetBrush("SliderThumbPointeroverBorderBrush", palette.AccentHover);
+        SetBrush("SliderThumbPressedBorderBrush", palette.AccentPressed);
+        SetBrush("SliderTrackDisabledForeground", palette.TextDisabled);
+        SetBrush("SliderTrackDisabledBackground", palette.DisabledSurface);
+        SetBrush("SliderThumbDisabledBorderBrush", palette.BorderDisabled);
+        SetBrush("SliderTickForeground", palette.TextTertiary);
 
-            if (metrics.RadiusLarge.HasValue)
-            {
-                dict["Radius.Large"] = new CornerRadius(metrics.RadiusLarge.Value);
-            }
+        // ToggleSwitch（不覆盖 ToggleSwitchIndicatorBackground，保留白色滑块在未开启灰轨下的清晰对比）
+        SetBrush("ToggleSwitchContainerCheckedDefaultBackground", palette.AccentDefault);
+        SetBrush("ToggleSwitchContainerCheckedPointeroverBackground", palette.AccentHover);
+        SetBrush("ToggleSwitchContainerCheckedPressedBackground", palette.AccentPressed);
+        SetBrush("ToggleSwitchContainerCheckedForeground", palette.AccentForeground);
+        SetBrush("ToggleSwitchContainerCheckedDisabledBackground", palette.DisabledSurface);
+        SetBrush("ToggleSwitchContainerUnCheckedDefaultBackground", palette.BackgroundMuted);
+        SetBrush("ToggleSwitchContainerUnCheckedPointeroverBackground", palette.InteractionHover);
+        SetBrush("ToggleSwitchContainerUnCheckedPressedBackground", palette.InteractionPressed);
+        SetBrush("ToggleSwitchContainerUnCheckedDisabledBackground", palette.DisabledSurface);
+        SetBrush("ToggleSwitchContainerUnCheckedDisabledBorderBrush", palette.BorderDisabled);
 
-            if (metrics.ControlHeight.HasValue)
-            {
-                dict["Control.Standard"] = metrics.ControlHeight.Value;
-            }
-        }
+        // ProgressBar
+        SetBrush("ProgressBarPrimaryForeground", palette.AccentDefault);
+        SetBrush("ProgressBarIndicatorBrush", palette.AccentDefault);
+        SetBrush("ProgressBarBackground", palette.BackgroundMuted);
+        SetBrush("ProgressBarTextForeground", palette.TextPrimary);
+
+        // HyperlinkButton
+        SetBrush("HyperlinkButtonForeground", palette.AccentText);
+        SetBrush("HyperlinkButtonPointeroverForeground", palette.AccentText);
+        SetBrush("HyperlinkButtonPressedForeground", palette.AccentDefault);
+        SetBrush("HyperlinkButtonVisitedForeground", palette.AccentText);
+        SetBrush("HyperlinkButtonDisabledForeground", palette.TextDisabled);
+
+        // RadioButton
+        SetBrush("RadioButtonCheckIconDefaultBackground", palette.AccentDefault);
+        SetBrush("RadioButtonCheckIconDefaultBorderBrush", palette.AccentDefault);
+        SetBrush("RadioButtonCheckIconPointeroverBackground", palette.AccentHover);
+        SetBrush("RadioButtonCheckIconPointeroverBorderBrush", palette.AccentHover);
+        SetBrush("RadioButtonCheckIconPressedBackground", palette.AccentPressed);
+        SetBrush("RadioButtonCheckIconPressedBorderBrush", palette.AccentPressed);
+        SetBrush("RadioButtonCheckGlyphFill", palette.AccentForeground);
+        SetBrush("RadioButtonButtonCheckedBackground", palette.AccentDefault);
+        SetBrush("RadioButtonButtonCheckedForeground", palette.AccentForeground);
+        SetBrush("RadioButtonForeground", palette.TextPrimary);
+        SetBrush("RadioButtonDisabledForeground", palette.TextDisabled);
+
+        // TextBox / ComboBox / ListBox 焦点与选区及弹层/下拉图标别名
+        SetBrush("TextBoxFocusBorderBrush", palette.AccentDefault);
+        SetBrush("TextBoxSelectionBackground", palette.AccentSoft);
+        SetBrush("TextBoxSelectionForeground", palette.TextPrimary);
+        SetBrush("ComboBoxSelectorFocusBorderBrush", palette.AccentDefault);
+        SetBrush("ComboBoxSelectorBorderedFocusBorderBrush", palette.AccentDefault);
+        SetBrush("ComboBoxItemSelectedBackground", palette.AccentSoft);
+        SetBrush("ComboBoxItemSelectedPointeroverBackground", palette.AccentSoftHover);
+        SetBrush("ComboBoxItemSelectedForeground", palette.AccentText);
+        SetBrush("ComboBoxIconDefaultForeground", palette.TextSecondary);
+        SetBrush("ComboBoxIconPointeroverForeground", palette.TextPrimary);
+        SetBrush("ComboBoxIconPressedForeground", palette.TextPrimary);
+        SetBrush("ComboBoxIconFocusForeground", palette.TextPrimary);
+        SetBrush("ComboBoxIconDisabledForeground", palette.TextDisabled);
+        SetBrush("ComboBoxPopupBorderBrush", palette.BorderDefault);
+        SetBrush("FlyoutBorderBrush", palette.BorderDefault);
+        SetBrush("MenuFlyoutBorderBrush", palette.BorderDefault);
+        SetBrush("ListBoxItemSelectedBackground", palette.AccentSoft);
+        SetBrush("ListBoxItemSelectedPointeroverBackground", palette.AccentSoftHover);
+        SetBrush("ListBoxItemSelectedForeground", palette.AccentText);
 
         return dict;
-    }
-
-    private void SavePreference() =>
-        WritePreference(_preferencePath, Theme == ApplicationTheme.Dark ? "dark" : "light", "UI theme preference");
-
-    private void SavePresetPreference() =>
-        WritePreference(_presetPreferencePath, ActiveTheme.Id, "UI theme preset preference");
-
-    private static void WritePreference(string? path, string value, string label)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            return;
-        }
-
-        try
-        {
-            LegacyApplicationDataMigration.WriteAtomic(path, value, overwrite: true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            Trace.WriteLine($"{label} could not be saved: {exception.Message}");
-        }
     }
 }
 
 public readonly record struct DerivedThemePalette(
-    ArgbColor Surface,
+    ArgbColor BackgroundWindow,
+    ArgbColor BackgroundPanel,
+    ArgbColor BackgroundSurface,
+    ArgbColor BackgroundWorkspace,
+    ArgbColor BackgroundWorkspaceStage,
+    ArgbColor BackgroundChrome,
+    ArgbColor BackgroundTabBar,
+    ArgbColor BackgroundMuted,
+    ArgbColor TextPrimary,
+    ArgbColor TextSecondary,
+    ArgbColor TextTertiary,
+    ArgbColor TextDisabled,
+    ArgbColor BorderDefault,
+    ArgbColor BorderStrong,
+    ArgbColor BorderEmphasis,
+    ArgbColor BorderDisabled,
+    ArgbColor Divider,
+    ArgbColor InteractionHover,
+    ArgbColor InteractionPressed,
+    ArgbColor DisabledSurface,
     ArgbColor AccentDefault,
     ArgbColor AccentHover,
     ArgbColor AccentPressed,
+    ArgbColor AccentForeground,
     ArgbColor AccentSoft,
     ArgbColor AccentSoftHover,
-    ArgbColor AccentForeground);
+    ArgbColor AccentSoftBorder,
+    ArgbColor AccentText,
+    ArgbColor StateIdle,
+    ArgbColor StateHover,
+    ArgbColor StatePressed,
+    ArgbColor StateDisabled,
+    ArgbColor AccentOnSurfaceBadge,
+    ArgbColor AccentOnSurfaceBorder,
+    ArgbColor AccentOnSurfaceRing)
+{
+    public ArgbColor Surface => BackgroundSurface;
+}

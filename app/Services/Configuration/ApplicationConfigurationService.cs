@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Exporting;
+using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Exporting;
 
 namespace Parergon.App.Services.Configuration;
@@ -136,6 +138,196 @@ public sealed class ApplicationConfigurationService
     public void SetSkipExportDialog(bool skip)
     {
         UpdateExport(current => current with { SkipExportDialog = skip });
+    }
+
+    /// <summary>原子更新外观明暗模式至 settings.json appearance 节点。</summary>
+    public void SetAppearanceMode(ApplicationTheme mode)
+    {
+        if (!Enum.IsDefined(mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mode));
+        }
+
+        UpdateAppearance(current => current with { Mode = mode });
+    }
+
+    /// <summary>原子更新当前激活的主题 ID 至 settings.json appearance 节点。</summary>
+    public void SetActiveThemeId(string themeId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(themeId);
+        var normalizedId = themeId.Trim();
+        UpdateAppearance(current => current with { ActiveThemeId = normalizedId });
+    }
+
+    /// <summary>在校验通过后原子写入或更新自定义三色主题至 settings.json。</summary>
+    public void UpsertCustomTheme(ThemeDefinition theme, bool activate)
+    {
+        ArgumentNullException.ThrowIfNull(theme);
+        var validation = ThemeSerializer.Validate(theme, allowBuiltInPrefix: false);
+        if (!validation.IsValid)
+        {
+            throw new InvalidOperationException(string.Join(" ", validation.Errors));
+        }
+
+        var stored = StoredCustomTheme.FromDefinition(theme);
+        UpdateAppearance(current =>
+        {
+            var list  = current.CustomThemes.ToList();
+            var index = list.FindIndex(item => string.Equals(item.Id, stored.Id, StringComparison.Ordinal));
+            if (index >= 0)
+            {
+                list[index] = stored;
+            }
+            else
+            {
+                if (list.Count >= AppearanceConfiguration.MaxCustomThemes)
+                {
+                    throw new InvalidOperationException(
+                        $"Cannot store more than {AppearanceConfiguration.MaxCustomThemes} custom themes.");
+                }
+
+                list.Add(stored);
+            }
+
+            return current with
+            {
+                CustomThemes  = list.AsReadOnly(),
+                ActiveThemeId = activate ? stored.Id : current.ActiveThemeId,
+            };
+        });
+    }
+
+    /// <summary>从 settings.json 删除指定自定义主题，必要时回退当前激活主题。</summary>
+    public bool RemoveCustomTheme(string themeId, string fallbackThemeId)
+    {
+        if (string.IsNullOrWhiteSpace(themeId))
+        {
+            return false;
+        }
+
+        var normalizedId = themeId.Trim();
+        var removed      = false;
+        UpdateAppearance(current =>
+        {
+            var list  = current.CustomThemes.ToList();
+            var index = list.FindIndex(item => string.Equals(item.Id, normalizedId, StringComparison.Ordinal));
+            if (index < 0)
+            {
+                return current;
+            }
+
+            removed = true;
+            list.RemoveAt(index);
+            var nextActive = string.Equals(current.ActiveThemeId, normalizedId, StringComparison.Ordinal)
+                ? fallbackThemeId
+                : current.ActiveThemeId;
+            return current with
+            {
+                CustomThemes  = list.AsReadOnly(),
+                ActiveThemeId = nextActive,
+            };
+        });
+        return removed;
+    }
+
+    /// <summary>将外观模式与激活主题恢复为默认值（保留用户已导入主题）。</summary>
+    public void ResetAppearance()
+    {
+        UpdateAppearance(current => current with
+        {
+            Mode          = _defaults.Appearance.Mode,
+            ActiveThemeId = _defaults.Appearance.ActiveThemeId,
+        });
+    }
+
+    private void UpdateAppearance(Func<AppearanceConfiguration, AppearanceConfiguration> transform)
+    {
+        lock (_sync)
+        {
+            var current        = Configuration.Appearance;
+            var nextAppearance = transform(current);
+            if (AppearanceEquals(current, nextAppearance))
+            {
+                return;
+            }
+
+            var nextOverrides = (JsonObject)_userOverrides.DeepClone();
+            var appearance    = BuildAppearanceOverrides(nextAppearance, _defaults.Appearance);
+            if (appearance.Count == 0)
+            {
+                nextOverrides.Remove("appearance");
+            }
+            else
+            {
+                nextOverrides["appearance"] = appearance;
+            }
+
+            nextOverrides["schemaVersion"] = 1;
+            Save(nextOverrides);
+            _userOverrides = nextOverrides;
+            Configuration  = Configuration with { Appearance = nextAppearance };
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static bool AppearanceEquals(AppearanceConfiguration left, AppearanceConfiguration right) =>
+        left.Mode == right.Mode &&
+        string.Equals(left.ActiveThemeId, right.ActiveThemeId, StringComparison.Ordinal) &&
+        left.CustomThemes.SequenceEqual(right.CustomThemes);
+
+    private static JsonObject BuildAppearanceOverrides(AppearanceConfiguration next, AppearanceConfiguration defaults)
+    {
+        var appearance = new JsonObject();
+        if (next.Mode != defaults.Mode)
+        {
+            appearance["mode"] = JsonSerializer.SerializeToNode(next.Mode, JsonOptions);
+        }
+
+        if (!string.Equals(next.ActiveThemeId, defaults.ActiveThemeId, StringComparison.Ordinal))
+        {
+            appearance["activeThemeId"] = next.ActiveThemeId;
+        }
+
+        if (!next.CustomThemes.SequenceEqual(defaults.CustomThemes))
+        {
+            var array = new JsonArray();
+            foreach (var theme in next.CustomThemes)
+            {
+                var node = new JsonObject
+                {
+                    ["id"]   = theme.Id,
+                    ["name"] = theme.Name,
+                };
+                if (!string.IsNullOrWhiteSpace(theme.Author))
+                {
+                    node["author"] = theme.Author;
+                }
+
+                if (!string.IsNullOrWhiteSpace(theme.Description))
+                {
+                    node["description"] = theme.Description;
+                }
+
+                node["light"] = new JsonObject
+                {
+                    ["accent"]     = theme.Light.Accent,
+                    ["background"] = theme.Light.Background,
+                    ["foreground"] = theme.Light.Foreground,
+                };
+                node["dark"] = new JsonObject
+                {
+                    ["accent"]     = theme.Dark.Accent,
+                    ["background"] = theme.Dark.Background,
+                    ["foreground"] = theme.Dark.Foreground,
+                };
+                array.Add(node);
+            }
+
+            appearance["customThemes"] = array;
+        }
+
+        return appearance;
     }
 
     private void UpdateExport(Func<ExportConfiguration, ExportConfiguration> transform)
@@ -363,6 +555,49 @@ public sealed class ApplicationConfigurationService
             || !OutputPathPlanner.IsValidFileNameSuffix(configuration.Export.OutputSuffix))
         {
             throw new JsonException("Configuration export.outputSuffix is invalid.");
+        }
+
+        ValidateAppearance(configuration.Appearance);
+    }
+
+    private static void ValidateAppearance(AppearanceConfiguration appearance)
+    {
+        if (!Enum.IsDefined(appearance.Mode))
+        {
+            throw new JsonException("Configuration appearance.mode is invalid.");
+        }
+
+        if (string.IsNullOrWhiteSpace(appearance.ActiveThemeId))
+        {
+            throw new JsonException("Configuration appearance.activeThemeId must not be empty.");
+        }
+
+        if (appearance.CustomThemes.Count > AppearanceConfiguration.MaxCustomThemes)
+        {
+            throw new JsonException(
+                $"Configuration appearance.customThemes exceeds limit of {AppearanceConfiguration.MaxCustomThemes}.");
+        }
+
+        var seenIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var theme in appearance.CustomThemes)
+        {
+            if (theme is null || theme.Light is null || theme.Dark is null)
+            {
+                throw new JsonException("Configuration appearance.customThemes contains an incomplete theme.");
+            }
+
+            var validation = ThemeSerializer.Validate(theme.ToDefinition(), allowBuiltInPrefix: false);
+            if (!validation.IsValid)
+            {
+                throw new JsonException(
+                    "Configuration appearance.customThemes contains an invalid theme: " +
+                    string.Join(" ", validation.Errors));
+            }
+
+            if (!seenIds.Add(theme.Id.Trim()))
+            {
+                throw new JsonException($"Configuration appearance.customThemes contains duplicate id '{theme.Id}'.");
+            }
         }
     }
 

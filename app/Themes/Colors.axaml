@@ -2,8 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
         <ResourceDictionary>
-            <!-- Each variant resolves its Semi aliases against the same variant, so
-                 dynamic consumers follow runtime theme switches. -->
+            <!-- 默认主题为 Classic Blue（Semi 蓝）；运行时由 ThemeService 通过 OKLCH+APCA 动态覆盖全套资源。 -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <StaticResource x:Key="Brush.Background.Window" ResourceKey="SemiColorTertiaryLight" />
@@ -21,18 +20,27 @@
                     <StaticResource x:Key="Brush.Border.Emphasis" ResourceKey="SemiGrey4" />
                     <StaticResource x:Key="Brush.Divider" ResourceKey="SemiGrey2" />
                     <StaticResource x:Key="Brush.Border.Disabled" ResourceKey="SemiColorDisabledBorder" />
-                    <SolidColorBrush x:Key="Brush.Accent.Default" Color="#18181B" />
-                    <SolidColorBrush x:Key="Brush.Accent.Hover" Color="#2E2E34" />
-                    <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="#3F3F46" />
-                    <SolidColorBrush x:Key="Brush.Accent.Soft" Color="#E4E5E9" />
-                    <SolidColorBrush x:Key="Brush.Accent.SoftHover" Color="#D8DADF" />
+                    <SolidColorBrush x:Key="Brush.Accent.Default" Color="#0064FA" />
+                    <SolidColorBrush x:Key="Brush.Accent.Hover" Color="#0055D6" />
+                    <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="#0047B3" />
+                    <SolidColorBrush x:Key="Brush.Accent.Soft" Color="#DCEAFF" />
+                    <SolidColorBrush x:Key="Brush.Accent.SoftHover" Color="#C9DEFF" />
+                    <SolidColorBrush x:Key="Brush.Accent.SoftBorder" Color="#96BFFF" />
+                    <SolidColorBrush x:Key="Brush.Accent.Text" Color="#0053D1" />
                     <SolidColorBrush x:Key="Brush.Accent.Foreground" Color="#F8FAFC" />
-                    <SolidColorBrush x:Key="Brush.Selection.Border" Color="#18181B" />
-                    <SolidColorBrush x:Key="Brush.Selection.Surface" Color="#E4E5E9" />
+                    <SolidColorBrush x:Key="Brush.Accent.OnSurfaceBadge" Color="#33F8FAFC" />
+                    <SolidColorBrush x:Key="Brush.Accent.OnSurfaceBorder" Color="#59F8FAFC" />
+                    <SolidColorBrush x:Key="Brush.Accent.OnSurfaceRing" Color="#A6F8FAFC" />
+                    <SolidColorBrush x:Key="Brush.State.Idle" Color="#F5F6F7" />
+                    <SolidColorBrush x:Key="Brush.State.Hover" Color="#EAECEF" />
+                    <SolidColorBrush x:Key="Brush.State.Pressed" Color="#DFE2E6" />
+                    <SolidColorBrush x:Key="Brush.State.Disabled" Color="#FAFAFB" />
+                    <SolidColorBrush x:Key="Brush.Selection.Border" Color="#0064FA" />
+                    <SolidColorBrush x:Key="Brush.Selection.Surface" Color="#DCEAFF" />
                     <StaticResource x:Key="Brush.Disabled.Surface" ResourceKey="SemiColorDisabledFill" />
                     <StaticResource x:Key="Brush.Interaction.Hover" ResourceKey="SemiColorFill0" />
                     <StaticResource x:Key="Brush.Interaction.Pressed" ResourceKey="SemiColorFill1" />
-                    <SolidColorBrush x:Key="Brush.Interaction.Focus" Color="#E4E5E9" />
+                    <SolidColorBrush x:Key="Brush.Interaction.Focus" Color="#DCEAFF" />
                     <StaticResource x:Key="Brush.Status.Success" ResourceKey="SemiColorSuccess" />
                     <StaticResource x:Key="Brush.Status.Warning" ResourceKey="SemiColorWarning" />
                     <StaticResource x:Key="Brush.Status.Error" ResourceKey="SemiColorDanger" />
@@ -83,17 +91,27 @@
                     <StaticResource x:Key="Brush.Border.Emphasis" ResourceKey="SemiGrey4" />
                     <StaticResource x:Key="Brush.Divider" ResourceKey="SemiColorBorder" />
                     <StaticResource x:Key="Brush.Border.Disabled" ResourceKey="SemiColorDisabledBorder" />
-                    <SolidColorBrush x:Key="Brush.Accent.Default" Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="Brush.Accent.Hover" Color="#D4D4D8" />
-                    <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="#B8B8BF" />
-                    <SolidColorBrush x:Key="Brush.Accent.Soft" Color="#373940" />
-                    <SolidColorBrush x:Key="Brush.Accent.SoftHover" Color="#444750" />
-                    <SolidColorBrush x:Key="Brush.Selection.Border" Color="#E4E4E7" />
-                    <SolidColorBrush x:Key="Brush.Selection.Surface" Color="#373940" />
+                    <SolidColorBrush x:Key="Brush.Accent.Default" Color="#2575F0" />
+                    <SolidColorBrush x:Key="Brush.Accent.Hover" Color="#1B66D9" />
+                    <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="#1456BD" />
+                    <SolidColorBrush x:Key="Brush.Accent.Soft" Color="#223554" />
+                    <SolidColorBrush x:Key="Brush.Accent.SoftHover" Color="#29426B" />
+                    <SolidColorBrush x:Key="Brush.Accent.SoftBorder" Color="#3C6AB0" />
+                    <SolidColorBrush x:Key="Brush.Accent.Text" Color="#6BB2FF" />
+                    <SolidColorBrush x:Key="Brush.Accent.Foreground" Color="#F8FAFC" />
+                    <SolidColorBrush x:Key="Brush.Accent.OnSurfaceBadge" Color="#33F8FAFC" />
+                    <SolidColorBrush x:Key="Brush.Accent.OnSurfaceBorder" Color="#59F8FAFC" />
+                    <SolidColorBrush x:Key="Brush.Accent.OnSurfaceRing" Color="#A6F8FAFC" />
+                    <SolidColorBrush x:Key="Brush.State.Idle" Color="#2C2D33" />
+                    <SolidColorBrush x:Key="Brush.State.Hover" Color="#363840" />
+                    <SolidColorBrush x:Key="Brush.State.Pressed" Color="#40424B" />
+                    <SolidColorBrush x:Key="Brush.State.Disabled" Color="#27282E" />
+                    <SolidColorBrush x:Key="Brush.Selection.Border" Color="#2575F0" />
+                    <SolidColorBrush x:Key="Brush.Selection.Surface" Color="#223554" />
                     <StaticResource x:Key="Brush.Disabled.Surface" ResourceKey="SemiColorDisabledFill" />
                     <StaticResource x:Key="Brush.Interaction.Hover" ResourceKey="SemiColorFill0" />
                     <StaticResource x:Key="Brush.Interaction.Pressed" ResourceKey="SemiColorFill1" />
-                    <SolidColorBrush x:Key="Brush.Interaction.Focus" Color="#373940" />
+                    <SolidColorBrush x:Key="Brush.Interaction.Focus" Color="#223554" />
                     <StaticResource x:Key="Brush.Status.Success" ResourceKey="SemiColorSuccess" />
                     <StaticResource x:Key="Brush.Status.Warning" ResourceKey="SemiColorWarning" />
                     <StaticResource x:Key="Brush.Status.Error" ResourceKey="SemiColorDanger" />
@@ -122,12 +140,11 @@
                     <StaticResource x:Key="FlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
                     <StaticResource x:Key="MenuFlyoutBorderBrush" ResourceKey="Brush.Border.Default" />
 
-                    <!-- 曜石单色暗色主题下亮铂灰主按钮配深炭黑字保持高对比。 -->
-                    <SolidColorBrush x:Key="Brush.Accent.Foreground" Color="#18181B" />
-                    <SolidColorBrush x:Key="Brush.Background.Chrome" Color="#141417" />
-                    <SolidColorBrush x:Key="Brush.Background.TabBar" Color="#1B1B1F" />
-                    <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#1A1A1D" />
-                    <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#141417" />
+                    <!-- Hue-free dark greys keep photo borders and watermarks color-accurate. -->
+                    <SolidColorBrush x:Key="Brush.Background.Chrome" Color="#18191D" />
+                    <SolidColorBrush x:Key="Brush.Background.TabBar" Color="#1E1F24" />
+                    <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#1B1C20" />
+                    <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#15161A" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 

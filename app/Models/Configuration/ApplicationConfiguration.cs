@@ -1,5 +1,7 @@
+using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Native;
+using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Exporting;
 
 namespace Parergon.App.Models.Configuration;
@@ -20,6 +22,12 @@ public sealed record ApplicationConfiguration
     } = new();
 
     public ExportConfiguration Export
+    {
+        get;
+        init;
+    } = new();
+
+    public AppearanceConfiguration Appearance
     {
         get;
         init;
@@ -71,5 +79,66 @@ public sealed record ExportConfiguration
     {
         get;
         init;
+    }
+}
+
+/// <summary>持久化至 settings.json 的外观配置与用户导入的三色主题。</summary>
+public sealed record AppearanceConfiguration
+{
+    public const int MaxCustomThemes = 50;
+
+    public ApplicationTheme Mode
+    {
+        get;
+        init;
+    } = ApplicationTheme.Dark;
+
+    public string ActiveThemeId
+    {
+        get;
+        init;
+    } = BuiltInThemes.DefaultThemeId;
+
+    public IReadOnlyList<StoredCustomTheme> CustomThemes
+    {
+        get;
+        init;
+    } = [];
+}
+
+/// <summary>存储在 settings.json appearance.customThemes 中的单个用户三色主题。</summary>
+public sealed record StoredCustomTheme
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public string? Author { get; init; }
+    public string? Description { get; init; }
+    public required ThemeColorSet Light { get; init; }
+    public required ThemeColorSet Dark { get; init; }
+
+    public ThemeDefinition ToDefinition() => new()
+    {
+        FormatVersion = ThemeSerializer.CurrentFormatVersion,
+        Id            = Id,
+        Name          = Name,
+        Author        = Author,
+        Description   = Description,
+        Source        = ThemeSourceKind.User,
+        Light         = Light,
+        Dark          = Dark,
+    };
+
+    public static StoredCustomTheme FromDefinition(ThemeDefinition definition)
+    {
+        var normalized = ThemeSerializer.Normalize(definition);
+        return new StoredCustomTheme
+        {
+            Id          = normalized.Id,
+            Name        = normalized.Name,
+            Author      = normalized.Author,
+            Description = normalized.Description,
+            Light       = normalized.Light,
+            Dark        = normalized.Dark,
+        };
     }
 }
