@@ -1,0 +1,315 @@
+using System.Collections.ObjectModel;
+using Avalonia.Media;
+using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Appearance;
+using Parergon.App.Services.Appearance;
+using Parergon.App.Services.Localization;
+
+namespace Parergon.App.ViewModels;
+
+public enum SettingsSection
+{
+    General,
+    Theme,
+    About
+}
+
+/// <summary>设置界面中的单条主题预设项。</summary>
+public sealed class ThemePresetItemViewModel
+{
+    public ThemePresetItemViewModel(
+        string id,
+        string displayName,
+        string description,
+        string? badgeText,
+        IBrush previewColorBrush,
+        bool isSelected,
+        bool isUserTheme,
+        IRelayCommand<string> selectCommand,
+        IRelayCommand<string> deleteCommand)
+    {
+        Id                = id;
+        DisplayName       = displayName;
+        Description       = description;
+        BadgeText         = badgeText;
+        PreviewColorBrush = previewColorBrush;
+        IsSelected        = isSelected;
+        IsUserTheme       = isUserTheme;
+        SelectCommand     = selectCommand;
+        DeleteCommand     = deleteCommand;
+    }
+
+    public string                Id                { get; }
+    public string                DisplayName       { get; }
+    public string                Description       { get; }
+    public string?               BadgeText         { get; }
+    public bool                  HasBadge          => !string.IsNullOrEmpty(BadgeText);
+    public IBrush                PreviewColorBrush { get; }
+    public bool                  IsSelected        { get; }
+    public bool                  IsUserTheme       { get; }
+    public IRelayCommand<string> SelectCommand     { get; }
+    public IRelayCommand<string> DeleteCommand     { get; }
+}
+
+/// <summary>独立设置窗口视图模型：统一管理通用（语言）、主题（外观、预设与导入导出）以及关于信息。</summary>
+public sealed class SettingsViewModel : ViewModelBase, IDisposable
+{
+    private readonly ILocalizationService _localization;
+    private readonly IThemeService        _themeService;
+    private          SettingsSection      _activeSection;
+    private          string               _feedbackMessage = string.Empty;
+    private          bool                 _isFeedbackError;
+    private          bool                 _disposed;
+
+    public SettingsViewModel(
+        ILocalizationService? localization = null,
+        IThemeService? themeService = null,
+        SettingsSection initialSection = SettingsSection.Theme)
+    {
+        _localization  = localization ?? LocalizationService.English;
+        _themeService  = themeService ?? new ThemeService(null, null, null);
+        _activeSection = initialSection;
+
+        SelectSectionCommand  = new RelayCommand<SettingsSection>(SelectSection);
+        ChangeLanguageCommand = new RelayCommand<string?>(culture =>
+        {
+            if (!string.IsNullOrWhiteSpace(culture))
+            {
+                _localization.SetCulture(culture);
+            }
+        });
+        ChangeThemeCommand = new RelayCommand<ApplicationTheme>(mode => _themeService.SetTheme(mode));
+        SelectThemeCommand = new RelayCommand<string>(id =>
+        {
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                ClearFeedback();
+                _themeService.SetActiveTheme(id);
+            }
+        });
+        DeleteThemeCommand = new RelayCommand<string>(id =>
+        {
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                ClearFeedback();
+                _themeService.DeleteUserTheme(id);
+            }
+        });
+        ResetThemeCommand = new RelayCommand(() =>
+        {
+            ClearFeedback();
+            _themeService.ResetToDefault();
+        });
+
+        _localization.CultureChanged += OnLocalizationChanged;
+        _themeService.ThemeChanged   += OnThemeChanged;
+        RefreshPresets();
+    }
+
+    public AboutViewModel About { get; } = new();
+
+    public ObservableCollection<ThemePresetItemViewModel> ThemePresets { get; } = [];
+
+    public SettingsSection ActiveSection
+    {
+        get => _activeSection;
+        private set
+        {
+            if (SetProperty(ref _activeSection, value))
+            {
+                OnPropertyChanged(nameof(IsGeneralSection));
+                OnPropertyChanged(nameof(IsThemeSection));
+                OnPropertyChanged(nameof(IsAboutSection));
+            }
+        }
+    }
+
+    public bool IsGeneralSection => ActiveSection == SettingsSection.General;
+    public bool IsThemeSection   => ActiveSection == SettingsSection.Theme;
+    public bool IsAboutSection   => ActiveSection == SettingsSection.About;
+
+    public bool IsChineseLanguage => _localization.IsChinese;
+    public bool IsEnglishLanguage => _localization.IsEnglish;
+
+    public bool IsDarkTheme  => _themeService.Theme == ApplicationTheme.Dark;
+    public bool IsLightTheme => _themeService.Theme == ApplicationTheme.Light;
+
+    public string ActiveThemeId => _themeService.ActiveThemeId;
+
+    public string ActiveThemeDisplayName => LocalizeThemeName(_themeService.ActiveTheme);
+
+    public string ActiveThemeDescription => LocalizeThemeDescription(_themeService.ActiveTheme);
+
+    public string ActiveThemeBadge =>
+        $"{ActiveThemeDisplayName} · {(IsLightTheme ? _localization.Get("Theme_Light", "Light") : _localization.Get("Theme_Dark", "Dark"))}";
+
+    public string FeedbackMessage
+    {
+        get => _feedbackMessage;
+        private set
+        {
+            if (SetProperty(ref _feedbackMessage, value))
+            {
+                OnPropertyChanged(nameof(HasFeedback));
+            }
+        }
+    }
+
+    public bool HasFeedback => !string.IsNullOrEmpty(FeedbackMessage);
+
+    public bool IsFeedbackError
+    {
+        get => _isFeedbackError;
+        private set => SetProperty(ref _isFeedbackError, value);
+    }
+
+    public IRelayCommand<SettingsSection>  SelectSectionCommand  { get; }
+    public IRelayCommand<string?>          ChangeLanguageCommand { get; }
+    public IRelayCommand<ApplicationTheme> ChangeThemeCommand    { get; }
+    public IRelayCommand<string>           SelectThemeCommand    { get; }
+    public IRelayCommand<string>           DeleteThemeCommand    { get; }
+    public IRelayCommand                   ResetThemeCommand     { get; }
+
+    public void SelectSection(SettingsSection section)
+    {
+        ActiveSection = section;
+        ClearFeedback();
+    }
+
+    public bool ImportThemeFromFile(string filePath)
+    {
+        var result = _themeService.ImportThemeFromFile(filePath, activate: true);
+        if (result.Success && result.Theme is not null)
+        {
+            IsFeedbackError = false;
+            FeedbackMessage = _localization.Format("Settings_ThemeImportSuccess", result.Theme.Name);
+            return true;
+        }
+
+        IsFeedbackError = true;
+        FeedbackMessage = _localization.Format("Settings_ThemeImportFailed",
+            result.ErrorMessage ?? "Invalid theme format.");
+        return false;
+    }
+
+    public bool ExportActiveThemeToFile(string filePath)
+    {
+        try
+        {
+            _themeService.ExportThemeToFile(_themeService.ActiveThemeId, filePath);
+            IsFeedbackError = false;
+            FeedbackMessage = _localization.Format("Settings_ThemeExportSuccess", Path.GetFileName(filePath));
+            return true;
+        }
+        catch (Exception exception)
+        {
+            IsFeedbackError = true;
+            FeedbackMessage = _localization.Format("Settings_ThemeExportFailed", exception.Message);
+            return false;
+        }
+    }
+
+    public void ClearFeedback()
+    {
+        IsFeedbackError = false;
+        FeedbackMessage = string.Empty;
+    }
+
+    public string SuggestedExportFileName
+    {
+        get
+        {
+            var id = _themeService.ActiveThemeId;
+            var slug = id.StartsWith("builtin.", StringComparison.OrdinalIgnoreCase)
+                ? "user." + id["builtin.".Length..] + "-custom"
+                : id;
+            return slug + ".parergon-theme.json";
+        }
+    }
+
+    public string ImportFileTypeLabel => _localization.Get("Settings_ThemeImportFileType", "Parergon Theme JSON");
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed                    =  true;
+        _localization.CultureChanged -= OnLocalizationChanged;
+        _themeService.ThemeChanged   -= OnThemeChanged;
+    }
+
+    private void OnLocalizationChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsChineseLanguage));
+        OnPropertyChanged(nameof(IsEnglishLanguage));
+        OnPropertyChanged(nameof(ActiveThemeDisplayName));
+        OnPropertyChanged(nameof(ActiveThemeDescription));
+        OnPropertyChanged(nameof(ActiveThemeBadge));
+        RefreshPresets();
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(IsLightTheme));
+        OnPropertyChanged(nameof(ActiveThemeId));
+        OnPropertyChanged(nameof(ActiveThemeDisplayName));
+        OnPropertyChanged(nameof(ActiveThemeDescription));
+        OnPropertyChanged(nameof(ActiveThemeBadge));
+        RefreshPresets();
+    }
+
+    private void RefreshPresets()
+    {
+        ThemePresets.Clear();
+        foreach (var theme in _themeService.AvailableThemes)
+        {
+            var hex = IsLightTheme ? theme.Accent.Light : theme.Accent.Dark;
+            var color = ThemeSerializer.TryParseArgb(hex, out var argb)
+                ? Color.FromArgb(argb.Alpha, argb.Red, argb.Green, argb.Blue)
+                : Colors.Gray;
+
+            var isDefault = string.Equals(theme.Id, BuiltInThemes.DefaultThemeId, StringComparison.Ordinal);
+            var isUser    = theme.Source == ThemeSourceKind.User;
+            string? badge = isDefault
+                ? _localization.Get("Settings_ThemeDefaultBadge", "Default")
+                : isUser
+                    ? _localization.Get("Settings_ThemeCustomBadge", "Imported")
+                    : null;
+
+            ThemePresets.Add(new ThemePresetItemViewModel(
+                id: theme.Id,
+                displayName: LocalizeThemeName(theme),
+                description: LocalizeThemeDescription(theme),
+                badgeText: badge,
+                previewColorBrush: new SolidColorBrush(color),
+                isSelected: string.Equals(theme.Id, _themeService.ActiveThemeId, StringComparison.Ordinal),
+                isUserTheme: isUser,
+                selectCommand: SelectThemeCommand,
+                deleteCommand: DeleteThemeCommand));
+        }
+    }
+
+    private string LocalizeThemeName(ThemeDefinition theme) => theme.Id switch
+    {
+        BuiltInThemes.DefaultThemeId => _localization.Get("ThemePreset_Obsidian_Name", theme.Name),
+        BuiltInThemes.AmberThemeId   => _localization.Get("ThemePreset_Amber_Name", theme.Name),
+        BuiltInThemes.SlateThemeId   => _localization.Get("ThemePreset_Slate_Name", theme.Name),
+        BuiltInThemes.CrimsonThemeId => _localization.Get("ThemePreset_Crimson_Name", theme.Name),
+        BuiltInThemes.ClassicThemeId => _localization.Get("ThemePreset_Classic_Name", theme.Name),
+        _                            => theme.Name,
+    };
+
+    private string LocalizeThemeDescription(ThemeDefinition theme) => theme.Id switch
+    {
+        BuiltInThemes.DefaultThemeId => _localization.Get("ThemePreset_Obsidian_Desc", theme.Description ?? ""),
+        BuiltInThemes.AmberThemeId   => _localization.Get("ThemePreset_Amber_Desc", theme.Description ?? ""),
+        BuiltInThemes.SlateThemeId   => _localization.Get("ThemePreset_Slate_Desc", theme.Description ?? ""),
+        BuiltInThemes.CrimsonThemeId => _localization.Get("ThemePreset_Crimson_Desc", theme.Description ?? ""),
+        BuiltInThemes.ClassicThemeId => _localization.Get("ThemePreset_Classic_Desc", theme.Description ?? ""),
+        _                            => theme.Description ?? "",
+    };
+}

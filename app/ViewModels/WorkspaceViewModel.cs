@@ -108,8 +108,9 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         : _localization.Get("Workspace_ExitMessage",
             "The Studio draft has unsaved changes. Discard them and close Parergon?");
 
-    public bool IsDarkTheme  => (_theme?.Theme ?? ThemeService.DefaultTheme) == ApplicationTheme.Dark;
+    public bool IsDarkTheme  => (_theme?.Theme ?? Services.Appearance.ThemeService.DefaultTheme) == ApplicationTheme.Dark;
     public bool IsLightTheme => !IsDarkTheme;
+    public IThemeService? ThemeService => _theme;
 
     public RelayCommand<ApplicationTheme> ChangeThemeCommand
     {

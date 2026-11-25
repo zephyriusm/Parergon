@@ -4,7 +4,6 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Parergon.App.ViewModels"
         xmlns:views="using:Parergon.App.Views"
-        xmlns:appearance="using:Parergon.App.Services.Appearance"
         x:Class="Parergon.App.Views.MainWindow"
         x:DataType="vm:WorkspaceViewModel"
         Width="1280"
@@ -44,54 +43,9 @@
                                 <Button Grid.Column="0"
                                         x:Name="SettingsButton"
                                         Classes="window-control settings"
+                                        Click="OnSettingsClick"
                                         ToolTip.Tip="{DynamicResource Window_Settings}">
                                     <PathIcon Classes="ui-icon lucide" Data="{StaticResource Geometry.Settings}" />
-                                    <Button.Flyout>
-                                        <Flyout Placement="BottomEdgeAlignedRight">
-                                            <Border MinWidth="200"
-                                                    Padding="16"
-                                                    Background="{DynamicResource Brush.Background.Surface}"
-                                                    BorderBrush="{DynamicResource Brush.Border.Default}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="8">
-                                                <StackPanel Spacing="{DynamicResource Spacing.S}">
-                                                    <TextBlock Classes="inspector-group-title"
-                                                               Text="{DynamicResource Settings_Language}" />
-                                                    <RadioButton GroupName="ApplicationLanguage"
-                                                                 Content="{DynamicResource Language_Chinese}"
-                                                                 IsChecked="{Binding Gallery.Session.IsChineseLanguage, Mode=OneWay}"
-                                                                 Command="{Binding Gallery.Session.ChangeLanguageCommand}"
-                                                                 CommandParameter="zh-CN" />
-                                                    <RadioButton GroupName="ApplicationLanguage"
-                                                                 Content="{DynamicResource Language_English}"
-                                                                 IsChecked="{Binding Gallery.Session.IsEnglishLanguage, Mode=OneWay}"
-                                                                 Command="{Binding Gallery.Session.ChangeLanguageCommand}"
-                                                                 CommandParameter="en-US" />
-                                                    <Border Height="1" Margin="0,8"
-                                                            Background="{DynamicResource Brush.Divider}" />
-                                                    <TextBlock Classes="inspector-group-title"
-                                                               Text="{DynamicResource Settings_Theme}" />
-                                                    <RadioButton GroupName="ApplicationTheme"
-                                                                 Content="{DynamicResource Theme_Dark}"
-                                                                 IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
-                                                                 Command="{Binding ChangeThemeCommand}"
-                                                                 CommandParameter="{x:Static appearance:ApplicationTheme.Dark}" />
-                                                    <RadioButton GroupName="ApplicationTheme"
-                                                                 Content="{DynamicResource Theme_Light}"
-                                                                 IsChecked="{Binding IsLightTheme, Mode=OneWay}"
-                                                                 Command="{Binding ChangeThemeCommand}"
-                                                                 CommandParameter="{x:Static appearance:ApplicationTheme.Light}" />
-                                                    <Border Height="1" Margin="0,8"
-                                                            Background="{DynamicResource Brush.Divider}" />
-                                                    <Button Classes="ghost"
-                                                            HorizontalAlignment="Stretch"
-                                                            HorizontalContentAlignment="Left"
-                                                            Content="{DynamicResource Settings_About}"
-                                                            Click="OnAboutClick" />
-                                                </StackPanel>
-                                            </Border>
-                                        </Flyout>
-                                    </Button.Flyout>
                                 </Button>
                                 <Button Grid.Column="1"
                                         Classes="window-control minimize"

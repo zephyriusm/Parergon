@@ -15,7 +15,7 @@ public partial class MainWindow : Window
 {
     private readonly ILocalizationService _localizationService;
     private          WorkspaceViewModel?  _workspace;
-    private          AboutWindow?         _aboutWindow;
+    private          SettingsWindow?      _settingsWindow;
     private          IInputElement?       _returnFocus;
 
     public MainWindow() : this(null)
@@ -129,6 +129,8 @@ public partial class MainWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _settingsWindow?.Close();
+        _settingsWindow = null;
         _workspace?.CompleteClose();
         DetachWorkspace();
     }
@@ -178,23 +180,20 @@ public partial class MainWindow : Window
     private void OnMaximizeClick(object? sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
-    private async void OnAboutClick(object? sender, RoutedEventArgs e)
+    private void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
-        SettingsButton.Flyout?.Hide();
-        if (_aboutWindow is not null)
+        if (_settingsWindow is not null)
         {
+            _settingsWindow.Activate();
             return;
         }
 
-        _aboutWindow = new AboutWindow();
-        try
+        _settingsWindow = new SettingsWindow(_localizationService, _workspace?.ThemeService);
+        _settingsWindow.Closed += (_, _) =>
         {
-            await _aboutWindow.ShowDialog(this);
-        }
-        finally
-        {
-            _aboutWindow = null;
+            _settingsWindow = null;
             SettingsButton.Focus();
-        }
+        };
+        _settingsWindow.Show(this);
     }
 }
