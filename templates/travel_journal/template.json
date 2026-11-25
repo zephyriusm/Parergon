@@ -15,7 +15,7 @@
         "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
         "fontSize": 16,
         "lineHeight": "natural",
-        "color": "#FF222222"
+        "color": { "kind": "autoContrast", "reference": "placementBackground" }
     },
     "frame": {
         "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
@@ -77,12 +77,7 @@
                     {
                         "kind": "text",
                         "id": "journal-date",
-                        "textStyle": {
-                            "font": "italianno",
-                            "weight": "bold",
-                            "fontSize": 28,
-                            "color": "#FFFFFFFF"
-                        },
+                        "textStyle": { "font": "italianno", "weight": "bold", "fontSize": 28 },
                         "content": ["At the Heart of the Image"],
                         "separator": "  "
                     }

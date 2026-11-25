@@ -22,13 +22,6 @@ public partial class BlockColorPicker : UserControl
         "#2CCCE4", "#BA68C8", "#00000000",
     });
 
-    // 启用自动对比色时第 1 格为“自动”色块，移除定位相近的 #555555 以维持 6×2 网格，保留透明色块。
-    private static readonly IReadOnlyList<string> AutoContrastPresetColors = Array.AsReadOnly(new[]
-    {
-        "#FFFFFF", "#D9E3F0", "#697689", "#111111", "#F47373", "#FF8A65", "#DCE775", "#37D67A",
-        "#2CCCE4", "#BA68C8", "#00000000",
-    });
-
     public static readonly StyledProperty<string> ColorTextProperty =
         AvaloniaProperty.Register<BlockColorPicker, string>(
             nameof(ColorText), "#FF111111", defaultBindingMode: BindingMode.TwoWay);
@@ -45,10 +38,16 @@ public partial class BlockColorPicker : UserControl
 
     private readonly Border      _panel;
     private readonly Border      _preview;
-    private readonly Border      _previewBadge;
+    private readonly Grid        _autoPreview;
+    private readonly TextBlock   _autoPreviewHint;
     private readonly TextBlock   _label;
+    private readonly Button      _autoButton;
+    private readonly TextBlock   _autoLabel;
+    private readonly PathIcon    _autoCheck;
     private readonly TextBox     _input;
     private readonly UniformGrid _presets;
+    private          string      _autoContrastLabel = "Automatic contrast";
+    private          string      _autoPlaceholder   = "Automatic";
     private          bool        _updatingInput;
     private          bool        _publishingColor;
     private          bool        _hasDraft;
@@ -61,17 +60,25 @@ public partial class BlockColorPicker : UserControl
         _panel = (Border)ColorFlyout.Content!;
         _preview = _panel.GetLogicalDescendants().OfType<Border>()
             .Single(control => control.Name == "ColorPreviewFill");
-        _previewBadge = _panel.GetLogicalDescendants().OfType<Border>()
-            .Single(control => control.Name == "ColorPreviewBadge");
+        _autoPreview = _panel.GetLogicalDescendants().OfType<Grid>()
+            .Single(control => control.Name == "ColorAutoPreview");
+        _autoPreviewHint = _panel.GetLogicalDescendants().OfType<TextBlock>()
+            .Single(control => control.Name == "ColorAutoPreviewHint");
         _label = _panel.GetLogicalDescendants().OfType<TextBlock>()
             .Single(control => control.Name == "ColorPreviewLabel");
+        _autoButton = _panel.GetLogicalDescendants().OfType<Button>()
+            .Single(control => control.Name == "ColorAutoContrastButton");
+        _autoLabel = _panel.GetLogicalDescendants().OfType<TextBlock>()
+            .Single(control => control.Name == "ColorAutoContrastLabel");
+        _autoCheck = _panel.GetLogicalDescendants().OfType<PathIcon>()
+            .Single(control => control.Name == "ColorAutoContrastCheck");
         _input = _panel.GetLogicalDescendants().OfType<TextBox>().Single(control => control.Name == "ColorHexInput");
         _presets = _panel.GetLogicalDescendants().OfType<UniformGrid>()
             .Single(control => control.Name == "ColorPresetGrid");
         _input.PropertyChanged += OnHexChanged;
         PropertyChanged        += OnPickerChanged;
-        AttachedToVisualTree   += (_, _) => UpdatePreview();
-        ResourcesChanged       += (_, _) => UpdatePreview();
+        AttachedToVisualTree   += (_, _) => UpdateLocalizedLabels();
+        ResourcesChanged       += (_, _) => UpdateLocalizedLabels();
         DataContextChanged += (_, _) =>
         {
             _bindingGeneration++;
@@ -92,6 +99,7 @@ public partial class BlockColorPicker : UserControl
         };
         ColorFlyout.Closed += (_, _) => RestoreDraft();
         BuildPresets();
+        UpdateLocalizedLabels();
         RestoreDraft();
     }
 
@@ -196,7 +204,6 @@ public partial class BlockColorPicker : UserControl
         }
         else if (e.Property == AllowsAutoContrastProperty)
         {
-            BuildPresets();
             RestoreDraft();
         }
 
@@ -253,6 +260,17 @@ public partial class BlockColorPicker : UserControl
     }
 
     private void OnHexLostFocus(object? sender, RoutedEventArgs e) => CommitDraft();
+
+    private void OnAutoContrastClick(object? sender, RoutedEventArgs e)
+    {
+        if (!CanPublish)
+        {
+            return;
+        }
+
+        PublishAuto();
+        RestoreDraft();
+    }
 
     private void Publish(Color color) => PublishColorText(Argb(color));
 
@@ -311,40 +329,49 @@ public partial class BlockColorPicker : UserControl
         _input.Classes.Set("invalid", error);
     }
 
+    private void UpdateLocalizedLabels()
+    {
+        _autoContrastLabel = ResolveResource("StudioType_AutoContrastForeground", "Automatic contrast");
+        _autoPlaceholder   = ResolveResource("Studio_AutoPlaceholder", "Automatic");
+        _autoLabel.Text    = _autoContrastLabel;
+        _autoPreviewHint.Text = ResolveResource("ColorPicker_AutoContrastHint", "Matches background contrast");
+        AutomationProperties.SetName(_autoButton, _autoContrastLabel);
+        ToolTip.SetTip(_autoButton, _autoContrastLabel);
+        UpdatePreview();
+    }
+
     private void UpdatePreview()
     {
-        var autoTooltip = ResolveResource("StudioType_AutoContrastForeground", "Automatic contrast");
-        foreach (var autoSwatch in _presets.Children.OfType<Button>().Where(button => Equals(button.Tag, AutoContrastTag)))
-        {
-            AutomationProperties.SetName(autoSwatch, autoTooltip);
-            ToolTip.SetTip(autoSwatch, autoTooltip);
-        }
+        _autoButton.IsVisible = AllowsAutoContrast;
+        _autoButton.Classes.Set("selected", IsAutoContrast);
+        _autoCheck.IsVisible = IsAutoContrast;
 
         string? canonical;
         if (IsAutoContrast)
         {
-            PreviewColor = Colors.Transparent;
-            var autoBrush = (IBrush)Resources["BlockColorAutoContrastBrush"]!;
-            ColorTriggerFill.Background = autoBrush;
-            _preview.Background         = autoBrush;
-            _previewBadge.Classes.Set("auto-contrast", true);
-            _label.Text             = ResolveResource("Gallery_FieldAutomatic", "Automatic");
-            _label.Foreground       = ResolveResource<IBrush>("Brush.Text.Primary", Brushes.Black);
-            _input.PlaceholderText  = ResolveResource("Studio_AutoPlaceholder", "Automatic");
-            ToolTip.SetTip(ColorPickerButton, autoTooltip);
-            canonical = AutoContrastTag;
+            PreviewColor                 = Colors.Transparent;
+            ColorTriggerFill.IsVisible   = false;
+            ColorTriggerAutoIcon.IsVisible = true;
+            _preview.IsVisible           = false;
+            _autoPreview.IsVisible       = true;
+            _input.PlaceholderText       = _autoPlaceholder;
+            ToolTip.SetTip(ColorPickerButton, _autoContrastLabel);
+            canonical = null;
         }
         else
         {
             var valid = TryColor(ColorText, out var color);
-            PreviewColor = valid ? color : Colors.Transparent;
+            PreviewColor                 = valid ? color : Colors.Transparent;
             var brush = new SolidColorBrush(PreviewColor);
-            ColorTriggerFill.Background = brush;
-            _preview.Background         = brush;
-            _previewBadge.Classes.Set("auto-contrast", false);
-            _label.Text            = valid ? DisplayHex(color) : ColorText ?? "";
-            _label.Foreground      = ContrastText(PreviewColor);
-            _input.PlaceholderText = "#RRGGBB";
+            ColorTriggerFill.Background  = brush;
+            ColorTriggerFill.IsVisible   = true;
+            ColorTriggerAutoIcon.IsVisible = false;
+            _preview.Background          = brush;
+            _preview.IsVisible           = true;
+            _autoPreview.IsVisible       = false;
+            _label.Text                  = valid ? DisplayHex(color) : ColorText ?? "";
+            _label.Foreground            = ContrastText(PreviewColor);
+            _input.PlaceholderText       = "#RRGGBB";
             ToolTip.SetTip(ColorPickerButton, _label.Text);
             canonical = valid ? Argb(color) : null;
         }
@@ -358,15 +385,7 @@ public partial class BlockColorPicker : UserControl
     private void BuildPresets()
     {
         _presets.Children.Clear();
-        if (AllowsAutoContrast)
-        {
-            _presets.Children.Add(BuildAutoSwatch());
-        }
-
-        var colors = AllowsAutoContrast && (PresetColors is null || ReferenceEquals(PresetColors, DefaultColors))
-            ? AutoContrastPresetColors
-            : PresetColors ?? DefaultColors;
-        foreach (var value in colors)
+        foreach (var value in PresetColors ?? DefaultColors)
         {
             if (!TryColor(value, out var color))
             {
@@ -403,38 +422,6 @@ public partial class BlockColorPicker : UserControl
         }
 
         UpdatePreview();
-    }
-
-    private Button BuildAutoSwatch()
-    {
-        var label = ResolveResource("StudioType_AutoContrastForeground", "Automatic contrast");
-        var swatch = new Button
-        {
-            Name    = "ColorSwatchAuto",
-            Tag     = AutoContrastTag,
-            Classes = { "block-color-swatch", "auto-contrast" },
-            Content = new Border
-            {
-                Width        = 20,
-                Height       = 20,
-                CornerRadius = new CornerRadius(2),
-                ClipToBounds = true,
-                Background   = (IBrush)Resources["BlockColorAutoContrastBrush"]!,
-            },
-        };
-        AutomationProperties.SetName(swatch, label);
-        ToolTip.SetTip(swatch, label);
-        swatch.Click += (_, _) =>
-        {
-            if (!CanPublish)
-            {
-                return;
-            }
-
-            PublishAuto();
-            RestoreDraft();
-        };
-        return swatch;
     }
 
     private T ResolveResource<T>(string key, T fallback)

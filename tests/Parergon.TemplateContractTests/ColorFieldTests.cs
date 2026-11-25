@@ -178,7 +178,7 @@ public sealed class ColorFieldTests
                 Assert.False(hash.IsVisible);
                 Assert.DoesNotContain("invalid", field.Frame.Classes);
 
-                // 紧凑模式下点击色盘“自动”色块同样能将 ColorField 切回自动对比色。
+                // 紧凑模式下点击独立“自动对比色”按钮同样能将 ColorField 切回自动对比色。
                 field.IsCompact = true;
                 field.ColorText = "#FF2255AA";
                 Layout(window);
@@ -188,9 +188,9 @@ public sealed class ColorFieldTests
                 try
                 {
                     var panel = (Border)field.ColorPicker.ColorFlyout.Content!;
-                    var autoSwatch = panel.GetLogicalDescendants().OfType<Button>()
-                        .Single(button => button.Name == "ColorSwatchAuto");
-                    autoSwatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var autoButton = panel.GetLogicalDescendants().OfType<Button>()
+                        .Single(button => button.Name == "ColorAutoContrastButton");
+                    autoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     Assert.Equal(string.Empty, field.ColorText);
                     Assert.True(field.ColorPicker.IsAutoContrast);
                 }

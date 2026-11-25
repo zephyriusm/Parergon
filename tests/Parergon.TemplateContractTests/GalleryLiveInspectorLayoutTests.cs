@@ -178,10 +178,10 @@ public sealed class GalleryLiveInspectorLayoutTests
                     Path.Combine(RepositoryRoot(), "build", "gallery-simplified-review", "text-color-picker.png"),
                     PngBitmapEncoderOptions.Default);
 
-                // 点击自动对比色块可切换到 AutoContrastForeground 并正确回显与渲染。
-                var autoSwatch = panel.GetLogicalDescendants().OfType<Button>()
-                    .Single(button => button.Name == "ColorSwatchAuto");
-                autoSwatch.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                // 点击独立“自动对比色”按钮可切换到 AutoContrastForeground 并正确回显与渲染。
+                var autoButton = panel.GetLogicalDescendants().OfType<Button>()
+                    .Single(button => button.Name == "ColorAutoContrastButton");
+                autoButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
                 var autoSpec = Assert.IsType<AutoContrastForeground>(
                     Assert.IsType<GalleryValue<ForegroundSpec>>(card.ForegroundField!.Capture().Value).Value);

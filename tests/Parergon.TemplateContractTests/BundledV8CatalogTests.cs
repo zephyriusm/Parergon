@@ -66,6 +66,9 @@ public sealed class BundledV8CatalogTests
             foreach (var document in documents)
             {
                 Assert.Empty(new TemplateDocumentValidator().Validate(document));
+                var defaultForeground = Assert.IsType<AutoContrastForeground>(
+                    document.CurrentRevision.Snapshot.Definition.RootTextStyle.Foreground?.Value);
+                Assert.Equal(ContrastReference.PlacementBackground, defaultForeground.Reference);
                 Assert.StartsWith("v8.", document.ThumbnailId, StringComparison.Ordinal);
                 using var card = cardsRegistry.TryLoadFixedPreview(document.ThumbnailId);
                 Assert.NotNull(card);

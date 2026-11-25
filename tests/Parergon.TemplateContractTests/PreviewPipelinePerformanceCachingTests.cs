@@ -13,6 +13,7 @@ using Parergon.App.Services.Images;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
+using Parergon.App.Services.Templates.Documents;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -29,8 +30,9 @@ public sealed class PreviewPipelinePerformanceCachingTests
         var templates   = services.GetRequiredService<TemplateFileRenderService>();
         var previews    = services.GetRequiredService<TemplatePreviewService>();
         var renderer    = services.GetRequiredService<ContainerNativeRenderer>();
-        var snapshot    = templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera",
-            "template.json"));
+        var       snapshot    = WithSolidRootForeground(services,
+            templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera",
+                "template.json")));
 
         var       first = await previews.RenderAsync(snapshot, photoPath, outputPpi: 300, previewLongEdge: 1280,
             TestContext.Current.CancellationToken);
@@ -157,8 +159,9 @@ public sealed class PreviewPipelinePerformanceCachingTests
             var templates   = services.GetRequiredService<TemplateFileRenderService>();
             var previews    = services.GetRequiredService<TemplatePreviewService>();
             var renderer    = services.GetRequiredService<ContainerNativeRenderer>();
-            var snapshot    = templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates",
-                "classic_camera", "template.json"));
+            var       snapshot    = WithSolidRootForeground(services,
+                templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates",
+                    "classic_camera", "template.json")));
 
             var first = await previews.RenderAsync(snapshot, tempPhoto, outputPpi: 300, previewLongEdge: 1280,
                 TestContext.Current.CancellationToken);
@@ -262,6 +265,15 @@ public sealed class PreviewPipelinePerformanceCachingTests
         Assert.DoesNotContain(photoPath, json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("CameraModel", json, StringComparison.Ordinal);
     }
+
+    private static TemplateSnapshot WithSolidRootForeground(IServiceProvider services, TemplateSnapshot snapshot) =>
+        services.GetRequiredService<TemplateDocumentSerializer>().CreateSnapshot(snapshot.Definition with
+        {
+            RootTextStyle = snapshot.Definition.RootTextStyle with
+            {
+                Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FF222222" })
+            }
+        });
 
     private static ServiceProvider BuildServices(PreviewPerformanceDiagnostics diagnostics,
         IImageMetadataSource? metadataSource = null)

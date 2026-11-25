@@ -177,7 +177,7 @@ public sealed partial class GalleryFieldEditorViewModel
                 TypedEditor.SelectedOption = automatic;
             }
 
-            // Schema 默认枚举为 Photo，方案 A 通过界面切换时显式使用放置背景对比参考。
+            // Schema 默认枚举为 Photo，通过界面切换自动对比色时显式使用放置背景对比参考。
             if (TypedEditor.Find("Reference") is { } reference)
             {
                 var placement = reference.Options.FirstOrDefault(option =>

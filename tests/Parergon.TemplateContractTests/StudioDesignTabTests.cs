@@ -204,6 +204,13 @@ public sealed class StudioDesignTabTests
         Assert.Null(Node(workspace, "camera-model").TextStyle!.FontSize);
         Assert.Equal("26", style.FontSize);
 
+        // 字号不能为空，清空后应报错并保留原有继承字号。
+        style.FontSize = "";
+        await workspace.LiveApplyWork;
+        Assert.True(workspace.HasError);
+        Assert.Null(Node(workspace, "camera-model").TextStyle!.FontSize);
+        style.FontSize = "26";
+
         // 仅输入非空非法色值才会报错；改回空字符串则切换为自动对比色。
         style.Color = "red";
         await workspace.LiveApplyWork;
