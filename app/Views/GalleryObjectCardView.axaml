@@ -142,6 +142,7 @@
                             <!-- The swatch opens the block palette; the value beside it can be typed directly. -->
                             <views:ColorField x:Name="GalleryTextColorField" Grid.Row="1" Classes="fill" HorizontalAlignment="Stretch"
                                               ColorText="{Binding ForegroundColor, Mode=TwoWay}"
+                                              AllowsAutoContrast="True"
                                               PlaceholderText="{DynamicResource Gallery_FieldAutomatic}"
                                               IsVisible="{Binding HasColorControl}" IsEnabled="{Binding ForegroundField.IsEditable}"
                                               ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_FieldColor}">

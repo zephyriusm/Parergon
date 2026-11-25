@@ -392,12 +392,16 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
         {
             if (_shown.Color.Length == 0)
             {
-                if (_inherited.Color.Length != 0)
+                // 留空表示切换为自动对比色；若继承值已是自动对比色则省略冗余覆写。
+                style = style with
                 {
-                    throw new StudioInputException("Studio_InvalidColor", "Enter a colour as #RRGGBB.");
-                }
-
-                style = style with { Foreground = null };
+                    Foreground = _inherited.Color.Length == 0
+                        ? null
+                        : StyleValue<ForegroundSpec>.Explicit(new AutoContrastForeground
+                        {
+                            Reference = ContrastReference.PlacementBackground
+                        })
+                };
             }
             else
             {

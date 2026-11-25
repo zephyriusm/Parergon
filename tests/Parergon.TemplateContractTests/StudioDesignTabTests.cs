@@ -204,17 +204,123 @@ public sealed class StudioDesignTabTests
         Assert.Null(Node(workspace, "camera-model").TextStyle!.FontSize);
         Assert.Equal("26", style.FontSize);
 
-        // A size cannot be left empty, and a colour must be a colour; the design keeps its values.
-        style.FontSize = "";
-        await workspace.LiveApplyWork;
-        Assert.True(workspace.HasError);
-        Assert.Null(Node(workspace, "camera-model").TextStyle!.FontSize);
-        style.FontSize = "26";
-        style.Color    = "red";
+        // 仅输入非空非法色值才会报错；改回空字符串则切换为自动对比色。
+        style.Color = "red";
         await workspace.LiveApplyWork;
         Assert.True(workspace.HasError);
         Assert.Equal("#FFFF0000",
             Assert.IsType<SolidForeground>(Node(workspace, "camera-model").TextStyle!.Foreground!.Value).Color);
+
+        style.Color = "";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Equal(string.Empty, style.Color);
+        Assert.True(style.IsColorAutomatic);
+        var autoForeground = Assert.IsType<AutoContrastForeground>(
+            Node(workspace, "camera-model").TextStyle!.Foreground!.Value);
+        Assert.Equal(ContrastReference.PlacementBackground, autoForeground.Reference);
+    }
+
+    [Fact]
+    public async Task Text_style_and_separator_support_auto_contrast_inheritance_and_preserve_photo_reference()
+    {
+        var baseDoc        = Classic();
+        var baseDefinition = baseDoc.CurrentRevision.Snapshot.Definition;
+        // 构造带有 ContrastReference.Photo 的手写模板与几何分隔符，验证局部改值不会破坏 Photo 参考。
+        var photoTextDef = baseDefinition with
+        {
+            RootTextStyle = baseDefinition.RootTextStyle with
+            {
+                Foreground = StyleValue<ForegroundSpec>.Explicit(new AutoContrastForeground
+                {
+                    Reference = ContrastReference.Photo
+                }),
+            },
+        };
+        var cameraBrand = (ContainerNode)AllNodes(photoTextDef.InfoBars[0].Root)
+            .Single(node => node.NodeId == "camera-brand");
+        var photoSeparator = new LineSeparator
+        {
+            Width      = 2,
+            Length     = new RelativeLength(0.6, LengthReference.ParentHeight),
+            Foreground = new AutoContrastForeground { Reference = ContrastReference.Photo },
+        };
+        photoTextDef = photoTextDef.MapBars(bar => bar with
+        {
+            Root = ReplaceNode(bar.Root, cameraBrand with
+            {
+                Layout = ((StackLayout)cameraBrand.Layout) with { Separator = photoSeparator }
+            })
+        });
+        var photoDoc = baseDoc with
+        {
+            CurrentRevision = baseDoc.CurrentRevision with { Snapshot = Serializer.CreateSnapshot(photoTextDef) }
+        };
+
+        using var workspace = Open(photoDoc);
+
+        // 1. 继承自 AutoContrastForeground 的文本仅改字号时保留 Photo 参考，设纯色后再留空自动省略覆写。
+        Select(workspace, "camera-model");
+        var textStyle = workspace.TextStyleEditor!;
+        Assert.Equal(string.Empty, textStyle.Color);
+        Assert.True(textStyle.IsColorAutomatic);
+        textStyle.FontSize = "28";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Null(Node(workspace, "camera-model").TextStyle!.Foreground);
+        Assert.Equal(ContrastReference.Photo,
+            Assert.IsType<AutoContrastForeground>(photoTextDef.RootTextStyle.Foreground!.Value).Reference);
+
+        textStyle.Color = "#FF224466";
+        await workspace.LiveApplyWork;
+        Assert.Equal("#FF224466",
+            Assert.IsType<SolidForeground>(Node(workspace, "camera-model").TextStyle!.Foreground!.Value).Color);
+        textStyle.Color = "";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Null(Node(workspace, "camera-model").TextStyle?.Foreground);
+
+        // 2. 容器切换为自动对比色时清空普通后代颜色覆写，同时保护 GlyphSeparator 组合容器。
+        Select(workspace, "metadata-group");
+        workspace.ObjectPanel!.Separator =
+            workspace.ObjectPanel.SeparatorOptions.Single(option => option.Value == StudioObjectPanelViewModel.Glyph);
+        workspace.ObjectPanel.SeparatorText = "|";
+        workspace.TextStyleEditor!.Color    = "#FF9A9A9A";
+        await workspace.LiveApplyWork;
+
+        Select(workspace, "lens-model");
+        workspace.TextStyleEditor!.Color = "#FFAA3311";
+        await workspace.LiveApplyWork;
+
+        Select(workspace, "classic-root");
+        workspace.TextStyleEditor!.Color = "#FF112233";
+        await workspace.LiveApplyWork;
+        workspace.TextStyleEditor.Color = "";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        Assert.Null(Node(workspace, "lens-model").TextStyle?.Foreground);
+        Assert.Equal("#FF9A9A9A",
+            Assert.IsType<SolidForeground>(Node(workspace, "metadata-group").TextStyle!.Foreground!.Value).Color);
+
+        // 3. 容器分隔符原有 ContrastReference.Photo 时，仅改粗细保持 Photo 参考；改纯色再留空回退 PlacementBackground。
+        Select(workspace, "camera-brand");
+        Assert.Equal(string.Empty, workspace.ObjectPanel!.SeparatorColor);
+        workspace.ObjectPanel.SeparatorThickness = "4";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        var updatedLine = Assert.IsType<LineSeparator>(
+            ((StackLayout)((ContainerNode)Node(workspace, "camera-brand")).Layout).Separator);
+        Assert.Equal(ContrastReference.Photo,
+            Assert.IsType<AutoContrastForeground>(updatedLine.Foreground).Reference);
+
+        workspace.ObjectPanel.SeparatorColor = "#FF334455";
+        await workspace.LiveApplyWork;
+        workspace.ObjectPanel.SeparatorColor = "";
+        await workspace.LiveApplyWork;
+        var revertedLine = Assert.IsType<LineSeparator>(
+            ((StackLayout)((ContainerNode)Node(workspace, "camera-brand")).Layout).Separator);
+        Assert.Equal(ContrastReference.PlacementBackground,
+            Assert.IsType<AutoContrastForeground>(revertedLine.Foreground).Reference);
     }
 
     [Fact]
@@ -887,9 +993,11 @@ public sealed class StudioDesignTabTests
         Assert.False(workspace.ObjectPanel!.CanShowSeparator);
     }
 
-    private static StudioWorkspaceViewModel Open()
+    private static StudioWorkspaceViewModel Open() => Open(Classic());
+
+    private static StudioWorkspaceViewModel Open(TemplateLibraryDocument initial)
     {
-        var repository = new ControlledStudioRepository(Classic());
+        var repository = new ControlledStudioRepository(initial);
         var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
             new StudioDraftFactory(Serializer, new ApplicationConfigurationService(null, null)),
             new StudioStructureEditor(Serializer),
@@ -897,8 +1005,30 @@ public sealed class StudioDesignTabTests
         {
             LiveApplyDelay = TimeSpan.FromMilliseconds(1)
         };
-        workspace.OpenDraft(StudioDraft.FromLibrary(Classic()));
+        workspace.OpenDraft(StudioDraft.FromLibrary(initial));
         return workspace;
+    }
+
+    private static IEnumerable<DesignNode> AllNodes(DesignNode node) => node is ContainerNode container
+        ? new[] { node }.Concat(container.Children.SelectMany(slot => AllNodes(slot.Node)))
+        : [node];
+
+    private static DesignNode ReplaceNode(DesignNode root, DesignNode replacement)
+    {
+        if (root.NodeId == replacement.NodeId)
+        {
+            return replacement;
+        }
+
+        if (root is not ContainerNode container)
+        {
+            return root;
+        }
+
+        return container with
+        {
+            Children = [.. container.Children.Select(slot => slot with { Node = ReplaceNode(slot.Node, replacement) })]
+        };
     }
 
     private static async Task WithFieldMenuAsync(GalleryFieldEditorViewModel editor, Action<Border> check)

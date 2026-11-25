@@ -28,6 +28,9 @@ public partial class ColorField : UserControl
     public static readonly StyledProperty<bool> IsCompactProperty =
         AvaloniaProperty.Register<ColorField, bool>(nameof(IsCompact));
 
+    public static readonly StyledProperty<bool> AllowsAutoContrastProperty =
+        AvaloniaProperty.Register<ColorField, bool>(nameof(AllowsAutoContrast));
+
     private bool _syncing;
 
     public ColorField()
@@ -68,6 +71,12 @@ public partial class ColorField : UserControl
         set => SetValue(IsCompactProperty, value);
     }
 
+    public bool AllowsAutoContrast
+    {
+        get => GetValue(AllowsAutoContrastProperty);
+        set => SetValue(AllowsAutoContrastProperty, value);
+    }
+
     public TextBox          HexInput    => ColorFieldHex;
     public BlockColorPicker ColorPicker => ColorFieldPicker;
     public Border           Frame       => ColorFieldFrame;
@@ -105,7 +114,28 @@ public partial class ColorField : UserControl
     /// <summary>Takes what is typed in the box; false (and the old value back) when it is not a colour.</summary>
     public bool CommitHex()
     {
-        var text = (ColorFieldHex.Text ?? "").Trim().TrimStart('#');
+        var raw  = (ColorFieldHex.Text ?? "").Trim();
+        var text = raw.TrimStart('#');
+        if (raw.Length == 0 && AllowsAutoContrast)
+        {
+            // 允许清空前景色框直接回退为自动对比色。
+            if (!string.IsNullOrEmpty(ColorText))
+            {
+                SetCurrentValue(ColorTextProperty, "");
+            }
+
+            Sync();
+            return true;
+        }
+
+        if (raw.Length > 0 && text.Length == 0)
+        {
+            // 仅输入 "#" 属于不完整色值，拒绝提交并给出错误边框反馈。
+            Sync();
+            ColorFieldFrame.Classes.Set("invalid", true);
+            return false;
+        }
+
         if (string.Equals(text, Shorten(ColorText), StringComparison.OrdinalIgnoreCase))
         {
             Sync();
@@ -127,7 +157,8 @@ public partial class ColorField : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ColorTextProperty || change.Property == EmptyColorProperty)
+        if (change.Property == ColorTextProperty || change.Property == EmptyColorProperty ||
+            change.Property == AllowsAutoContrastProperty)
         {
             Sync();
         }
@@ -151,7 +182,13 @@ public partial class ColorField : UserControl
         _syncing = true;
         try
         {
-            ColorFieldPicker.ColorText = TryNormalize(ColorText, out var argb) ? argb : EmptyColor;
+            ColorFieldPicker.AllowsAutoContrast = AllowsAutoContrast;
+            // 支持自动对比色时保留空值以展示对角自动图标，否则回退占位色。
+            ColorFieldPicker.ColorText = TryNormalize(ColorText, out var argb)
+                ? argb
+                : AllowsAutoContrast
+                    ? ""
+                    : EmptyColor;
             ColorFieldHex.SetCurrentValue(TextBox.TextProperty, Shorten(ColorText));
             // No “#” before the placeholder of an automatic colour; the box gets a little room instead.
             ColorFieldHash.IsVisible = !IsCompact && ColorFieldHex.Text is { Length: > 0 };

@@ -175,8 +175,12 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         {
             try
             {
-                return (ForegroundField?.ReadBufferedValue() as SolidForeground)?.Color ??
-                       (EffectiveObject("text.foreground") as SolidForeground)?.Color ?? "";
+                if (ForegroundField?.ReadBufferedValue() is ForegroundSpec buffered)
+                {
+                    return buffered is SolidForeground solid ? solid.Color : "";
+                }
+
+                return (EffectiveObject("text.foreground") as SolidForeground)?.Color ?? "";
             }
             catch (Exception exception) when (exception is InvalidOperationException or JsonException)
             {
@@ -547,6 +551,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
             {
                 DesignFontSize size => size.Value.ToString("G", CultureInfo.InvariantCulture) + " du",
                 SolidForeground solid => solid.Color,
+                AutoContrastForeground => Text("StudioType_AutoContrastForeground", "Automatic contrast"),
                 null => "",
                 _ => value.ToString() ?? ""
             };

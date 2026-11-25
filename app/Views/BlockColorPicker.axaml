@@ -13,6 +13,23 @@
                 </DrawingGroup>
             </DrawingBrush.Drawing>
         </DrawingBrush>
+        <!-- 自动对比色 45° 左上白/右下黑对角分割画刷（相对填充，适配不同尺寸预览与色块） -->
+        <DrawingBrush x:Key="BlockColorAutoContrastBrush" Stretch="Fill">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#FFFFFF">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,20,20" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#111111">
+                        <GeometryDrawing.Geometry>
+                            <StreamGeometry>M 0,20 L 20,0 L 20,20 Z</StreamGeometry>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
     </UserControl.Resources>
     <Button x:Name="ColorPickerButton" Padding="4" MinWidth="0" MinHeight="0"
             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
@@ -51,6 +68,24 @@
                             <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
                         </Style>
+                        <Style Selector="Button.block-color-swatch.auto-contrast > Border">
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+                            <Setter Property="BorderThickness" Value="1" />
+                        </Style>
+                        <Style Selector="Border#ColorPreviewBadge">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="CornerRadius" Value="0" />
+                            <Setter Property="Padding" Value="0" />
+                        </Style>
+                        <Style Selector="Border#ColorPreviewBadge.auto-contrast">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+                            <Setter Property="BorderThickness" Value="1" />
+                            <Setter Property="CornerRadius" Value="14" />
+                            <Setter Property="Padding" Value="12,4" />
+                        </Style>
                         <Style Selector="TextBox.block-color-hex.invalid">
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
                         </Style>
@@ -59,8 +94,10 @@
                         <Border Height="88" CornerRadius="6,6,0,0" ClipToBounds="True"
                                 Background="{StaticResource BlockColorCheckerBrush}">
                             <Border x:Name="ColorPreviewFill" CornerRadius="6,6,0,0">
-                                <TextBlock x:Name="ColorPreviewLabel" FontSize="18" FontWeight="SemiBold"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border x:Name="ColorPreviewBadge" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="ColorPreviewLabel" FontSize="18" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                             </Border>
                         </Border>
                         <StackPanel Margin="12" Spacing="8">

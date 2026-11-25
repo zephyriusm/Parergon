@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -6,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
@@ -200,6 +202,114 @@ public sealed class BlockColorPickerTests
             Assert.Equal("#FF111111", host.Model.ColorText);
             Assert.Equal("#FF778899", replacement.ColorText);
         });
+
+    [Theory]
+    [InlineData("en-US", "Automatic", "Automatic contrast")]
+    [InlineData("zh-CN", "自动", "自动对比色")]
+    public Task AllowsAutoContrast_replaces_555555_with_leading_diagonal_auto_swatch_keeps_transparent_and_switches_state(
+        string culture, string expectedLabel, string expectedTooltip) =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var host = new Host(culture: culture);
+            Assert.Equal(12, host.Swatches.Length);
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FF555555"));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#00000000"));
+            Assert.DoesNotContain(host.Swatches, button => button.Name == "ColorSwatchAuto");
+
+            host.Editor.AllowsAutoContrast = true;
+            host.Open();
+
+            // 开启自动对比色后仍保持 12 格（6×2）：首位为“自动”色块，移除 #555555，保留透明色块。
+            Assert.Equal(12, host.Swatches.Length);
+            Assert.Equal("ColorSwatchAuto", host.Swatches[0].Name);
+            Assert.Equal(string.Empty, host.Swatches[0].Tag);
+            Assert.DoesNotContain(host.Swatches, button => Equals(button.Tag, "#FF555555"));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#00000000"));
+            Assert.Equal(expectedTooltip, ToolTip.GetTip(host.Swatches[0]));
+            Assert.Equal(expectedTooltip, AutomationProperties.GetName(host.Swatches[0]));
+
+            var autoSwatch = host.Swatches[0];
+            Click(autoSwatch);
+            Assert.True(host.Editor.ColorFlyout.IsOpen);
+            Assert.Equal(string.Empty, host.Model.ColorText);
+            Assert.True(host.Editor.IsAutoContrast);
+            Assert.Equal(string.Empty, host.Editor.DraftText);
+            Assert.False(host.Editor.HasDraftError);
+            Assert.Contains("selected", autoSwatch.Classes);
+            Assert.Single(host.Swatches, button => button.Classes.Contains("selected"));
+            Assert.Equal(expectedLabel, host.Input.PlaceholderText);
+
+            var trigger = Part<Border>(host.Button, "ColorTriggerFill");
+            var preview = Part<Border>(host.Panel, "ColorPreviewFill");
+            var badge   = Part<Border>(host.Panel, "ColorPreviewBadge");
+            var label   = Part<TextBlock>(host.Panel, "ColorPreviewLabel");
+            Assert.IsType<DrawingBrush>(trigger.Background);
+            Assert.IsType<DrawingBrush>(preview.Background);
+            Assert.Contains("auto-contrast", badge.Classes);
+            Assert.Equal(expectedLabel, label.Text);
+            Assert.Equal(expectedTooltip, ToolTip.GetTip(host.Button));
+
+            // 校验 45° 对角分裂渲染结果：左上角为亮色（白色），右下角为暗色（黑色）。
+            var autoBox = Assert.IsType<Border>(autoSwatch.Content);
+            autoBox.Measure(new Size(20, 20));
+            autoBox.Arrange(new Rect(0, 0, 20, 20));
+            using (var swatchBitmap = new RenderTargetBitmap(new PixelSize(20, 20)))
+            {
+                swatchBitmap.Render(autoBox);
+                var (topLeftLuma, bottomRightLuma) = CornerLuminances(swatchBitmap);
+                Assert.True(topLeftLuma > 200, $"Expected bright top-left pixel, got {topLeftLuma}");
+                Assert.True(bottomRightLuma < 50, $"Expected dark bottom-right pixel, got {bottomRightLuma}");
+            }
+
+            // 切换到透明色块后正常退出自动对比色状态。
+            var transparent = host.Swatches.Single(button => Equals(button.Tag, "#00000000"));
+            Click(transparent);
+            Assert.Equal("#00000000", host.Model.ColorText);
+            Assert.False(host.Editor.IsAutoContrast);
+            Assert.DoesNotContain("auto-contrast", badge.Classes);
+            Assert.Equal("#RRGGBB", host.Input.PlaceholderText);
+
+            // 允许用户在浮层框清空文本并回车/失焦提交回退到自动对比色，同时继续拦截非法非空色值。
+            var red = host.Swatches.Single(button => Equals(button.Tag, "#FFF47373"));
+            Click(red);
+            Assert.Equal("#FFF47373", host.Model.ColorText);
+
+            host.Editor.DraftText = "";
+            Assert.Equal("#FFF47373", host.Model.ColorText);
+            Assert.False(host.Editor.HasDraftError);
+            Assert.True(host.Editor.CommitDraft());
+            Assert.Equal(string.Empty, host.Model.ColorText);
+            Assert.True(host.Editor.IsAutoContrast);
+
+            host.Editor.DraftText = "#12";
+            Assert.True(host.Editor.HasDraftError);
+            Assert.Equal(string.Empty, host.Model.ColorText);
+            Assert.False(host.Editor.CommitDraft());
+            Assert.Equal(string.Empty, host.Editor.DraftText);
+        });
+
+    private static (double TopLeft, double BottomRight) CornerLuminances(Bitmap bitmap)
+    {
+        var stride = bitmap.PixelSize.Width * 4;
+        var pixels = new byte[stride * bitmap.PixelSize.Height];
+        var pin    = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            bitmap.CopyPixels(new PixelRect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height),
+                pin.AddrOfPinnedObject(), pixels.Length, stride);
+            double Luma(int x, int y)
+            {
+                var offset = y * stride + x * 4;
+                return 0.2126 * pixels[offset + 2] + 0.7152 * pixels[offset + 1] + 0.0722 * pixels[offset];
+            }
+
+            return (Luma(3, 3), Luma(bitmap.PixelSize.Width - 4, bitmap.PixelSize.Height - 4));
+        }
+        finally
+        {
+            pin.Free();
+        }
+    }
 
     private static T Part<T>(Control root, string name) where T : Control =>
         root.GetLogicalDescendants().OfType<T>().Single(control => control.Name == name);

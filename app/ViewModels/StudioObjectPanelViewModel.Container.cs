@@ -400,8 +400,19 @@ public sealed partial class StudioObjectPanelViewModel
             Changed("separator", "separatorText", "separatorThickness", "separatorLineLength",
                 "separatorCrossScale", "separatorDotScale", "separatorColor"))
         {
+            var existingAutoForeground = (stack.Separator switch
+            {
+                LineSeparator existingLine => existingLine.Foreground,
+                CrossSeparator existingCross => existingCross.Foreground,
+                DotSeparator existingDot => existingDot.Foreground,
+                _ => null
+            }) as AutoContrastForeground;
+
             ForegroundSpec SeparatorForeground(string color) => color.Length == 0
-                ? new AutoContrastForeground { Reference = ContrastReference.PlacementBackground }
+                ? existingAutoForeground ?? new AutoContrastForeground
+                {
+                    Reference = ContrastReference.PlacementBackground
+                }
                 : new SolidForeground { Color = Colour(color) };
 
             SeparatorSpec? separator = _current["separator"] switch

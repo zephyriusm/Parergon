@@ -144,7 +144,9 @@ public sealed class GalleryLiveInspectorLayoutTests
             Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
             Assert.Contains("30 du", card.Summary);
 
-            var colorPicker = cardView.FindControl<ColorField>("GalleryTextColorField")!.ColorPicker;
+            var colorField  = cardView.FindControl<ColorField>("GalleryTextColorField")!;
+            Assert.True(colorField.AllowsAutoContrast);
+            var colorPicker = colorField.ColorPicker;
             var colorFlyout = colorPicker.ColorFlyout;
             colorFlyout.ShowAt(colorPicker.FindControl<Button>("ColorPickerButton")!);
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -167,7 +169,7 @@ public sealed class GalleryLiveInspectorLayoutTests
                     Assert.Equal(Color.Parse(value), Color.Parse(color.Text!));
                 }
 
-                var panel = Assert.IsAssignableFrom<Control>(colorFlyout.Content);
+                var panel = Assert.IsAssignableFrom<Border>(colorFlyout.Content);
                 Assert.Equal(220, panel.Bounds.Width, 1);
                 using var popupBitmap = new RenderTargetBitmap(new PixelSize((int)Math.Ceiling(panel.Bounds.Width),
                     (int)Math.Ceiling(panel.Bounds.Height)));
@@ -175,6 +177,19 @@ public sealed class GalleryLiveInspectorLayoutTests
                 popupBitmap.Save(
                     Path.Combine(RepositoryRoot(), "build", "gallery-simplified-review", "text-color-picker.png"),
                     PngBitmapEncoderOptions.Default);
+
+                // 点击自动对比色块可切换到 AutoContrastForeground 并正确回显与渲染。
+                var autoSwatch = panel.GetLogicalDescendants().OfType<Button>()
+                    .Single(button => button.Name == "ColorSwatchAuto");
+                autoSwatch.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Assert.True(await gallery.FlushPendingEditsAsync(), gallery.Error);
+                var autoSpec = Assert.IsType<AutoContrastForeground>(
+                    Assert.IsType<GalleryValue<ForegroundSpec>>(card.ForegroundField!.Capture().Value).Value);
+                Assert.Equal(ContrastReference.PlacementBackground, autoSpec.Reference);
+                Assert.Equal(string.Empty, card.ForegroundColor);
+                Assert.Equal(string.Empty, card.ForegroundHex);
+                Assert.True(colorPicker.IsAutoContrast);
+                Assert.Equal("Automatic contrast", card.ForegroundField!.EffectiveStyleSummary);
             }
             finally
             {

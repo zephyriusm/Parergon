@@ -77,7 +77,41 @@ public sealed class GalleryContinuousFieldEditingTests
                     .IsType<GalleryValue<ForegroundSpec>>(session.Editor.Capture().Value).Value).Color);
         }
 
+        // 支持从固定色切换回自动对比色（默认 PlacementBackground），并可再次切回固定色。
+        session.Editor.SetForegroundColor("");
+        Assert.True(session.Editor.IsDirty);
+        Commit(session);
+        var automatic = Assert.IsType<AutoContrastForeground>(
+            Assert.IsType<GalleryValue<ForegroundSpec>>(session.Editor.Capture().Value).Value);
+        Assert.Equal(ContrastReference.PlacementBackground, automatic.Reference);
+
+        session.Editor.SetForegroundColor("#FF223344");
+        Assert.True(session.Editor.IsDirty);
+        Commit(session);
+        Assert.Equal("#FF223344",
+            Assert.IsType<SolidForeground>(Assert
+                .IsType<GalleryValue<ForegroundSpec>>(session.Editor.Capture().Value).Value).Color);
+
         Assert.Same(typed, session.Editor.TypedEditor);
+    }
+
+    [Fact]
+    public void Setting_empty_foreground_color_preserves_existing_photo_auto_contrast_reference()
+    {
+        var session = Create("text.foreground",
+            new TextStyle
+            {
+                Foreground = StyleValue<ForegroundSpec>.Explicit(new AutoContrastForeground
+                {
+                    Reference = ContrastReference.Photo
+                }),
+            });
+
+        session.Editor.SetForegroundColor("");
+        Assert.False(session.Editor.IsDirty);
+        var preserved = Assert.IsType<AutoContrastForeground>(
+            Assert.IsType<GalleryValue<ForegroundSpec>>(session.Editor.Capture().Value).Value);
+        Assert.Equal(ContrastReference.Photo, preserved.Reference);
     }
 
     [Theory]

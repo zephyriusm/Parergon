@@ -158,6 +158,39 @@ public sealed partial class GalleryFieldEditorViewModel
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(color))
+        {
+            var alreadyExplicitAuto = UseTypedValue
+                                      && !TypedEditor.IsInherited
+                                      && TypedEditor.SelectedOption?.Value == nameof(AutoContrastForeground);
+            if (alreadyExplicitAuto)
+            {
+                // 已显式为自动对比色时不重复重建，避免覆盖手写模板的 Photo 参考。
+                return;
+            }
+
+            UseTypedValue           = true;
+            TypedEditor.IsInherited = false;
+            var automatic = TypedEditor.Options.FirstOrDefault(option => option.Value == nameof(AutoContrastForeground));
+            if (automatic is not null)
+            {
+                TypedEditor.SelectedOption = automatic;
+            }
+
+            // Schema 默认枚举为 Photo，方案 A 通过界面切换时显式使用放置背景对比参考。
+            if (TypedEditor.Find("Reference") is { } reference)
+            {
+                var placement = reference.Options.FirstOrDefault(option =>
+                    option.Value == nameof(ContrastReference.PlacementBackground));
+                if (placement is not null)
+                {
+                    reference.SelectedOption = placement;
+                }
+            }
+
+            return;
+        }
+
         UseTypedValue           = true;
         TypedEditor.IsInherited = false;
         var solid = TypedEditor.Options.FirstOrDefault(option => option.Value == nameof(SolidForeground));

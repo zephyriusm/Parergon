@@ -116,6 +116,7 @@
                     <TextBox x:Name="StudioStyleLineHeight" Grid.Row="1" MinWidth="0" Text="{Binding LineHeight, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
                              AutomationProperties.Name="{DynamicResource Studio_FieldLineHeight}" />
                     <views:ColorField x:Name="StudioStyleColor" Grid.Row="1" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch" ColorText="{Binding Color, Mode=TwoWay}"
+                                      AllowsAutoContrast="True"
                                       PlaceholderText="{DynamicResource Studio_AutoPlaceholder}" AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
                 </Grid>
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
@@ -337,7 +338,8 @@
             <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsGeometricSeparator}">
                 <TextBlock Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
                 <views:ColorField x:Name="StudioSeparatorColor" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch"
-                                  ColorText="{Binding SeparatorColor, Mode=TwoWay}" EmptyColor="#FFA6A6A6"
+                                  ColorText="{Binding SeparatorColor, Mode=TwoWay}"
+                                  AllowsAutoContrast="True"
                                   PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
                                   AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
             </Grid>

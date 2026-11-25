@@ -257,6 +257,11 @@ public sealed class StudioInteractionViewTests
                 // The colour is one field: the swatch for the picker and the value beside it, on the row of the size and the alignment.
                 var colour = view.FindStudioControl<ColorField>("StudioStyleColor")!;
                 Assert.True(Shown("StudioStyleColor") && Shown("StudioStyleAlign"));
+                Assert.True(colour.AllowsAutoContrast);
+                Assert.True(colour.ColorPicker.AllowsAutoContrast);
+                Assert.False(view.FindStudioControl<ColorField>("StudioCanvasBackgroundInput")!.AllowsAutoContrast);
+                Assert.False(view.FindStudioControl<ColorField>("StudioEdgeBorderColorInput")!.AllowsAutoContrast);
+                Assert.False(view.FindStudioControl<BlockColorPicker>("StudioBorderColor")!.AllowsAutoContrast);
                 Assert.Equal(ColorField.Shorten(studio.TextStyleEditor!.Color), colour.HexInput.Text);
                 // A typed value is taken when it is a colour and refused, with the old one back, when it is not.
                 var before = studio.TextStyleEditor!.Color;
@@ -269,8 +274,19 @@ public sealed class StudioInteractionViewTests
                 await DrainAsync(window, view);
                 Assert.Equal("#FF2255AA", studio.TextStyleEditor!.Color);
                 Assert.Equal("2255AA", view.FindStudioControl<ColorField>("StudioStyleColor")!.HexInput.Text);
+                // 前景色支持清空回退为自动对比色，且控件图标随之切换。
+                colour.HexInput.Text = "";
+                Assert.True(colour.CommitHex());
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.False(studio.HasError, studio.ErrorMessage);
+                Assert.Equal(string.Empty, studio.TextStyleEditor!.Color);
+                Assert.True(colour.ColorPicker.IsAutoContrast);
+                Assert.IsType<AutoContrastForeground>(
+                    ((TextNode)studio.SelectedNode!.Node).TextStyle!.Foreground!.Value);
                 colour.HexInput.Text = "CCCCCC";
                 Assert.True(colour.CommitHex());
+                await studio.LiveApplyWork;
                 await DrainAsync(window, view);
                 var styleColourTyped = colour.HexInput.GetVisualDescendants()
                     .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
@@ -560,7 +576,9 @@ public sealed class StudioInteractionViewTests
                 Assert.True(Shown("StudioSeparatorThicknessInput") && Shown("StudioSeparatorLineLengthInput") &&
                             Shown("StudioSeparatorColor"));
                 Assert.False(Shown("StudioSeparatorScaleInput") || Shown("StudioSeparatorTextInput"));
-                var lineColour = view.FindStudioControl<ColorField>("StudioSeparatorColor")!.HexInput;
+                var separatorColorField = view.FindStudioControl<ColorField>("StudioSeparatorColor")!;
+                Assert.True(separatorColorField.AllowsAutoContrast);
+                var lineColour = separatorColorField.HexInput;
                 Assert.Equal("A6A6A6", lineColour.Text);
                 studio.ObjectPanel!.SeparatorColor = "#FFCCCCCC";
                 await DrainAsync(window, view);
@@ -571,6 +589,16 @@ public sealed class StudioInteractionViewTests
                     typed.Bounds.Width <= typed.GetVisualAncestors()
                         .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
                     $"The colour value is {typed.Bounds.Width} wide.");
+                // 分隔符前景色同样支持通过界面清空切换为自动对比色。
+                lineColour.Text = "";
+                Assert.True(separatorColorField.CommitHex());
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
+                Assert.Equal(string.Empty, studio.ObjectPanel!.SeparatorColor);
+                Assert.True(separatorColorField.ColorPicker.IsAutoContrast);
+                studio.ObjectPanel!.SeparatorColor = "#FFCCCCCC";
+                await studio.LiveApplyWork;
+                await DrainAsync(window, view);
                 Capture(view, "studio-panel-container-line");
 
                 // 切换堆叠方向时线条图标实时随方向翻转，切回横向恢复竖线图标。

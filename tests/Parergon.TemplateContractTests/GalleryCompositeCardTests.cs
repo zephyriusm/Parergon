@@ -93,6 +93,12 @@ public sealed class GalleryCompositeCardTests
             // Neither row declares a color of its own, so the shared color reaches both.
             model.ForegroundColor = "#FF2255AA";
             Assert.Equal(["#FF2255AA", "#FF2255AA"], model.Rows.Select(row => row.ForegroundColor));
+            // 复合卡片同样支持将共享前景色切为自动对比色并广播给所有未覆盖的子行。
+            model.ForegroundColor = "";
+            Assert.Equal(["", ""], model.Rows.Select(row => row.ForegroundColor));
+            var sharedForeground = Assert.IsType<AutoContrastForeground>(
+                Assert.IsType<GalleryValue<ForegroundSpec>>(model.ForegroundField!.Capture().Value).Value);
+            Assert.Equal(ContrastReference.PlacementBackground, sharedForeground.Reference);
             // One line: the cross axis now runs top to bottom.
             direction.SelectChoice(direction.ChoiceOptions.Single(option => option.Value == "Horizontal"));
             Assert.Equal(["靠上", "居中", "靠下"], cross.ChoiceOptions.Select(option => option.Label));

@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Parergon.App.Views;
 using Xunit;
 
@@ -120,6 +122,95 @@ public sealed class ColorFieldTests
                 Assert.False(hash.IsVisible);
                 Assert.Equal(string.Empty, field.HexInput.Text);
                 Assert.DoesNotContain("invalid", field.Frame.Classes);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public Task AllowsAutoContrast_keeps_auto_picker_state_allows_clearing_hex_and_works_in_compact_mode() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var field = new ColorField
+            {
+                AllowsAutoContrast = true,
+                EmptyColor         = "#FFA6A6A6",
+                ColorText          = "",
+            };
+            var window = new Window
+            {
+                Width         = 240,
+                Height        = 120,
+                ShowInTaskbar = false,
+                Content       = field,
+            };
+
+            try
+            {
+                window.Show();
+                Layout(window);
+
+                var hash = field.FindControl<TextBlock>("ColorFieldHash")!;
+                Assert.True(field.ColorPicker.AllowsAutoContrast);
+                Assert.Equal(string.Empty, field.ColorPicker.ColorText);
+                Assert.True(field.ColorPicker.IsAutoContrast);
+                Assert.False(hash.IsVisible);
+                Assert.Equal(string.Empty, field.HexInput.Text);
+
+                // 手动键入合法色值进入固定色，仅键入 "#" 仍拦截提示错误，清空回车则切回自动对比色。
+                field.HexInput.Text = "2255AA";
+                Assert.True(field.CommitHex());
+                Assert.Equal("#FF2255AA", field.ColorText);
+                Assert.False(field.ColorPicker.IsAutoContrast);
+                Assert.True(hash.IsVisible);
+
+                field.HexInput.Text = "#";
+                Assert.False(field.CommitHex());
+                Assert.Equal("#FF2255AA", field.ColorText);
+                Assert.Contains("invalid", field.Frame.Classes);
+
+                field.HexInput.Text = "";
+                Assert.True(field.CommitHex());
+                Assert.Equal(string.Empty, field.ColorText);
+                Assert.True(field.ColorPicker.IsAutoContrast);
+                Assert.False(hash.IsVisible);
+                Assert.DoesNotContain("invalid", field.Frame.Classes);
+
+                // 紧凑模式下点击色盘“自动”色块同样能将 ColorField 切回自动对比色。
+                field.IsCompact = true;
+                field.ColorText = "#FF2255AA";
+                Layout(window);
+                Assert.False(field.ColorPicker.IsAutoContrast);
+
+                field.ColorPicker.ColorFlyout.ShowAt(field.ColorPicker.FindControl<Button>("ColorPickerButton")!);
+                try
+                {
+                    var panel = (Border)field.ColorPicker.ColorFlyout.Content!;
+                    var autoSwatch = panel.GetLogicalDescendants().OfType<Button>()
+                        .Single(button => button.Name == "ColorSwatchAuto");
+                    autoSwatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.Equal(string.Empty, field.ColorText);
+                    Assert.True(field.ColorPicker.IsAutoContrast);
+                }
+                finally
+                {
+                    field.ColorPicker.ColorFlyout.Hide();
+                }
+
+                // 未开启 AllowsAutoContrast 时清空输入框仍视为非法色值。
+                var strict = new ColorField
+                {
+                    AllowsAutoContrast = false,
+                    ColorText          = "#FF2255AA",
+                };
+                window.Content = strict;
+                Layout(window);
+                strict.HexInput.Text = "";
+                Assert.False(strict.CommitHex());
+                Assert.Equal("#FF2255AA", strict.ColorText);
+                Assert.Contains("invalid", strict.Frame.Classes);
             }
             finally
             {
