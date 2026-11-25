@@ -6,6 +6,7 @@ using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Native;
 
 namespace Parergon.App.Services.Rendering;
@@ -13,9 +14,11 @@ namespace Parergon.App.Services.Rendering;
 /// <summary>Scores declared reference boxes before any container decoration or content is painted.</summary>
 internal static class TemplateAutomaticForegroundResolver
 {
-    internal const           int       ContrastSampleLongEdge = 256;
-    private static readonly  ArgbColor Dark                   = new(255, 0, 0, 0);
-    private static readonly  ArgbColor Light                  = new(255, 255, 255, 255);
+    internal const          int       ContrastSampleLongEdge = 256;
+    private static readonly ArgbColor Dark                   = PerceptualColor.DefaultDarkForeground;
+    private static readonly ArgbColor Light                  = PerceptualColor.DefaultLightForeground;
+    private static readonly double    DarkY                  = PerceptualColor.ComputeApcaLuminance(Dark);
+    private static readonly double    LightY                 = PerceptualColor.ComputeApcaLuminance(Light);
 
     public static ContainerPaintDocument Resolve(TemplateEvaluationResult evaluated, ContainerNativePlan plan,
         LoadedImage source, ContainerNativeRenderer renderer, CancellationToken cancellationToken,
@@ -175,24 +178,33 @@ internal static class TemplateAutomaticForegroundResolver
                 var y = Math.Clamp((int)Math.Floor(reference.Y + reference.Height * (row + 0.5) / 8), 0,
                     pixels.Size.Height - 1);
                 var address = pixels.Address + y * pixels.RowBytes + x * 4;
-                var alpha   = Marshal.ReadByte(address, 3) / 255d;
+                var alpha   = Marshal.ReadByte(address, 3);
 
-                double Channel(int channel)
+                double ChannelSrgb(int channel)
                 {
                     if (alpha == 0)
                     {
-                        return 1;
+                        return 1d;
                     }
 
-                    var encoded = Math.Clamp(Marshal.ReadByte(address, channel) / 255d / alpha, 0, 1);
+                    var byteValue = Marshal.ReadByte(address, channel);
+                    if (alpha == 255)
+                    {
+                        return byteValue / 255d;
+                    }
+
+                    // 解预乘后在线性空间按白底合成，再转换回 sRGB 供 APCA 亮度公式使用。
+                    var a       = alpha / 255d;
+                    var encoded = Math.Clamp(byteValue / 255d / a, 0d, 1d);
                     var linear  = encoded <= 0.04045 ? encoded / 12.92 : Math.Pow((encoded + 0.055) / 1.055, 2.4);
-                    return linear * alpha + 1 - alpha;
+                    var blended = linear * a + 1d - a;
+                    return blended <= 0.0031308 ? 12.92 * blended : 1.055 * Math.Pow(blended, 1d / 2.4) - 0.055;
                 }
 
-                var luminance = 0.2126 * Channel(2) + 0.7152 * Channel(1) + 0.0722 * Channel(0);
-                var index     = row * 8 + column;
-                dark[index]  = (luminance + 0.05) / 0.05;
-                light[index] = 1.05 / (luminance + 0.05);
+                var bgY   = PerceptualColor.ComputeApcaLuminance(ChannelSrgb(2), ChannelSrgb(1), ChannelSrgb(0));
+                var index = row * 8 + column;
+                dark[index]  = Math.Abs(PerceptualColor.ComputeApcaLc(DarkY, bgY));
+                light[index] = Math.Abs(PerceptualColor.ComputeApcaLc(LightY, bgY));
             }
         }
 

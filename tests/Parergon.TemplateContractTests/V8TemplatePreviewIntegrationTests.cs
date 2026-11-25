@@ -138,7 +138,7 @@ public sealed class V8TemplatePreviewIntegrationTests
             var context    = new ContainerOutputContext(source.PixelSize, source.PixelSize);
             var placementPlan = service.BuildPlan(serializer.CreateSnapshot(definition), source, context,
                 TestContext.Current.CancellationToken);
-            Assert.Equal(new ArgbColor(255, 0, 0, 0), Assert.Single(Texts(placementPlan)).Color);
+            Assert.Equal(new ArgbColor(255, 24, 24, 27), Assert.Single(Texts(placementPlan)).Color);
             text = text with
             {
                 TextStyle = new TextStyle
@@ -154,7 +154,7 @@ public sealed class V8TemplatePreviewIntegrationTests
             };
             var photoPlan = service.BuildPlan(serializer.CreateSnapshot(definition), source, context,
                 TestContext.Current.CancellationToken);
-            Assert.Equal(new ArgbColor(255, 255, 255, 255), Assert.Single(Texts(photoPlan)).Color);
+            Assert.Equal(new ArgbColor(255, 248, 250, 252), Assert.Single(Texts(photoPlan)).Color);
         });
 
     [Theory]

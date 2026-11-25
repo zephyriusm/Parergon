@@ -18,8 +18,9 @@ namespace Parergon.TemplateContractTests;
 public sealed class V8AutomaticForegroundTests
 {
     [Theory]
-    [InlineData("#FFFFFFFF", false, "#FF000000")]
-    [InlineData("#FF000000", false, "#FFFFFFFF")]
+    [InlineData("#FFFFFFFF", false, "#FF18181B")]
+    [InlineData("#FF000000", false, "#FFF8FAFC")]
+    [InlineData("#FF2563EB", false, "#FFF8FAFC")]
     [InlineData("#FFFFFFFF", true, "#FFFF0000")]
     [InlineData("#FF000000", true, "#FFFF0000")]
     public Task Actual_placement_background_resolves_contrast_but_explicit_color_keeps_priority_in_preview_and_export(
