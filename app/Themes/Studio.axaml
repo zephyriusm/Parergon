@@ -70,6 +70,14 @@
     <Style Selector="Button.outline-canvas.selected">
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
     </Style>
+    <Style Selector="Button.outline-canvas.selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.outline-canvas.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
     <Style Selector="Button.starter-option">
         <Setter Property="Width" Value="88" />
         <Setter Property="Height" Value="NaN" />
@@ -94,6 +102,16 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
     </Style>
+    <Style Selector="Button.layout-edge.selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.layout-edge.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
     <Style Selector="Border.layout-photo">
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
@@ -111,12 +129,29 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
+    <Style Selector="ToggleButton.layout-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="ToggleButton.layout-toggle:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     ToggleButton.layout-toggle:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
     <Style Selector="Button.layout-overlay">
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="Button.layout-overlay.selected">
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+    </Style>
+    <Style Selector="Button.layout-overlay.selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.layout-overlay.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
     </Style>
     <Style Selector="Rectangle.layout-band">
         <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Soft}" />

@@ -20,6 +20,14 @@
             <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
+        <Style Selector="Button.studio-filter.selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        </Style>
+        <Style Selector="Button.studio-filter.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+        </Style>
         <Style Selector="Button.studio-template">
             <Setter Property="Width" Value="168" />
             <Setter Property="Height" Value="NaN" />

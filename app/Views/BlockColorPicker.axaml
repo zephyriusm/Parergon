@@ -10,18 +10,12 @@
                     <SolidColorBrush x:Key="BlockColorInputWellBackground" Color="#F4F5F7" />
                     <SolidColorBrush x:Key="BlockColorAutoRowBackground" Color="#F2F4F7" />
                     <SolidColorBrush x:Key="BlockColorAutoRowHoverBackground" Color="#E6E9EF" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedBackground" Color="#DCEBFF" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedHoverBackground" Color="#CCE0FF" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedForeground" Color="#0F172A" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="BlockColorSwatchInsetBorder" Color="#26FFFFFF" />
                     <SolidColorBrush x:Key="BlockColorInputWellBackground" Color="#191B20" />
                     <SolidColorBrush x:Key="BlockColorAutoRowBackground" Color="#2C2E35" />
                     <SolidColorBrush x:Key="BlockColorAutoRowHoverBackground" Color="#353841" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedBackground" Color="#223A5C" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedHoverBackground" Color="#2A4770" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedForeground" Color="#F3F4F6" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <DrawingBrush x:Key="BlockColorCheckerBrush" TileMode="Tile" Stretch="None"
@@ -92,12 +86,12 @@
                             <Setter Property="BorderBrush" Value="Transparent" />
                         </Style>
                         <Style Selector="Button.block-color-swatch.selected">
-                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedBackground}" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
                         </Style>
                         <Style Selector="Button.block-color-swatch.selected /template/ ContentPresenter#PART_ContentPresenter,
                                          Button.block-color-swatch.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedBackground}" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
                         </Style>
                         <Style Selector="Border.block-color-swatch-fill">
@@ -130,19 +124,19 @@
                             <Setter Property="Fill" Value="{DynamicResource Brush.Text.Primary}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row.selected">
-                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedBackground}" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-                            <Setter Property="Foreground" Value="{DynamicResource BlockColorAutoRowSelectedForeground}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row.selected /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedBackground}" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-                            <Setter Property="Foreground" Value="{DynamicResource BlockColorAutoRowSelectedForeground}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedHoverBackground}" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-                            <Setter Property="Foreground" Value="{DynamicResource BlockColorAutoRowSelectedForeground}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row.selected Ellipse.auto-contrast-ring">
                             <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />

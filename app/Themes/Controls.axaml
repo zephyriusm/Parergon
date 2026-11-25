@@ -416,6 +416,10 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <Style Selector="RadioButton.inspector-segment:checked:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
 
     <Style Selector="RadioButton.inspector-segment:disabled">
         <Setter Property="Background" Value="Transparent" />
@@ -449,6 +453,17 @@
 
     <Style Selector="ToggleButton.gallery-typography-button:checked">
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="ToggleButton.gallery-typography-button:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="ToggleButton.gallery-typography-button:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     ToggleButton.gallery-typography-button:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
@@ -632,8 +647,21 @@
     <Style Selector="Button.primary">
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Theme" Value="{StaticResource SolidButton}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
         <Setter Property="Height" Value="{DynamicResource Control.Primary}" />
+    </Style>
+    <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Pressed}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
     </Style>
 
     <Style Selector="Button.ghost, Button.window-control">
