@@ -25,24 +25,37 @@ public sealed class BlockColorPickerTests
             Assert.Equal("ColorPickerPanel", host.Panel.Name);
             Assert.Equal(220, host.Panel.Width);
             Assert.Equal(12, host.Swatches.Length);
-            var swatch = host.Swatches.Single(button => Equals(button.Tag, "#FFF47373"));
-            Assert.Equal("#F47373", AutomationProperties.GetName(swatch));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FFFFFFFF"));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FFF6F5F1"));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FF18181B"));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FFC83E37"));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#00000000"));
+            Assert.All(host.Swatches, button =>
+            {
+                var checker = Assert.IsType<Border>(button.Content);
+                var fill    = Assert.IsType<Border>(checker.Child);
+                Assert.Equal(new Thickness(1), fill.BorderThickness);
+            });
+
+            var swatch = host.Swatches.Single(button => Equals(button.Tag, "#FFC83E37"));
+            Assert.Equal("#C83E37", AutomationProperties.GetName(swatch));
             Click(swatch);
             Assert.True(host.Editor.ColorFlyout.IsOpen);
-            Assert.Equal("#FFF47373", host.Editor.ColorText);
-            Assert.Equal("#FFF47373", host.Model.ColorText);
-            Assert.Equal("#F47373", host.Editor.DraftText);
+            Assert.Equal("#FFC83E37", host.Editor.ColorText);
+            Assert.Equal("#FFC83E37", host.Model.ColorText);
+            Assert.Equal("C83E37", host.Editor.DraftText);
+            Assert.Equal("100", host.Editor.AlphaInput.Text);
             Assert.Contains("selected", swatch.Classes);
             Assert.Single(host.Swatches, button => button.Classes.Contains("selected"));
         });
 
     [Theory]
-    [InlineData("#abc", "#FFAABBCC", "#AABBCC")]
-    [InlineData("#123456", "#FF123456", "#123456")]
-    [InlineData("#aBcDeF", "#FFABCDEF", "#ABCDEF")]
-    [InlineData("#80112233", "#80112233", "#80112233")]
+    [InlineData("#abc", "#FFAABBCC", "AABBCC", "100")]
+    [InlineData("#123456", "#FF123456", "123456", "100")]
+    [InlineData("aBcDeF", "#FFABCDEF", "ABCDEF", "100")]
+    [InlineData("#80112233", "#80112233", "112233", "50")]
     public Task Valid_hex_publishes_live_as_argb_and_formats_only_when_the_draft_is_committed(string text,
-        string expected, string formatted) => AvaloniaTestRuntime.RunAsync(() =>
+        string expected, string formattedHex, string formattedAlpha) => AvaloniaTestRuntime.RunAsync(() =>
     {
         using var host = new Host();
         host.Open();
@@ -52,7 +65,8 @@ public sealed class BlockColorPickerTests
         Assert.False(host.Editor.HasDraftError);
         Assert.True(host.Editor.ColorFlyout.IsOpen);
         host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
-        Assert.Equal(formatted, host.Editor.DraftText);
+        Assert.Equal(formattedHex, host.Editor.DraftText);
+        Assert.Equal(formattedAlpha, host.Editor.AlphaInput.Text);
         Assert.Equal(expected, host.Model.ColorText);
     });
 
@@ -76,9 +90,10 @@ public sealed class BlockColorPickerTests
             Assert.Equal("#FF111111", host.Model.ColorText);
             Assert.True(host.Editor.HasDraftError);
             Assert.Contains("invalid", host.Input.Classes);
+            Assert.Contains("invalid", host.InputWell.Classes);
             Assert.Equal(host.Localization.Get("ColorPicker_InvalidHex"), ToolTip.GetTip(host.Input));
             host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
-            Assert.Equal("#111111", host.Editor.DraftText);
+            Assert.Equal("111111", host.Editor.DraftText);
             Assert.Equal("#FF111111", host.Model.ColorText);
             Assert.True(host.Editor.HasDraftError);
         });
@@ -108,14 +123,16 @@ public sealed class BlockColorPickerTests
             host.Editor.DraftText = "#12";
             Assert.True(host.Editor.HasDraftError);
             host.Model.ColorText = "#80445566";
-            Assert.Equal("#80445566", host.Editor.DraftText);
+            Assert.Equal("445566", host.Editor.DraftText);
+            Assert.Equal("50", host.Editor.AlphaInput.Text);
             Assert.Equal(Color.FromArgb(128, 68, 85, 102), host.Editor.PreviewColor);
             Assert.False(host.Editor.HasDraftError);
             Assert.True(host.Editor.ColorFlyout.IsOpen);
 
             host.Model.ColorText = "#abc";
             var writes = host.Model.Writes;
-            Assert.Equal("#AABBCC", host.Editor.DraftText);
+            Assert.Equal("AABBCC", host.Editor.DraftText);
+            Assert.Equal("100", host.Editor.AlphaInput.Text);
             host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
             Assert.Equal("#abc", host.Model.ColorText);
             Assert.Equal(writes, host.Model.Writes);
@@ -123,7 +140,7 @@ public sealed class BlockColorPickerTests
         });
 
     [Fact]
-    public Task Alpha_uses_checkerboard_previews_and_text_contrast_accounts_for_transparency() =>
+    public Task Alpha_uses_checkerboard_previews_alpha_badge_percent_input_and_perceptual_contrast() =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
             using var host = new Host();
@@ -140,15 +157,43 @@ public sealed class BlockColorPickerTests
             Assert.Equal(128, host.Editor.PreviewColor.A);
             Assert.True(host.Editor.ColorFlyout.IsOpen);
 
-            var preview = Part<Border>(host.Panel, "ColorPreviewFill");
-            var label   = Part<TextBlock>(host.Panel, "ColorPreviewLabel");
+            var preview    = Part<Border>(host.Panel, "ColorPreviewFill");
+            var label      = Part<TextBlock>(host.Panel, "ColorPreviewLabel");
+            var alphaBadge = Part<Border>(host.Panel, "ColorPreviewAlphaBadge");
+            var alphaLabel = Part<TextBlock>(host.Panel, "ColorPreviewAlphaLabel");
             Assert.IsType<DrawingBrush>(Assert.IsType<Border>(preview.Parent).Background);
+            Assert.Equal("#000000", label.Text);
+            Assert.True(alphaBadge.IsVisible);
+            Assert.Equal("50%", alphaLabel.Text);
+
             host.Model.ColorText = "#FF000000";
-            Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(label.Foreground).Color);
+            Assert.Equal(Color.Parse("#FFF8FAFC"), Assert.IsAssignableFrom<ISolidColorBrush>(label.Foreground).Color);
+            Assert.False(alphaBadge.IsVisible);
+
             host.Model.ColorText = "#00000000";
-            Assert.Equal(Colors.Black, Assert.IsAssignableFrom<ISolidColorBrush>(label.Foreground).Color);
+            Assert.Equal(Color.Parse("#FF18181B"), Assert.IsAssignableFrom<ISolidColorBrush>(label.Foreground).Color);
             Assert.Equal(0, host.Editor.PreviewColor.A);
+            Assert.True(alphaBadge.IsVisible);
+            Assert.Equal("0%", alphaLabel.Text);
             Assert.Contains("selected", host.Swatches.Single(button => Equals(button.Tag, "#00000000")).Classes);
+
+            // 右槽透明度百分比支持直接输入 0-100，并拦截越界或非数字输入。
+            host.Model.ColorText = "#FF3B6E8C";
+            host.Editor.AlphaInput.SetCurrentValue(TextBox.TextProperty, "50");
+            Assert.Equal("#803B6E8C", host.Model.ColorText);
+            Assert.True(alphaBadge.IsVisible);
+            Assert.Equal("50%", alphaLabel.Text);
+
+            host.Editor.AlphaInput.SetCurrentValue(TextBox.TextProperty, "0");
+            Assert.True(host.Editor.CommitAlphaDraft());
+            Assert.Equal("#003B6E8C", host.Model.ColorText);
+
+            host.Editor.AlphaInput.SetCurrentValue(TextBox.TextProperty, "150");
+            Assert.True(host.Editor.HasDraftError);
+            Assert.Contains("invalid", host.InputWell.Classes);
+            Assert.Equal("#003B6E8C", host.Model.ColorText);
+            Assert.False(host.Editor.CommitAlphaDraft());
+            Assert.Equal("0", host.Editor.AlphaInput.Text);
         });
 
     [Fact]
@@ -164,7 +209,7 @@ public sealed class BlockColorPickerTests
             Click(swatch);
             host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
             Assert.Equal("#FF111111", host.Model.ColorText);
-            Assert.Equal("#111111", host.Editor.DraftText);
+            Assert.Equal("111111", host.Editor.DraftText);
 
             host.Editor.IsEnabled = true;
             host.Open();
@@ -193,7 +238,7 @@ public sealed class BlockColorPickerTests
             var replacement = new ColorValue { ColorText = "#FF778899" };
             host.Editor.DataContext = replacement;
             Assert.False(host.Editor.ColorFlyout.IsOpen);
-            Assert.Equal("#778899", host.Editor.DraftText);
+            Assert.Equal("778899", host.Editor.DraftText);
             Assert.False(host.Editor.HasDraftError);
             Click(oldSwatch);
             host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
@@ -202,26 +247,26 @@ public sealed class BlockColorPickerTests
         });
 
     [Theory]
-    [InlineData("en-US", "Automatic", "Automatic contrast", "Matches background contrast")]
-    [InlineData("zh-CN", "自动", "自动对比色", "随背景自动黑白反色")]
+    [InlineData("en-US", "Automatic contrast", "Matches background contrast")]
+    [InlineData("zh-CN", "自动对比色", "随背景自动黑白反色")]
     public Task AllowsAutoContrast_shows_dedicated_mode_row_dual_preview_and_keeps_full_12_presets(
-        string culture, string expectedPlaceholder, string expectedAutoLabel, string expectedHint) =>
+        string culture, string expectedAutoLabel, string expectedHint) =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
             using var host = new Host(culture: culture);
             var autoButton = Part<Button>(host.Panel, "ColorAutoContrastButton");
             Assert.False(autoButton.IsVisible);
             Assert.Equal(12, host.Swatches.Length);
-            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FF555555"));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FF3F3F46"));
             Assert.Contains(host.Swatches, button => Equals(button.Tag, "#00000000"));
 
             host.Editor.AllowsAutoContrast = true;
             host.Open();
 
-            // 开启自动对比色后通过独立模式行切换，下方保留完整 12 色预设（含 #555555 与透明色块）。
+            // 开启自动对比色后通过独立模式行切换，下方保留完整 12 色预设（含暖纸白 #F6F5F1 与透明色块）。
             Assert.True(autoButton.IsVisible);
             Assert.Equal(12, host.Swatches.Length);
-            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FF555555"));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FFF6F5F1"));
             Assert.Contains(host.Swatches, button => Equals(button.Tag, "#00000000"));
             Assert.Equal(expectedAutoLabel, ToolTip.GetTip(autoButton));
             Assert.Equal(expectedAutoLabel, AutomationProperties.GetName(autoButton));
@@ -231,10 +276,11 @@ public sealed class BlockColorPickerTests
             Assert.Equal(string.Empty, host.Model.ColorText);
             Assert.True(host.Editor.IsAutoContrast);
             Assert.Equal(string.Empty, host.Editor.DraftText);
+            Assert.Equal(string.Empty, host.Editor.AlphaInput.Text);
             Assert.False(host.Editor.HasDraftError);
             Assert.Contains("selected", autoButton.Classes);
             Assert.DoesNotContain(host.Swatches, button => button.Classes.Contains("selected"));
-            Assert.Equal(expectedPlaceholder, host.Input.PlaceholderText);
+            Assert.Equal("RRGGBB", host.Input.PlaceholderText);
 
             var triggerFill     = Part<Border>(host.Button, "ColorTriggerFill");
             var triggerAutoIcon = Part<Border>(host.Button, "ColorTriggerAutoIcon");
@@ -263,15 +309,15 @@ public sealed class BlockColorPickerTests
             Assert.False(triggerAutoIcon.IsVisible);
             Assert.True(previewFill.IsVisible);
             Assert.False(autoPreview.IsVisible);
-            Assert.Equal("#RRGGBB", host.Input.PlaceholderText);
+            Assert.Equal("RRGGBB", host.Input.PlaceholderText);
 
             // 允许用户在浮层框清空文本并回车/失焦提交回退到自动对比色，同时继续拦截非法非空色值。
-            var red = host.Swatches.Single(button => Equals(button.Tag, "#FFF47373"));
-            Click(red);
-            Assert.Equal("#FFF47373", host.Model.ColorText);
+            var accent = host.Swatches.Single(button => Equals(button.Tag, "#FFC83E37"));
+            Click(accent);
+            Assert.Equal("#FFC83E37", host.Model.ColorText);
 
             host.Editor.DraftText = "";
-            Assert.Equal("#FFF47373", host.Model.ColorText);
+            Assert.Equal("#FFC83E37", host.Model.ColorText);
             Assert.False(host.Editor.HasDraftError);
             Assert.True(host.Editor.CommitDraft());
             Assert.Equal(string.Empty, host.Model.ColorText);
@@ -355,8 +401,9 @@ public sealed class BlockColorPickerTests
             get;
         }
 
-        public TextBox Input  => Editor.HexInput;
-        public Button  Button => Editor.FindControl<Button>("ColorPickerButton")!;
+        public TextBox Input     => Editor.HexInput;
+        public Border  InputWell => Part<Border>(Panel, "ColorInputWell");
+        public Button  Button    => Editor.FindControl<Button>("ColorPickerButton")!;
         public Border  Panel  => (Border)Editor.ColorFlyout.Content!;
 
         public Button[] Swatches => Panel.GetLogicalDescendants().OfType<Button>()

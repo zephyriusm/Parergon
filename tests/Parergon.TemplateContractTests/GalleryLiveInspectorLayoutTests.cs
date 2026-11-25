@@ -166,7 +166,7 @@ public sealed class GalleryLiveInspectorLayoutTests
                     Assert.Equal(Color.Parse(value),
                         Assert.IsAssignableFrom<ISolidColorBrush>(card.ForegroundBrush).Color);
                     Assert.Same(color, colorPicker.HexInput);
-                    Assert.Equal(Color.Parse(value), Color.Parse(color.Text!));
+                    Assert.Equal(Color.Parse(value), Color.Parse("#" + color.Text!.TrimStart('#')));
                 }
 
                 var panel = Assert.IsAssignableFrom<Border>(colorFlyout.Content);

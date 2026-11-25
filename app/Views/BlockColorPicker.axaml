@@ -3,16 +3,38 @@
              x:Class="Parergon.App.Views.BlockColorPicker"
              x:CompileBindings="False" Width="28" Height="32">
     <UserControl.Resources>
-        <DrawingBrush x:Key="BlockColorCheckerBrush" TileMode="Tile" Stretch="None"
-                      SourceRect="0,0,12,12" DestinationRect="0,0,12,12">
-            <DrawingBrush.Drawing>
-                <DrawingGroup>
-                    <GeometryDrawing Brush="#FFFFFF"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,12,12" /></GeometryDrawing.Geometry></GeometryDrawing>
-                    <GeometryDrawing Brush="#DDDDDD"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,6,6" /></GeometryDrawing.Geometry></GeometryDrawing>
-                    <GeometryDrawing Brush="#DDDDDD"><GeometryDrawing.Geometry><RectangleGeometry Rect="6,6,6,6" /></GeometryDrawing.Geometry></GeometryDrawing>
-                </DrawingGroup>
-            </DrawingBrush.Drawing>
-        </DrawingBrush>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="BlockColorSwatchInsetBorder" Color="#24000000" />
+                    <SolidColorBrush x:Key="BlockColorInputWellBackground" Color="#F4F5F7" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowBackground" Color="#F2F4F7" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowHoverBackground" Color="#E6E9EF" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedBackground" Color="#DCEBFF" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedHoverBackground" Color="#CCE0FF" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedForeground" Color="#0F172A" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="BlockColorSwatchInsetBorder" Color="#26FFFFFF" />
+                    <SolidColorBrush x:Key="BlockColorInputWellBackground" Color="#191B20" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowBackground" Color="#2C2E35" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowHoverBackground" Color="#353841" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedBackground" Color="#223A5C" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedHoverBackground" Color="#2A4770" />
+                    <SolidColorBrush x:Key="BlockColorAutoRowSelectedForeground" Color="#F3F4F6" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <DrawingBrush x:Key="BlockColorCheckerBrush" TileMode="Tile" Stretch="None"
+                          SourceRect="0,0,12,12" DestinationRect="0,0,12,12">
+                <DrawingBrush.Drawing>
+                    <DrawingGroup>
+                        <GeometryDrawing Brush="#FFFFFF"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,12,12" /></GeometryDrawing.Geometry></GeometryDrawing>
+                        <GeometryDrawing Brush="#DDDDDD"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,6,6" /></GeometryDrawing.Geometry></GeometryDrawing>
+                        <GeometryDrawing Brush="#DDDDDD"><GeometryDrawing.Geometry><RectangleGeometry Rect="6,6,6,6" /></GeometryDrawing.Geometry></GeometryDrawing>
+                    </DrawingGroup>
+                </DrawingBrush.Drawing>
+            </DrawingBrush>
+        </ResourceDictionary>
     </UserControl.Resources>
     <Button x:Name="ColorPickerButton" Padding="4" MinWidth="0" MinHeight="0"
             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
@@ -61,12 +83,30 @@
                             <Setter Property="BorderBrush" Value="Transparent" />
                             <Setter Property="BorderThickness" Value="2" />
                         </Style>
+                        <Style Selector="Button.block-color-swatch:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                        </Style>
+                        <Style Selector="Button.block-color-swatch:pressed /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                        </Style>
                         <Style Selector="Button.block-color-swatch.selected">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedBackground}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
                         </Style>
+                        <Style Selector="Button.block-color-swatch.selected /template/ ContentPresenter#PART_ContentPresenter,
+                                         Button.block-color-swatch.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedBackground}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+                        </Style>
+                        <Style Selector="Border.block-color-swatch-fill">
+                            <Setter Property="CornerRadius" Value="2" />
+                            <Setter Property="BorderThickness" Value="1" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource BlockColorSwatchInsetBorder}" />
+                        </Style>
                         <Style Selector="Button.block-color-auto-row">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowBackground}" />
                             <Setter Property="BorderBrush" Value="Transparent" />
                             <Setter Property="BorderThickness" Value="1" />
                             <Setter Property="CornerRadius" Value="5" />
@@ -79,7 +119,8 @@
                             <Setter Property="Fill" Value="{DynamicResource Brush.Text.Secondary}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowHoverBackground}" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
                             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row:pointerover Ellipse.auto-contrast-ring">
@@ -89,18 +130,19 @@
                             <Setter Property="Fill" Value="{DynamicResource Brush.Text.Primary}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row.selected">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedBackground}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+                            <Setter Property="Foreground" Value="{DynamicResource BlockColorAutoRowSelectedForeground}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row.selected /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedBackground}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+                            <Setter Property="Foreground" Value="{DynamicResource BlockColorAutoRowSelectedForeground}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowSelectedHoverBackground}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+                            <Setter Property="Foreground" Value="{DynamicResource BlockColorAutoRowSelectedForeground}" />
                         </Style>
                         <Style Selector="Button.block-color-auto-row.selected Ellipse.auto-contrast-ring">
                             <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
@@ -108,17 +150,56 @@
                         <Style Selector="Button.block-color-auto-row.selected Path.auto-contrast-half">
                             <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Default}" />
                         </Style>
-                        <Style Selector="TextBox.block-color-hex.invalid">
+                        <Style Selector="Border.block-color-input-well">
+                            <Setter Property="Background" Value="{DynamicResource BlockColorInputWellBackground}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+                            <Setter Property="BorderThickness" Value="1" />
+                            <Setter Property="CornerRadius" Value="5" />
+                            <Setter Property="Height" Value="30" />
+                        </Style>
+                        <Style Selector="Border.block-color-input-well:pointerover">
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+                        </Style>
+                        <Style Selector="Border.block-color-input-well:focus-within">
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+                        </Style>
+                        <Style Selector="Border.block-color-input-well.invalid">
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
+                        </Style>
+                        <Style Selector="TextBox.block-color-well-input">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Height" Value="28" />
+                            <Setter Property="MinHeight" Value="0" />
+                            <Setter Property="MinWidth" Value="0" />
+                            <Setter Property="Padding" Value="2,0" />
+                            <Setter Property="FontSize" Value="12" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                        </Style>
+                        <Style x:CompileBindings="False"
+                               Selector="TextBox.block-color-well-input /template/ Border#PART_ContentPresenterBorder,
+                                         TextBox.block-color-well-input:pointerover /template/ Border#PART_ContentPresenterBorder,
+                                         TextBox.block-color-well-input:focus /template/ Border#PART_ContentPresenterBorder">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
                         </Style>
                     </Border.Styles>
                     <StackPanel>
-                        <Border Height="76" CornerRadius="6,6,0,0" ClipToBounds="True">
+                        <Border Height="76" CornerRadius="6,6,0,0" ClipToBounds="True"
+                                BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Divider}">
                             <Grid>
                                 <Border Background="{StaticResource BlockColorCheckerBrush}" CornerRadius="6,6,0,0">
                                     <Border x:Name="ColorPreviewFill" CornerRadius="6,6,0,0">
-                                        <TextBlock x:Name="ColorPreviewLabel" FontSize="18" FontWeight="SemiBold"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock x:Name="ColorPreviewLabel" FontSize="17" FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" />
+                                            <Border x:Name="ColorPreviewAlphaBadge" IsVisible="False"
+                                                    CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock x:Name="ColorPreviewAlphaLabel" FontSize="11"
+                                                           FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </Border>
+                                        </StackPanel>
                                     </Border>
                                 </Border>
                                 <Grid x:Name="ColorAutoPreview" ColumnDefinitions="*,*" IsVisible="False">
@@ -164,10 +245,29 @@
                                 </Grid>
                             </Button>
                             <UniformGrid x:Name="ColorPresetGrid" Columns="6" />
-                            <TextBox x:Name="ColorHexInput" Classes="block-color-hex"
-                                     PlaceholderText="#RRGGBB" AutomationProperties.Name="HEX"
-                                     ToolTip.Tip="{DynamicResource ColorPicker_InvalidHex}"
-                                     KeyDown="OnHexKeyDown" LostFocus="OnHexLostFocus" />
+                            <Border x:Name="ColorInputWell" Classes="block-color-input-well" Padding="7,0,6,0">
+                                <Grid ColumnDefinitions="Auto,*,1,48" ColumnSpacing="4">
+                                    <TextBlock Text="#" FontSize="12" Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                               VerticalAlignment="Center" IsHitTestVisible="False" />
+                                    <TextBox x:Name="ColorHexInput" Grid.Column="1" Classes="block-color-well-input"
+                                             MaxLength="9" PlaceholderText="RRGGBB" AutomationProperties.Name="HEX"
+                                             ToolTip.Tip="{DynamicResource ColorPicker_InvalidHex}"
+                                             KeyDown="OnHexKeyDown" LostFocus="OnHexLostFocus" />
+                                    <Border Grid.Column="2" Width="1" Height="16" VerticalAlignment="Center"
+                                            Background="{DynamicResource Brush.Divider}" IsHitTestVisible="False" />
+                                    <Grid Grid.Column="3" ColumnDefinitions="*,Auto">
+                                        <TextBox x:Name="ColorAlphaInput" Classes="block-color-well-input"
+                                                 MaxLength="4" PlaceholderText="100"
+                                                 HorizontalContentAlignment="Right"
+                                                 AutomationProperties.Name="{DynamicResource ColorPicker_Opacity}"
+                                                 ToolTip.Tip="{DynamicResource ColorPicker_Opacity}"
+                                                 KeyDown="OnAlphaKeyDown" LostFocus="OnAlphaLostFocus" />
+                                        <TextBlock Grid.Column="1" Text="%" FontSize="11"
+                                                   Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                                   VerticalAlignment="Center" Margin="1,0,0,0" IsHitTestVisible="False" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </StackPanel>
                 </Border>
