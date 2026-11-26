@@ -46,7 +46,10 @@ public sealed partial class StudioWorkspaceViewModel
     }, () => HasDraft);
 
     /// <summary>The part of the canvas shown, in canvas du: the whole canvas, or the focused info bar with a little room around it.</summary>
-    public DuRect? PreviewViewport
+    public DuRect? PreviewViewport => PreviewPlan is { } plan ? ComputePreviewViewport(plan) : null;
+
+    /// <summary>当前实际展示的位图所对应的逻辑画布区域，供选框和指针命中与图像保持 1:1 同步。</summary>
+    public DuRect? DisplayedPreviewViewport
     {
         get
         {
@@ -55,27 +58,46 @@ public sealed partial class StudioWorkspaceViewModel
                 return null;
             }
 
-            var canvas = plan.Layout.Canvas;
-            if (IsFinishedView || plan.Layout.Placements.FirstOrDefault(item => item.Id == FocusedInfoBarId) is not
-                    { } placement)
+            if (_renderedFrame is { Viewport: { } renderedViewport, RequestedViewport: { } requestedViewport })
             {
-                return canvas;
+                if (PreviewViewport is { } targetViewport
+                    && IsFinishedToInfoBarTransition(plan, requestedViewport, targetViewport))
+                {
+                    return targetViewport;
+                }
+
+                return renderedViewport;
             }
 
-            var bounds = placement.Bounds.Intersect(placement.Clip);
-            if (!bounds.HasArea)
-            {
-                return canvas;
-            }
-
-            var margin = Math.Max(MinimumViewportMargin, Math.Min(bounds.Width, bounds.Height) * ViewportMargin);
-            var left   = Math.Max(canvas.X, bounds.X - margin);
-            var top    = Math.Max(canvas.Y, bounds.Y - margin);
-            var right  = Math.Min(canvas.Right, bounds.Right + margin);
-            var bottom = Math.Min(canvas.Bottom, bounds.Bottom + margin);
-            return new DuRect(left, top, right - left, bottom - top);
+            return PreviewViewport;
         }
     }
+
+    private DuRect? ComputePreviewViewport(ContainerNativePlan plan)
+    {
+        var canvas = plan.Layout.Canvas;
+        if (IsFinishedView || plan.Layout.Placements.FirstOrDefault(item => item.Id == FocusedInfoBarId) is not
+                { } placement)
+        {
+            return canvas;
+        }
+
+        var bounds = placement.Bounds.Intersect(placement.Clip);
+        if (!bounds.HasArea)
+        {
+            return canvas;
+        }
+
+        var margin = Math.Max(MinimumViewportMargin, Math.Min(bounds.Width, bounds.Height) * ViewportMargin);
+        var left   = Math.Max(canvas.X, bounds.X - margin);
+        var top    = Math.Max(canvas.Y, bounds.Y - margin);
+        var right  = Math.Min(canvas.Right, bounds.Right + margin);
+        var bottom = Math.Min(canvas.Bottom, bounds.Bottom + margin);
+        return new DuRect(left, top, right - left, bottom - top);
+    }
+
+    private static bool IsFinishedToInfoBarTransition(ContainerNativePlan plan, DuRect renderedViewport, DuRect targetViewport) =>
+        renderedViewport == plan.Layout.Canvas && targetViewport != plan.Layout.Canvas;
 
     /// <summary>What the centre shows: the rendered picture, or the part of it inside <see cref="PreviewViewport"/>.</summary>
     public IImage? PreviewImage
@@ -87,27 +109,48 @@ public sealed partial class StudioWorkspaceViewModel
                 return PreviewBitmap;
             }
 
+            if (_renderedFrame is { Viewport: { } renderedViewport, RequestedViewport: { } requestedViewport })
+            {
+                if (!IsFinishedToInfoBarTransition(plan, requestedViewport, viewport))
+                {
+                    return bitmap;
+                }
+                // 从整图切到信息条的数毫秒间隙内，临时使用整图裁剪过渡避免闪白。
+                return CropFromBitmap(bitmap, renderedViewport, viewport);
+            }
+
             var canvas = plan.Layout.Canvas;
             if (viewport == canvas || canvas.Width <= 0 || canvas.Height <= 0)
             {
                 return bitmap;
             }
 
-            if (_croppedPreview is { } cached && ReferenceEquals(cached.Bitmap, bitmap) && cached.Viewport == viewport)
-            {
-                return cached.Image;
-            }
-
-            var (scaleX, scaleY) = (bitmap.PixelSize.Width / canvas.Width, bitmap.PixelSize.Height / canvas.Height);
-            var    x      = (int)Math.Floor((viewport.X - canvas.X) * scaleX);
-            var    y      = (int)Math.Floor((viewport.Y - canvas.Y) * scaleY);
-            var    width  = Math.Clamp((int)Math.Ceiling(viewport.Width * scaleX), 1, bitmap.PixelSize.Width - x);
-            var    height = Math.Clamp((int)Math.Ceiling(viewport.Height * scaleY), 1, bitmap.PixelSize.Height - y);
-            // A cropped bitmap disposes its source with itself, so it is never disposed here; the source is owned by the preview.
-            IImage image  = new CroppedBitmap(bitmap, new PixelRect(x, y, width, height));
-            _croppedPreview = (bitmap, viewport, image);
-            return image;
+            return CropFromBitmap(bitmap, canvas, viewport);
         }
+    }
+
+    private IImage CropFromBitmap(WriteableBitmap bitmap, DuRect sourceViewport, DuRect targetViewport)
+    {
+        if (sourceViewport.Width <= 0 || sourceViewport.Height <= 0)
+        {
+            return bitmap;
+        }
+
+        if (_croppedPreview is { } cached && ReferenceEquals(cached.Bitmap, bitmap) && cached.Viewport == targetViewport)
+        {
+            return cached.Image;
+        }
+
+        var (scaleX, scaleY) = (bitmap.PixelSize.Width / sourceViewport.Width,
+            bitmap.PixelSize.Height / sourceViewport.Height);
+        var x      = Math.Clamp((int)Math.Floor((targetViewport.X - sourceViewport.X) * scaleX), 0, bitmap.PixelSize.Width - 1);
+        var y      = Math.Clamp((int)Math.Floor((targetViewport.Y - sourceViewport.Y) * scaleY), 0, bitmap.PixelSize.Height - 1);
+        var width  = Math.Clamp((int)Math.Ceiling(targetViewport.Width * scaleX), 1, bitmap.PixelSize.Width - x);
+        var height = Math.Clamp((int)Math.Ceiling(targetViewport.Height * scaleY), 1, bitmap.PixelSize.Height - y);
+        // A cropped bitmap disposes its source with itself, so it is never disposed here; the source is owned by the preview.
+        IImage image = new CroppedBitmap(bitmap, new PixelRect(x, y, width, height));
+        _croppedPreview = (bitmap, targetViewport, image);
+        return image;
     }
 
     private void ShowInfoBarView()
@@ -132,7 +175,7 @@ public sealed partial class StudioWorkspaceViewModel
         RefreshCentre();
     }
 
-    private void RefreshCentre()
+    private void RefreshCentre(bool triggerRerender = true)
     {
         // Gallery cards and their trial edits belong to the finished photo; the info bar shows the design itself.
         if (IsInfoBarView && IsGalleryView)
@@ -140,11 +183,17 @@ public sealed partial class StudioWorkspaceViewModel
             IsGalleryView = false;
         }
 
+        if (triggerRerender && _previewService is { SupportsTargetRendering: true } && _previewPlan is not null)
+        {
+            CancelViewportDebounce();
+            QueueViewportRerender();
+        }
+
         foreach (var name in new[]
                  {
                      nameof(FocusedInfoBarId), nameof(IsFinishedView), nameof(IsInfoBarView),
-                     nameof(CanEditInPreview), nameof(PreviewViewport), nameof(PreviewImage),
-                     nameof(CanShowGalleryPanel), nameof(ShowsGalleryPanel)
+                     nameof(CanEditInPreview), nameof(PreviewViewport), nameof(DisplayedPreviewViewport),
+                     nameof(PreviewImage), nameof(CanShowGalleryPanel), nameof(ShowsGalleryPanel)
                  })
         {
             OnPropertyChanged(name);

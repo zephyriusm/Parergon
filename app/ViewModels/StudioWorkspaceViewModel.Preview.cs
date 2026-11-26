@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Rendering;
@@ -20,8 +21,31 @@ public sealed partial class StudioWorkspaceViewModel
     private          TemplateDefinition?      _previewDefinition;
     private          WriteableBitmap?         _previewBitmap;
     private          ContainerNativePlan?     _previewPlan;
+    private          LoadedImage?             _previewSource;
+    private          StudioRenderedFrame?     _renderedFrame;
+    private          Avalonia.Size            _viewportLogicalSize;
+    private          double                   _viewportRenderScaling = 1d;
+    private          RasterImageSize?         _requestedViewportPhysicalSlot;
+    private          double                   _requestedViewportRenderScaling = 1d;
+    private          CancellationTokenSource? _viewportDebounceCancellation;
+    private          bool                     _isFullRenderInFlight;
     private          string                   _previewPhotoPath = "";
     private          ImageMetadataOverride?   _previewMetadataOverride;
+
+    private static readonly RasterImageSize DefaultViewportPhysicalSize = new(1280, 780);
+
+    internal TimeSpan ViewportResizeDebounce
+    {
+        get;
+        set;
+    } = TimeSpan.FromMilliseconds(120);
+
+    private sealed record StudioRenderedFrame(
+        WriteableBitmap Bitmap,
+        DuRect? Viewport,
+        DuRect? RequestedViewport,
+        RasterImageSize? PhysicalSlot,
+        double RenderScaling);
 
     /// <summary>The output PPI Gallery passes with its photo; Studio has no input for it, since layout no longer depends on it.</summary>
     private double? _previewPpi;
@@ -146,6 +170,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     private Task QueuePreview(CancellationToken cancellationToken = default)
     {
+        CancelViewportDebounce();
         var draft = _activeDraft;
         // The same draft keeps showing its last good image until the new one is ready or fails.
         var keepImage = draft is { IsClosed: false } && _renderedDraftId == draft.DraftId &&
@@ -194,6 +219,7 @@ public sealed partial class StudioWorkspaceViewModel
             }
         }
 
+        _isFullRenderInFlight = true;
         PreviewWork = RenderPreviewAsync(draft.DraftId, definition,
             photoPath, ppi, metadataOverride, generation, cancellation);
         return PreviewWork;
@@ -206,10 +232,13 @@ public sealed partial class StudioWorkspaceViewModel
         try
         {
             var snapshot = _serializer.CreateSnapshot(definition);
-            var result = metadataOverride is null
-                ? await _previewService!.RenderAsync(snapshot, photoPath, ppi, 1280, cancellation.Token)
-                : await _previewService!.RenderWithMetadataAsync(snapshot, photoPath, metadataOverride, ppi, 1280,
-                    cancellation.Token);
+            var result = _previewService!.SupportsTargetRendering
+                ? await _previewService.RenderTargetAsync(snapshot, photoPath, ResolveRenderTarget,
+                    metadataOverride, ppi, cancellation.Token)
+                : metadataOverride is null
+                    ? await _previewService.RenderAsync(snapshot, photoPath, ppi, 1280, cancellation.Token)
+                    : await _previewService.RenderWithMetadataAsync(snapshot, photoPath, metadataOverride, ppi, 1280,
+                        cancellation.Token);
             if (!IsCurrentPreview(draftId, generation) || cancellation.IsCancellationRequested)
             {
                 result.Bitmap.Dispose();
@@ -217,10 +246,29 @@ public sealed partial class StudioWorkspaceViewModel
             }
 
             _previewPlan       = result.Plan;
+            _previewSource     = result.Source;
             _renderedDraftId   = draftId;
             _renderedPhotoPath = photoPath;
             SetPreviewError("");
-            SetPreviewBitmap(result.Bitmap);
+            var renderedTarget = result.RenderedTarget as PreviewRenderTarget.Viewport;
+            var requestedRegion = result.RenderedViewport is not null
+                ? (renderedTarget?.RegionDu ?? ComputePreviewViewport(result.Plan) ?? result.Plan.Layout.Canvas)
+                : (DuRect?)null;
+            var renderedSlot = result.RenderedViewport is not null
+                ? (renderedTarget?.MaxPhysicalSize ?? CurrentViewportPhysicalSlot())
+                : (RasterImageSize?)null;
+            var renderedScaling = renderedTarget?.RenderScaling ?? _viewportRenderScaling;
+            SetRenderedFrame(new StudioRenderedFrame(
+                result.Bitmap,
+                result.RenderedViewport,
+                requestedRegion,
+                renderedSlot,
+                renderedScaling));
+            if (_previewService.SupportsTargetRendering && IsViewportRerenderNeeded())
+            {
+                _isFullRenderInFlight = false;
+                QueueViewportRerender();
+            }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -238,14 +286,201 @@ public sealed partial class StudioWorkspaceViewModel
         }
         finally
         {
+            if (ReferenceEquals(_previewCancellation, cancellation))
+            {
+                _isFullRenderInFlight = false;
+                _previewCancellation  = null;
+            }
+
             if (IsCurrentPreview(draftId, generation))
             {
                 SetPreviewBusy(false);
             }
 
+            cancellation.Dispose();
+        }
+    }
+
+    internal void UpdatePreviewViewportMetrics(Avalonia.Size logicalSlotSize, double renderScaling)
+    {
+        var effectiveScaling = double.IsFinite(renderScaling) && renderScaling > 0d ? renderScaling : 1d;
+        _viewportLogicalSize   = logicalSlotSize;
+        _viewportRenderScaling = effectiveScaling;
+        var slot = CurrentViewportPhysicalSlot();
+        if (_requestedViewportPhysicalSlot == slot
+            && Math.Abs(_requestedViewportRenderScaling - effectiveScaling) < 1e-6)
+        {
+            return;
+        }
+
+        _requestedViewportPhysicalSlot  = slot;
+        _requestedViewportRenderScaling = effectiveScaling;
+
+        if (_disposed || !HasDraft || _previewService is not { SupportsTargetRendering: true }
+            || _previewPlan is null || _previewSource is null
+            || _renderedDraftId != _activeDraft!.DraftId || _renderedPhotoPath != _previewPhotoPath)
+        {
+            return;
+        }
+
+        ScheduleViewportDebounceRerender();
+    }
+
+    private RasterImageSize CurrentViewportPhysicalSlot()
+    {
+        if (!double.IsFinite(_viewportLogicalSize.Width) || !double.IsFinite(_viewportLogicalSize.Height)
+            || _viewportLogicalSize.Width <= 0d || _viewportLogicalSize.Height <= 0d)
+        {
+            return DefaultViewportPhysicalSize;
+        }
+
+        var width = Math.Clamp((int)Math.Floor(_viewportLogicalSize.Width * _viewportRenderScaling), 1,
+            ContainerPreviewPlanProjector.MaxViewportEdgePx);
+        var height = Math.Clamp((int)Math.Floor(_viewportLogicalSize.Height * _viewportRenderScaling), 1,
+            ContainerPreviewPlanProjector.MaxViewportEdgePx);
+        return new RasterImageSize(width, height);
+    }
+
+    private PreviewRenderTarget ResolveRenderTarget(ContainerNativePlan plan)
+    {
+        var region = ComputePreviewViewport(plan) ?? plan.Layout.Canvas;
+        var slot   = CurrentViewportPhysicalSlot();
+        _requestedViewportPhysicalSlot  = slot;
+        _requestedViewportRenderScaling = _viewportRenderScaling;
+        return new PreviewRenderTarget.Viewport(region, slot, _viewportRenderScaling);
+    }
+
+    private bool IsViewportRerenderNeeded()
+    {
+        if (_previewPlan is not { } plan || _renderedFrame is not { Viewport: not null } frame)
+        {
+            return true;
+        }
+
+        var targetRegion = ComputePreviewViewport(plan) ?? plan.Layout.Canvas;
+        var targetSlot   = CurrentViewportPhysicalSlot();
+        return frame.RequestedViewport != targetRegion
+               || frame.PhysicalSlot != targetSlot
+               || Math.Abs(frame.RenderScaling - _viewportRenderScaling) >= 1e-6;
+    }
+
+    private void ScheduleViewportDebounceRerender()
+    {
+        CancelViewportDebounce();
+        if (ViewportResizeDebounce <= TimeSpan.Zero)
+        {
+            QueueViewportRerender();
+            return;
+        }
+
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _viewportDebounceCancellation = cts;
+        _ = DebounceViewportRerenderAsync(cts);
+    }
+
+    private async Task DebounceViewportRerenderAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(ViewportResizeDebounce, cts.Token);
+            if (!cts.IsCancellationRequested && ReferenceEquals(_viewportDebounceCancellation, cts))
+            {
+                _viewportDebounceCancellation = null;
+                QueueViewportRerender();
+            }
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_viewportDebounceCancellation, cts))
+            {
+                _viewportDebounceCancellation = null;
+            }
+
+            cts.Dispose();
+        }
+    }
+
+    private void CancelViewportDebounce()
+    {
+        var cts = _viewportDebounceCancellation;
+        _viewportDebounceCancellation = null;
+        cts?.Cancel();
+    }
+
+    private void QueueViewportRerender()
+    {
+        if (_disposed || !HasDraft || _previewService is not { SupportsTargetRendering: true }
+            || _previewPlan is not { } plan || _previewSource is not { } source
+            || _renderedDraftId != _activeDraft!.DraftId || _renderedPhotoPath != _previewPhotoPath)
+        {
+            return;
+        }
+
+        if (_isFullRenderInFlight || !IsViewportRerenderNeeded())
+        {
+            return;
+        }
+
+        CancelPreviewRender();
+        var draftId      = _activeDraft.DraftId;
+        var generation   = _previewGeneration;
+        var target       = ResolveRenderTarget(plan);
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _previewCancellation = cancellation;
+        SetPreviewBusy(true);
+        PreviewWork = RenderViewportFromPlanAsync(draftId, plan, source, target, generation, cancellation);
+    }
+
+    private async Task RenderViewportFromPlanAsync(string draftId, ContainerNativePlan plan, LoadedImage source,
+        PreviewRenderTarget target, long generation, CancellationTokenSource cancellation)
+    {
+        try
+        {
+            var result = await _previewService!.RenderFromPlanAsync(plan, source, target, cancellation.Token);
+            if (!IsCurrentPreview(draftId, generation) || cancellation.IsCancellationRequested)
+            {
+                result.Bitmap.Dispose();
+                return;
+            }
+
+            SetPreviewError("");
+            var requestedRegion = target is PreviewRenderTarget.Viewport vpTarget
+                ? vpTarget.RegionDu
+                : plan.Layout.Canvas;
+            var slot = target is PreviewRenderTarget.Viewport vp
+                ? vp.MaxPhysicalSize
+                : CurrentViewportPhysicalSlot();
+            var scaling = target is PreviewRenderTarget.Viewport vpScale ? vpScale.RenderScaling : _viewportRenderScaling;
+            SetRenderedFrame(new StudioRenderedFrame(
+                result.Bitmap, result.RenderedViewport, requestedRegion, slot, scaling));
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (IsCurrentPreview(draftId, generation))
+            {
+                var message = exception is StudioInputException input
+                    ? Text(input.ResourceKey, input.Message)
+                    : string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"),
+                        exception.Message);
+                SetPreviewError(message);
+            }
+        }
+        finally
+        {
             if (ReferenceEquals(_previewCancellation, cancellation))
             {
                 _previewCancellation = null;
+            }
+
+            if (IsCurrentPreview(draftId, generation))
+            {
+                SetPreviewBusy(false);
             }
 
             cancellation.Dispose();
@@ -257,11 +492,14 @@ public sealed partial class StudioWorkspaceViewModel
 
     private void ClearPreview()
     {
+        CancelViewportDebounce();
         CancelPreviewRender();
-        _renderedDraftId   = null;
-        _renderedPhotoPath = null;
-        _previewPlan       = null;
-        SetPreviewBitmap(null);
+        _isFullRenderInFlight = false;
+        _renderedDraftId      = null;
+        _renderedPhotoPath    = null;
+        _previewPlan          = null;
+        _previewSource        = null;
+        SetRenderedFrame(null);
         SetPreviewError("");
         SetPreviewBusy(false);
     }
@@ -275,18 +513,21 @@ public sealed partial class StudioWorkspaceViewModel
         // The running operation owns and disposes its linked cancellation source.
     }
 
-    private void SetPreviewBitmap(WriteableBitmap? bitmap)
+    private void SetRenderedFrame(StudioRenderedFrame? frame)
     {
         var previous = _previewBitmap;
-        _previewBitmap = bitmap;
+        _renderedFrame  = frame;
+        _previewBitmap  = frame?.Bitmap;
+        _croppedPreview = null;
         OnPropertyChanged(nameof(PreviewBitmap));
         OnPropertyChanged(nameof(HasPreviewBitmap));
         OnPropertyChanged(nameof(PreviewPlan));
+        OnPropertyChanged(nameof(DisplayedPreviewViewport));
         _layoutPanel?.NotifyMeasuredSizeChanged();
         RefreshArrangementRoom();
         OnPropertyChanged(nameof(PreviewContextSummary));
         // The centre switches to the new picture before the old one is released.
-        RefreshCentre();
+        RefreshCentre(triggerRerender: false);
         previous?.Dispose();
     }
 

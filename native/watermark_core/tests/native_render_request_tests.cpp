@@ -875,10 +875,86 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
                   == 0.0;
 }
 
+[[nodiscard]] bool parses_preview_viewport_and_rejects_it_for_export()
+{
+    std::string export_payload(k_valid_render_request);
+    if (!replace_once(export_payload, "\"contractVersion\": 8", "\"contractVersion\": 11")
+        || !replace_once(export_payload,
+                         "\"composition\": {",
+                         "\"composition\": { \"viewport\": { \"virtualCanvasWidthPx\": 1080, "
+                         "\"virtualCanvasHeightPx\": 700, "
+                         "\"photoBoundsPx\": { \"x\": 40, \"y\": 40, \"width\": 1000, \"height\": 500 }, "
+                         "\"originXPx\": 0, \"originYPx\": 520, "
+                         "\"outputSize\": { \"width\": 1080, \"height\": 180 }, "
+                         "\"shadowRadiusScale\": 1.0 },")) {
+        return false;
+    }
+    const auto rejected_export =
+        watermark::core::parse_native_render_request(make_envelope(export_payload, 11));
+    if (rejected_export.succeeded()
+        || rejected_export.error.code != NativeRenderRequestParseErrorCode::InvalidPropertyValue
+        || rejected_export.error.path != "$.composition.viewport") {
+        return false;
+    }
+
+    constexpr std::string_view k_preview_viewport = R"json(
+{
+  "viewport": {
+    "virtualCanvasWidthPx": 2160.0,
+    "virtualCanvasHeightPx": 1400.0,
+    "photoBoundsPx": { "x": 80.0, "y": 80.0, "width": 2000.0, "height": 1000.0 },
+    "originXPx": 40.0,
+    "originYPx": 1060.0,
+    "outputSize": { "width": 1080, "height": 170 },
+    "shadowRadiusScale": 2.0
+  },
+  "layout": {
+    "canvasSize": { "width": 1080, "height": 170 },
+    "imageBounds": { "x": 0, "y": 0, "width": 1, "height": 1 },
+    "frame": {
+      "top": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null },
+      "right": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null },
+      "bottom": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null },
+      "left": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null }
+    },
+    "overlays": []
+  },
+  "infoBarPlacements": [],
+  "background": { "mode": "solid", "blurIntensity": 0.0, "shadowIntensity": 0.0 }
+}
+)json";
+    const auto parsed = watermark::core::parse_native_preview_composition(
+        k_preview_viewport, watermark::core::NativePixelSize{1000, 500});
+    if (!parsed.succeeded() || !parsed.composition->viewport.has_value()
+        || parsed.composition->viewport->output_size.width != 1080
+        || parsed.composition->viewport->output_size.height != 170
+        || parsed.composition->viewport->shadow_radius_scale != 2.0) {
+        return false;
+    }
+
+    std::string bad_ratio(k_preview_viewport);
+    if (!replace_once(bad_ratio, "\"height\": 1000.0", "\"height\": 800.0")
+        || watermark::core::parse_native_preview_composition(
+               bad_ratio, watermark::core::NativePixelSize{1000, 500})
+               .succeeded()) {
+        return false;
+    }
+    std::string bad_scale(k_preview_viewport);
+    if (!replace_once(bad_scale, "\"shadowRadiusScale\": 2.0", "\"shadowRadiusScale\": 0.0")
+        || watermark::core::parse_native_preview_composition(
+               bad_scale, watermark::core::NativePixelSize{1000, 500})
+               .succeeded()) {
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 int main()
 {
+    if (!parses_preview_viewport_and_rejects_it_for_export())
+        return 19;
     if (!parses_graphic_opacity_without_changing_legacy_defaults())
         return 18;
     if (!parses_optional_rectangle_paint_and_preserves_legacy_dividers()) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <list>
 
 #include "watermark_core/color_compositor.h"
 #include "watermark_core/decoded_image.h"
@@ -76,6 +77,39 @@ struct RasterFrameRenderTiming {
 /// Generated frame colors are authored in sRGB and are converted into the
 /// source image's resolved RGB ICC profile by ColorManagedCompositor.
 /// </summary>
+/// <summary>
+/// Bounded 512px-tier blurred background cache reused across viewport ROI renders.
+/// </summary>
+class BlurredBackgroundWorkCache final {
+public:
+    explicit BlurredBackgroundWorkCache(std::size_t entry_limit = 2) noexcept
+        : _entry_limit(entry_limit)
+    {}
+
+    [[nodiscard]] const DecodedImage *find(std::uint64_t virtual_width_bits,
+                                           std::uint64_t virtual_height_bits,
+                                           std::uint64_t blur_intensity_bits,
+                                           PixelFormat   format) noexcept;
+
+    void insert(std::uint64_t       virtual_width_bits,
+                std::uint64_t       virtual_height_bits,
+                std::uint64_t       blur_intensity_bits,
+                PixelFormat         format,
+                const DecodedImage &blurred_work) noexcept;
+
+private:
+    struct Entry {
+        std::uint64_t virtual_width_bits  = 0;
+        std::uint64_t virtual_height_bits = 0;
+        std::uint64_t blur_intensity_bits = 0;
+        PixelFormat   format              = PixelFormat::Rgb8;
+        DecodedImage  blurred_work;
+    };
+
+    std::size_t      _entry_limit;
+    std::list<Entry> _entries;
+};
+
 class RasterFrameRenderer final {
 public:
     /// <summary>
@@ -97,7 +131,8 @@ public:
     [[nodiscard]] ImageResult<DecodedImage>
     render_base(const DecodedImage          &source,
                 const NativeCompositionPlan &composition,
-                RasterFrameRenderTiming     *timing = nullptr) const;
+                RasterFrameRenderTiming     *timing     = nullptr,
+                BlurredBackgroundWorkCache  *blur_cache = nullptr) const;
 
     // Consumes an independently owned copy of a base from the same source and
     // base-affecting plan. Content still uses the normal color-managed renderer.

@@ -1504,11 +1504,115 @@ parse_resolved_overlay(const Json &value, const std::string &path, ParseContext 
     };
 }
 
+[[nodiscard]] std::optional<NativeRenderViewport>
+parse_render_viewport(const Json            &value,
+                      const std::string     &path,
+                      const NativePixelSize &source_image_size,
+                      ParseContext          &context)
+{
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json *virtual_width_value  = required_member(value, "virtualCanvasWidthPx", path, context);
+    const Json *virtual_height_value = required_member(value, "virtualCanvasHeightPx", path, context);
+    const Json *photo_bounds_value   = required_member(value, "photoBoundsPx", path, context);
+    const Json *origin_x_value       = required_member(value, "originXPx", path, context);
+    const Json *origin_y_value       = required_member(value, "originYPx", path, context);
+    const Json *output_size_value    = required_member(value, "outputSize", path, context);
+    if (virtual_width_value == nullptr || virtual_height_value == nullptr
+        || photo_bounds_value == nullptr || origin_x_value == nullptr || origin_y_value == nullptr
+        || output_size_value == nullptr) {
+        return std::nullopt;
+    }
+
+    NativeRenderViewport viewport{};
+    if (!parse_number(*virtual_width_value,
+                      property_path(path, "virtualCanvasWidthPx"),
+                      context,
+                      viewport.virtual_canvas_width_px)
+        || !parse_number(*virtual_height_value,
+                         property_path(path, "virtualCanvasHeightPx"),
+                         context,
+                         viewport.virtual_canvas_height_px)
+        || !parse_number(*origin_x_value, property_path(path, "originXPx"), context, viewport.origin_x_px)
+        || !parse_number(*origin_y_value, property_path(path, "originYPx"), context, viewport.origin_y_px)) {
+        return std::nullopt;
+    }
+
+    if (viewport.virtual_canvas_width_px <= 0.0 || viewport.virtual_canvas_height_px <= 0.0) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                     path,
+                     "Viewport virtual canvas dimensions must be positive and finite.");
+        return std::nullopt;
+    }
+
+    const auto photo_bounds = parse_content_pixel_rect(
+        *photo_bounds_value, property_path(path, "photoBoundsPx"), context);
+    const auto output_size =
+        parse_pixel_size(*output_size_value, property_path(path, "outputSize"), context);
+    if (!photo_bounds.has_value() || !output_size.has_value()) {
+        return std::nullopt;
+    }
+
+    viewport.photo_bounds_px = *photo_bounds;
+    viewport.output_size     = PixelSize{
+            .width  = static_cast<std::uint32_t>(output_size->width),
+            .height = static_cast<std::uint32_t>(output_size->height),
+    };
+
+    constexpr double k_boundary_epsilon = 1e-3;
+    if (viewport.photo_bounds_px.x < -k_boundary_epsilon
+        || viewport.photo_bounds_px.y < -k_boundary_epsilon
+        || viewport.photo_bounds_px.x + viewport.photo_bounds_px.width
+               > viewport.virtual_canvas_width_px + k_boundary_epsilon
+        || viewport.photo_bounds_px.y + viewport.photo_bounds_px.height
+               > viewport.virtual_canvas_height_px + k_boundary_epsilon) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                     property_path(path, "photoBoundsPx"),
+                     "Viewport photo bounds must lie within the virtual canvas.");
+        return std::nullopt;
+    }
+
+    if (std::abs(viewport.photo_bounds_px.width
+                 - static_cast<double>(source_image_size.width) * viewport.photo_bounds_px.height
+                       / source_image_size.height)
+            > 1.0
+        && std::abs(viewport.photo_bounds_px.height
+                    - static_cast<double>(source_image_size.height) * viewport.photo_bounds_px.width
+                          / source_image_size.width)
+               > 1.0) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                     property_path(path, "photoBoundsPx"),
+                     "Viewport photo bounds must preserve the source aspect ratio within one pixel.");
+        return std::nullopt;
+    }
+
+    if (const Json *scale_value = optional_member(value, "shadowRadiusScale");
+        scale_value != nullptr) {
+        if (!parse_number(*scale_value,
+                          property_path(path, "shadowRadiusScale"),
+                          context,
+                          viewport.shadow_radius_scale)) {
+            return std::nullopt;
+        }
+        if (viewport.shadow_radius_scale <= 0.0) {
+            context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                         property_path(path, "shadowRadiusScale"),
+                         "Viewport shadowRadiusScale must be positive and finite.");
+            return std::nullopt;
+        }
+    }
+
+    return viewport;
+}
+
 [[nodiscard]] std::optional<ResolvedLayout>
 parse_resolved_layout(const Json            &value,
                       const std::string     &path,
                       const NativePixelSize &source_image_size,
                       bool                   allow_photo_scaling,
+                      bool                   viewport_mode,
                       ParseContext          &context)
 {
     if (!ensure_object(value, path, context)) {
@@ -1536,31 +1640,36 @@ parse_resolved_layout(const Json            &value,
     };
     const auto image_bounds =
         parse_pixel_rect(*image_bounds_value, property_path(path, "imageBounds"), context, true);
-    if (!image_bounds.has_value() || !is_rect_within_canvas(*image_bounds, canvas_size)
-        || (!allow_photo_scaling
-            && (image_bounds->width != static_cast<std::uint32_t>(source_image_size.width)
-                || image_bounds->height != static_cast<std::uint32_t>(source_image_size.height)))) {
-        context.fail(
-            NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
-            property_path(path, "imageBounds"),
-            "Image bounds must be positive, inside canvasSize, and equal the input pixel size.");
+    if (!image_bounds.has_value()) {
         return std::nullopt;
     }
+    if (!viewport_mode) {
+        if (!is_rect_within_canvas(*image_bounds, canvas_size)
+            || (!allow_photo_scaling
+                && (image_bounds->width != static_cast<std::uint32_t>(source_image_size.width)
+                    || image_bounds->height != static_cast<std::uint32_t>(source_image_size.height)))) {
+            context.fail(
+                NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+                property_path(path, "imageBounds"),
+                "Image bounds must be positive, inside canvasSize, and equal the input pixel size.");
+            return std::nullopt;
+        }
 
-    if (allow_photo_scaling
-        && std::abs(static_cast<double>(image_bounds->width)
-                    - static_cast<double>(source_image_size.width) * image_bounds->height
-                          / source_image_size.height)
-               > 1.0
-        && std::abs(static_cast<double>(image_bounds->height)
-                    - static_cast<double>(source_image_size.height) * image_bounds->width
-                          / source_image_size.width)
-               > 1.0) {
-        context.fail(NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
-                     property_path(path, "imageBounds"),
-                     "Photo bounds must retain the source aspect ratio within one target pixel of "
-                     "rounding.");
-        return std::nullopt;
+        if (allow_photo_scaling
+            && std::abs(static_cast<double>(image_bounds->width)
+                        - static_cast<double>(source_image_size.width) * image_bounds->height
+                              / source_image_size.height)
+                   > 1.0
+            && std::abs(static_cast<double>(image_bounds->height)
+                        - static_cast<double>(source_image_size.height) * image_bounds->width
+                              / source_image_size.width)
+                   > 1.0) {
+            context.fail(NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+                         property_path(path, "imageBounds"),
+                         "Photo bounds must retain the source aspect ratio within one target pixel of "
+                         "rounding.");
+            return std::nullopt;
+        }
     }
 
     if (!ensure_object(*frame_value, property_path(path, "frame"), context)) {
@@ -1633,7 +1742,8 @@ parse_composition_plan(const Json            &value,
                        const std::string     &path,
                        const NativePixelSize &source_image_size,
                        ParseContext          &context,
-                       std::uint32_t          contract_version = k_render_contract_version)
+                       std::uint32_t          contract_version = k_render_contract_version,
+                       bool                   allow_viewport   = false)
 {
     if (!ensure_object(value, path, context)) {
         return std::nullopt;
@@ -1732,22 +1842,57 @@ parse_composition_plan(const Json            &value,
         photo = NativePhotoPlan{.corner_radius_px = radius};
     }
 
+    std::optional<NativeRenderViewport> viewport;
+    if (value.contains("viewport") && !value.at("viewport").is_null()) {
+        const auto viewport_path = property_path(path, "viewport");
+        if (!allow_viewport) {
+            context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                         viewport_path,
+                         "Viewport ROI rendering is supported only for preview compositions.");
+            return std::nullopt;
+        }
+        if (contract_version < 11) {
+            context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
+                         viewport_path,
+                         "Viewport ROI rendering requires native render contract version 11.");
+            return std::nullopt;
+        }
+        viewport = parse_render_viewport(
+            value.at("viewport"), viewport_path, source_image_size, context);
+        if (!viewport.has_value()) {
+            return std::nullopt;
+        }
+    }
+
     auto layout = parse_resolved_layout(*layout_value,
                                         property_path(path, "layout"),
                                         source_image_size,
                                         photo.has_value(),
+                                        viewport.has_value(),
                                         context);
     if (!layout.has_value()) {
         return std::nullopt;
     }
-    if (photo.has_value()
-        && photo->corner_radius_px > static_cast<double>(std::min(layout->image_bounds.width,
-                                                                  layout->image_bounds.height))
-                                         / 2.0) {
-        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
-                     property_path(path, "photo.cornerRadiusPx"),
-                     "Photo corner radius cannot exceed half the target short edge.");
+    if (viewport.has_value()
+        && (layout->canvas_size.width != viewport->output_size.width
+            || layout->canvas_size.height != viewport->output_size.height)) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
+                     property_path(path, "layout.canvasSize"),
+                     "Viewport composition canvasSize must match viewport.outputSize.");
         return std::nullopt;
+    }
+    if (photo.has_value()) {
+        const double photo_short_edge = viewport.has_value()
+                                            ? std::min(viewport->photo_bounds_px.width,
+                                                       viewport->photo_bounds_px.height)
+                                            : static_cast<double>(std::min(layout->image_bounds.width,
+                                                                           layout->image_bounds.height));
+        if (photo->corner_radius_px > photo_short_edge / 2.0) {
+            context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                         property_path(path, "photo.cornerRadiusPx"),
+                         "Photo corner radius cannot exceed half the target short edge.");
+            return std::nullopt;
+        }
     }
 
     if (!info_bar_placements_value->is_array()) {
@@ -1889,6 +2034,7 @@ parse_composition_plan(const Json            &value,
         .background         = background,
         .photo              = photo,
         .foreground_palette = foreground_palette,
+        .viewport           = viewport,
     };
 }
 
@@ -2015,7 +2161,7 @@ parse_output_image(const Json &value, const std::string &path, ParseContext &con
     if (!is_supported_render_contract_version(static_cast<std::uint32_t>(contract_version))) {
         context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
                      "$.contractVersion",
-                     "Only native render contract versions 7, 8 and 9 are supported.");
+                     "Unsupported native render contract version.");
         return std::nullopt;
     }
 
@@ -2160,8 +2306,12 @@ parse_native_preview_composition(std::string_view composition_json_utf8,
         }
 
         ParseContext context;
-        auto         composition =
-            parse_composition_plan(root, "$.composition", source_image_size, context);
+        auto         composition = parse_composition_plan(root,
+                                                          "$.composition",
+                                                          source_image_size,
+                                                          context,
+                                                          k_render_contract_version,
+                                                          true);
         if (!composition.has_value()) {
             return context.preview_failure();
         }

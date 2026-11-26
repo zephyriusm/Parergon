@@ -88,6 +88,20 @@ void append(std::string &key, const std::optional<T> &value)
             }
         }
     }
+    append(key, plan.viewport.has_value());
+    if (plan.viewport.has_value()) {
+        append(key, plan.viewport->virtual_canvas_width_px);
+        append(key, plan.viewport->virtual_canvas_height_px);
+        append(key, plan.viewport->photo_bounds_px.x);
+        append(key, plan.viewport->photo_bounds_px.y);
+        append(key, plan.viewport->photo_bounds_px.width);
+        append(key, plan.viewport->photo_bounds_px.height);
+        append(key, plan.viewport->origin_x_px);
+        append(key, plan.viewport->origin_y_px);
+        append(key, plan.viewport->output_size.width);
+        append(key, plan.viewport->output_size.height);
+        append(key, plan.viewport->shadow_radius_scale);
+    }
     return key;
 }
 
@@ -135,7 +149,7 @@ ImageResult<DecodedImage> LayeredFrameRenderer::render(const NativeCompositionPl
         _bases.splice(_bases.begin(), _bases, found);
     } else {
         const auto start                  = Clock::now();
-        auto       base                   = renderer.render_base(_source, composition, timing);
+        auto       base                   = renderer.render_base(_source, composition, timing, &_blur_cache);
         measured.base_render_microseconds = elapsed(start);
         if (!base.succeeded()) {
             return base;

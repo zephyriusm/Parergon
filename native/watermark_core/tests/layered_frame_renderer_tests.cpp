@@ -174,6 +174,35 @@ exercise(PixelFormat format, const std::optional<ColorProfile> &profile, const s
     plan.layout.overlays.push_back({"overlay", {-2, 3, 40, 20}, "bar"});
     if (!verify(layered, source, plan, true, "overlay placement"))
         return false;
+    auto viewport_plan                      = composition(font);
+    viewport_plan.viewport                  = NativeRenderViewport{
+                         .virtual_canvas_width_px  = 232.0,
+                         .virtual_canvas_height_px = 180.0,
+                         .photo_bounds_px          = {20.0, 10.0, 192.0, 128.0},
+                         .origin_x_px              = 0.0,
+                         .origin_y_px              = 130.0,
+                         .output_size              = {232, 50},
+                         .shadow_radius_scale      = 2.0,
+    };
+    viewport_plan.layout.canvas_size        = viewport_plan.viewport->output_size;
+    viewport_plan.layout.top                = {FrameSideType::None, {0, 0, 0, 0}, std::nullopt, std::nullopt};
+    viewport_plan.layout.right              = {FrameSideType::None, {0, 0, 0, 0}, std::nullopt, std::nullopt};
+    viewport_plan.layout.left               = {FrameSideType::None, {0, 0, 0, 0}, std::nullopt, std::nullopt};
+    viewport_plan.layout.bottom             = {FrameSideType::InfoBar, {0, 8, 232, 42}, std::nullopt, "bar"};
+    viewport_plan.info_bars[0].items.resize(1);
+    auto &vp_text                           = std::get<NativeTextInfoBarItem>(viewport_plan.info_bars[0].items[0]);
+    vp_text.bounds                          = {8, 12, 216, 34};
+    vp_text.clip_bounds                     = {0, 8, 232, 42};
+    vp_text.font_size_px                    = 18;
+    if (!verify(layered, source, viewport_plan, false, "viewport cold")
+        || !verify(layered, source, viewport_plan, true, "viewport warm"))
+        return false;
+    vp_text.text = "SONY ILCE-7M4";
+    if (!verify(layered, source, viewport_plan, true, "viewport content edit"))
+        return false;
+    viewport_plan.viewport->origin_y_px = 128.0;
+    if (!verify(layered, source, viewport_plan, false, "viewport origin change"))
+        return false;
     text.text.clear();
     if (layered.render(plan).succeeded())
         return false;

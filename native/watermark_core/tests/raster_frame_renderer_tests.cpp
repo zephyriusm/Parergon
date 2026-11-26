@@ -2070,6 +2070,148 @@ preserves_a_prophoto_profile_and_rgba16_alpha(const std::vector<std::byte> &prof
     return !render(rectangle).succeeded();
 }
 
+[[nodiscard]] bool renders_viewport_roi_consistently_with_full_canvas_and_upscales_sharply()
+{
+    using watermark::core::NativeDividerInfoBarItem;
+    using watermark::core::NativeRectangleDecoration;
+    using watermark::core::NativeRenderViewport;
+
+    auto pixels = make_pixels(PixelFormat::Rgb8, 20, 12);
+    for (std::size_t y = 0; y < 12; ++y) {
+        for (std::size_t x = 0; x < 20; ++x) {
+            set_rgb8(pixels,
+                     x,
+                     y,
+                     {static_cast<unsigned char>(30 + x * 9),
+                      static_cast<unsigned char>(50 + y * 12),
+                      static_cast<unsigned char>(90 + ((x + y) % 8) * 15)});
+        }
+    }
+    DecodedImage source(std::move(pixels), ImageFormat::Png);
+
+    // 1. Solid + rounded photo + shadow + decorated rectangle: 1:1 ROI vs full-canvas crop.
+    NativeCompositionPlan full_plan = make_no_frame_plan(28, 22);
+    full_plan.layout.image_bounds   = PixelRect{.x = 4, .y = 2, .width = 20, .height = 12};
+    full_plan.photo                 = NativePhotoPlan{.corner_radius_px = 3.0};
+    full_plan.background            = NativeBackgroundPlan{
+                   .mode             = NativeBackgroundMode::Solid,
+                   .blur_intensity   = 0.0,
+                   .shadow_intensity = 0.6,
+                   .solid_color      = NativeArgbColor{255, 240, 240, 245},
+    };
+    full_plan.layout.bottom =
+        make_info_bar(PixelRect{.x = 4, .y = 14, .width = 20, .height = 8}, "bar");
+    full_plan.info_bars = {{
+        .id               = "bar",
+        .background_color = NativeArgbColor{255, 255, 255, 255},
+        .items =
+            {
+                NativeDividerInfoBarItem{
+                    .id          = "pill",
+                    .bounds      = {6.0, 15.0, 16.0, 5.0},
+                    .clip_bounds = {4.0, 14.0, 20.0, 8.0},
+                    .color       = {255, 20, 30, 40},
+                    .decoration  = NativeRectangleDecoration{.corner_radius_px = 2.0},
+                },
+            },
+    }};
+
+    RasterFrameRenderer renderer;
+    const auto          full_rendered = renderer.render(source, full_plan);
+    if (!full_rendered.succeeded()) {
+        return false;
+    }
+
+    NativeCompositionPlan roi_plan = full_plan;
+    roi_plan.viewport              = NativeRenderViewport{
+                     .virtual_canvas_width_px  = 28.0,
+                     .virtual_canvas_height_px = 22.0,
+                     .photo_bounds_px          = {4.0, 2.0, 20.0, 12.0},
+                     .origin_x_px              = 2.0,
+                     .origin_y_px              = 11.0,
+                     .output_size              = PixelSize{.width = 24, .height = 11},
+                     .shadow_radius_scale      = 1.0,
+    };
+    roi_plan.layout.canvas_size  = roi_plan.viewport->output_size;
+    roi_plan.layout.image_bounds = PixelRect{.x = 0, .y = 0, .width = 1, .height = 1};
+    roi_plan.layout.bottom =
+        make_info_bar(PixelRect{.x = 2, .y = 3, .width = 20, .height = 8}, "bar");
+    auto &pill       = std::get<NativeDividerInfoBarItem>(roi_plan.info_bars[0].items[0]);
+    pill.bounds      = {4.0, 4.0, 16.0, 5.0};
+    pill.clip_bounds = {2.0, 3.0, 20.0, 8.0};
+
+    const auto roi_rendered = renderer.render(source, roi_plan);
+    if (!roi_rendered.succeeded() || roi_rendered.value().pixels().width() != 24
+        || roi_rendered.value().pixels().height() != 11) {
+        return false;
+    }
+    for (std::size_t y = 0; y < 11; ++y) {
+        for (std::size_t x = 0; x < 24; ++x) {
+            const auto expected = get_rgb8(full_rendered.value().pixels(), x + 2, y + 11);
+            const auto actual   = get_rgb8(roi_rendered.value().pixels(), x, y);
+            if (!approximately_equal(actual, expected)) {
+                return false;
+            }
+        }
+    }
+
+    // 2. High-magnification ROI (e.g., upscaled Overlay + blurred background + shadow) and cache reuse.
+    NativeCompositionPlan zoom_plan = make_no_frame_plan(40, 24);
+    zoom_plan.viewport              = NativeRenderViewport{
+                     .virtual_canvas_width_px  = 800.0,
+                     .virtual_canvas_height_px = 600.0,
+                     .photo_bounds_px          = {40.0, 40.0, 720.0, 432.0},
+                     .origin_x_px              = 60.0,
+                     .origin_y_px              = 450.0,
+                     .output_size              = PixelSize{.width = 40, .height = 24},
+                     .shadow_radius_scale      = 1.0,
+    };
+    zoom_plan.layout.canvas_size = zoom_plan.viewport->output_size;
+    zoom_plan.photo              = NativePhotoPlan{.corner_radius_px = 12.0};
+    zoom_plan.background         = NativeBackgroundPlan{
+                .mode             = NativeBackgroundMode::Image,
+                .blur_intensity   = 0.5,
+                .shadow_intensity = 0.5,
+    };
+    watermark::core::BlurredBackgroundWorkCache blur_cache;
+    const auto zoom_first = renderer.render_base(source, zoom_plan, nullptr, &blur_cache);
+    const auto zoom_second = renderer.render_base(source, zoom_plan, nullptr, &blur_cache);
+    if (!zoom_first.succeeded() || !zoom_second.succeeded()) {
+        return false;
+    }
+    for (std::size_t y = 0; y < 24; ++y) {
+        for (std::size_t x = 0; x < 40; ++x) {
+            if (get_rgb8(zoom_first.value().pixels(), x, y)
+                != get_rgb8(zoom_second.value().pixels(), x, y)) {
+                return false;
+            }
+        }
+    }
+
+    // 3. Viewport completely outside photo bounds.
+    NativeCompositionPlan outside_plan = make_no_frame_plan(20, 10);
+    outside_plan.viewport              = NativeRenderViewport{
+                     .virtual_canvas_width_px  = 100.0,
+                     .virtual_canvas_height_px = 80.0,
+                     .photo_bounds_px          = {10.0, 10.0, 50.0, 30.0},
+                     .origin_x_px              = 70.0,
+                     .origin_y_px              = 50.0,
+                     .output_size              = PixelSize{.width = 20, .height = 10},
+                     .shadow_radius_scale      = 1.0,
+    };
+    outside_plan.layout.canvas_size = outside_plan.viewport->output_size;
+    outside_plan.background         = NativeBackgroundPlan{
+                .mode             = NativeBackgroundMode::Solid,
+                .blur_intensity   = 0.0,
+                .shadow_intensity = 0.0,
+                .solid_color      = NativeArgbColor{255, 11, 22, 33},
+    };
+    const auto outside_rendered = renderer.render(source, outside_plan);
+    return outside_rendered.succeeded()
+           && get_rgb8(outside_rendered.value().pixels(), 0, 0)
+                  == std::array<unsigned char, 3>{11, 22, 33};
+}
+
 } // namespace
 
 int main(int argument_count, char *arguments[])
@@ -2081,6 +2223,9 @@ int main(int argument_count, char *arguments[])
     const auto profile_data = read_binary_file(std::filesystem::u8path(arguments[1]));
     if (profile_data.empty()) {
         return 2;
+    }
+    if (!renders_viewport_roi_consistently_with_full_canvas_and_upscales_sharply()) {
+        return 29;
     }
     if (!paints_subpixel_rounded_rectangles_with_inner_strokes_and_hard_clips()) {
         return 28;

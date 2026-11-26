@@ -16,6 +16,7 @@ public partial class StudioView : UserControl
 {
     private StudioWorkspaceViewModel? _workspace;
     private IInputElement?            _returnFocus;
+    private TopLevel?                 _attachedTopLevel;
     private long                      _focusRequest;
 
     public StudioView()
@@ -45,11 +46,14 @@ public partial class StudioView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        AttachTopLevelScaling();
         OnDataContextChanged(this, EventArgs.Empty);
+        ReportPreviewViewportMetrics();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        DetachTopLevelScaling();
         DetachWorkspace();
         base.OnDetachedFromVisualTree(e);
     }
@@ -64,10 +68,59 @@ public partial class StudioView : UserControl
             _workspace.PropertyChanged     += OnWorkspacePropertyChanged;
             _workspace.ErrorFocusRequested += OnErrorFocusRequested;
             _workspace.NameFocusRequested  += OnNameFocusRequested;
+            ReportPreviewViewportMetrics();
         }
 
         BindOutline(_workspace);
         InitializeWhenVisible();
+    }
+
+    private void AttachTopLevelScaling()
+    {
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (ReferenceEquals(_attachedTopLevel, topLevel))
+        {
+            return;
+        }
+
+        DetachTopLevelScaling();
+        _attachedTopLevel = topLevel;
+        if (_attachedTopLevel is not null)
+        {
+            _attachedTopLevel.ScalingChanged += OnTopLevelScalingChanged;
+        }
+    }
+
+    private void DetachTopLevelScaling()
+    {
+        if (_attachedTopLevel is not null)
+        {
+            _attachedTopLevel.ScalingChanged -= OnTopLevelScalingChanged;
+            _attachedTopLevel                 = null;
+        }
+    }
+
+    private void OnTopLevelScalingChanged(object? sender, EventArgs e) =>
+        ReportPreviewViewportMetrics();
+
+    private void ReportPreviewViewportMetrics()
+    {
+        if (_workspace is null)
+        {
+            return;
+        }
+
+        var areaBounds = StudioPreviewArea.Bounds.Size;
+        if (areaBounds.Width <= 0d || areaBounds.Height <= 0d)
+        {
+            return;
+        }
+
+        var margin = StudioPreviewImage.Margin;
+        var slotW  = Math.Max(1d, areaBounds.Width - margin.Left - margin.Right);
+        var slotH  = Math.Max(1d, areaBounds.Height - margin.Top - margin.Bottom);
+        var scale  = _attachedTopLevel?.RenderScaling ?? TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d;
+        _workspace.UpdatePreviewViewportMetrics(new Size(slotW, slotH), scale);
     }
 
     private void DetachWorkspace()

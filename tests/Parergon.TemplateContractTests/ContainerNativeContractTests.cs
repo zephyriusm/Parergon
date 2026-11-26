@@ -43,6 +43,15 @@ public sealed class ContainerNativeContractTests
     }
 
     [Fact]
+    public void ViewportPreviewRequiresNativeContract11()
+    {
+        var error = Assert.Throws<NotSupportedException>(() =>
+            ContainerNativeRenderer.EnsureViewportNativeContract(() => 10));
+        Assert.Contains("version 11 or later", error.Message);
+        ContainerNativeRenderer.EnsureViewportNativeContract(() => 11);
+    }
+
+    [Fact]
     public void LoadedNativeRendererReportsTheCurrentContract() =>
         Assert.Equal((uint)NativeRenderContract.Version, NativePreviewFrameInterop.GetNativeRenderContractVersion());
 }

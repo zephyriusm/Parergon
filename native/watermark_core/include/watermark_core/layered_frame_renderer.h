@@ -37,12 +37,13 @@ private:
         DecodedImage base;
     };
 
-    const DecodedImage &_source;
-    const std::size_t   _pixel_budget;
-    const std::size_t   _entry_limit;
-    std::mutex          _mutex;
-    std::list<Entry>    _bases;
-    std::size_t         _cached_pixel_bytes = 0;
+    const DecodedImage        &_source;
+    const std::size_t          _pixel_budget;
+    const std::size_t          _entry_limit;
+    std::mutex                 _mutex;
+    std::list<Entry>           _bases;
+    BlurredBackgroundWorkCache _blur_cache;
+    std::size_t                _cached_pixel_bytes = 0;
 };
 
 } // namespace watermark::core

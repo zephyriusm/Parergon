@@ -86,23 +86,62 @@ public sealed class ContainerNativeRenderer(
     public WriteableBitmap RenderPreview(ContainerNativePlan plan, LoadedImage source, int maximumLongEdge,
         CancellationToken cancellationToken = default)
     {
-        return RenderPreviewCore(plan, source, maximumLongEdge, preferredProxyLevel: null, recordDiagnostics: true,
+        return RenderPreviewCore(plan, source, new PreviewRenderTarget.FullCanvas(maximumLongEdge),
+            preferredProxyLevel: null, recordDiagnostics: true, cancellationToken);
+    }
+
+    public WriteableBitmap RenderPreview(ContainerNativePlan plan, LoadedImage source, PreviewRenderTarget target,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return RenderPreviewCore(plan, source, target, preferredProxyLevel: null, recordDiagnostics: true,
             cancellationToken);
     }
 
-    internal PreviewProxyLevel SelectProxyLevel(ContainerNativePlan plan, int maximumLongEdge)
+    internal PreviewProxyLevel SelectProxyLevel(ContainerNativePlan plan, int maximumLongEdge) =>
+        SelectProxyLevel(plan, new PreviewRenderTarget.FullCanvas(maximumLongEdge));
+
+    internal PreviewProxyLevel SelectProxyLevel(ContainerNativePlan plan, PreviewRenderTarget target)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        if (maximumLongEdge <= 0 || plan.Composition.Photo is null)
+        ArgumentNullException.ThrowIfNull(target);
+        if (plan.Composition.Photo is null)
+        {
+            return PreviewProxyLevel.Original;
+        }
+
+        var sourceLongEdge = Math.Max(plan.OutputContext.OrientedSourceSize.Width,
+            plan.OutputContext.OrientedSourceSize.Height);
+        if (sourceLongEdge <= 0)
+        {
+            return PreviewProxyLevel.Original;
+        }
+
+        if (target is PreviewRenderTarget.Viewport viewportTarget)
+        {
+            var projection = ContainerPreviewPlanProjector.ProjectViewport(plan, viewportTarget);
+            var reqSize    = projection.RequiredPhotoSize;
+            var reqLong    = Math.Max(reqSize.Width, reqSize.Height);
+            if (reqLong <= 0)
+            {
+                return PreviewProxyLevel.LongEdge1024;
+            }
+
+            var cappedLong = Math.Min(reqLong, sourceLongEdge);
+            var vpReq = new PreviewResolutionRequirement(true, (double)cappedLong / sourceLongEdge,
+                cappedLong, cappedLong, cappedLong);
+            return _levelSelector.Select(vpReq, sourceLongEdge, currentLevel: null);
+        }
+
+        var maximumLongEdge = ((PreviewRenderTarget.FullCanvas)target).MaximumLongEdge;
+        if (maximumLongEdge <= 0)
         {
             return PreviewProxyLevel.Original;
         }
 
         var canvasLongEdge = Math.Max(plan.Composition.Layout.CanvasSize.Width,
             plan.Composition.Layout.CanvasSize.Height);
-        var sourceLongEdge = Math.Max(plan.OutputContext.OrientedSourceSize.Width,
-            plan.OutputContext.OrientedSourceSize.Height);
-        if (canvasLongEdge <= 0 || sourceLongEdge <= 0 || canvasLongEdge <= maximumLongEdge)
+        if (canvasLongEdge <= 0 || canvasLongEdge <= maximumLongEdge)
         {
             return PreviewProxyLevel.Original;
         }
@@ -114,11 +153,23 @@ public sealed class ContainerNativeRenderer(
     }
 
     internal WriteableBitmap RenderPreviewCore(ContainerNativePlan plan, LoadedImage source, int maximumLongEdge,
-        PreviewProxyLevel? preferredProxyLevel, bool recordDiagnostics, CancellationToken cancellationToken)
+        PreviewProxyLevel? preferredProxyLevel, bool recordDiagnostics, CancellationToken cancellationToken) =>
+        RenderPreviewCore(plan, source, new PreviewRenderTarget.FullCanvas(maximumLongEdge),
+            preferredProxyLevel, recordDiagnostics, cancellationToken);
+
+    internal WriteableBitmap RenderPreviewCore(ContainerNativePlan plan, LoadedImage source,
+        PreviewRenderTarget target, PreviewProxyLevel? preferredProxyLevel, bool recordDiagnostics,
+        CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(target);
         ValidateSource(plan, source);
         cancellationToken.ThrowIfCancellationRequested();
-        if (plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
+        var isViewportTarget = target is PreviewRenderTarget.Viewport;
+        if (isViewportTarget)
+        {
+            EnsureViewportNativeContract();
+        }
+        else if (plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
             .OfType<NativeLogoInfoBarItem>().Any(item => item.Logo.Opacity is { } opacity && opacity != 1))
         {
             EnsureTemplateNativeContract();
@@ -128,27 +179,42 @@ public sealed class ContainerNativeRenderer(
             EnsureNativeContract();
         }
 
-        if (maximumLongEdge < 0)
+        if (target is PreviewRenderTarget.FullCanvas fullTarget && fullTarget.MaximumLongEdge < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(maximumLongEdge));
+            throw new ArgumentOutOfRangeException(nameof(target));
         }
 
         var collectDiagnostics = recordDiagnostics && (_diagnostics.Enabled || PreviewTimingOperation.HasCurrent)
                                  && PreviewTimingOperation.HasCurrent;
 
-        var effectiveLevel = maximumLongEdge <= 0 || plan.Composition.Photo is null
+        var effectiveLevel = (target is PreviewRenderTarget.FullCanvas { MaximumLongEdge: <= 0 }
+                              || plan.Composition.Photo is null)
             ? PreviewProxyLevel.Original
-            : preferredProxyLevel ?? SelectProxyLevel(plan, maximumLongEdge);
+            : preferredProxyLevel ?? SelectProxyLevel(plan, target);
 
         using var lease = AcquireProxyForRender(source, effectiveLevel, collectDiagnostics);
         cancellationToken.ThrowIfCancellationRequested();
 
         var proxySize = new RasterImageSize(checked((int)lease.Proxy.Width), checked((int)lease.Proxy.Height));
         byte[] composition;
+        double renderScaling;
         using (collectDiagnostics ? PreviewTimingOperation.MeasureCurrent("composition_scale_serialize") : default)
         {
-            composition = _serializer.SerializeCompositionUtf8(
-                ContainerPreviewCompositionScaler.Scale(plan.Composition, maximumLongEdge, proxySize));
+            switch (target)
+            {
+                case PreviewRenderTarget.Viewport viewport:
+                    var projected = ContainerPreviewPlanProjector.ProjectViewport(plan, viewport);
+                    composition   = _serializer.SerializeCompositionUtf8(projected.Composition);
+                    renderScaling = viewport.RenderScaling;
+                    break;
+                case PreviewRenderTarget.FullCanvas full:
+                    composition = _serializer.SerializeCompositionUtf8(
+                        ContainerPreviewPlanProjector.ProjectFullCanvas(plan, full.MaximumLongEdge, proxySize));
+                    renderScaling = full.RenderScaling;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(target));
+            }
         }
 
         var useLayers      = UseLayeredPreview;
@@ -161,7 +227,7 @@ public sealed class ContainerNativeRenderer(
             cancellationToken.ThrowIfCancellationRequested();
             using (collectDiagnostics ? PreviewTimingOperation.MeasureCurrent("bitmap_copy") : default)
             {
-                return NativePreviewFrameBitmapBridge.Create(frame);
+                return NativePreviewFrameBitmapBridge.Create(frame, renderScaling);
             }
         }
         finally
@@ -552,6 +618,11 @@ public sealed class ContainerNativeRenderer(
     internal static void EnsureTemplateNativeContract(Func<uint>? queryVersion = null)
     {
         EnsureVersion(10, queryVersion);
+    }
+
+    internal static void EnsureViewportNativeContract(Func<uint>? queryVersion = null)
+    {
+        EnsureVersion(11, queryVersion);
     }
 
     private static void EnsureVersion(uint minimum, Func<uint>? queryVersion)

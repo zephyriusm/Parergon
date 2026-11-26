@@ -270,7 +270,7 @@ public partial class StudioView
             return;
         }
 
-        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
+        var canvas = _workspace.DisplayedPreviewViewport ?? _workspace.PreviewViewport ?? plan.Layout.Canvas;
         var (scaleX, scaleY) = (image.Width / canvas.Width, image.Height / canvas.Height);
 
         Rect View(DuRect rect) => new(image.X + (rect.X - canvas.X) * scaleX, image.Y + (rect.Y - canvas.Y) * scaleY,
@@ -353,7 +353,7 @@ public partial class StudioView
             return null;
         }
 
-        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
+        var canvas = _workspace.DisplayedPreviewViewport ?? _workspace.PreviewViewport ?? plan.Layout.Canvas;
         var (scaleX, scaleY) = (image.Width / canvas.Width, image.Height / canvas.Height);
         // Gaps first: they sit between objects, padding edges along the outside.
         return _workspace.PreviewHandles().OrderBy(handle => handle.Kind == StudioHandleKind.Gap ? 0 : 1)
@@ -368,7 +368,7 @@ public partial class StudioView
             return null;
         }
 
-        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
+        var canvas = _workspace.DisplayedPreviewViewport ?? _workspace.PreviewViewport ?? plan.Layout.Canvas;
         return new Point(canvas.X + (point.X - image.X) * canvas.Width / image.Width,
             canvas.Y + (point.Y - image.Y) * canvas.Height / image.Height);
     }

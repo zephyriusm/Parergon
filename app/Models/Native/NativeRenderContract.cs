@@ -8,14 +8,15 @@ namespace Parergon.App.Models.Native;
 
 /// <summary>
 /// Versioned data contract shared by the Managed render planner and Native
-/// rasterizer. Version 10 adds independent graphic opacity. Version 9 adds subpixel rectangle decoration and inner strokes;
+/// rasterizer. Version 11 adds optional preview-only Viewport ROI rendering.
+/// Version 10 adds independent graphic opacity. Version 9 adds subpixel rectangle decoration and inner strokes;
 /// version 8 added an optional independently scaled photo with
 /// rounded corners and an optional full-canvas solid color. Compositions
 /// without a photo retain the legacy 1:1 source copy.
 /// </summary>
 public static class NativeRenderContract
 {
-    public const int Version = 10;
+    public const int Version = 11;
 
     public const int DefaultJpegQuality = 95;
 }
@@ -111,7 +112,26 @@ public sealed record NativeCompositionPlan
         get;
         init;
     }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NativeRenderViewport? Viewport
+    {
+        get;
+        init;
+    }
 }
+
+/// <summary>
+/// 预览专用的视口 ROI 投影描述（Contract v11）。
+/// </summary>
+public sealed record NativeRenderViewport(
+    double VirtualCanvasWidthPx,
+    double VirtualCanvasHeightPx,
+    ContentPixelRect PhotoBoundsPx,
+    double OriginXPx,
+    double OriginYPx,
+    RasterImageSize OutputSize,
+    double ShadowRadiusScale = 1d);
 
 /// <summary>The complete source is resampled into Layout.ImageBounds, without cropping.</summary>
 public sealed record NativePhotoPlan(double CornerRadiusPx);

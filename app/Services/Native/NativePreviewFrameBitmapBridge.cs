@@ -11,11 +11,17 @@ namespace Parergon.App.Services.Native;
 /// </summary>
 public static class NativePreviewFrameBitmapBridge
 {
-    private static readonly Vector BitmapDpi = new(96d, 96d);
+    private const double BaseDpi = 96d;
 
-    public static WriteableBitmap Create(ManagedNativePreviewFrame frame)
+    public static WriteableBitmap Create(ManagedNativePreviewFrame frame) =>
+        Create(frame, 1d);
+
+    public static WriteableBitmap Create(ManagedNativePreviewFrame frame, double renderScaling)
     {
         ArgumentNullException.ThrowIfNull(frame);
+
+        var effectiveScale = double.IsFinite(renderScaling) && renderScaling > 0d ? renderScaling : 1d;
+        var bitmapDpi      = new Vector(BaseDpi * effectiveScale, BaseDpi * effectiveScale);
 
         // Read the pointer before allocating a bitmap so an already-disposed
         // source fails without creating any destination resource.
@@ -26,7 +32,7 @@ public static class NativePreviewFrameBitmapBridge
         {
             bitmap = new WriteableBitmap(
                 copyPlan.Size,
-                BitmapDpi,
+                bitmapDpi,
                 PixelFormat.Bgra8888,
                 AlphaFormat.Premul);
 

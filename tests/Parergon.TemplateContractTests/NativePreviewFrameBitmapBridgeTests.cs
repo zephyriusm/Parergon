@@ -91,6 +91,20 @@ public sealed class NativePreviewFrameBitmapBridgeTests
         Assert.NotEqual(IntPtr.Zero, frame.Data);
     }
 
+    [Theory]
+    [InlineData(1.0d, 96d)]
+    [InlineData(1.5d, 144d)]
+    [InlineData(2.0d, 192d)]
+    public void Create_sets_bitmap_dpi_from_render_scaling(double renderScaling, double expectedDpi)
+    {
+        using var frame  = ManagedNativePreviewFrameFactory.CreateTestFrame(4U, 2U, 0U);
+        using var bitmap = NativePreviewFrameBitmapBridge.Create(frame, renderScaling);
+
+        Assert.Equal(new Vector(expectedDpi, expectedDpi), bitmap.Dpi);
+        Assert.Equal(new PixelSize(4, 2), bitmap.PixelSize);
+        Assert.Equal(new Size(4d / renderScaling, 2d / renderScaling), bitmap.Size);
+    }
+
     private static void AssertPixel(WriteableBitmap bitmap, int x, int y, byte blue, byte green, byte red, byte alpha)
     {
         using var framebuffer = bitmap.Lock();

@@ -1,5 +1,6 @@
 using Avalonia.Media.Imaging;
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Images;
@@ -8,10 +9,25 @@ using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.Services.Rendering;
 
-public sealed record TemplatePreviewResult(WriteableBitmap Bitmap, ContainerNativePlan Plan, LoadedImage Source);
+public sealed record TemplatePreviewResult(WriteableBitmap Bitmap, ContainerNativePlan Plan, LoadedImage Source)
+{
+    public DuRect? RenderedViewport
+    {
+        get;
+        init;
+    }
+
+    public PreviewRenderTarget? RenderedTarget
+    {
+        get;
+        init;
+    }
+}
 
 public interface ITemplatePreviewService
 {
+    bool SupportsTargetRendering => false;
+
     Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath, double? outputPpi = null,
         int previewLongEdge = 1280, CancellationToken cancellationToken = default);
 
@@ -21,6 +37,21 @@ public interface ITemplatePreviewService
         metadataOverride.IsEmpty
             ? RenderAsync(snapshot, photoPath, outputPpi, previewLongEdge, cancellationToken)
             : throw new NotSupportedException("This preview producer cannot apply a photo metadata override.");
+
+    Task<TemplatePreviewResult> RenderTargetAsync(TemplateSnapshot snapshot, string photoPath,
+        Func<ContainerNativePlan, PreviewRenderTarget> targetSelector,
+        ImageMetadataOverride? metadataOverride = null, double? outputPpi = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(targetSelector);
+        return metadataOverride is null || metadataOverride.IsEmpty
+            ? RenderAsync(snapshot, photoPath, outputPpi, 1280, cancellationToken)
+            : RenderWithMetadataAsync(snapshot, photoPath, metadataOverride, outputPpi, 1280, cancellationToken);
+    }
+
+    Task<TemplatePreviewResult> RenderFromPlanAsync(ContainerNativePlan plan, LoadedImage source,
+        PreviewRenderTarget target, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This preview producer cannot re-render directly from an existing plan.");
 }
 
 /// <summary>Captures full output geometry before producing a smaller display bitmap.</summary>
@@ -65,29 +96,102 @@ public sealed class TemplatePreviewService(
         }
     }
 
+    public bool SupportsTargetRendering => true;
+
     public Task<TemplatePreviewResult> RenderAsync(TemplateSnapshot snapshot, string photoPath,
         double? outputPpi = null,
         int previewLongEdge = 1280, CancellationToken cancellationToken = default) =>
-        RenderCapturedAsync(snapshot, photoPath, null, outputPpi, previewLongEdge, cancellationToken);
+        RenderCapturedAsync(snapshot, photoPath, null, outputPpi,
+            _ => new PreviewRenderTarget.FullCanvas(previewLongEdge), previewLongEdge, cancellationToken);
 
     public Task<TemplatePreviewResult> RenderWithMetadataAsync(TemplateSnapshot snapshot, string photoPath,
         ImageMetadataOverride metadataOverride, double? outputPpi = null, int previewLongEdge = 1280,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(metadataOverride);
-        return RenderCapturedAsync(snapshot, photoPath, metadataOverride with { }, outputPpi, previewLongEdge,
-            cancellationToken);
+        return RenderCapturedAsync(snapshot, photoPath, metadataOverride with { }, outputPpi,
+            _ => new PreviewRenderTarget.FullCanvas(previewLongEdge), previewLongEdge, cancellationToken);
+    }
+
+    public Task<TemplatePreviewResult> RenderTargetAsync(TemplateSnapshot snapshot, string photoPath,
+        Func<ContainerNativePlan, PreviewRenderTarget> targetSelector,
+        ImageMetadataOverride? metadataOverride = null, double? outputPpi = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(targetSelector);
+        return RenderCapturedAsync(snapshot, photoPath, metadataOverride is null ? null : metadataOverride with { },
+            outputPpi, targetSelector, previewLongEdgeHint: null, cancellationToken);
+    }
+
+    public Task<TemplatePreviewResult> RenderFromPlanAsync(ContainerNativePlan plan, LoadedImage source,
+        PreviewRenderTarget target, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(target);
+        return Task.Run(() =>
+        {
+            using var operation = _diagnostics.Start("studio-preview", "plan-rerender");
+            using var scope     = operation?.Enter("worker");
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (target is PreviewRenderTarget.Viewport)
+                {
+                    ContainerNativeRenderer.EnsureViewportNativeContract();
+                }
+                else
+                {
+                    ContainerNativeRenderer.EnsureTemplateNativeContract();
+                }
+
+                operation?.SetSource(plan.OutputContext.OrientedSourceSize,
+                    _renderer.SelectProxyLevel(plan, target));
+                WriteableBitmap bitmap;
+                using (PreviewTimingOperation.MeasureCurrent("render_preview"))
+                {
+                    bitmap = _renderer.RenderPreview(plan, source, target, cancellationToken);
+                }
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    bitmap.Dispose();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                var renderedViewport = target is PreviewRenderTarget.Viewport viewportTarget
+                    ? ContainerPreviewPlanProjector.ProjectViewport(plan, viewportTarget).ActualViewportDu
+                    : plan.Layout.Canvas;
+                operation?.Complete("committed");
+                return new TemplatePreviewResult(bitmap, plan, source)
+                {
+                    RenderedViewport = renderedViewport,
+                    RenderedTarget   = target
+                };
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                operation?.Complete("canceled");
+                throw;
+            }
+            catch (Exception exception)
+            {
+                operation?.Complete("failed", exception);
+                throw;
+            }
+        }, cancellationToken);
     }
 
     private Task<TemplatePreviewResult> RenderCapturedAsync(TemplateSnapshot snapshot, string photoPath,
         ImageMetadataOverride? metadataOverride,
-        double? outputPpi, int previewLongEdge, CancellationToken cancellationToken)
+        double? outputPpi, Func<ContainerNativePlan, PreviewRenderTarget> targetSelector, int? previewLongEdgeHint,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentException.ThrowIfNullOrWhiteSpace(photoPath);
-        if (previewLongEdge is < 1 or > 8192)
+        if (previewLongEdgeHint is < 1 or > 8192)
         {
-            throw new ArgumentOutOfRangeException(nameof(previewLongEdge));
+            throw new ArgumentOutOfRangeException(nameof(previewLongEdgeHint));
         }
 
         var captured     = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
@@ -120,15 +224,21 @@ public sealed class TemplatePreviewService(
                 ContainerNativePlan plan;
                 using (PreviewTimingOperation.MeasureCurrent("evaluate_plan"))
                 {
-                    plan = BuildPlanCore(captured, source, output, previewLongEdge, cancellationToken);
+                    plan = BuildPlanCore(captured, source, output, previewLongEdgeHint, cancellationToken);
                 }
 
-                operation?.SetSource(oriented, _renderer.SelectProxyLevel(plan, previewLongEdge));
+                var target = targetSelector(plan);
+                if (target is PreviewRenderTarget.Viewport)
+                {
+                    ContainerNativeRenderer.EnsureViewportNativeContract();
+                }
+
+                operation?.SetSource(oriented, _renderer.SelectProxyLevel(plan, target));
                 cancellationToken.ThrowIfCancellationRequested();
                 WriteableBitmap bitmap;
                 using (PreviewTimingOperation.MeasureCurrent("render_preview"))
                 {
-                    bitmap = _renderer.RenderPreview(plan, source, previewLongEdge, cancellationToken);
+                    bitmap = _renderer.RenderPreview(plan, source, target, cancellationToken);
                 }
 
                 if (cancellationToken.IsCancellationRequested)
@@ -137,8 +247,15 @@ public sealed class TemplatePreviewService(
                     cancellationToken.ThrowIfCancellationRequested();
                 }
 
+                var renderedViewport = target is PreviewRenderTarget.Viewport viewportTarget
+                    ? ContainerPreviewPlanProjector.ProjectViewport(plan, viewportTarget).ActualViewportDu
+                    : plan.Layout.Canvas;
                 operation?.Complete("committed");
-                return new TemplatePreviewResult(bitmap, plan, source);
+                return new TemplatePreviewResult(bitmap, plan, source)
+                {
+                    RenderedViewport = renderedViewport,
+                    RenderedTarget   = target
+                };
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

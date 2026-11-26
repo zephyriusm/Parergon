@@ -40,7 +40,11 @@ public partial class StudioView
         StructureTree.KeyDown += OnOutlineKeyDown;
         InitializePreviewDrag();
         StudioPreviewArea.PointerExited += (_, _) => SetHoveredNode(null);
-        StudioPreviewArea.SizeChanged   += (_, _) => UpdatePreviewHighlights();
+        StudioPreviewArea.SizeChanged += (_, _) =>
+        {
+            ReportPreviewViewportMetrics();
+            UpdatePreviewHighlights();
+        };
     }
 
     private void BindOutline(StudioWorkspaceViewModel? workspace)
@@ -65,7 +69,9 @@ public partial class StudioView
         if (e.PropertyName is nameof(StudioWorkspaceViewModel.PreviewPlan)
             or nameof(StudioWorkspaceViewModel.SelectedNode)
             or nameof(StudioWorkspaceViewModel.PreviewBitmap) or nameof(StudioWorkspaceViewModel.IsCanvasSelected)
-            or nameof(StudioWorkspaceViewModel.PreviewViewport))
+            or nameof(StudioWorkspaceViewModel.PreviewViewport)
+            or nameof(StudioWorkspaceViewModel.DisplayedPreviewViewport)
+            or nameof(StudioWorkspaceViewModel.PreviewImage))
         {
             UpdatePreviewHighlights();
         }
@@ -283,7 +289,7 @@ public partial class StudioView
             return null;
         }
 
-        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
+        var canvas = _workspace.DisplayedPreviewViewport ?? _workspace.PreviewViewport ?? plan.Layout.Canvas;
         if (!image.Contains(point) || canvas.Width <= 0 || canvas.Height <= 0)
         {
             return null;
@@ -348,7 +354,7 @@ public partial class StudioView
             return;
         }
 
-        var canvas = _workspace.PreviewViewport ?? plan.Layout.Canvas;
+        var canvas = _workspace.DisplayedPreviewViewport ?? _workspace.PreviewViewport ?? plan.Layout.Canvas;
         if (canvas.Width <= 0 || canvas.Height <= 0)
         {
             return;

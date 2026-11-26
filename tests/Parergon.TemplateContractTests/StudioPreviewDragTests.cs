@@ -255,12 +255,18 @@ public sealed class StudioPreviewDragTests
             Assert.True(workspace.IsInfoBarView);
             // The whole layout shows the finished photo, whole.
             workspace.SelectCanvasCommand.Execute(null);
+            await workspace.PreviewWork;
             Assert.True(workspace.IsFinishedView && !workspace.CanEditInPreview);
             Assert.Equal(canvas, workspace.PreviewViewport);
+            var displayedFinished = workspace.DisplayedPreviewViewport!.Value;
+            Assert.True(displayedFinished.X <= canvas.X + 1e-6 && displayedFinished.Y <= canvas.Y + 1e-6
+                        && displayedFinished.Right >= canvas.Right - 1e-6
+                        && displayedFinished.Bottom >= canvas.Bottom - 1e-6);
             Assert.Same(workspace.PreviewBitmap, workspace.PreviewImage);
 
-            // Selecting an object shows its info bar close up, with a little room around it.
+            // Selecting an object shows its info bar close up, rendered directly at physical viewport density without CroppedBitmap.
             workspace.SelectedNode = workspace.RootNodes[0].Children[0];
+            await workspace.PreviewWork;
             Assert.True(workspace.IsInfoBarView && workspace.CanEditInPreview);
             var bar = workspace.PreviewPlan.Layout.Placements.Single(item => item.Id == workspace.FocusedInfoBarId)
                 .Bounds;
@@ -268,8 +274,15 @@ public sealed class StudioPreviewDragTests
             Assert.True(viewport.X <= bar.X && viewport.Y < bar.Y && viewport.Right >= bar.Right &&
                         viewport.Bottom >= bar.Bottom - 0.001);
             Assert.True(viewport.Height < canvas.Height / 2);
-            var crop = Assert.IsType<Avalonia.Media.Imaging.CroppedBitmap>(workspace.PreviewImage);
-            Assert.True(crop.SourceRect.Height < workspace.PreviewBitmap!.PixelSize.Height / 2);
+            var rendered = Assert.IsType<Avalonia.Media.Imaging.WriteableBitmap>(workspace.PreviewImage);
+            Assert.Same(workspace.PreviewBitmap, rendered);
+            var displayedBar = workspace.DisplayedPreviewViewport!.Value;
+            Assert.True(displayedBar.X <= viewport.X + 1e-6 && displayedBar.Y <= viewport.Y + 1e-6
+                        && displayedBar.Right >= viewport.Right - 1e-6
+                        && displayedBar.Bottom >= viewport.Bottom - 1e-6);
+            var bitmapRatio   = (double)rendered.PixelSize.Width / rendered.PixelSize.Height;
+            var viewportRatio = displayedBar.Width / displayedBar.Height;
+            Assert.InRange(Math.Abs(bitmapRatio - viewportRatio), 0d, 0.01d);
             if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY")))
             {
                 var view = new Parergon.App.Views.StudioView { DataContext = workspace };
@@ -291,16 +304,47 @@ public sealed class StudioPreviewDragTests
 
             // The finished photo is for looking only.
             workspace.ShowFinishedViewCommand.Execute(null);
+            await workspace.PreviewWork;
             Assert.True(workspace.IsFinishedView && !workspace.CanEditInPreview);
             Assert.Equal(canvas, workspace.PreviewViewport);
             // Choosing another object goes back to its info bar; the whole layout shows the finished photo.
             workspace.SelectedNode = workspace.RootNodes[0];
+            await workspace.PreviewWork;
             Assert.True(workspace.IsInfoBarView);
             workspace.SelectCanvasCommand.Execute(null);
+            await workspace.PreviewWork;
             Assert.True(workspace.IsFinishedView);
             workspace.ShowInfoBarViewCommand.Execute(null);
+            await workspace.PreviewWork;
             Assert.True(workspace.IsInfoBarView);
             Assert.NotNull(workspace.SelectedNode);
+        });
+
+    [Fact]
+    public Task Info_bar_and_finished_views_render_at_physical_viewport_density_and_reuse_authoritative_plan() => Run(
+        Classic(), async workspace =>
+        {
+            workspace.ViewportResizeDebounce = TimeSpan.Zero;
+            await workspace.PreviewWork;
+            var authoritativePlan = workspace.PreviewPlan!;
+
+            // 模拟 2.0x 高 DPI 屏幕下的 800x500 逻辑视口（1600x1000 物理像素）
+            workspace.UpdatePreviewViewportMetrics(new Avalonia.Size(800, 500), 2.0d);
+            await workspace.PreviewWork;
+            Assert.Same(authoritativePlan, workspace.PreviewPlan);
+
+            var infoBarBitmap = Assert.IsType<Avalonia.Media.Imaging.WriteableBitmap>(workspace.PreviewImage);
+            Assert.Equal(new Avalonia.Vector(192d, 192d), infoBarBitmap.Dpi);
+            // 突破旧 1280 上限：宽底栏完整贴合 1600 物理像素宽
+            Assert.Equal(1600, infoBarBitmap.PixelSize.Width);
+
+            // Finished 视图同样按真实视口物理尺寸渲染（而非写死 1280）且复用权威 Plan
+            workspace.ShowFinishedViewCommand.Execute(null);
+            await workspace.PreviewWork;
+            Assert.Same(authoritativePlan, workspace.PreviewPlan);
+            var finishedBitmap = Assert.IsType<Avalonia.Media.Imaging.WriteableBitmap>(workspace.PreviewImage);
+            Assert.Equal(new Avalonia.Vector(192d, 192d), finishedBitmap.Dpi);
+            Assert.True(finishedBitmap.PixelSize.Width == 1600 || finishedBitmap.PixelSize.Height == 1000);
         });
 
     [Theory]

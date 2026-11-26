@@ -49,10 +49,10 @@ public sealed class V8StudioPreviewViewTests
             Assert.Same(baseline, draft.Baseline);
             var preview = studio.PreviewBitmap!;
             var plan    = studio.PreviewPlan!;
-            // The opened draft selects its first object, so the centre shows that info bar cut from the picture.
+            // The opened draft selects its first object, so the centre directly renders that info bar at viewport pixel density.
             Assert.True(studio.IsInfoBarView);
             Assert.Same(studio.PreviewImage, fixture.View.FindStudioControl<Image>("StudioPreviewImage")!.Source);
-            Assert.Same(preview, Assert.IsType<CroppedBitmap>(studio.PreviewImage).Source);
+            Assert.Same(preview, Assert.IsType<WriteableBitmap>(studio.PreviewImage));
             Assert.NotEmpty(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
                 .OfType<NativeTextInfoBarItem>());
             Assert.NotEmpty(plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)

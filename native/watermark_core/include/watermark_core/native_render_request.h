@@ -171,12 +171,27 @@ struct NativeInfoBarPlan {
     std::vector<NativeInfoBarItem> items;
 };
 
+/// <summary>
+/// Preview-only viewport ROI specification (Contract v11). Rasterizes only output_size
+/// pixels while keeping virtual canvas, rounded photo, and shadow geometry consistent with export.
+/// </summary>
+struct NativeRenderViewport {
+    double                 virtual_canvas_width_px  = 0.0;
+    double                 virtual_canvas_height_px = 0.0;
+    NativeContentPixelRect photo_bounds_px{};
+    double                 origin_x_px              = 0.0;
+    double                 origin_y_px              = 0.0;
+    PixelSize              output_size{};
+    double                 shadow_radius_scale      = 1.0;
+};
+
 struct NativeCompositionPlan {
-    ResolvedLayout                 layout;
-    std::vector<NativeInfoBarPlan> info_bars;
-    NativeBackgroundPlan           background;
-    std::optional<NativePhotoPlan> photo;
-    NativeForegroundPalette        foreground_palette;
+    ResolvedLayout                      layout;
+    std::vector<NativeInfoBarPlan>      info_bars;
+    NativeBackgroundPlan                background;
+    std::optional<NativePhotoPlan>      photo;
+    NativeForegroundPalette             foreground_palette;
+    std::optional<NativeRenderViewport> viewport;
 };
 
 struct NativeInputImage {

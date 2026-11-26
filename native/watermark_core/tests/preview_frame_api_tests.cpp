@@ -776,12 +776,72 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
     return succeeded;
 }
 
+[[nodiscard]] bool renders_v11_viewport_roi_through_diagnostic_proxy_api()
+{
+    const auto project_root =
+        std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path();
+    const auto path =
+        (project_root / "tests/Parergon.TemplateContractTests/Fixtures/raster-logos/apple.png")
+            .u8string();
+    const NativePreviewProxyRequest request{
+        .source_image_format = PREVIEW_SOURCE_IMAGE_FORMAT_PNG,
+        .orientation         = PREVIEW_IMAGE_ORIENTATION_NORMAL,
+        .color_configuration = PREVIEW_COLOR_CONFIGURATION_SOURCE_ICC_TO_SRGB,
+        .target_long_edge    = 640,
+        .source_path_utf8    = reinterpret_cast<const std::uint8_t *>(path.data()),
+        .source_path_size    = path.size(),
+    };
+    NativePreviewProxy proxy{};
+    if (create_preview_proxy(&request, &proxy) != PREVIEW_FRAME_STATUS_SUCCESS)
+        return false;
+
+    const double vw = static_cast<double>(proxy.width) * 2.0 + 40.0;
+    const double vh = static_cast<double>(proxy.height) * 2.0 + 120.0;
+    const std::string composition =
+        "{\"viewport\":{\"virtualCanvasWidthPx\":" + std::to_string(vw)
+        + ",\"virtualCanvasHeightPx\":" + std::to_string(vh)
+        + ",\"photoBoundsPx\":{\"x\":20.0,\"y\":20.0,\"width\":"
+        + std::to_string(static_cast<double>(proxy.width) * 2.0)
+        + ",\"height\":" + std::to_string(static_cast<double>(proxy.height) * 2.0)
+        + "},\"originXPx\":0.0,\"originYPx\":"
+        + std::to_string(static_cast<double>(proxy.height) * 2.0)
+        + ",\"outputSize\":{\"width\":400,\"height\":140},\"shadowRadiusScale\":2.0},"
+        + "\"layout\":{\"canvasSize\":{\"width\":400,\"height\":140},"
+        + "\"imageBounds\":{\"x\":0,\"y\":0,\"width\":1,\"height\":1},"
+        + "\"frame\":{\"top\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null},"
+        + "\"right\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null},"
+        + "\"bottom\":{\"type\":\"infoBar\",\"bounds\":{\"x\":0,\"y\":20,\"width\":400,\"height\":120},\"color\":null,\"placementId\":\"bar\"},"
+        + "\"left\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null}},"
+        + "\"overlays\":[]},"
+        + "\"infoBarPlacements\":[{\"id\":\"bar\",\"backgroundColor\":\"#FFFFFFFF\",\"items\":[]}],"
+        + "\"background\":{\"mode\":\"solid\",\"blurIntensity\":0.0,\"shadowIntensity\":0.4,\"solidColor\":\"#FFFFFFFF\"}}";
+    const NativePreviewProxyRenderRequest render_request{
+        .proxy_handle          = proxy.proxy_handle,
+        .composition_json_utf8 = reinterpret_cast<const std::uint8_t *>(composition.data()),
+        .composition_json_size = composition.size(),
+    };
+    NativePreviewFrame         frame{};
+    NativePreviewDiagnosticsV2 diagnostics{};
+    const auto                 status = create_diagnostic_preview_frame_v2_from_proxy(
+        &render_request, 1U, &frame, &diagnostics, sizeof(diagnostics));
+    const bool ok = status == PREVIEW_FRAME_STATUS_SUCCESS && frame.width == 400
+                    && frame.height == 140 && frame.data != nullptr;
+    if (frame.frame_handle != nullptr) {
+        release_preview_frame(frame.frame_handle);
+    }
+    release_preview_proxy(proxy.proxy_handle);
+    return ok;
+}
+
 } // namespace
 
 int main()
 {
-    if (get_native_render_contract_version() != 10) {
+    if (get_native_render_contract_version() != 11) {
         return 19;
+    }
+    if (!renders_v11_viewport_roi_through_diagnostic_proxy_api()) {
+        return 20;
     }
     if (!creates_and_releases_a_padded_bgra_frame()) {
         return 1;
