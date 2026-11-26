@@ -14,6 +14,13 @@ public enum StudioDropPosition
     Inside
 }
 
+/// <summary>信息栏视图外置工程标尺所需的几何快照（全为画布 du 坐标）。</summary>
+public sealed record StudioInfoBarRuler(
+    DuRect BarBounds,
+    DuRect ContentBounds,
+    bool IsHorizontal,
+    IReadOnlyList<DuRect> DirectChildren);
+
 /// <summary>
 /// The outline: Ctrl/Shift multi-selection, its right-click commands, drag to reorder or move,
 /// and the preview's click-to-select that keeps the outline in step.
@@ -264,6 +271,111 @@ public sealed partial class StudioWorkspaceViewModel
     public IReadOnlyList<DuRect> PreviewRegions(string nodeId) => PreviewPlan is { } plan
         ? GalleryPreviewObjectLocator.GetRegions(plan, new NodeCapabilityTarget { NodeId = nodeId })
         : [];
+
+    /// <summary>当前选中对象的显示名称，供外部圆角标签展示。</summary>
+    public string SelectedNodeDisplayName => SelectedNode?.Name ?? "";
+
+    /// <summary>获取任意节点的显示名称。</summary>
+    public string NodeDisplayName(string nodeId) => NodeName(nodeId);
+
+    /// <summary>获取当前节点沿主轴方向的左/右（或上/下）相邻边界，用于实时标注相邻间距。</summary>
+    public (double PrevEdge, double NextEdge)? NodeNeighborSpan(string nodeId, bool horizontal)
+    {
+        if (PreviewPlan is not { } plan)
+        {
+            return null;
+        }
+
+        foreach (var placement in plan.Layout.Placements)
+        {
+            if (FocusedInfoBarId is { } focused && !string.Equals(placement.Id, focused, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var match = FindWithParent(placement.Root, null, placement.Id);
+            if (match is not var (box, parent))
+            {
+                continue;
+            }
+
+            if (parent is null)
+            {
+                return horizontal
+                    ? (placement.Bounds.X, placement.Bounds.Right)
+                    : (placement.Bounds.Y, placement.Bounds.Bottom);
+            }
+
+            var siblings = parent.Children
+                .Where(c => c.Participates && c.HasArea)
+                .OrderBy(c => horizontal ? c.VisibleBounds.X : c.VisibleBounds.Y)
+                .ToArray();
+            var idx = Array.FindIndex(siblings, c => ReferenceEquals(c, box));
+            if (idx < 0)
+            {
+                continue;
+            }
+
+            var outer = ReferenceEquals(parent, placement.Root) ? placement.Bounds : parent.Bounds;
+            var prev  = idx > 0
+                ? (horizontal ? siblings[idx - 1].VisibleBounds.Right : siblings[idx - 1].VisibleBounds.Bottom)
+                : (horizontal ? outer.X : outer.Y);
+            var next = idx < siblings.Length - 1
+                ? (horizontal ? siblings[idx + 1].VisibleBounds.X : siblings[idx + 1].VisibleBounds.Y)
+                : (horizontal ? outer.Right : outer.Bottom);
+            return (prev, next);
+
+            (LayoutBox Box, LayoutBox? Parent)? FindWithParent(LayoutBox current, LayoutBox? parentBox, string barId)
+            {
+                if (plan.Occurrences.TryGetValue(current.NodeId, out var occ) && occ.InfoBarId == barId &&
+                    occ.NodeId == nodeId)
+                {
+                    return (current, parentBox);
+                }
+
+                foreach (var child in current.Children)
+                {
+                    var found = FindWithParent(child, current, barId);
+                    if (found is not null)
+                    {
+                        return found;
+                    }
+                }
+
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>获取间距热区的本地化完整标签。</summary>
+    public string HandleDisplayName(StudioHandleKind kind) =>
+        HandleLabel(kind, HandleValue(kind, 0, 0) ?? 0);
+
+    /// <summary>获取当前聚焦信息栏的外部标尺几何信息（条边界、内容区边界及直接子元素边界）。</summary>
+    public StudioInfoBarRuler? InfoBarRuler()
+    {
+        if (!IsInfoBarView || PreviewPlan is not { } plan || FocusedInfoBarId is not { } barId || !HasDraft)
+        {
+            return null;
+        }
+
+        var placement = plan.Layout.Placements.FirstOrDefault(item => item.Id == barId);
+        if (placement is null || !placement.Bounds.HasArea)
+        {
+            return null;
+        }
+
+        var bar        = _activeDraft!.WorkingDefinition.FindBar(barId);
+        var horizontal = bar?.Root is not ContainerNode { Layout: StackLayout { Direction: StackDirection.Vertical } };
+        var children = placement.Root.Children
+            .Where(child => child.Participates && child.HasArea)
+            .Select(child => child.Bounds)
+            .OrderBy(rect => horizontal ? rect.X : rect.Y)
+            .ToArray();
+        return new StudioInfoBarRuler(placement.Bounds, placement.Root.Bounds, horizontal, children);
+    }
 
     /// <summary>Selects the object clicked in the preview, keeping the outline in step.</summary>
     public bool SelectNodeAtPreviewPoint(double xDu, double yDu)

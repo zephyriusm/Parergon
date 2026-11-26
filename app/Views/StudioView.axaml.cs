@@ -439,6 +439,7 @@ public partial class StudioView : UserControl
                 Key.S when (e.KeyModifiers & KeyModifiers.Shift) != 0 => _workspace.SaveAsCommand,
                 Key.S => _workspace.SaveCommand,
                 Key.N => _workspace.NewCommand,
+                Key.OemSemicolon => _workspace.TogglePreviewGuidesCommand,
                 _ => null,
             };
         }

@@ -18,8 +18,10 @@ public sealed partial class StudioWorkspaceViewModel
 
     private const double                                                   MinimumViewportMargin = 6;
     private       bool                                                     _showFinished;
+    private       bool                                                     _showPreviewGuides = true;
     private       RelayCommand?                                            _showInfoBarViewCommand;
     private       RelayCommand?                                            _showFinishedViewCommand;
+    private       RelayCommand?                                            _togglePreviewGuidesCommand;
     private       (WriteableBitmap Bitmap, DuRect Viewport, IImage Image)? _croppedPreview;
 
     /// <summary>The info bar shown in the “Info bar” state: the one holding the selected object.</summary>
@@ -31,10 +33,20 @@ public sealed partial class StudioWorkspaceViewModel
     /// <summary>Clicking and dragging in the preview edit the design only in the “Info bar” state.</summary>
     public bool CanEditInPreview => IsInfoBarView && HasDraft && CanStructureEdit;
 
-    /// <summary>Gallery's cards for this template sit beside the finished photo.</summary>
-    public bool CanShowGalleryPanel => CanShowGalleryView && IsFinishedView && HasDraft;
+    /// <summary>Gallery's cards for this template sit in the inspector's second tab whenever a draft is open.</summary>
+    public bool CanShowGalleryPanel => CanShowGalleryView && HasDraft;
 
     public bool ShowsGalleryPanel => IsGalleryView && CanShowGalleryPanel;
+
+    /// <summary>是否显示预览画布上的标尺、延伸线与选框辅助层。</summary>
+    public bool ShowPreviewGuides
+    {
+        get => _showPreviewGuides;
+        set => SetProperty(ref _showPreviewGuides, value);
+    }
+
+    public RelayCommand TogglePreviewGuidesCommand => _togglePreviewGuidesCommand ??=
+        new RelayCommand(() => ShowPreviewGuides = !ShowPreviewGuides, () => HasDraft);
 
     public RelayCommand ShowInfoBarViewCommand => _showInfoBarViewCommand ??=
         new RelayCommand(ShowInfoBarView, () => HasDraft && RootNodes.Count != 0);
@@ -164,25 +176,11 @@ public sealed partial class StudioWorkspaceViewModel
         RefreshCentre();
     }
 
-    /// <summary>Selecting an object shows its info bar; selecting the whole layout shows the finished photo.</summary>
-    private void FollowSelectionInCentre()
-    {
-        if (SelectedNode is not null)
-        {
-            _showFinished = false;
-        }
-
-        RefreshCentre();
-    }
+    /// <summary>保持用户当前选择的“信息栏/成片”视角，不再在编辑属性或切换节点时强制跳回信息栏。</summary>
+    private void FollowSelectionInCentre() => RefreshCentre();
 
     private void RefreshCentre(bool triggerRerender = true)
     {
-        // Gallery cards and their trial edits belong to the finished photo; the info bar shows the design itself.
-        if (IsInfoBarView && IsGalleryView)
-        {
-            IsGalleryView = false;
-        }
-
         if (triggerRerender && _previewService is { SupportsTargetRendering: true } && _previewPlan is not null)
         {
             CancelViewportDebounce();
@@ -201,5 +199,6 @@ public sealed partial class StudioWorkspaceViewModel
 
         _showInfoBarViewCommand?.NotifyCanExecuteChanged();
         _showFinishedViewCommand?.NotifyCanExecuteChanged();
+        _togglePreviewGuidesCommand?.NotifyCanExecuteChanged();
     }
 }

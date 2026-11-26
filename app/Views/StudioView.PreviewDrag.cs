@@ -33,6 +33,7 @@ public partial class StudioView
     private string?              _previewDragNode;
     private string?              _previewDragPlacement;
     private StudioPreviewHandle? _previewDragHandle;
+    private StudioPreviewHandle? _hoveredHandle;
     private StudioPreviewDrop?   _previewDrop;
     private StudioPlacementDrop? _placementDrop;
     private double?              _handleValue;
@@ -84,8 +85,10 @@ public partial class StudioView
         var du    = PreviewPointToDu(point);
         if (_previewDrag == PreviewDragMode.None)
         {
-            SetHoveredNode(du is { } hover && _workspace is { CanEditInPreview: true }
-                ? _workspace.NodeAtPreviewPoint(hover.X, hover.Y)
+            var canEdit = _workspace is { CanEditInPreview: true };
+            SetHoveredHandle(canEdit ? HandleAt(point) : null);
+            SetHoveredNode(du is { } hover && canEdit
+                ? _workspace!.NodeAtPreviewPoint(hover.X, hover.Y)
                 : null);
             return;
         }
@@ -113,6 +116,7 @@ public partial class StudioView
             }
 
             SetHoveredNode(null);
+            SetHoveredHandle(null);
         }
 
         var current = du ?? UnclampedDu(point);
@@ -358,6 +362,34 @@ public partial class StudioView
         // Gaps first: they sit between objects, padding edges along the outside.
         return _workspace.PreviewHandles().OrderBy(handle => handle.Kind == StudioHandleKind.Gap ? 0 : 1)
             .FirstOrDefault(handle => HandleViewRect(handle.Rect, image, canvas, scaleX, scaleY).Contains(point));
+    }
+
+    private void SetHoveredHandle(StudioPreviewHandle? handle)
+    {
+        if (Equals(_hoveredHandle, handle))
+        {
+            return;
+        }
+
+        _hoveredHandle = handle;
+        StudioPreviewArea.Cursor = handle is null ? Cursor.Default : ResolveHandleCursor(handle.Kind);
+        UpdatePreviewHighlights();
+    }
+
+    private Cursor ResolveHandleCursor(StudioHandleKind kind)
+    {
+        if (kind is StudioHandleKind.PaddingLeft or StudioHandleKind.PaddingRight)
+        {
+            return new Cursor(StandardCursorType.SizeWestEast);
+        }
+
+        if (kind is StudioHandleKind.PaddingTop or StudioHandleKind.PaddingBottom)
+        {
+            return new Cursor(StandardCursorType.SizeNorthSouth);
+        }
+
+        var horizontal = _workspace?.InfoBarRuler()?.IsHorizontal ?? true;
+        return new Cursor(horizontal ? StandardCursorType.SizeWestEast : StandardCursorType.SizeNorthSouth);
     }
 
     /// <summary>A view point in canvas du even outside the image, so a bar can be dragged towards any edge.</summary>

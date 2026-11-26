@@ -271,12 +271,15 @@ public sealed partial class StudioWorkspaceViewModel
         var handles    = new List<StudioPreviewHandle>();
         var horizontal = stack.Direction == StackDirection.Horizontal;
         var children   = box.Children.Where(child => child.HasArea).Select(child => child.VisibleBounds).ToArray();
-        for (var i = 1; i < children.Length; i++)
+        if (stack.MainAlign != MainAlignment.SpaceBetween)
         {
-            var (a, b) = (children[i - 1], children[i]);
-            handles.Add(new(StudioHandleKind.Gap, horizontal
-                ? new DuRect(a.Right, box.ContentBounds.Y, Math.Max(b.X - a.Right, 0), box.ContentBounds.Height)
-                : new DuRect(box.ContentBounds.X, a.Bottom, box.ContentBounds.Width, Math.Max(b.Y - a.Bottom, 0))));
+            for (var i = 1; i < children.Length; i++)
+            {
+                var (a, b) = (children[i - 1], children[i]);
+                handles.Add(new(StudioHandleKind.Gap, horizontal
+                    ? new DuRect(a.Right, box.ContentBounds.Y, Math.Max(b.X - a.Right, 0), box.ContentBounds.Height)
+                    : new DuRect(box.ContentBounds.X, a.Bottom, box.ContentBounds.Width, Math.Max(b.Y - a.Bottom, 0))));
+            }
         }
 
         var (outer, inner) = (box.Bounds, box.ContentBounds);

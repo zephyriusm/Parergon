@@ -12,6 +12,9 @@ namespace Parergon.App.Views;
 
 public partial class GalleryView
 {
+    /// <summary>外扩距离（4px 呼吸留白 + 1px 细描边），避免定位边框压住文字或 Logo 边缘。</summary>
+    internal const double HighlightOutset = 5d;
+
     private GalleryWorkspaceViewModel? _objectLocationWorkspace;
     private CapabilityTarget?          _hoveredObjectTarget;
     private CapabilityTarget?          _locatedObjectTarget;
@@ -94,15 +97,14 @@ public partial class GalleryView
             return;
         }
 
-        // Leaving a row of a composite card leaves the pointer over the card around it.
-        _hoveredObjectTarget = card.Parent?.Target;
+        _hoveredObjectTarget = null;
         UpdateObjectLocationHighlights();
     }
 
     private void UpdateObjectLocationHighlights()
     {
         GalleryObjectHighlightLayer.Children.Clear();
-        var target = _hoveredObjectTarget ?? _locatedObjectTarget;
+        var target = _hoveredObjectTarget;
         if (target is null || _objectLocationWorkspace?.PreviewPlan is not { } plan ||
             _previewViewModel?.PreviewBitmap is null)
         {
@@ -121,12 +123,12 @@ public partial class GalleryView
         {
             var outline = new Border
             {
-                Width   = bounds.Width * scale,
-                Height  = bounds.Height * scale,
+                Width   = bounds.Width * scale + HighlightOutset * 2,
+                Height  = bounds.Height * scale + HighlightOutset * 2,
                 Classes = { "gallery-object-highlight" },
             };
-            Canvas.SetLeft(outline, bounds.X * scale + transform.OffsetX);
-            Canvas.SetTop(outline, bounds.Y * scale + transform.OffsetY);
+            Canvas.SetLeft(outline, bounds.X * scale + transform.OffsetX - HighlightOutset);
+            Canvas.SetTop(outline, bounds.Y * scale + transform.OffsetY - HighlightOutset);
             GalleryObjectHighlightLayer.Children.Add(outline);
         }
     }

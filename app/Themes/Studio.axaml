@@ -332,4 +332,31 @@
     <Style Selector="ToggleButton.studio-visibility-toggle:unchecked PathIcon.visible-icon">
         <Setter Property="IsVisible" Value="False" />
     </Style>
+    <Style Selector="ToggleButton.studio-guides-toggle">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="MinWidth" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="ToggleButton.studio-guides-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+    </Style>
+    <Style Selector="ToggleButton.studio-guides-toggle:checked PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+    </Style>
+    <Style Selector="Button.studio-sample-pill">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+    </Style>
+    <Style Selector="TabControl.studio-inspector-tabs TabItem">
+        <Setter Property="Padding" Value="8,10" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
+    </Style>
 </Styles>

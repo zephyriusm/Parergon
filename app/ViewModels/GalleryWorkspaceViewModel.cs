@@ -310,6 +310,61 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         }
     }
 
+    /// <summary>同步已保存的正式模板条目并将其应用到当前勾选的照片。</summary>
+    public async Task<bool> ApplyPublishedTemplateAsync(TemplateLibraryDocument document,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (!CanApplyDraft)
+        {
+            return false;
+        }
+
+        try
+        {
+            var entry = new StudioLibraryEntryViewModel(document, _previews, _localization, _thumbnails);
+            _suppressTemplateActivation = true;
+            try
+            {
+                var existing = LibraryEntries.FirstOrDefault(item => item.TemplateId == document.TemplateId);
+                if (existing is not null)
+                {
+                    LibraryEntries.Remove(existing);
+                }
+
+                var index = 0;
+                while (index < LibraryEntries.Count &&
+                       StringComparer.Ordinal.Compare(LibraryEntries[index].Name, document.Name) <= 0)
+                {
+                    index++;
+                }
+
+                LibraryEntries.Insert(index, entry);
+                SelectedTemplate = LibraryBrowser.VisibleEntries.Contains(entry)
+                    ? entry
+                    : LibraryEntries.FirstOrDefault(item => item.TemplateId == document.TemplateId);
+            }
+            finally
+            {
+                _suppressTemplateActivation = false;
+            }
+
+            var context = (document.TemplateId, document.CurrentRevision.Snapshot.ContentHash);
+            return await ApplyCapturedToPhotosAsync(
+                _ => Task.FromResult<Func<string, GalleryWatermarkInstance>>(photoId =>
+                    _instances.Apply(document, photoId)), cancellationToken, context);
+        }
+        catch (Exception exception)
+        {
+            if (!_disposed)
+            {
+                SetError(exception.Message);
+            }
+
+            return false;
+        }
+    }
+
     private async Task<bool> ApplyCapturedToPhotosAsync(
         Func<CancellationToken, Task<Func<string, GalleryWatermarkInstance>>> captureSource,
         CancellationToken cancellationToken,

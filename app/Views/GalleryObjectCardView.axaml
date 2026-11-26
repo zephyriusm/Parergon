@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Parergon.App.ViewModels" xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.GalleryObjectCardView" x:DataType="vm:GalleryObjectCardViewModel"
-             PointerEntered="OnCardPointerEntered" PointerExited="OnCardPointerExited">
+             x:Class="Parergon.App.Views.GalleryObjectCardView" x:DataType="vm:GalleryObjectCardViewModel">
     <UserControl.DataTemplates>
         <DataTemplate DataType="{x:Type vm:GalleryFieldEditorViewModel}"><views:GalleryFieldEditorView /></DataTemplate>
     </UserControl.DataTemplates>
@@ -32,7 +31,9 @@
                 <Thickness x:Key="ExpanderContentPadding">0</Thickness>
             </Expander.Resources>
             <Expander.Header>
-                <Grid x:Name="GalleryObjectHeaderRow" ColumnDefinitions="*,Auto" ColumnSpacing="4" ToolTip.Tip="{Binding Position}">
+                <Grid x:Name="GalleryObjectHeaderRow" Background="Transparent" ColumnDefinitions="*,Auto" ColumnSpacing="4"
+                      ToolTip.Tip="{Binding Position}"
+                      PointerEntered="OnCardPointerEntered" PointerExited="OnCardPointerExited">
                     <StackPanel x:Name="GalleryObjectHeader" Spacing="3">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <TextBlock x:Name="GalleryObjectName" Classes="gallery-object-name" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />

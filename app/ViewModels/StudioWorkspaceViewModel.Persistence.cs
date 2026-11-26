@@ -10,6 +10,8 @@ namespace Parergon.App.ViewModels;
 
 public sealed partial class StudioWorkspaceViewModel
 {
+    private Func<TemplateLibraryDocument, CancellationToken, Task>? _afterSaveCallback;
+
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         if (_initialized || IsBusy || IsSaving || _disposed)
@@ -103,6 +105,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     private Task SaveAsync(CancellationToken cancellationToken)
     {
+        _afterSaveCallback = null;
         if (!CanSave || !TryApplyInputs())
         {
             return Task.CompletedTask;
@@ -125,14 +128,58 @@ public sealed partial class StudioWorkspaceViewModel
         return SaveCoreAsync(StudioSaveOperation.Save, null, cancellationToken);
     }
 
-    private void BeginNaming(StudioSaveOperation operation)
+    /// <summary>
+    /// 在应用到 Gallery 之前确保模板已保存为正式库条目：已有库条目且无未保存改动时直接回调；
+    /// 新建或内置模板未命名时弹出命名弹窗并在确认保存后自动延续执行回调。
+    /// </summary>
+    internal async Task<bool> SaveBeforeApplyAsync(
+        Func<TemplateLibraryDocument, CancellationToken, Task> onSaved,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(onSaved);
+        if (!CanSave || !TryApplyInputs())
+        {
+            return false;
+        }
+
+        var draft = _activeDraft!;
+        if (!draft.HasUnsavedChanges && draft.SaveTarget is not null
+                                     && draft.Baseline?.PublishedDocument is { } existing)
+        {
+            _afterSaveCallback = null;
+            await onSaved(existing, cancellationToken);
+            return true;
+        }
+
+        if (draft.Baseline?.PublishedDocument?.Source == TemplateSourceKind.BuiltIn && draft.SaveTarget is null)
+        {
+            BeginNaming(StudioSaveOperation.SaveAs, onSaved);
+            return true;
+        }
+
+        if (draft.SaveTarget is null &&
+            (draft.UsesInitialGeneratedName || IsDefaultNewTemplateName(draft.Metadata.Name)))
+        {
+            BeginNaming(StudioSaveOperation.Save, onSaved);
+            return true;
+        }
+
+        _afterSaveCallback = onSaved;
+        await SaveCoreAsync(StudioSaveOperation.Save, null, cancellationToken);
+        return true;
+    }
+
+    private void BeginNaming(StudioSaveOperation operation,
+        Func<TemplateLibraryDocument, CancellationToken, Task>? afterSaveCallback = null)
     {
         if (!CanSave || !TryApplyInputs())
         {
+            _afterSaveCallback = null;
             return;
         }
 
-        _namingOperation = operation;
+        _afterSaveCallback = afterSaveCallback;
+        _namingOperation   = operation;
         SetError("");
         SaveName = operation == StudioSaveOperation.Save
             ? DraftDisplayName
@@ -168,10 +215,12 @@ public sealed partial class StudioWorkspaceViewModel
         var draft = _activeDraft;
         if (draft is null || draft.IsClosed || IsSaving || _disposed)
         {
+            _afterSaveCallback = null;
             return;
         }
 
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        using var linked        = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        TemplateLibraryDocument? savedDocument = null;
         SetSaving(true);
         SetError("");
         SetNotification("");
@@ -193,6 +242,7 @@ public sealed partial class StudioWorkspaceViewModel
                 QueueThumbnail(result.Document);
                 if (ReferenceEquals(_activeDraft, draft))
                 {
+                    savedDocument = result.Document;
                     SetNotification(operation == StudioSaveOperation.SaveCopy
                         ? Text("Studio_CopySucceeded", "Template copy saved.")
                         : Text("Studio_SaveSucceeded", "Template saved."));
@@ -205,19 +255,29 @@ public sealed partial class StudioWorkspaceViewModel
         }
         catch (OperationCanceledException) when (linked.IsCancellationRequested)
         {
+            _afterSaveCallback = null;
         }
         catch (TemplateLibraryConflictException)
         {
+            _afterSaveCallback = null;
             SetError(Text("Studio_Conflict",
                 "This template changed in the library. Your draft is preserved. Save as a new entry or reopen the latest version."));
         }
         catch (Exception exception) when (IsUserOperationFailure(exception))
         {
+            _afterSaveCallback = null;
             ReportFailure(exception);
         }
         finally
         {
             SetSaving(false);
+        }
+
+        var callback = _afterSaveCallback;
+        _afterSaveCallback = null;
+        if (callback is not null && savedDocument is not null && !_disposed && ReferenceEquals(_activeDraft, draft))
+        {
+            await callback(savedDocument, cancellationToken);
         }
     }
 

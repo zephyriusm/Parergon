@@ -379,7 +379,10 @@ public sealed class StudioCanvasAndCheckTests
         Run(async (_, workspace) =>
         {
             Assert.True(workspace.CanShowGalleryView);
-            workspace.IsGalleryView = true;
+            Assert.True(workspace.IsInfoBarView);
+            workspace.SelectedInspectorTabIndex = 1;
+            Assert.True(workspace.IsGalleryView);
+            Assert.True(workspace.ShowsGalleryPanel);
             var trial = Assert.IsType<StudioGalleryTrialViewModel>(workspace.GalleryTrial);
             var cards = trial.Groups.SelectMany(group => group.Cards).ToArray();
             Assert.Equal(3, cards.Length);
@@ -394,7 +397,8 @@ public sealed class StudioCanvasAndCheckTests
             workspace.NodeEditor!.StackGap = "30";
             await workspace.LiveApplyWork;
             Assert.NotSame(trial, workspace.GalleryTrial);
-            workspace.IsGalleryView = false;
+            workspace.SelectedInspectorTabIndex = 0;
+            Assert.False(workspace.IsGalleryView);
             Assert.Null(workspace.GalleryTrial);
         });
 

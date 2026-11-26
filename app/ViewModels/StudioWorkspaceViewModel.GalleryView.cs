@@ -30,9 +30,17 @@ public sealed partial class StudioWorkspaceViewModel
                 return;
             }
 
+            OnPropertyChanged(nameof(SelectedInspectorTabIndex));
             OnPropertyChanged(nameof(ShowsGalleryPanel));
             RefreshGalleryTrial(force: true);
         }
+    }
+
+    /// <summary>右侧检查器页签索引：0 = 属性，1 = Gallery 预览。</summary>
+    public int SelectedInspectorTabIndex
+    {
+        get => IsGalleryView ? 1 : 0;
+        set => IsGalleryView = value == 1;
     }
 
     public StudioGalleryTrialViewModel? GalleryTrial => _galleryTrial;

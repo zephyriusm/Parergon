@@ -24,6 +24,7 @@ public sealed partial class StudioWorkspaceViewModel
     private          string                  _destinationColumn = "0";
     private          string                  _gridColumnCount   = "2";
     private          IAsyncRelayCommand?     _applyToGalleryCommand;
+    private          IAsyncRelayCommand?     _saveAndApplyToGalleryCommand;
     private          bool                    _isRefreshingComposition;
 
     public ObservableCollection<StudioPlacementOption> PlacementOptions
@@ -136,6 +137,12 @@ public sealed partial class StudioWorkspaceViewModel
     {
         get => _applyToGalleryCommand;
         internal set => SetProperty(ref _applyToGalleryCommand, value);
+    }
+
+    public IAsyncRelayCommand? SaveAndApplyToGalleryCommand
+    {
+        get => _saveAndApplyToGalleryCommand;
+        internal set => SetProperty(ref _saveAndApplyToGalleryCommand, value);
     }
 
     public RelayCommand AddFramePlacementCommand

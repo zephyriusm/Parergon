@@ -42,7 +42,8 @@ public sealed class GalleryObjectLocationInteractionTests
             var card = workspace.ObjectCards.Last(card => card.Target is NodeCapabilityTarget);
             var cardView = Assert.Single(view.GetVisualDescendants().OfType<GalleryObjectCardView>(),
                 item => ReferenceEquals(item.DataContext, card));
-            var regions = GalleryPreviewObjectLocator.GetRegions(plan, card.Target);
+            var headerRow = cardView.FindControl<Grid>("GalleryObjectHeaderRow")!;
+            var regions   = GalleryPreviewObjectLocator.GetRegions(plan, card.Target);
             Assert.NotEmpty(regions);
             var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true);
 
@@ -62,13 +63,14 @@ public sealed class GalleryObjectLocationInteractionTests
                 Assert.Equal(regions.Count, layer.Children.Count);
                 var matrix = Transform();
                 var scale  = plan.OutputContext.PixelsPerDu * matrix.M11;
+                var outset = GalleryView.HighlightOutset;
                 for (var index = 0; index < regions.Count; index++)
                 {
                     var outline = Assert.IsType<Border>(layer.Children[index]);
-                    Assert.Equal(regions[index].X * scale + matrix.M31, Canvas.GetLeft(outline), 6);
-                    Assert.Equal(regions[index].Y * scale + matrix.M32, Canvas.GetTop(outline), 6);
-                    Assert.Equal(regions[index].Width * scale, outline.Width, 6);
-                    Assert.Equal(regions[index].Height * scale, outline.Height, 6);
+                    Assert.Equal(regions[index].X * scale + matrix.M31 - outset, Canvas.GetLeft(outline), 6);
+                    Assert.Equal(regions[index].Y * scale + matrix.M32 - outset, Canvas.GetTop(outline), 6);
+                    Assert.Equal(regions[index].Width * scale + outset * 2, outline.Width, 6);
+                    Assert.Equal(regions[index].Height * scale + outset * 2, outline.Height, 6);
                 }
             }
 
@@ -84,7 +86,7 @@ public sealed class GalleryObjectLocationInteractionTests
 
             try
             {
-                cardView.RaiseEvent(new PointerEventArgs(InputElement.PointerEnteredEvent, cardView, pointer,
+                headerRow.RaiseEvent(new PointerEventArgs(InputElement.PointerEnteredEvent, headerRow, pointer,
                     fixture.Window,
                     ToWindow(Center(regions[0])), 0,
                     new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other), KeyModifiers.None));
@@ -94,7 +96,7 @@ public sealed class GalleryObjectLocationInteractionTests
                     new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other), KeyModifiers.None,
                     new Vector(0, 1)));
                 AssertHighlights();
-                cardView.RaiseEvent(new PointerEventArgs(InputElement.PointerExitedEvent, cardView, pointer,
+                headerRow.RaiseEvent(new PointerEventArgs(InputElement.PointerExitedEvent, headerRow, pointer,
                     fixture.Window,
                     ToWindow(point), 0, new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other),
                     KeyModifiers.None));
@@ -118,7 +120,8 @@ public sealed class GalleryObjectLocationInteractionTests
                 fixture.Capture("gallery-object-located");
                 Assert.True(headerOrigin.Y >= -1 && headerOrigin.Y + header.Bounds.Height <= scroll.Bounds.Height + 1,
                     $"Located header at {headerOrigin}, size {header.Bounds.Size}, scroll {scroll.Bounds.Size}, offset {scroll.Offset}, extent {scroll.Extent}, viewport {scroll.Viewport}.");
-                AssertHighlights();
+                // 点击定位仅在右侧定位并高亮卡片，不再在预览图上永久留框遮挡文字。
+                Assert.Empty(layer.Children);
 
                 card.IsExpanded = false;
                 Press(point);

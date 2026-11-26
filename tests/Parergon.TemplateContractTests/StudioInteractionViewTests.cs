@@ -57,9 +57,11 @@ public sealed class StudioInteractionViewTests
                 more.Flyout!.ShowAt(more);
                 await DrainAsync(window, view);
                 var menu = Assert.IsType<MenuFlyout>(more.Flyout);
-                Assert.Equal(2, menu.Items.Count);
+                Assert.Equal(4, menu.Items.Count);
                 Assert.Same(studio.SaveAsCommand, Assert.IsType<MenuItem>(menu.Items[0]).Command);
                 Assert.Same(studio.SaveCopyCommand, Assert.IsType<MenuItem>(menu.Items[1]).Command);
+                Assert.IsType<Separator>(menu.Items[2]);
+                Assert.Same(studio.SaveAndApplyToGalleryCommand, Assert.IsType<MenuItem>(menu.Items[3]).Command);
                 menu.Hide();
 
                 studio.MetadataName = "";
@@ -196,8 +198,10 @@ public sealed class StudioInteractionViewTests
             try
             {
                 window.Show();
-                // No tabs, no box group and no full inspector.
-                Assert.Null(view.FindStudioControl<TabControl>("StudioInspectorTabs"));
+                // 右侧检查器仅包含顶层双页签（属性 | Gallery 预览），属性页内部不再拆分多页签、不显示旧式 BoxGroup/FullInspector。
+                var inspectorTabs = view.FindStudioControl<TabControl>("StudioInspectorTabs");
+                Assert.NotNull(inspectorTabs);
+                Assert.Equal(2, inspectorTabs.Items.Count);
                 Assert.Null(view.FindStudioControl<Expander>("StudioBoxGroup"));
                 Assert.Null(view.FindStudioControl<Expander>("StudioFullInspector"));
                 // The centre switches between the info bar and the finished photo; there is no PPI input.

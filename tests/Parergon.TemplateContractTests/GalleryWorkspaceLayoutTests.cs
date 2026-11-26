@@ -182,15 +182,11 @@ public sealed class GalleryWorkspaceLayoutTests
                 AssertInside(studioView.FindStudioControl<Button>(buttonName)!, studioToolbar);
             }
 
-            var studioPreviewToolbar = studioView.FindStudioControl<Button>("StudioChoosePreviewPhotoButton")!.Parent!;
-            foreach (var buttonName in new[]
-                     {
-                         "StudioChoosePreviewPhotoButton", "StudioRefreshPreviewButton",
-                         "StudioApplyToGalleryButton"
-                     })
-            {
-                AssertInside(studioView.FindStudioControl<Button>(buttonName)!, (Control)studioPreviewToolbar);
-            }
+            var studioPreviewToolbar = studioView.FindStudioControl<Border>("StudioPreviewToolbar")!;
+            AssertInside(studioView.FindStudioControl<Border>("StudioCentreMode")!, studioPreviewToolbar);
+            AssertInside(studioView.FindStudioControl<Avalonia.Controls.Primitives.ToggleButton>("StudioGuidesToggleButton")!, studioPreviewToolbar);
+            AssertInside(studioView.FindStudioControl<Button>("StudioSamplePhotoButton")!, studioPreviewToolbar);
+            Assert.NotNull(studioView.FindStudioControl<TabControl>("StudioInspectorTabs"));
 
             fixture.Workspace.ShowGalleryCommand.Execute(null);
             fixture.Arrange();

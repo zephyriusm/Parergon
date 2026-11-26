@@ -72,11 +72,17 @@ public sealed partial class StudioWorkspaceViewModel
 
     public  string PreviewError          => _previewError;
     public  bool   HasPreviewError       => PreviewError.Length != 0;
-    public  bool   IsPreviewBusy         => _isPreviewBusy;
-    public  bool   CanChoosePreviewPhoto => HasDraft && !IsModalOpen && !_disposed && _previewService is not null;
-    private bool   CanRefreshPreview     => CanChoosePreviewPhoto && !string.IsNullOrEmpty(PreviewPhotoPath);
+    public  bool   IsPreviewBusy          => _isPreviewBusy;
+    public  bool   CanChoosePreviewPhoto  => HasDraft && !IsModalOpen && !_disposed && _previewService is not null;
+    public  bool   CanResetToSamplePhoto  => CanChoosePreviewPhoto && _samplePhoto is { IsAvailable: true } && !_previewIsSample;
+    private bool   CanRefreshPreview      => CanChoosePreviewPhoto && !string.IsNullOrEmpty(PreviewPhotoPath);
 
     public AsyncRelayCommand RefreshPreviewCommand
+    {
+        get;
+    }
+
+    public AsyncRelayCommand ResetToSamplePhotoCommand
     {
         get;
     }
@@ -136,9 +142,16 @@ public sealed partial class StudioWorkspaceViewModel
         _previewMetadataOverride = metadataOverride is null ? null : metadataOverride with { };
         OnPropertyChanged(nameof(PreviewPhotoPath));
         OnPropertyChanged(nameof(PreviewPhotoName));
+        OnPropertyChanged(nameof(CanResetToSamplePhoto));
         RefreshPreviewCommand.NotifyCanExecuteChanged();
+        ResetToSamplePhotoCommand.NotifyCanExecuteChanged();
         return QueuePreview(cancellationToken);
     }
+
+    private Task ResetToSamplePhotoAsync(CancellationToken cancellationToken) =>
+        _samplePhoto is { IsAvailable: true } sample
+            ? SetPreviewPhotoCoreAsync(sample.Path, sample.Metadata, isSample: true, cancellationToken)
+            : Task.CompletedTask;
 
     public void ReportPreviewSelectionFailure(string message)
     {

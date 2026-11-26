@@ -381,6 +381,59 @@ public sealed class StudioApplyDraftTests
             Assert.True(fixture.Workspace.IsStudioActive);
         });
 
+    [Fact]
+    public Task Save_and_apply_saves_modified_template_first_then_applies_published_template_to_checked_photos() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var fixture = new Fixture();
+            var       first   = fixture.AddPhoto("one");
+            var       second  = fixture.AddPhoto("two", selected: false);
+            var       oldSecond = second.WatermarkInstance;
+            fixture.Studio.MetadataDescription = "Saved and applied";
+            Assert.True(fixture.Studio.TryApplyInputs());
+            Assert.True(fixture.Studio.HasUnsavedChanges);
+
+            Assert.True(await fixture.Workspace.SaveAndApplyStudioToGalleryAsync(TestContext.Current.CancellationToken));
+
+            Assert.Equal(1, fixture.Repository.Calls);
+            Assert.False(fixture.Studio.HasUnsavedChanges);
+            Assert.True(fixture.Workspace.IsGalleryActive);
+            Assert.Equal(fixture.Draft.SaveTarget!.TemplateId, first.WatermarkInstance!.Source.TemplateId);
+            Assert.Equal("Saved and applied", first.WatermarkInstance.Metadata.Description);
+            Assert.Same(oldSecond, second.WatermarkInstance);
+        });
+
+    [Fact]
+    public Task Save_and_apply_on_untitled_draft_prompts_naming_then_applies_on_confirm_and_aborts_on_cancel() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var fixture = new Fixture();
+            var       photo   = fixture.AddPhoto("one");
+            var       oldInst = photo.WatermarkInstance;
+            fixture.Studio.CloseDraftCommand.Execute(null);
+            fixture.Studio.NewCommand.Execute(null);
+            Assert.True(fixture.Studio.HasDraft);
+
+            // 点取消：打开命名弹窗后取消，不保存也不应用。
+            Assert.False(await fixture.Workspace.SaveAndApplyStudioToGalleryAsync(TestContext.Current.CancellationToken));
+            Assert.True(fixture.Studio.IsNamingDialogOpen);
+            fixture.Studio.CancelDialogCommand.Execute(null);
+            Assert.False(fixture.Studio.IsNamingDialogOpen);
+            Assert.Equal(0, fixture.Repository.Calls);
+            Assert.Same(oldInst, photo.WatermarkInstance);
+            Assert.True(fixture.Workspace.IsStudioActive);
+
+            // 再次触发并确认命名：自动保存并在保存成功后应用到勾选照片且切回 Gallery。
+            Assert.False(await fixture.Workspace.SaveAndApplyStudioToGalleryAsync(TestContext.Current.CancellationToken));
+            Assert.True(fixture.Studio.IsNamingDialogOpen);
+            fixture.Studio.SaveName = "My Saved Layout";
+            await fixture.Studio.ConfirmNameCommand.ExecuteAsync(null);
+            Assert.Equal(1, fixture.Repository.Calls);
+            Assert.True(fixture.Workspace.IsGalleryActive);
+            Assert.Equal("My Saved Layout", photo.WatermarkInstance!.Metadata.Name);
+            Assert.NotNull(photo.WatermarkInstance.Source.TemplateId);
+        });
+
     private sealed class Fixture : IDisposable
     {
         private readonly ServiceProvider         _services;

@@ -74,6 +74,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _compositionEditor = compositionEditor ?? new StudioCompositionEditor(serializer);
         _previewService = previewService;
         RefreshPreviewCommand = new AsyncRelayCommand(RefreshPreviewAsync, () => CanRefreshPreview);
+        ResetToSamplePhotoCommand = new AsyncRelayCommand(ResetToSamplePhotoAsync, () => CanResetToSamplePhoto);
         LocateErrorCommand = new RelayCommand(LocateError, () => CanLocateError);
         NewCommand = new RelayCommand(() => BeginNew(StudioStarterLayouts.TopBottom), () => CanChangeDraft);
         OpenSelectedCommand =
@@ -636,6 +637,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
 
     private void ReplaceDraft(StudioDraft? draft)
     {
+        _afterSaveCallback = null;
         _activeDraft?.Close();
         _activeDraft         = null;
         _displayedDefinition = null;
@@ -648,6 +650,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         }
         else
         {
+            IsGalleryView = false;
             RebuildTree(null);
             OnPropertyChanged(nameof(ActiveDraft));
             RefreshDraftState();
@@ -661,6 +664,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             return;
         }
 
+        _afterSaveCallback             = null;
         _isNamingDialogOpen            = false;
         _isDraftChangeConfirmationOpen = false;
         _pendingDraftChange            = null;
@@ -767,7 +771,10 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshOutlineCommands();
         ApplyDirectionSuggestionCommand.NotifyCanExecuteChanged();
         RefreshPreviewCommand.NotifyCanExecuteChanged();
+        ResetToSamplePhotoCommand.NotifyCanExecuteChanged();
+        _togglePreviewGuidesCommand?.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanChoosePreviewPhoto));
+        OnPropertyChanged(nameof(CanResetToSamplePhoto));
         RefreshErrorCommands();
     }
 

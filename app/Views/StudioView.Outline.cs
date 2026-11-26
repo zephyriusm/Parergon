@@ -24,6 +24,7 @@ public partial class StudioView
     private       (string TargetId, StudioDropPosition Position)? _drop;
     private       string?                                         _hoveredNodeId;
     private       StudioWorkspaceViewModel?                       _outlineWorkspace;
+    private       StudioLayoutPanelViewModel?                     _observedLayoutPanel;
 
     private TreeView StructureTree => StudioOutlinePane.StructureTree;
 
@@ -39,12 +40,17 @@ public partial class StudioView
         StructureTree.AddHandler(PointerCaptureLostEvent, (_, _) => EndOutlineDrag(), RoutingStrategies.Direct);
         StructureTree.KeyDown += OnOutlineKeyDown;
         InitializePreviewDrag();
-        StudioPreviewArea.PointerExited += (_, _) => SetHoveredNode(null);
+        StudioPreviewArea.PointerExited += (_, _) =>
+        {
+            SetHoveredNode(null);
+            SetHoveredHandle(null);
+        };
         StudioPreviewArea.SizeChanged += (_, _) =>
         {
             ReportPreviewViewportMetrics();
             UpdatePreviewHighlights();
         };
+        StudioPreviewImage.SizeChanged += (_, _) => UpdatePreviewHighlights();
     }
 
     private void BindOutline(StudioWorkspaceViewModel? workspace)
@@ -54,24 +60,68 @@ public partial class StudioView
             _outlineWorkspace.PropertyChanged -= OnOutlineWorkspaceChanged;
         }
 
+        BindLayoutPanelObserver(null);
         _outlineWorkspace = workspace;
         if (workspace is not null)
         {
             workspace.PropertyChanged += OnOutlineWorkspaceChanged;
+            BindLayoutPanelObserver(workspace.LayoutPanel);
         }
 
         _hoveredNodeId = null;
+        _hoveredHandle = null;
         UpdatePreviewHighlights();
+    }
+
+    private void BindLayoutPanelObserver(StudioLayoutPanelViewModel? panel)
+    {
+        if (ReferenceEquals(_observedLayoutPanel, panel))
+        {
+            return;
+        }
+
+        if (_observedLayoutPanel is not null)
+        {
+            _observedLayoutPanel.PropertyChanged -= OnLayoutPanelPropertyChanged;
+        }
+
+        _observedLayoutPanel = panel;
+        if (_observedLayoutPanel is not null)
+        {
+            _observedLayoutPanel.PropertyChanged += OnLayoutPanelPropertyChanged;
+        }
+    }
+
+    private void OnLayoutPanelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(StudioLayoutPanelViewModel.SelectedSide)
+            or nameof(StudioLayoutPanelViewModel.TopEdge)
+            or nameof(StudioLayoutPanelViewModel.RightEdge)
+            or nameof(StudioLayoutPanelViewModel.BottomEdge)
+            or nameof(StudioLayoutPanelViewModel.LeftEdge))
+        {
+            UpdatePreviewHighlights();
+        }
     }
 
     private void OnOutlineWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(StudioWorkspaceViewModel.LayoutPanel))
+        {
+            BindLayoutPanelObserver(_outlineWorkspace?.LayoutPanel);
+            UpdatePreviewHighlights();
+            return;
+        }
+
         if (e.PropertyName is nameof(StudioWorkspaceViewModel.PreviewPlan)
             or nameof(StudioWorkspaceViewModel.SelectedNode)
             or nameof(StudioWorkspaceViewModel.PreviewBitmap) or nameof(StudioWorkspaceViewModel.IsCanvasSelected)
             or nameof(StudioWorkspaceViewModel.PreviewViewport)
             or nameof(StudioWorkspaceViewModel.DisplayedPreviewViewport)
-            or nameof(StudioWorkspaceViewModel.PreviewImage))
+            or nameof(StudioWorkspaceViewModel.PreviewImage)
+            or nameof(StudioWorkspaceViewModel.ShowPreviewGuides)
+            or nameof(StudioWorkspaceViewModel.IsInfoBarView)
+            or nameof(StudioWorkspaceViewModel.IsFinishedView))
         {
             UpdatePreviewHighlights();
         }
@@ -262,24 +312,35 @@ public partial class StudioView
         UpdatePreviewHighlights();
     }
 
-    /// <summary>The displayed image's rectangle within the preview area (the image is uniformly scaled).</summary>
-    private Rect? PreviewImageRect()
+    /// <summary>
+    /// 基于 StudioPreviewArea 的实时可用槽位扣除 Margin 后按 Uniform 居中拟合图像矩形，
+    /// 避免切换视图时因 StudioPreviewImage.Bounds 尚未重排导致辅助层滞后成迷你框。
+    /// </summary>
+    internal Rect? PreviewImageRect()
     {
         if (_workspace?.PreviewImage is not { } bitmap || !StudioPreviewImage.IsVisible)
         {
             return null;
         }
 
-        var slot = StudioPreviewImage.Bounds;
-        if (slot.Width <= 0 || slot.Height <= 0 || bitmap.Size.Width <= 0 || bitmap.Size.Height <= 0)
+        var areaBounds = StudioPreviewArea.Bounds.Size;
+        if (areaBounds.Width <= 0 || areaBounds.Height <= 0 || bitmap.Size.Width <= 0 || bitmap.Size.Height <= 0)
         {
             return null;
         }
 
-        var scale = Math.Min(slot.Width / bitmap.Size.Width, slot.Height / bitmap.Size.Height);
+        var margin = StudioPreviewImage.Margin;
+        var slotW  = areaBounds.Width - margin.Left - margin.Right;
+        var slotH  = areaBounds.Height - margin.Top - margin.Bottom;
+        if (slotW <= 0 || slotH <= 0)
+        {
+            return null;
+        }
+
+        var scale = Math.Min(slotW / bitmap.Size.Width, slotH / bitmap.Size.Height);
         var size  = new Size(bitmap.Size.Width * scale, bitmap.Size.Height * scale);
-        return new Rect(slot.X + (slot.Width - size.Width) / 2, slot.Y + (slot.Height - size.Height) / 2, size.Width,
-            size.Height);
+        return new Rect(margin.Left + (slotW - size.Width) / 2, margin.Top + (slotH - size.Height) / 2,
+            size.Width, size.Height);
     }
 
     private Point? PreviewPointToDu(Point point)
@@ -299,105 +360,62 @@ public partial class StudioView
             canvas.Y + (point.Y - image.Y) * canvas.Height / image.Height);
     }
 
-    /// <summary>
-    /// With the whole layout selected: each edge's thickness, each frame bar's content box, and lines along the
-    /// photo's edges, red where bar content lines up with them.
-    /// </summary>
-    private void DrawLayoutGuides(Rect image, Models.Rendering.Containers.DuRect canvas, double scaleX, double scaleY)
-    {
-        foreach (var guide in _workspace!.LayoutGuides())
-        {
-            var rect = new Rect(image.X + (guide.Rect.X - canvas.X) * scaleX,
-                image.Y + (guide.Rect.Y - canvas.Y) * scaleY,
-                guide.Rect.Width * scaleX, guide.Rect.Height * scaleY);
-            var style = guide.Kind switch
-            {
-                StudioLayoutGuideKind.Band => "layout-band",
-                StudioLayoutGuideKind.Content => "layout-content",
-                StudioLayoutGuideKind.AlignedGuide => "layout-guide-aligned",
-                _ => "layout-guide",
-            };
-            // A line has no width of its own; draw it one pixel wide (two when lit).
-            var thickness = guide.Kind == StudioLayoutGuideKind.AlignedGuide ? 2 : 1;
-            if (guide.Kind is StudioLayoutGuideKind.Guide or StudioLayoutGuideKind.AlignedGuide)
-            {
-                rect = rect.Width < 1
-                    ? new Rect(rect.X - thickness / 2.0, rect.Y, thickness, rect.Height)
-                    : new Rect(rect.X, rect.Y - thickness / 2.0, rect.Width, thickness);
-            }
-
-            var shape = new Rectangle
-            {
-                Width = Math.Max(rect.Width, 0), Height = Math.Max(rect.Height, 0), Classes = { style }
-            };
-            Canvas.SetLeft(shape, rect.X);
-            Canvas.SetTop(shape, rect.Y);
-            StudioPreviewHighlights.Children.Add(shape);
-            if (guide.Label.Length == 0)
-            {
-                continue;
-            }
-
-            var label = new Border { Classes = { "drop-label" }, Child = new TextBlock { Text = guide.Label } };
-            label.Measure(Size.Infinity);
-            Canvas.SetLeft(label, rect.Center.X - label.DesiredSize.Width / 2);
-            Canvas.SetTop(label, rect.Center.Y - label.DesiredSize.Height / 2);
-            StudioPreviewHighlights.Children.Add(label);
-        }
-    }
-
     private void UpdatePreviewHighlights()
     {
-        StudioPreviewHighlights.Children.Clear();
         if (_workspace?.PreviewPlan is not { } plan || PreviewImageRect() is not { } image)
         {
+            StudioPreviewOverlay.UpdateSnapshot(null);
             return;
         }
 
         var canvas = _workspace.DisplayedPreviewViewport ?? _workspace.PreviewViewport ?? plan.Layout.Canvas;
         if (canvas.Width <= 0 || canvas.Height <= 0)
         {
+            StudioPreviewOverlay.UpdateSnapshot(null);
             return;
         }
 
-        var scaleX = image.Width / canvas.Width;
-        var scaleY = image.Height / canvas.Height;
-
-        void Draw(string? nodeId, string style)
+        // 切回整图时，若当前位图仍是旧信息栏裁剪帧，先清空辅助层避免过渡帧错位。
+        if (_workspace.IsFinishedView && canvas.Width < plan.Layout.Canvas.Width * 0.95)
         {
-            if (nodeId is null)
-            {
-                return;
-            }
-
-            foreach (var region in _workspace.PreviewRegions(nodeId))
-            {
-                var outline = new Rectangle
-                {
-                    Width = region.Width * scaleX, Height = region.Height * scaleY, Classes = { style }
-                };
-                Canvas.SetLeft(outline, image.X + (region.X - canvas.X) * scaleX);
-                Canvas.SetTop(outline, image.Y + (region.Y - canvas.Y) * scaleY);
-                StudioPreviewHighlights.Children.Add(outline);
-            }
+            StudioPreviewOverlay.UpdateSnapshot(null);
+            return;
         }
 
-        DrawLayoutGuides(image, canvas, scaleX, scaleY);
-        var selected = _workspace.SelectedNode?.NodeId;
-        Draw(selected, "preview-selected");
-        // Spacing handles are for editing, which the finished photo is not for.
-        foreach (var handle in _workspace.CanEditInPreview ? _workspace.PreviewHandles() : [])
-        {
-            var rect   = HandleViewRect(handle.Rect, image, canvas, scaleX, scaleY);
-            var marker = new Rectangle { Width = rect.Width, Height = rect.Height, Classes = { "preview-handle" } };
-            Canvas.SetLeft(marker, rect.X);
-            Canvas.SetTop(marker, rect.Y);
-            StudioPreviewHighlights.Children.Add(marker);
-        }
+        var selectedId      = _workspace.SelectedNode?.NodeId;
+        var selectedRegions = selectedId is null ? [] : _workspace.PreviewRegions(selectedId);
+        var infoRuler       = _workspace.InfoBarRuler();
+        var horizontal      = infoRuler?.IsHorizontal ?? true;
+        var hasHover        = _hoveredNodeId is not null;
+        var hoveredRegions  = hasHover ? _workspace.PreviewRegions(_hoveredNodeId!) : [];
+        var hoveredName     = hasHover ? _workspace.NodeDisplayName(_hoveredNodeId!) : "";
+        var hoveredSize     = hasHover ? _workspace.MeasureNodeSize(_hoveredNodeId!) : null;
+        var hoveredNeighbor = hasHover ? _workspace.NodeNeighborSpan(_hoveredNodeId!, horizontal) : null;
+        var selectedNeighbor = selectedId is not null ? _workspace.NodeNeighborSpan(selectedId, horizontal) : null;
+        var selectedSize    = selectedId is null ? null : _workspace.MeasureNodeSize(selectedId);
+        var hoveredHandleText = _hoveredHandle is { } handle ? _workspace.HandleDisplayName(handle.Kind) : "";
 
-        if (_hoveredNodeId != selected)
-        {
-            Draw(_hoveredNodeId, "preview-hover");
-        }
+        var snapshot = new StudioPreviewOverlaySnapshot(
+            ImageRect: image,
+            ViewportDu: canvas,
+            ShowGuides: _workspace.ShowPreviewGuides,
+            IsInfoBarView: _workspace.IsInfoBarView,
+            IsCanvasSelected: _workspace.IsCanvasSelected,
+            SelectedRegions: selectedRegions,
+            SelectedName: _workspace.SelectedNodeDisplayName,
+            SelectedSizeDu: selectedSize,
+            SelectedNeighborSpan: selectedNeighbor,
+            HoveredRegions: hoveredRegions,
+            HoveredName: hoveredName,
+            HoveredSizeDu: hoveredSize,
+            HoveredNeighborSpan: hoveredNeighbor,
+            IsHoveringSelectedNode: hasHover && _hoveredNodeId == selectedId,
+            HoveredHandle: _hoveredHandle,
+            HoveredHandleText: hoveredHandleText,
+            InfoBarRuler: infoRuler,
+            LayoutGuides: _workspace.LayoutGuides(),
+            CanvasBounds: plan.Layout.Canvas,
+            HighlightSide: _workspace.LayoutPanel?.SelectedSide);
+        StudioPreviewOverlay.UpdateSnapshot(snapshot);
     }
 }

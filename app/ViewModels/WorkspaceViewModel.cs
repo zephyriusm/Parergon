@@ -46,6 +46,12 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
             },
             () => CanApplyStudioDraftToGallery);
         Studio.ApplyToGalleryCommand = ApplyStudioDraftToGalleryCommand;
+        SaveAndApplyStudioToGalleryCommand = new AsyncRelayCommand(async token =>
+            {
+                await SaveAndApplyStudioToGalleryAsync(token);
+            },
+            () => CanSaveAndApplyStudioToGallery);
+        Studio.SaveAndApplyToGalleryCommand = SaveAndApplyStudioToGalleryCommand;
         Gallery.PropertyChanged += OnGalleryPropertyChanged;
         Gallery.Session.PropertyChanged += OnGallerySessionPropertyChanged;
         Gallery.StudioDraftRequested += OnStudioDraftRequested;
@@ -147,8 +153,49 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         get;
     }
 
+    public AsyncRelayCommand SaveAndApplyStudioToGalleryCommand
+    {
+        get;
+    }
+
     public bool CanApplyStudioDraftToGallery => CanSwitchWorkspace && Studio.HasDraft && !Studio.IsBusy
                                                 && !Studio.IsSaving && Gallery.CanApplyDraft;
+
+    public bool CanSaveAndApplyStudioToGallery => CanApplyStudioDraftToGallery;
+
+    public async Task<bool> SaveAndApplyStudioToGalleryAsync(CancellationToken cancellationToken = default)
+    {
+        if (!CanSaveAndApplyStudioToGallery)
+        {
+            return false;
+        }
+
+        var draft             = Studio.ActiveDraft!;
+        var appliedToGallery  = false;
+        Studio.ReportGalleryApplyFailure("");
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        var initiated = await Studio.SaveBeforeApplyAsync(async (document, token) =>
+        {
+            appliedToGallery = await Gallery.ApplyPublishedTemplateAsync(document, token);
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (appliedToGallery)
+            {
+                if (ReferenceEquals(Studio.ActiveDraft, draft) && CanSwitchWorkspace && !Studio.HasPendingInputs)
+                {
+                    SetActiveWorkspace(ApplicationWorkspace.Gallery);
+                }
+            }
+            else if (Gallery.HasError && ReferenceEquals(Studio.ActiveDraft, draft) && !Studio.HasError)
+            {
+                Studio.ReportGalleryApplyFailure(Gallery.Error);
+            }
+        }, cancellation.Token);
+        return initiated && appliedToGallery;
+    }
 
     public async Task<bool> ApplyStudioDraftToGalleryAsync(CancellationToken cancellationToken = default)
     {
@@ -424,7 +471,9 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
     private void RefreshApplyDraft()
     {
         OnPropertyChanged(nameof(CanApplyStudioDraftToGallery));
+        OnPropertyChanged(nameof(CanSaveAndApplyStudioToGallery));
         ApplyStudioDraftToGalleryCommand.NotifyCanExecuteChanged();
+        SaveAndApplyStudioToGalleryCommand.NotifyCanExecuteChanged();
     }
 
     private void OnStudioDraftRequested(StudioDraft draft, string? samplePath, ImageMetadataOverride? metadataOverride,
@@ -477,6 +526,11 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         if (ReferenceEquals(Studio.ApplyToGalleryCommand, ApplyStudioDraftToGalleryCommand))
         {
             Studio.ApplyToGalleryCommand = null;
+        }
+
+        if (ReferenceEquals(Studio.SaveAndApplyToGalleryCommand, SaveAndApplyStudioToGalleryCommand))
+        {
+            Studio.SaveAndApplyToGalleryCommand = null;
         }
 
         _lifetime.Cancel();

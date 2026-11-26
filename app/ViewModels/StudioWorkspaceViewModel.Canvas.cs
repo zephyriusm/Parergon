@@ -23,7 +23,11 @@ public enum StudioLayoutGuideKind
 /// edge's thickness, each frame bar's content box, and lines along the photo's edges that light up where a
 /// bar's content lines up with them.
 /// </summary>
-public sealed record StudioLayoutGuide(StudioLayoutGuideKind Kind, DuRect Rect, string Label = "");
+public sealed record StudioLayoutGuide(
+    StudioLayoutGuideKind Kind,
+    DuRect Rect,
+    string Label = "",
+    FrameSide? Side = null);
 
 /// <summary>
 /// The outline's “Whole layout” node: every outer size in one panel (frame edges, info bar thickness and inset,
@@ -316,7 +320,7 @@ public sealed partial class StudioWorkspaceViewModel
                 continue;
             }
 
-            guides.Add(new(StudioLayoutGuideKind.Band, band, Du(thickness)));
+            guides.Add(new(StudioLayoutGuideKind.Band, band, Du(thickness), side));
         }
 
         foreach (var (placement, side) in frameBars)

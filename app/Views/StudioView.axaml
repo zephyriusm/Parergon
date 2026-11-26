@@ -100,6 +100,10 @@
                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
                                     <MenuItem Header="{DynamicResource Studio_SaveAs}" Command="{Binding SaveAsCommand}" />
                                     <MenuItem Header="{DynamicResource Studio_SaveCopy}" Command="{Binding SaveCopyCommand}" />
+                                    <Separator />
+                                    <MenuItem x:Name="StudioSaveAndApplyMenuItem"
+                                              Header="{DynamicResource Studio_SaveAndApplyToGallery}"
+                                              Command="{Binding SaveAndApplyToGalleryCommand}" />
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
@@ -111,56 +115,57 @@
                 <views:StudioOutlinePaneView x:Name="StudioOutlinePane" />
 
                 <Grid Grid.Column="1" RowDefinitions="Auto,*" Background="{DynamicResource Brush.Background.Workspace}">
-                    <Border Padding="12" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
-                        <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
-                            <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
-                                <Border x:Name="StudioCentreMode" Classes="segment-track" IsVisible="{Binding HasDraft}">
-                                    <StackPanel Orientation="Horizontal" Spacing="2">
-                                        <RadioButton x:Name="StudioInfoBarViewButton" GroupName="StudioCentreMode" Classes="inspector-segment" Content="{DynamicResource Studio_InfoBarView}"
-                                                     IsChecked="{Binding IsInfoBarView, Mode=OneWay}" Command="{Binding ShowInfoBarViewCommand}" Padding="12,0" />
-                                        <RadioButton x:Name="StudioFinishedViewButton" GroupName="StudioCentreMode" Classes="inspector-segment" Content="{DynamicResource Studio_FinishedView}"
-                                                     IsChecked="{Binding IsFinishedView, Mode=OneWay}" Command="{Binding ShowFinishedViewCommand}" Padding="12,0" />
+                    <Border x:Name="StudioPreviewToolbar" Padding="12,8" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border x:Name="StudioCentreMode" Classes="segment-track" IsVisible="{Binding HasDraft}">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <RadioButton x:Name="StudioInfoBarViewButton" GroupName="StudioCentreMode" Classes="inspector-segment" Content="{DynamicResource Studio_InfoBarView}"
+                                                 IsChecked="{Binding IsInfoBarView, Mode=OneWay}" Command="{Binding ShowInfoBarViewCommand}" Padding="12,0" />
+                                    <RadioButton x:Name="StudioFinishedViewButton" GroupName="StudioCentreMode" Classes="inspector-segment" Content="{DynamicResource Studio_FinishedView}"
+                                                 IsChecked="{Binding IsFinishedView, Mode=OneWay}" Command="{Binding ShowFinishedViewCommand}" Padding="12,0" />
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <ToggleButton x:Name="StudioGuidesToggleButton" Classes="studio-guides-toggle"
+                                              IsChecked="{Binding ShowPreviewGuides, Mode=TwoWay}"
+                                              IsVisible="{Binding HasDraft}"
+                                              ToolTip.Tip="{DynamicResource Studio_ToggleGuides}"
+                                              AutomationProperties.Name="{DynamicResource Studio_ToggleGuides}">
+                                    <PathIcon Classes="lucide" Width="15" Height="15" Data="{StaticResource Geometry.Ruler}" />
+                                </ToggleButton>
+                                <Button x:Name="StudioSamplePhotoButton" Classes="studio-sample-pill"
+                                        IsVisible="{Binding HasDraft}"
+                                        ToolTip.Tip="{DynamicResource Studio_SamplePhotoMenuHint}"
+                                        AutomationProperties.Name="{DynamicResource Studio_SamplePhotoMenuHint}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Image}" />
+                                        <TextBlock Text="{Binding PreviewPhotoName}" MaxWidth="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <PathIcon Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.ChevronDown}" Opacity="0.7" />
                                     </StackPanel>
-                                </Border>
-                                <ToggleButton x:Name="StudioGalleryViewButton" Content="{DynamicResource Studio_GalleryView}" IsChecked="{Binding IsGalleryView, Mode=TwoWay}"
-                                              IsVisible="{Binding CanShowGalleryPanel}" ToolTip.Tip="{DynamicResource Studio_GalleryViewHint}" />
-                                <Button x:Name="StudioChoosePreviewPhotoButton" Content="{DynamicResource Studio_ChoosePreviewPhoto}"
-                                        IsEnabled="{Binding CanChoosePreviewPhoto}" Click="OnChoosePreviewPhotoClick" />
-                                <Button x:Name="StudioRefreshPreviewButton" Content="{DynamicResource Studio_RefreshPreview}" Command="{Binding RefreshPreviewCommand}" />
-                                <Button x:Name="StudioApplyToGalleryButton" Content="{DynamicResource Studio_ApplyToGallery}" Command="{Binding ApplyToGalleryCommand}" />
-                            </WrapPanel>
-                            <TextBlock Grid.Row="1" Text="{Binding PreviewPhotoName}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                            <MenuItem x:Name="StudioChoosePreviewPhotoMenuItem"
+                                                      Header="{DynamicResource Studio_ChoosePreviewPhoto}"
+                                                      IsEnabled="{Binding CanChoosePreviewPhoto}"
+                                                      Click="OnChoosePreviewPhotoClick" />
+                                            <MenuItem x:Name="StudioResetSamplePhotoMenuItem"
+                                                      Header="{DynamicResource Studio_ResetSamplePhoto}"
+                                                      Command="{Binding ResetToSamplePhotoCommand}" />
+                                            <Separator />
+                                            <MenuItem x:Name="StudioRefreshPreviewMenuItem"
+                                                      Header="{DynamicResource Studio_RefreshPreview}"
+                                                      Command="{Binding RefreshPreviewCommand}" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
                         </Grid>
                     </Border>
-                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
-                        <Border x:Name="StudioGalleryViewPanel" Grid.Column="1" Width="360" IsVisible="{Binding ShowsGalleryPanel}"
-                                Background="{DynamicResource Brush.Background.Panel}" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1,0,0,0">
-                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel Classes="gallery-workspace" Margin="12" Spacing="8" DataContext="{Binding GalleryTrial}" x:DataType="vm:StudioGalleryTrialViewModel">
-                                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_GalleryViewHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                    <Button Content="{DynamicResource Studio_GalleryViewReset}" HorizontalAlignment="Left" IsVisible="{Binding HasTrialEdits}"
-                                            Command="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).ResetGalleryTrialCommand}" />
-                                    <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{DynamicResource Studio_GalleryViewEmpty}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                    <ItemsControl x:Name="StudioGalleryViewCards" ItemsSource="{Binding Groups}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:GalleryObjectCardGroupViewModel">
-                                                <StackPanel Classes="gallery-card-group">
-                                                    <TextBlock Classes="gallery-card-group-title" Text="{Binding Title}" IsVisible="{Binding ShowTitle}" TextTrimming="CharacterEllipsis" />
-                                                    <ItemsControl ItemsSource="{Binding Cards}">
-                                                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate></ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </ScrollViewer>
-                        </Border>
+                    <Grid Grid.Row="1">
                         <Grid x:Name="StudioPreviewArea" ClipToBounds="True" Background="Transparent" Focusable="True">
-                            <Image x:Name="StudioPreviewImage" Source="{Binding PreviewImage}" Stretch="Uniform" Margin="24" IsVisible="{Binding HasPreviewBitmap}" />
-                            <!-- 悬停虚线框与选中实线框绘制层，点击穿透至 StudioPreviewArea。 -->
-                            <Canvas x:Name="StudioPreviewHighlights" IsHitTestVisible="False" />
+                            <Image x:Name="StudioPreviewImage" Source="{Binding PreviewImage}" Stretch="Uniform" Margin="64,44,72,96" IsVisible="{Binding HasPreviewBitmap}" />
+                            <!-- 外置延伸线标尺、外部锚点胶囊与悬停/选中外扩细框自绘层，点击穿透至 StudioPreviewArea。 -->
+                            <views:StudioPreviewOverlayControl x:Name="StudioPreviewOverlay" IsHitTestVisible="False" />
                             <!-- 拖动落点线、区域高亮与数值提示层。 -->
                             <Canvas x:Name="StudioPreviewDragLayer" IsHitTestVisible="False" />
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Margin="24" Spacing="12" IsVisible="{Binding !HasPreviewBitmap}">
@@ -177,58 +182,84 @@
 
                 <Border Grid.Column="2" Background="{DynamicResource Brush.Background.Panel}"
                         BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1,0,0,0">
-                    <Grid RowDefinitions="*,Auto" IsEnabled="{Binding CanEdit}">
-                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="16" Spacing="10" IsVisible="{Binding HasDraft}">
-                                <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left" Text="{DynamicResource Studio_Properties}" />
-                                <Border x:Name="StudioDirectionSuggestion" Classes="studio-card-section" IsVisible="{Binding HasDirectionSuggestion}">
-                                    <StackPanel Spacing="8">
-                                        <TextBlock Text="{Binding DirectionSuggestionText}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                                            <Button x:Name="StudioApplyDirectionButton" Classes="primary" Content="{Binding DirectionSuggestionAction}"
-                                                    Command="{Binding ApplyDirectionSuggestionCommand}" HorizontalAlignment="Stretch" />
-                                            <Button Grid.Column="1" Content="{DynamicResource Studio_DirectionKeep}"
-                                                    Command="{Binding DismissDirectionSuggestionCommand}" HorizontalAlignment="Stretch" />
+                    <Grid IsEnabled="{Binding CanEdit}" IsVisible="{Binding HasDraft}">
+                        <TabControl x:Name="StudioInspectorTabs" Classes="studio-inspector-tabs" SelectedIndex="{Binding SelectedInspectorTabIndex, Mode=TwoWay}">
+                            <TabItem Header="{DynamicResource Studio_Properties}">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Margin="16" Spacing="10">
+                                        <Border x:Name="StudioDirectionSuggestion" Classes="studio-card-section" IsVisible="{Binding HasDirectionSuggestion}">
+                                            <StackPanel Spacing="8">
+                                                <TextBlock Text="{Binding DirectionSuggestionText}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                    <Button x:Name="StudioApplyDirectionButton" Classes="primary" Content="{Binding DirectionSuggestionAction}"
+                                                            Command="{Binding ApplyDirectionSuggestionCommand}" HorizontalAlignment="Stretch" />
+                                                    <Button Grid.Column="1" Content="{DynamicResource Studio_DirectionKeep}"
+                                                            Command="{Binding DismissDirectionSuggestionCommand}" HorizontalAlignment="Stretch" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasInspectorTitle}">
+                                            <TextBlock x:Name="StudioInspectorTitle" Text="{Binding InspectorTitle}" FontSize="15" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                            <ToggleButton x:Name="StudioNodeEnabledToggle" Grid.Column="1" Classes="studio-visibility-toggle"
+                                                          DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel"
+                                                          IsVisible="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).HasSelectedNode}"
+                                                          IsChecked="{Binding Enabled, Mode=TwoWay}" VerticalAlignment="Center"
+                                                          ToolTip.Tip="{DynamicResource Studio_NodeEnabled}"
+                                                          AutomationProperties.Name="{DynamicResource Studio_NodeEnabled}">
+                                                <Panel>
+                                                    <PathIcon Classes="lucide visible-icon" Width="16" Height="16" Data="{StaticResource Geometry.Eye}" />
+                                                    <PathIcon Classes="lucide hidden-icon" Width="16" Height="16" Data="{StaticResource Geometry.EyeOff}" />
+                                                </Panel>
+                                            </ToggleButton>
                                         </Grid>
+                                        <StackPanel x:Name="StudioQuickProperties" Spacing="14">
+                                            <views:StudioCanvasInspectorView x:Name="StudioCanvasInspector" IsVisible="{Binding IsCanvasSelected}" />
+                                            <views:StudioObjectInspectorView x:Name="StudioObjectInspector" IsVisible="{Binding HasSelectedNode}" />
+                                        </StackPanel>
+                                        <Expander x:Name="StudioTemplateDetails" Classes="studio-inspector-expander"
+                                                  Header="{DynamicResource Studio_TemplateDetails}" HorizontalContentAlignment="Stretch">
+                                            <Expander.IsVisible>
+                                                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                                    <Binding Path="IsCanvasSelected" />
+                                                    <Binding Path="$self.IsExpanded" />
+                                                </MultiBinding>
+                                            </Expander.IsVisible>
+                                            <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                                                <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_TemplateName}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                                <TextBox x:Name="StudioTemplateNameInput" Grid.Column="1" Text="{Binding MetadataName, Mode=TwoWay}" />
+                                                <TextBlock Grid.Row="1" Classes="panel-subtitle" Text="{DynamicResource Studio_TemplateTags}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                                <TextBox x:Name="StudioTemplateTagsInput" Grid.Row="1" Grid.Column="1" Text="{Binding MetadataTags, Mode=TwoWay}"
+                                                         PlaceholderText="{DynamicResource Studio_TemplateTagsHint}" />
+                                            </Grid>
+                                        </Expander>
                                     </StackPanel>
-                                </Border>
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasInspectorTitle}">
-                                    <TextBlock x:Name="StudioInspectorTitle" Text="{Binding InspectorTitle}" FontSize="15" FontWeight="SemiBold"
-                                               TextWrapping="Wrap" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                                    <ToggleButton x:Name="StudioNodeEnabledToggle" Grid.Column="1" Classes="studio-visibility-toggle"
-                                                  DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel"
-                                                  IsVisible="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).HasSelectedNode}"
-                                                  IsChecked="{Binding Enabled, Mode=TwoWay}" VerticalAlignment="Center"
-                                                  ToolTip.Tip="{DynamicResource Studio_NodeEnabled}"
-                                                  AutomationProperties.Name="{DynamicResource Studio_NodeEnabled}">
-                                        <Panel>
-                                            <PathIcon Classes="lucide visible-icon" Width="16" Height="16" Data="{StaticResource Geometry.Eye}" />
-                                            <PathIcon Classes="lucide hidden-icon" Width="16" Height="16" Data="{StaticResource Geometry.EyeOff}" />
-                                        </Panel>
-                                    </ToggleButton>
-                                </Grid>
-                                <StackPanel x:Name="StudioQuickProperties" Spacing="14">
-                                    <views:StudioCanvasInspectorView x:Name="StudioCanvasInspector" IsVisible="{Binding IsCanvasSelected}" />
-                                    <views:StudioObjectInspectorView x:Name="StudioObjectInspector" IsVisible="{Binding HasSelectedNode}" />
-                                </StackPanel>
-                                <Expander x:Name="StudioTemplateDetails" Classes="studio-inspector-expander"
-                                          Header="{DynamicResource Studio_TemplateDetails}" HorizontalContentAlignment="Stretch">
-                                    <Expander.IsVisible>
-                                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                                            <Binding Path="IsCanvasSelected" />
-                                            <Binding Path="$self.IsExpanded" />
-                                        </MultiBinding>
-                                    </Expander.IsVisible>
-                                    <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-                                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_TemplateName}" VerticalAlignment="Center" HorizontalAlignment="Left" />
-                                        <TextBox x:Name="StudioTemplateNameInput" Grid.Column="1" Text="{Binding MetadataName, Mode=TwoWay}" />
-                                        <TextBlock Grid.Row="1" Classes="panel-subtitle" Text="{DynamicResource Studio_TemplateTags}" VerticalAlignment="Center" HorizontalAlignment="Left" />
-                                        <TextBox x:Name="StudioTemplateTagsInput" Grid.Row="1" Grid.Column="1" Text="{Binding MetadataTags, Mode=TwoWay}"
-                                                 PlaceholderText="{DynamicResource Studio_TemplateTagsHint}" />
-                                    </Grid>
-                                </Expander>
-                            </StackPanel>
-                        </ScrollViewer>
+                                </ScrollViewer>
+                            </TabItem>
+                            <TabItem x:Name="StudioGalleryPreviewTab" Header="{DynamicResource Studio_GalleryPreviewTab}" IsVisible="{Binding CanShowGalleryView}">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Classes="gallery-workspace" Margin="12" Spacing="8" DataContext="{Binding GalleryTrial}" x:DataType="vm:StudioGalleryTrialViewModel">
+                                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_GalleryViewHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                        <Button Content="{DynamicResource Studio_GalleryViewReset}" HorizontalAlignment="Left" IsVisible="{Binding HasTrialEdits}"
+                                                Command="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).ResetGalleryTrialCommand}" />
+                                        <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{DynamicResource Studio_GalleryViewEmpty}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                        <ItemsControl x:Name="StudioGalleryViewCards" ItemsSource="{Binding Groups}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:GalleryObjectCardGroupViewModel">
+                                                    <StackPanel Classes="gallery-card-group">
+                                                        <TextBlock Classes="gallery-card-group-title" Text="{Binding Title}" IsVisible="{Binding ShowTitle}" TextTrimming="CharacterEllipsis" />
+                                                        <ItemsControl ItemsSource="{Binding Cards}">
+                                                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate></ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </TabItem>
+                        </TabControl>
                     </Grid>
                 </Border>
                 <!-- 开始页：尚未打开草稿时展示模板库列表。 -->

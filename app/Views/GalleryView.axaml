@@ -291,8 +291,9 @@
                                 <Canvas.Styles>
                                     <Style Selector="Border.gallery-object-highlight">
                                         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-                                        <Setter Property="BorderThickness" Value="2" />
-                                        <Setter Property="CornerRadius" Value="2" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="CornerRadius" Value="6" />
+                                        <Setter Property="BoxShadow" Value="0 0 0 1 #80FFFFFF" />
                                     </Style>
                                 </Canvas.Styles>
                             </Canvas>

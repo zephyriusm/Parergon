@@ -302,22 +302,61 @@ public sealed class StudioPreviewDragTests
                 }
             }
 
-            // The finished photo is for looking only.
+            // The finished photo is for looking and inspecting; editing or selecting another object stays in finished view.
             workspace.ShowFinishedViewCommand.Execute(null);
             await workspace.PreviewWork;
             Assert.True(workspace.IsFinishedView && !workspace.CanEditInPreview);
             Assert.Equal(canvas, workspace.PreviewViewport);
-            // Choosing another object goes back to its info bar; the whole layout shows the finished photo.
             workspace.SelectedNode = workspace.RootNodes[0];
             await workspace.PreviewWork;
-            Assert.True(workspace.IsInfoBarView);
-            workspace.SelectCanvasCommand.Execute(null);
+            Assert.True(workspace.IsFinishedView);
+            workspace.NodeEditor!.StackGap = "20";
+            await workspace.LiveApplyWork;
             await workspace.PreviewWork;
             Assert.True(workspace.IsFinishedView);
+
+            // Explicit switch back to info bar view works, and selecting whole layout displays finished photo without clearing user's choice.
             workspace.ShowInfoBarViewCommand.Execute(null);
             await workspace.PreviewWork;
             Assert.True(workspace.IsInfoBarView);
             Assert.NotNull(workspace.SelectedNode);
+            workspace.SelectCanvasCommand.Execute(null);
+            await workspace.PreviewWork;
+            Assert.True(workspace.IsFinishedView);
+            workspace.SelectedNode = workspace.RootNodes[0];
+            await workspace.PreviewWork;
+            Assert.True(workspace.IsInfoBarView);
+        });
+
+    [Fact]
+    public Task Switching_from_infobar_to_whole_layout_computes_full_preview_rect_without_outer_resize() => Run(
+        Classic(), async workspace =>
+        {
+            await workspace.PreviewWork;
+            var view = new Parergon.App.Views.StudioView { DataContext = workspace };
+            var window = new Avalonia.Controls.Window
+            {
+                Content = view, Width = 1280, Height = 780, ShowInTaskbar = false
+            };
+            window.Show();
+            try
+            {
+                await StudioInteractionViewTests.DrainAsync(window, view);
+                var infoBarRect = view.PreviewImageRect();
+                Assert.NotNull(infoBarRect);
+
+                workspace.SelectCanvasCommand.Execute(null);
+                await workspace.PreviewWork;
+                await StudioInteractionViewTests.DrainAsync(window, view);
+                var canvasRect = view.PreviewImageRect();
+                Assert.NotNull(canvasRect);
+                Assert.True(canvasRect.Value.Height > infoBarRect.Value.Height * 2,
+                    $"Expected whole layout rect height ({canvasRect.Value.Height}) to exceed info bar rect ({infoBarRect.Value.Height}).");
+            }
+            finally
+            {
+                window.Close();
+            }
         });
 
     [Fact]

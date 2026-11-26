@@ -1380,4 +1380,9 @@
   <data name="Studio_SpacerFixed" xml:space="preserve"><value>固定</value></data>
   <data name="Studio_PanelLineStyle" xml:space="preserve"><value>粗细 · 颜色</value></data>
   <data name="Studio_PanelOverflowHint" xml:space="preserve"><value>容器放不下里面的内容时：裁掉超出的部分，或允许内容超出容器。</value></data>
+  <data name="Studio_SaveAndApplyToGallery" xml:space="preserve"><value>保存并应用到勾选照片</value></data>
+  <data name="Studio_GalleryPreviewTab" xml:space="preserve"><value>Gallery 预览</value></data>
+  <data name="Studio_ToggleGuides" xml:space="preserve"><value>显示/隐藏标尺与辅助线 (Ctrl+;)</value></data>
+  <data name="Studio_ResetSamplePhoto" xml:space="preserve"><value>恢复默认示例照片</value></data>
+  <data name="Studio_SamplePhotoMenuHint" xml:space="preserve"><value>切换或刷新预览样片</value></data>
 </root>
