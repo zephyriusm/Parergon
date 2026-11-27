@@ -21,8 +21,9 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private readonly StudioStructureEditor        _structureEditor;
     private readonly TemplateDocumentSerializer   _serializer;
     private readonly ILocalizationService         _localization;
-    private readonly TemplatePreviewRegistry?     _previews;
+    private readonly LibraryThumbnailService?     _thumbnailService;
     private readonly UserTemplateThumbnailStore?  _thumbnails;
+    private readonly SamplePhotoRegistry?         _samples;
     private readonly Services.Configuration.ApplicationConfigurationService? _configuration;
     private readonly CancellationTokenSource      _lifetime = new();
     private          StudioDraft?                 _activeDraft;
@@ -49,13 +50,14 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public StudioWorkspaceViewModel(ITemplateLibraryRepository repository, StudioSaveService saveService,
         StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
         ILocalizationService localization, ITemplatePreviewService? previewService = null,
-        StudioCompositionEditor? compositionEditor = null, TemplatePreviewRegistry? previews = null,
+        StudioCompositionEditor? compositionEditor = null, LibraryThumbnailService? thumbnailService = null,
         StudioSamplePhoto? samplePhoto = null, UserTemplateThumbnailStore? thumbnails = null,
         Services.Fonts.FontRegistry? fonts = null,
         StudioOverflowCheckService? overflowCheck = null,
         Services.Templates.Gallery.GalleryInstanceService? galleryInstances = null,
         Services.Logos.LogoRegistry? logos = null, Services.Fonts.IFontFallbackHintService? fontHints = null,
-        Services.Configuration.ApplicationConfigurationService? configuration = null)
+        Services.Configuration.ApplicationConfigurationService? configuration = null,
+        SamplePhotoRegistry? samples = null)
     {
         _configuration = configuration;
         var initialDensity = configuration?.Configuration.Global.AnnotationDensity
@@ -72,13 +74,15 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _overflowCheck = overflowCheck;
         _fonts = fonts;
         _thumbnails = thumbnails;
+        _samples = samples;
         _repository = repository;
         _saveService = saveService;
         _factory = factory;
         _structureEditor = structureEditor;
         _serializer = serializer;
         _localization = localization;
-        _previews = previews;
+        _thumbnailService = thumbnailService ??
+                            (thumbnails is null ? null : new LibraryThumbnailService(userThumbnails: thumbnails));
         _samplePhoto = samplePhoto;
         LibraryBrowser = new(LibraryEntries, localization);
         LibraryBrowser.SelectionChanged += entry => SelectedLibraryEntry = entry;

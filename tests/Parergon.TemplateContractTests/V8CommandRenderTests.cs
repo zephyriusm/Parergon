@@ -22,7 +22,7 @@ public sealed class V8CommandRenderTests
     [InlineData("minimal")]
     [InlineData("classic_camera")]
     [InlineData("card_frame")]
-    [InlineData("bury_frame")]
+    [InlineData("blur_frame")]
     [InlineData("impression_frame")]
     [InlineData("overlay_frame")]
     [InlineData("travel_journal")]
@@ -181,8 +181,8 @@ public sealed class V8CommandRenderTests
         public Fixture(ImageMetadata? metadata = null)
         {
             Directory.CreateDirectory(_directory);
-            Sample = new TemplatePreviewRegistry().TryGetSample("v8.classic-camera")
-                     ?? throw new InvalidOperationException("The registered v8 sample is missing.");
+            Sample = new SamplePhotoRegistry().DefaultSample
+                     ?? throw new InvalidOperationException("The registered default sample is missing.");
             Services = new ServiceCollection().AddWatermarkApplication()
                 .AddSingleton<IImageMetadataSource>(new SampleMetadataSource(metadata ?? Sample.Registration.Metadata))
                 .AddSingleton(new ApplicationConfigurationService(null, null))

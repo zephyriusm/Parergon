@@ -1,11 +1,9 @@
 {
     "$schema": "../template.schema.json",
     "formatVersion": 9,
-    "id": "builtin.impression-frame-v8",
+    "id": "builtin.impression-frame",
     "name": "Impression Frame",
-    "category": "vertical",
     "tags": ["impression", "portrait", "camera"],
-    "thumbnailId": "v8.impression-frame",
     "canvas": { "photoCornerRadius": 20, "minimumAspectRatio": 1.05 },
     "background": "blurredPhoto",
     "textStyle": {

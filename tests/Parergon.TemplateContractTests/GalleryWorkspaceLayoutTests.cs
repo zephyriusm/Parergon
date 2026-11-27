@@ -85,7 +85,8 @@ public sealed class GalleryWorkspaceLayoutTests
                 }
 
                 var destination   = fixture.Workspace.Gallery.Session.OutputEditor.DestinationFolder;
-                var previousFiles = Directory.GetFiles(destination, "sample_watermarked*.png");
+                var exportPattern = $"{Path.GetFileNameWithoutExtension(fixture.Sample.FilePath)}_watermarked*.png";
+                var previousFiles = Directory.GetFiles(destination, exportPattern);
                 gallery.Session.PropertyChanged += OnExportStateChanged;
                 try
                 {
@@ -112,7 +113,7 @@ public sealed class GalleryWorkspaceLayoutTests
                     "The existing export action did not switch to cancellation while exporting.");
                 Assert.Same(gallery.RequestExportCommand, export.Command);
                 var exportedPath =
-                    Assert.Single(Directory.GetFiles(destination, "sample_watermarked*.png").Except(previousFiles));
+                    Assert.Single(Directory.GetFiles(destination, exportPattern).Except(previousFiles));
                 using var exported = new Bitmap(exportedPath);
                 var       size     = fixture.Workspace.Gallery.PreviewPlan!.Layout.CanvasPixelSize;
                 Assert.Equal(new PixelSize(size.Width, size.Height), exported.PixelSize);
@@ -120,11 +121,11 @@ public sealed class GalleryWorkspaceLayoutTests
 
                 // When SkipExportDialog is enabled, clicking the toolbar export button skips the modal.
                 gallery.Session.OutputEditor.SkipExportDialog = true;
-                var previousFiles2 = Directory.GetFiles(destination, "sample_watermarked*.png");
+                var previousFiles2 = Directory.GetFiles(destination, exportPattern);
                 await requestCommand.ExecuteAsync(null);
                 Assert.False(gallery.IsExportDialogOpen);
                 var secondExportedPath =
-                    Assert.Single(Directory.GetFiles(destination, "sample_watermarked*.png").Except(previousFiles2));
+                    Assert.Single(Directory.GetFiles(destination, exportPattern).Except(previousFiles2));
                 File.Delete(secondExportedPath);
             }
 
@@ -449,8 +450,8 @@ public sealed class GalleryWorkspaceLayoutTests
             _directory = outputDirectory ?? Environment.GetEnvironmentVariable("PARERGON_GALLERY_UI_REVIEW_DIRECTORY")
                 ?? Path.Combine(RepositoryRoot(), "build", "gallery-simplified-review");
             Directory.CreateDirectory(_directory);
-            Sample = new TemplatePreviewRegistry().TryGetSample("v8.classic-camera")
-                     ?? throw new InvalidOperationException("The bundled Classic Camera photo sample is missing.");
+            Sample = new SamplePhotoRegistry().DefaultSample
+                     ?? throw new InvalidOperationException("The bundled default photo sample is missing.");
             var localization = new LocalizationService(culture, preferencePath: null);
             localization.Initialize();
             _services = new ServiceCollection().AddWatermarkApplication()
@@ -498,7 +499,7 @@ public sealed class GalleryWorkspaceLayoutTests
 
             photo.IsSelected = true;
             gallery.SelectedTemplate =
-                gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
+                gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera");
             Assert.False(gallery.HasError, gallery.Error);
             Assert.NotNull(gallery.ActiveInstance);
             Arrange();

@@ -1,11 +1,9 @@
 {
     "$schema": "../template.schema.json",
     "formatVersion": 9,
-    "id": "builtin.travel-journal-v8",
+    "id": "builtin.travel-journal",
     "name": "Travel Journal",
-    "category": "composite",
     "tags": ["travel", "journal", "composite"],
-    "thumbnailId": "v8.travel-journal",
     "canvas": { "photoCornerRadius": 12 },
     "background": "#FFFFFFFF",
     "textStyle": {

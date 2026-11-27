@@ -13,7 +13,7 @@ internal static class LocalizedDisplayNames
         {
             "minimal" => localizationService.Get("Template_Minimal", fallback),
             "classic-camera" => localizationService.Get("Template_ClassicCamera", fallback),
-            "bury-frame" => localizationService.Get("Template_BuryFrame", fallback),
+            "blur-frame" => localizationService.Get("Template_BlurFrame", fallback),
             "overlay-frame" => localizationService.Get("Template_OverlayFrame", fallback),
             "impression-frame" => localizationService.Get("Template_ImpressionFrame", fallback),
             "card-frame" => localizationService.Get("Template_CardFrame", fallback),

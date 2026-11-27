@@ -12,12 +12,10 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
 {
   "$schema": "../template.schema.json",
   "formatVersion": 9,
-  "id": "builtin.classic-camera-v8",
+  "id": "builtin.classic-camera",
   "name": "Classic Camera",
   "description": "…",
-  "category": "horizontal",
   "tags": ["camera", "classic"],
-  "thumbnailId": "v8.classic-camera",
   "canvas": { "photoCornerRadius": 4 },
   "background": "#FFFFFFFF",
   "textStyle": { "font": "montserrat", "weight": "regular", "slant": "normal", "fallbackFonts": ["source-han-sans-sc"], "fontSize": 16, "lineHeight": "natural", "color": "#FF111111" },
@@ -52,8 +50,8 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
 | --- | --- |
 | `$schema` | 可选。编辑器用它找到 JSON Schema，读写时原样保留，对程序没有意义 |
 | `formatVersion` | 必须是 `9` |
-| `id`、`name`、`thumbnailId` | 库信息头。三者要么都写，要么都不写（不写就是一份纯设计）。内置模板的 `id` 以 `builtin.` 开头 |
-| `description`、`category`、`tags` | 库信息头的可选部分。`category` 为 `horizontal / vertical / overlay / composite / frame / none` |
+| `id`、`name` | 库信息头。两者要么都写，要么都不写（不写就是一份纯设计）。内置模板的 `id` 以 `builtin.` 开头 |
+| `description`、`category`、`tags`、`previewSample` | 库信息头的可选部分。`category` 由结构自动派生（内置文件省略），`previewSample` 指定预览使用的共享样片 ID |
 | `canvas` | `photoCornerRadius`（缺省 0）、`minimumAspectRatio`、`widthExpansionSide`（`left` / `right`，缺省 left） |
 | `background` | 颜色字符串，或 `"blurredPhoto"` / `{ "kind": "blurredPhoto", "blur": 50 }` |
 | `textStyle` | 根文字样式，必须写全 |
@@ -135,7 +133,7 @@ template.json(31,45): $.frame.bottom.root: "gapp" is not a property of a row. Di
 
 `Models/Templates/Documents` 保存不可变的新版设计声明，`Services/Templates/Documents` 提供 `TemplateDocumentSerializer` 与 `TemplateDocumentValidator`。它们独立于旧 `WatermarkTemplate`、应用配置和已求值的容器绘制输入。集合使用 `ImmutableArray`，完整 snapshot 只有 definition、capabilities 和 contentHash；不包含照片文字、资源路径、defaultsSnapshot 或保存覆盖链。
 
-库文档采用平铺包装：schemaVersion=2，templateId、name、description、tags、category、source、thumbnailId、currentRevision、entryVersion、createdAt、updatedAt 及可选 origin。currentRevision 为 `{ templateId, contentRevision, snapshot }`；其 templateId 必须与外层相同。definition.formatVersion=8、capabilities.formatVersion=2 分别校验，三者不能互相替代。版本计数的推进和并发提交由后续仓库事务负责。
+库文档采用平铺包装：schemaVersion=2，templateId、name、description、tags、category、source、可选 previewSample、currentRevision、entryVersion、createdAt、updatedAt 及可选 origin。currentRevision 为 `{ templateId, contentRevision, snapshot }`；其 templateId 必须与外层相同。definition.formatVersion=9 与库文档 schemaVersion=2 分别校验，不能互相替代。版本计数的推进和并发提交由后续仓库事务负责。
 
 `Deserialize` / `Serialize` 处理库文档，`DeserializeSnapshot` / `SerializeSnapshot` 处理完整快照，二者使用完整写法；`DeserializeTemplateFile` / `SerializeTemplateFile` 处理模板文件，使用上一节的精简写法；`DeserializeStoredDefinition` 读取完整写法的单个定义。候选定义必须通过 `CreateSnapshot` 校验后才能进入库、Gallery 或 Studio。
 
@@ -193,7 +191,7 @@ contentHash 只覆盖补齐固定缺省后的 `{ definition }`；对象键 Ordin
 
 Gallery 与 Studio 复用 `TemplateLibraryBrowserViewModel` 的集合筛选：一级为全部、Frame、Overlay、Composite；选择 Frame 后可继续筛选全部边框、纯边框、Horizontal 或 Vertical。来源可选内置与用户、仅内置或仅用户；搜索匹配名称、说明与标签，多个空白分隔词逐项匹配。结果以内置优先、名称排序，显示结果数量和空结果提示。筛选与条目选择只改变库候选，不创建草稿或照片实例。
 
-条目卡片展示名称、说明、标签、来源、分类路径、版本及受控 `thumbnailId` 对应的注册缩略图。v8 卡片由 `assets/template-previews/library-previews.json` 独立登记，使用 `v8.*` 标识与 `v8/*.png` 成品；`TemplatePreviewRegistry` 只读取这份正式 v4 清单，不合并旧 flat catalog。内置和用户条目采用相同展示方式，用户另存沿用设计的受控缩略图引用；卡片不是未保存草稿或每份用户设计的实时渲染。缩略图缺失不妨碍打开或应用模板。用户模板每次保存后在 Studio 样片上重新渲染缩略图（长边 480px、300 PPI），存于库目录下 `thumbnails/<templateId>.png`，优先于登记缩略图显示；复制条目同时复制缩略图，删除条目同时删除；渲染失败保留旧图，不影响保存。
+条目卡片展示名称、说明、标签、来源、分类路径、版本及缩略图。内置模板直接读取自包含的 `templates/<name>/preview.png`；用户模板每次保存后在 Studio 样片（按 `previewSample` 或默认样片）上重新渲染缩略图（长边 480px、300 PPI），存于库目录下 `thumbnails/<templateId>.png`；复制条目同时复制缩略图，删除条目同时删除；渲染失败保留旧图，不影响保存。若某条目的静态图缺失，在渲染服务可用时可异步补绘兜底，不妨碍打开或应用模板。
 
 Gallery 采用实时编辑：当前照片随所选模板更新，有效字段输入自动生效，提供按照片撤销/重做与恢复原方案；当前照片处于勾选范围时，字段修改、重置与显式选卡同时写入其他勾选照片。不再要求单张照片点击应用。照片与模板组合保留独立覆盖，导出捕获各照片当前效果。Studio 可打开任意有效条目，并为用户条目提供重命名与删除确认；内置条目禁用这两项管理动作。管理命令带捕获的 `entryVersion`，发生并发修改时显示冲突，保留当前工作状态。重命名不改变设计内容修订，删除只移除库条目，不删除素材、不关闭当前独立草稿，也不改变已经捕获的照片快照。
 
@@ -203,7 +201,7 @@ Gallery 采用实时编辑：当前照片随所选模板更新，有效字段输
 
 新版仓库通过 DI 统一使用 `%LOCALAPPDATA%/Parergon/template-library`。旧 `user-templates` 存储已弃用，生产代码不再注册旧仓库、定义旧目录或执行模板迁移，也不读取、改写或删除旧文件。Studio 首次显示时加载新版库；单个损坏条目显示诊断，其他有效条目仍能打开。打开时重新读取所选条目的当前版本，再捕获完整草稿；加载和浏览不会建立空目录。
 
-新建使用 `StudioDraftFactory`，生成一个底部 Placement、一个根 Stack 和一个静态文字节点，全部局部身份使用新 GUID。根文字样式显式为 Montserrat/400/normal、24du、natural 和黑色，能力规则为空，缩略图使用正式 `v8.minimal` 标识。背景、未被底栏占用的三侧边框和型号符号化从新建时的应用偏好捕获一次；边框百分比按照片长边 1000du 换算。旧 shadow、Logo 倍率和具体 fontId 无对应新版默认字段，不隐式写入；旧 fallback 偏好缺少文案，新设计明确使用 hideSegment。打开、另存和复制均沿用来源设计。
+新建使用 `StudioDraftFactory`，生成一个底部 Placement、一个根 Stack 和一个静态文字节点，全部局部身份使用新 GUID。根文字样式显式为 Montserrat/400/normal、24du、natural 和黑色，能力规则为空，保存时由当前样片生成缩略图。背景、未被底栏占用的三侧边框和型号符号化从新建时的应用偏好捕获一次；边框百分比按照片长边 1000du 换算。旧 shadow、Logo 倍率和具体 fontId 无对应新版默认字段，不隐式写入；旧 fallback 偏好缺少文案，新设计明确使用 hideSegment。打开、另存和复制均沿用来源设计。
 
 结构命令由 `StudioStructureEditor` 在不可变候选上执行联合校验。界面可添加 Text、Stack 容器、Spacer、Rule 和 source=none 的 Logo，删除普通节点及子树，或在 Stack 同父子项间上移/下移。新增节点分配新 ID，重排保留 ID，根不可删除或移动。Grid 新增使用首个空 cell，满格拒绝。布局面板提供目标容器、移除源节点后的插入下标及 Grid 行列，支持跨父移动和独立复制；布局转换明确按指定列数逐行映射全部子槽位，或转为水平 Stack。
 
@@ -264,7 +262,7 @@ Studio 的“应用到勾选照片”先应用有效属性输入，再同步捕�
 
 Studio 打开草稿时若未选样片，自动使用 `StudioSamplePhoto`（内置样片与预设拍摄信息，未提供的字段在预览中显示“NULL”）；也可选择 JPEG/PNG 样片并刷新。Studio 没有 PPI 输入；从 Gallery 带入照片时沿用其输出 PPI。已发布的结构、内容或能力变化自动产生新请求，同一草稿与样片在新图完成前保留旧图，失败时旧图与诊断同时显示。样片、位图和预览诊断不计入草稿脏状态；旧请求、取消和关闭后的回调不能覆盖当前预览。预览失败独立于保存结果，无效输入不进入预览。
 
-七套正式模板位于 `templates/`，均为格式 9 的模板文件；`classic_camera` 保留稳定身份 `builtin.classic-camera-v8`。`BundledTemplateLibraryRepository` 拒绝用户文件冒名或重复内置身份。Studio 从内置模板打开即为用户副本，首次保存成为新用户条目。经典相机底栏左侧为镜头型号和相机型号两行，右侧为 Logo、竖线、拍摄参数（焦段、光圈、快门、ISO）和拍摄时间两行；其余设计通过同一求值、预览、保存重开及 Gallery 应用链路加载，不按模板 ID 切换布局算法。
+七套正式模板位于 `templates/`，均为格式 9 的模板文件；`classic_camera` 使用稳定身份 `builtin.classic-camera`。`BundledTemplateLibraryRepository` 拒绝用户文件冒名或重复内置身份。Studio 从内置模板打开即为用户副本，首次保存成为新用户条目。经典相机底栏左侧为镜头型号和相机型号两行，右侧为 Logo、竖线、拍摄参数（焦段、光圈、快门、ISO）和拍摄时间两行；其余设计通过同一求值、预览、保存重开及 Gallery 应用链路加载，不按模板 ID 切换布局算法。
 
 ### Gallery 新版实例、覆盖与逐照片导出
 
@@ -292,9 +290,9 @@ Gallery 使用与 Studio 共用的 typed 属性编辑树，覆盖复杂文字片
 
 ## 缩略图与缓存
 
-库卡片只通过受控 `thumbnailId` 引用 `assets/template-previews/library-previews.json` 登记的成品。条目惰性加载、持有并释放自己的 Bitmap；缺失或无效预览给出占位及诊断，不启动全库高分辨率渲染。用户模板沿用来源或默认受控引用，卡片不等于每份用户设计的实时效果。
+`LibraryThumbnailService` 统一加载库卡片缩略图：内置模板直接读取自包含的 `templates/<name>/preview.png`，用户模板读取 `thumbnails/<templateId>.png`；条目惰性加载、持有并释放自己的 Bitmap；缺失时在渲染服务可用时异步补绘兜底，不启动全库同步高分辨率渲染。
 
-照片原图缩略图仍使用共享 ThumbnailCache / ThumbnailScheduler；已应用模板的照片效果缩略图走正式 Gallery 渲染服务。主预览、候选试用、照片效果和 Studio 样片的代次、取消与资源所有权相互独立，不复活旧动态模板卡片 LRU。正式预览资源和生成命令见[模板预览资产](assets.md#模板预览资产)。
+照片原图缩略图仍使用共享 ThumbnailCache / ThumbnailScheduler；已应用模板的照片效果缩略图走正式 Gallery 渲染服务。主预览、候选试用、照片效果和 Studio 样片的代次、取消与资源所有权相互独立，不复活旧动态模板卡片 LRU。正式样片注册表和生成命令见[模板预览资产](assets.md#模板预览资产)。
 
 ## 验证与历史记录
 

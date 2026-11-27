@@ -42,7 +42,7 @@ public sealed class TemplateDocumentSerializer
             Tags          = header.Tags,
             Category      = TemplateCategoryClassifier.Classify(snapshot.Definition),
             Source        = header.Source,
-            ThumbnailId   = header.ThumbnailId,
+            PreviewSample = header.PreviewSample,
             CurrentRevision =
                 new TemplateRevision
                 {
@@ -69,7 +69,7 @@ public sealed class TemplateDocumentSerializer
             Description     = document.Description,
             Category        = TemplateCategoryClassifier.Classify(content.Definition),
             Tags            = document.Tags,
-            ThumbnailId     = document.ThumbnailId,
+            PreviewSample   = document.PreviewSample,
             Source          = document.Source,
             EntryVersion    = document.EntryVersion,
             ContentRevision = document.CurrentRevision.ContentRevision,
@@ -304,7 +304,7 @@ public sealed class TemplateDocumentSerializer
             init;
         } = [];
 
-        public required string ThumbnailId
+        public string? PreviewSample
         {
             get;
             init;

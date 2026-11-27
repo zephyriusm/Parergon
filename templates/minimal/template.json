@@ -1,11 +1,9 @@
 {
     "$schema": "../template.schema.json",
     "formatVersion": 9,
-    "id": "builtin.minimal-v8",
+    "id": "builtin.minimal",
     "name": "Minimal",
-    "category": "frame",
     "tags": ["minimal", "border"],
-    "thumbnailId": "v8.minimal",
     "background": "#FFFFFFFF",
     "textStyle": {
         "font": "montserrat",

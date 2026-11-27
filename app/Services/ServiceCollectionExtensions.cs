@@ -46,7 +46,8 @@ public static class ServiceCollectionExtensions
             new UserTemplateThumbnailStore(provider.GetRequiredService<TemplateLibraryStoreOptions>()));
         services.AddSingleton<StudioCompositionEditor>();
         services.AddSingleton<GalleryInstanceService>();
-        services.AddSingleton<TemplatePreviewRegistry>();
+        services.AddSingleton<SamplePhotoRegistry>();
+        services.AddSingleton<LibraryThumbnailService>();
         services.AddSingleton<TemplatePreviewGenerationService>();
         services.AddSingleton<FontRegistry>();
         services.AddSingleton<LogoRegistry>();

@@ -102,8 +102,18 @@ public sealed record ImageMetadataOverride
         init;
     }
 
-    public bool IsEmpty => !(HasLens || HasCamera || HasFocalLength || HasAperture
-                             || HasShutter || HasIso || HasCaptured);
+    /// <summary>
+    /// Optional base metadata carried by a registered preview sample. Fields left null in this base
+    /// remain null after application unless explicitly overridden.
+    /// </summary>
+    public ImageMetadata? SampleMetadata
+    {
+        get;
+        init;
+    }
+
+    public bool IsEmpty => SampleMetadata is null && !(HasLens || HasCamera || HasFocalLength || HasAperture
+                                                        || HasShutter || HasIso || HasCaptured);
 
     public ImageMetadataOverride Merge(ImageMetadataOverride patch)
     {
@@ -126,41 +136,43 @@ public sealed record ImageMetadataOverride
             Iso                    = patch.HasIso ? patch.Iso : Iso,
             HasCaptured            = HasCaptured || patch.HasCaptured,
             DateTimeOriginal       = patch.HasCaptured ? patch.DateTimeOriginal : DateTimeOriginal,
+            SampleMetadata         = patch.SampleMetadata ?? SampleMetadata,
         };
     }
 
     public ImageMetadata ApplyTo(ImageMetadata source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        var baseline = SampleMetadata ?? source;
         return new ImageMetadata
         {
-            CameraMake               = HasCamera ? CameraMake : source.CameraMake,
-            CameraModel              = HasCamera ? CameraModel : source.CameraModel,
-            LensMake                 = HasLens ? LensMake : source.LensMake,
-            LensModel                = HasLens ? LensModel : source.LensModel,
-            FocalLengthMillimeters   = HasFocalLength ? FocalLengthMillimeters : source.FocalLengthMillimeters,
-            FocalLength35Millimeters = source.FocalLength35Millimeters,
-            Aperture                 = HasAperture ? Aperture : source.Aperture,
-            ShutterSpeedSeconds      = HasShutter ? ShutterSpeedSeconds : source.ShutterSpeedSeconds,
-            Iso                      = HasIso ? Iso : source.Iso,
-            ExposureCompensation     = source.ExposureCompensation,
-            ExposureMode             = source.ExposureMode,
-            ExposureProgram          = source.ExposureProgram,
-            MeteringMode             = source.MeteringMode,
-            Flash                    = source.Flash,
-            WhiteBalance             = source.WhiteBalance,
-            ColorSpace               = source.ColorSpace,
-            DateTimeOriginal         = HasCaptured ? DateTimeOriginal : source.DateTimeOriginal,
-            OffsetTimeOriginal       = source.OffsetTimeOriginal,
-            SubSecTimeOriginal       = source.SubSecTimeOriginal,
-            GpsLatitude              = source.GpsLatitude,
-            GpsLongitude             = source.GpsLongitude,
-            GpsAltitudeMeters        = source.GpsAltitudeMeters,
-            GpsDirectionDegrees      = source.GpsDirectionDegrees,
-            Orientation              = source.Orientation,
-            SoftwareName             = source.SoftwareName,
-            Artist                   = source.Artist,
-            Copyright                = source.Copyright,
+            CameraMake               = HasCamera ? CameraMake : baseline.CameraMake,
+            CameraModel              = HasCamera ? CameraModel : baseline.CameraModel,
+            LensMake                 = HasLens ? LensMake : baseline.LensMake,
+            LensModel                = HasLens ? LensModel : baseline.LensModel,
+            FocalLengthMillimeters   = HasFocalLength ? FocalLengthMillimeters : baseline.FocalLengthMillimeters,
+            FocalLength35Millimeters = baseline.FocalLength35Millimeters,
+            Aperture                 = HasAperture ? Aperture : baseline.Aperture,
+            ShutterSpeedSeconds      = HasShutter ? ShutterSpeedSeconds : baseline.ShutterSpeedSeconds,
+            Iso                      = HasIso ? Iso : baseline.Iso,
+            ExposureCompensation     = baseline.ExposureCompensation,
+            ExposureMode             = baseline.ExposureMode,
+            ExposureProgram          = baseline.ExposureProgram,
+            MeteringMode             = baseline.MeteringMode,
+            Flash                    = baseline.Flash,
+            WhiteBalance             = baseline.WhiteBalance,
+            ColorSpace               = baseline.ColorSpace,
+            DateTimeOriginal         = HasCaptured ? DateTimeOriginal : baseline.DateTimeOriginal,
+            OffsetTimeOriginal       = baseline.OffsetTimeOriginal,
+            SubSecTimeOriginal       = baseline.SubSecTimeOriginal,
+            GpsLatitude              = baseline.GpsLatitude,
+            GpsLongitude             = baseline.GpsLongitude,
+            GpsAltitudeMeters        = baseline.GpsAltitudeMeters,
+            GpsDirectionDegrees      = baseline.GpsDirectionDegrees,
+            Orientation              = SampleMetadata?.Orientation ?? source.Orientation,
+            SoftwareName             = baseline.SoftwareName,
+            Artist                   = baseline.Artist,
+            Copyright                = baseline.Copyright,
             RawTags                  = source.RawTags,
             ReadError                = source.ReadError,
             Warnings                 = source.Warnings,

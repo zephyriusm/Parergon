@@ -264,7 +264,7 @@ public sealed partial class StudioDraft
             Tags =
             !_metadata.Tags.SequenceEqual(metadata.Tags, StringComparer.Ordinal) ? revision : _metadataRevisions.Tags,
             Category = _metadata.Category != metadata.Category ? revision : _metadataRevisions.Category,
-            ThumbnailId = _metadata.ThumbnailId != metadata.ThumbnailId ? revision : _metadataRevisions.ThumbnailId,
+            PreviewSample = _metadata.PreviewSample != metadata.PreviewSample ? revision : _metadataRevisions.PreviewSample,
             Origin = _metadata.Origin != metadata.Origin ? revision : _metadataRevisions.Origin,
         };
     }
@@ -276,7 +276,7 @@ public sealed partial class StudioDraft
         Description = from.Description != to.Description ? to.Description : current.Description,
         Tags = !from.Tags.SequenceEqual(to.Tags, StringComparer.Ordinal) ? to.Tags : current.Tags,
         Category = from.Category != to.Category ? to.Category : current.Category,
-        ThumbnailId = from.ThumbnailId != to.ThumbnailId ? to.ThumbnailId : current.ThumbnailId,
+        PreviewSample = from.PreviewSample != to.PreviewSample ? to.PreviewSample : current.PreviewSample,
         Origin = from.Origin != to.Origin ? to.Origin : current.Origin,
     };
 
@@ -299,7 +299,7 @@ public sealed partial class StudioDraft
             Description     = metadata.Description,
             Tags            = metadata.Tags,
             Category        = metadata.Category,
-            ThumbnailId     = metadata.ThumbnailId,
+            PreviewSample   = metadata.PreviewSample,
             Origin          = metadata.Origin,
             Source          = TemplateSourceKind.User,
             EntryVersion    = 1,

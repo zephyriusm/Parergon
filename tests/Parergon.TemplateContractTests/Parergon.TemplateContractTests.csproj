@@ -19,9 +19,15 @@
         <None Include="..\..\config\defaults.json"
               Link="config\defaults.json"
               CopyToOutputDirectory="PreserveNewest" />
-        <None Include="..\..\templates\**\*.json"
+        <None Include="..\..\templates\**\template.json"
               Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="Always" />
+        <None Include="..\..\templates\**\preview.png"
+              Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\assets\samples\**\*"
+              Link="assets\samples\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\assets\fonts\**\*"
               Link="assets\fonts\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest" />

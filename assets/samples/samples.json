@@ -1,0 +1,34 @@
+{
+    "version": 1,
+    "defaultSample": "default",
+    "samples": {
+        "default": {
+            "file": "default.png",
+            "width": 1536,
+            "height": 1024,
+            "layoutWidth": 1966,
+            "layoutHeight": 1311,
+            "metadata": {
+                "cameraMake": "SONY",
+                "cameraModel": "ILCE-7M4",
+                "lensModel": "24-70mm F2.8 DG DN | Art 019",
+                "focalLengthMillimeters": 70,
+                "focalLength35Millimeters": 105,
+                "aperture": 14,
+                "shutterSpeedSeconds": 0.004,
+                "iso": 100,
+                "exposureCompensation": 0,
+                "exposureMode": 1,
+                "exposureProgram": 1,
+                "meteringMode": 5,
+                "flash": 16,
+                "whiteBalance": 0,
+                "colorSpace": 1,
+                "dateTimeOriginal": "2025-05-04T17:13:13",
+                "offsetTimeOriginal": "+08:00",
+                "subSecTimeOriginal": "489",
+                "orientation": 1
+            }
+        }
+    }
+}

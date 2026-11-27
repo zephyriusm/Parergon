@@ -406,7 +406,7 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
     }
 
     private string DocumentPath(string id) => Path.Combine(_directoryPath, id + ".json");
-    private static TemplateEntryMetadata Metadata() => new() { Name = "Camera", ThumbnailId = "preview.classic" };
+    private static TemplateEntryMetadata Metadata() => new() { Name = "Camera", PreviewSample = "default" };
 
     private TemplateSnapshot Snapshot()
     {

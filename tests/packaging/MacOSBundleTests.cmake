@@ -21,7 +21,7 @@ function(check_macos_bundle)
     set(bundle "${fixture_root}/output image/Parergon.app")
     set(info_plist "${fixture_root}/Info.plist")
     set(entitlements "${fixture_root}/Entitlements.plist")
-    file(MAKE_DIRECTORY "${payload}/assets/template-previews"
+    file(MAKE_DIRECTORY "${payload}/assets/samples"
         "${payload}/licenses/third_party/json-3.12.0")
     # System binaries may contain arm64e rather than arm64. Compile a tiny
     # fixture for the exact packaging architecture instead of relying on them.
@@ -35,7 +35,7 @@ function(check_macos_bundle)
     endforeach()
     file(WRITE "${payload}/managed.dll" "MZ managed assembly fixture\n")
     file(WRITE "${payload}/Parergon.runtimeconfig.json" "{\"runtimeOptions\":{}}\n")
-    file(WRITE "${payload}/assets/template-previews/sample.png" "resource fixture\n")
+    file(WRITE "${payload}/assets/samples/default.png" "resource fixture\n")
     file(WRITE "${payload}/licenses/third_party/json-3.12.0/LICENSE" "license fixture\n")
     file(WRITE "${info_plist}" [=[<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -53,7 +53,7 @@ function(check_macos_bundle)
 <plist version="1.0"><dict/></plist>
 ]=])
     set(fixture_files Parergon helper managed.dll Parergon.runtimeconfig.json
-        assets/template-previews/sample.png licenses/third_party/json-3.12.0/LICENSE)
+        assets/samples/default.png licenses/third_party/json-3.12.0/LICENSE)
     foreach(relative IN LISTS fixture_files)
         string(MAKE_C_IDENTIFIER "${relative}" key)
         file(SHA256 "${payload}/${relative}" "original_hash_${key}")

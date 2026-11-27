@@ -61,8 +61,8 @@ public sealed class GalleryMigrationBehaviorTests
     public Task Fixed_library_card_reuses_its_registered_bitmap_and_releases_it_on_disposal() =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
-            var original  = StudioTestFixtures.Document() with { ThumbnailId = "v8.classic-camera" };
-            var entry     = new StudioLibraryEntryViewModel(original, new TemplatePreviewRegistry());
+            var original  = StudioTestFixtures.Document(builtIn: true);
+            var entry     = new StudioLibraryEntryViewModel(original, new LibraryThumbnailService());
             var thumbnail = entry.Thumbnail;
             Assert.NotNull(thumbnail);
             Assert.Same(thumbnail, entry.Thumbnail);
@@ -70,10 +70,10 @@ public sealed class GalleryMigrationBehaviorTests
             // A renamed entry captures another immutable document; an existing card
             // keeps its own registered asset and does not acquire mutable design state.
             using var renamed = new StudioLibraryEntryViewModel(original with { Name = "Renamed card" },
-                new TemplatePreviewRegistry());
+                new LibraryThumbnailService());
             Assert.Equal("Renamed card", renamed.Name);
             Assert.NotNull(renamed.Thumbnail);
-            Assert.Equal(original.ThumbnailId, renamed.Document.ThumbnailId);
+            Assert.Equal(original.TemplateId, renamed.Document.TemplateId);
             Assert.Same(thumbnail, entry.Thumbnail);
 
             entry.Dispose();

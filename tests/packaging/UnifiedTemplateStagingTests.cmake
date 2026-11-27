@@ -3,276 +3,89 @@ cmake_minimum_required(VERSION 3.25)
 if(NOT PARERGON_TEST_SOURCE_DIR OR NOT PARERGON_TEST_BINARY_DIR)
     message(FATAL_ERROR "PARERGON_TEST_SOURCE_DIR and PARERGON_TEST_BINARY_DIR are required.")
 endif()
-include("${PARERGON_TEST_SOURCE_DIR}/cmake/TemplatePreviewCache.cmake")
 
 string(RANDOM LENGTH 10 ALPHABET 0123456789abcdef batch)
 set(test_root "${PARERGON_TEST_BINARY_DIR}/unified-template-staging-${batch}")
-set(source "${test_root}/preview source")
-set(destination "${test_root}/preview stage")
-set(PARERGON_PREVIEW_SOURCE_MAP "${source}/library-previews.json")
-set(PARERGON_PREVIEW_TEMPLATES_DIR "${PARERGON_TEST_SOURCE_DIR}/templates")
-file(MAKE_DIRECTORY "${source}")
+set(templates_copy "${test_root}/templates copy")
+set(destination "${test_root}/templates stage")
+file(MAKE_DIRECTORY "${templates_copy}")
 
-# Select the production library catalog even if an old flat manifest exists.
-parergon_preview_output_inventory("${PARERGON_TEST_SOURCE_DIR}/assets/template-previews"
-    original_hash original_files)
-if(NOT original_hash)
-    message(FATAL_ERROR "The production library catalog is not valid.")
+# Copy bundled templates (each containing template.json and preview.png).
+file(GLOB bundled_templates LIST_DIRECTORIES false
+    "${PARERGON_TEST_SOURCE_DIR}/templates/*/template.json")
+list(LENGTH bundled_templates template_count)
+if(NOT template_count EQUAL 7)
+    message(FATAL_ERROR "Expected 7 bundled templates, found ${template_count}.")
 endif()
-foreach(path IN LISTS original_files ITEMS library-previews.json)
-    get_filename_component(parent "${source}/${path}" DIRECTORY)
-    file(MAKE_DIRECTORY "${parent}")
-    file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${path}" "${source}/${path}")
+foreach(template_file IN LISTS bundled_templates)
+    get_filename_component(template_dir "${template_file}" DIRECTORY)
+    get_filename_component(template_name "${template_dir}" NAME)
+    file(MAKE_DIRECTORY "${templates_copy}/${template_name}")
+    file(COPY_FILE "${template_file}" "${templates_copy}/${template_name}/template.json")
+    file(COPY_FILE "${template_dir}/preview.png" "${templates_copy}/${template_name}/preview.png")
 endforeach()
-file(WRITE "${source}/template-previews.json" "obsolete flat catalog")
-file(WRITE "${source}/sources.json"
-    "{\"version\":2,\"defaultImage\":\"sample\",\"images\":{\"sample\":{\"file\":\"sample.png\"}},\"templates\":{}}")
-set(PARERGON_PREVIEW_SOURCE_MAP "${source}/sources.json")
-parergon_preview_manifest_name("${source}" selected_manifest)
-if(NOT selected_manifest STREQUAL "library-previews.json")
-    message(FATAL_ERROR "An existing library manifest must take priority with a generically named source configuration.")
-endif()
-parergon_preview_ready_inventory("${source}" ready_hash ready_files)
-if(NOT ready_hash OR NOT ready_files STREQUAL original_files)
-    message(FATAL_ERROR "All seven v8 templates must be covered by their nested library cards.")
-endif()
 
-set(PARERGON_PREVIEW_SOURCE_MAP "${source}/library-previews.json")
-parergon_preview_asset_hash(unchanged_assets)
-set(changed_nested_asset "")
-foreach(path IN LISTS original_files)
-    if(path MATCHES "/")
-        set(changed_nested_asset "${path}")
-        break()
-    endif()
-endforeach()
-if(NOT changed_nested_asset)
-    message(FATAL_ERROR "The production catalog fixture requires a nested card PNG.")
-endif()
-file(APPEND "${source}/${changed_nested_asset}" "changed card pixels")
-parergon_preview_asset_hash(changed_assets)
-if(unchanged_assets STREQUAL changed_assets)
-    message(FATAL_ERROR "A nested v8 card change did not invalidate the asset fingerprint.")
-endif()
-parergon_preview_ready_inventory("${source}" damaged_hash damaged_files)
-if(damaged_hash)
-    message(FATAL_ERROR "A damaged nested card was accepted for reuse.")
-endif()
-file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${changed_nested_asset}"
-    "${source}/${changed_nested_asset}")
-parergon_preview_asset_hash(restored_assets)
-if(NOT unchanged_assets STREQUAL restored_assets)
-    message(FATAL_ERROR "Restoring a nested card did not restore its asset fingerprint.")
-endif()
-
-set(PARERGON_PREVIEW_SOURCE_MAP "${source}/sources.json")
 set(preview_config "${test_root}/preview.cmake")
 file(WRITE "${preview_config}"
-    "set(PARERGON_PREVIEW_SOURCE_MAP [==[${PARERGON_PREVIEW_SOURCE_MAP}]==])\n"
-    "set(PARERGON_PREVIEW_TEMPLATES_DIR [==[${PARERGON_PREVIEW_TEMPLATES_DIR}]==])\n"
-    "set(PARERGON_PREVIEW_CACHE_ROOT [==[${test_root}/empty cache]==])\n"
-    "set(PARERGON_PREVIEW_SCRIPTS_DIR [==[${PARERGON_TEST_SOURCE_DIR}/cmake]==])\n")
+    "set(PARERGON_PREVIEW_REPOSITORY [==[${PARERGON_TEST_SOURCE_DIR}]==])\n"
+    "set(PARERGON_PREVIEW_TEMPLATES_DIR [==[${templates_copy}]==])\n"
+    "set(PARERGON_PREVIEW_SAMPLES [==[${test_root}/absent-samples.json]==])\n"
+    "set(PARERGON_PREVIEW_MANAGED_DIR [==[${test_root}/absent-managed]==])\n"
+    "set(PARERGON_PREVIEW_RENDERER [==[${test_root}/absent-renderer]==])\n"
+    "set(PARERGON_PREVIEW_TEXT_MEASUREMENT [==[${test_root}/absent-text]==])\n"
+    "set(PARERGON_PREVIEW_DOTNET [==[dotnet]==])\n"
+    "set(PARERGON_PREVIEW_RUNNER_ROOT [==[${test_root}/runner]==])\n")
+
+# Complete self-contained previews skip runner assembly & dotnet execution.
 execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${preview_config}"
-    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/GenerateTemplatePreviews.cmake"
-    RESULT_VARIABLE generation_result OUTPUT_VARIABLE generation_output ERROR_VARIABLE generation_error)
-if(NOT generation_result STREQUAL "0" OR NOT generation_output MATCHES "Using existing template previews")
-    message(FATAL_ERROR "A complete v8 library catalog must reuse its registered cards: ${generation_output}${generation_error}")
+    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/EnsureTemplatePreviews.cmake"
+    RESULT_VARIABLE ensure_result OUTPUT_VARIABLE ensure_output ERROR_VARIABLE ensure_error)
+if(NOT ensure_result STREQUAL "0" OR NOT ensure_output MATCHES "Built-in template previews are ready")
+    message(FATAL_ERROR "Complete self-contained previews must skip generation: ${ensure_output}${ensure_error}")
 endif()
-execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${preview_config}"
+
+# SyncTemplatePreviews copies template.json + preview.png into output templates directory.
+execute_process(COMMAND "${CMAKE_COMMAND}"
+    "-DPARERGON_PREVIEW_TEMPLATES_DIR=${templates_copy}"
     "-DPARERGON_PREVIEW_DESTINATION=${destination}"
-    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/StageTemplatePreviews.cmake"
-    RESULT_VARIABLE stage_result OUTPUT_VARIABLE stage_output ERROR_VARIABLE stage_error)
-if(NOT stage_result STREQUAL "0" OR NOT EXISTS "${destination}/library-previews.json"
-        OR EXISTS "${destination}/template-previews.json")
-    message(FATAL_ERROR "V8 staging did not retain the library manifest identity: ${stage_output}${stage_error}")
+    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/SyncTemplatePreviews.cmake"
+    RESULT_VARIABLE sync_result OUTPUT_VARIABLE sync_output ERROR_VARIABLE sync_error)
+if(NOT sync_result STREQUAL "0")
+    message(FATAL_ERROR "SyncTemplatePreviews failed: ${sync_output}${sync_error}")
 endif()
-foreach(path IN LISTS original_files ITEMS library-previews.json)
-    file(SHA256 "${source}/${path}" source_hash)
-    file(SHA256 "${destination}/${path}" staged_hash)
-    if(NOT source_hash STREQUAL staged_hash)
-        message(FATAL_ERROR "Staging changed a library manifest or nested PNG: ${path}")
-    endif()
-endforeach()
-
-# A complete source catalog and a completed cache must never authorize an old,
-# mixed or incomplete template library. Rejection happens before asset staging.
-set(PARERGON_PREVIEW_SOURCE_MAP "${source}/library-previews.json")
-parergon_preview_asset_hash(cache_input)
-set(rejection_cache "${test_root}/completed rejection cache")
-set(rejection_batch "${cache_input}-123456789abc")
-file(MAKE_DIRECTORY "${rejection_cache}/${rejection_batch}")
-foreach(path IN LISTS original_files ITEMS library-previews.json)
-    get_filename_component(parent "${rejection_cache}/${rejection_batch}/${path}" DIRECTORY)
-    file(MAKE_DIRECTORY "${parent}")
-    file(COPY_FILE "${source}/${path}" "${rejection_cache}/${rejection_batch}/${path}")
-endforeach()
-file(WRITE "${rejection_cache}/state.json"
-    "{\"version\":1,\"inputHash\":\"${cache_input}\",\"cachedDirectory\":\"${rejection_batch}\",\"outputHash\":\"${original_hash}\"}")
-file(SHA256 "${rejection_cache}/state.json" cache_state_before)
-file(READ "${source}/library-previews.json" rejection_catalog)
-string(JSON cached_id GET "${rejection_catalog}" previews 0 id)
-foreach(invalid_case IN ITEMS legacy_only mixed missing_entry string_version numeric_thumbnail)
-    set(invalid_templates "${test_root}/rejected templates/${invalid_case}")
-    file(MAKE_DIRECTORY "${invalid_templates}/invalid")
-    if(invalid_case STREQUAL "legacy_only" OR invalid_case STREQUAL "mixed")
-        file(WRITE "${invalid_templates}/invalid/template.json" "{\"formatVersion\":8,\"id\":\"${cached_id}\"}")
-        set(expected_error "require formatVersion 9")
-        if(invalid_case STREQUAL "mixed")
-            file(COPY "${PARERGON_TEST_SOURCE_DIR}/templates/minimal" DESTINATION "${invalid_templates}")
-        endif()
-    else()
-        if(invalid_case STREQUAL "string_version")
-            file(WRITE "${invalid_templates}/invalid/template.json"
-                "{\"formatVersion\":\"9\",\"id\":\"builtin.invalid\",\"thumbnailId\":\"${cached_id}\"}")
-            set(expected_error "require formatVersion 9")
-        elseif(invalid_case STREQUAL "numeric_thumbnail")
-            file(WRITE "${invalid_templates}/invalid/template.json"
-                "{\"formatVersion\":9,\"id\":\"builtin.invalid\",\"thumbnailId\":8}")
-            set(expected_error "unique thumbnailId")
-        else()
-            # A design without the library header cannot be given a preview.
-            file(WRITE "${invalid_templates}/invalid/template.json" "{\"formatVersion\":9}")
-            set(expected_error "unique builtin. template identity")
-        endif()
-    endif()
-    set(rejection_config "${test_root}/${invalid_case}.cmake")
-    file(WRITE "${rejection_config}"
-        "set(PARERGON_PREVIEW_SOURCE_MAP [==[${source}/library-previews.json]==])\n"
-        "set(PARERGON_PREVIEW_TEMPLATES_DIR [==[${invalid_templates}]==])\n"
-        "set(PARERGON_PREVIEW_CACHE_ROOT [==[${rejection_cache}]==])\n"
-        "set(PARERGON_PREVIEW_SCRIPTS_DIR [==[${PARERGON_TEST_SOURCE_DIR}/cmake]==])\n")
-    foreach(force IN ITEMS FALSE TRUE)
-        foreach(operation IN ITEMS Generate Stage)
-            set(rejected_destination "${test_root}/rejected stage/${invalid_case}-${force}")
-            execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${rejection_config}"
-                "-DPARERGON_PREVIEW_FORCE=${force}" "-DPARERGON_PREVIEW_DESTINATION=${rejected_destination}"
-                -P "${PARERGON_TEST_SOURCE_DIR}/cmake/${operation}TemplatePreviews.cmake"
-                RESULT_VARIABLE rejection_result OUTPUT_VARIABLE rejection_output ERROR_VARIABLE rejection_error)
-            string(REGEX REPLACE "[ \t\r\n]+" " " rejection_message "${rejection_output}${rejection_error}")
-            if(rejection_result STREQUAL "0" OR NOT rejection_message MATCHES "${expected_error}"
-                    OR EXISTS "${rejected_destination}")
-                message(FATAL_ERROR "${operation} accepted ${invalid_case} templates with complete cached assets (force=${force}): ${rejection_message}")
-            endif()
-        endforeach()
-    endforeach()
-endforeach()
-file(SHA256 "${rejection_cache}/state.json" cache_state_after)
-if(NOT cache_state_before STREQUAL cache_state_after)
-    message(FATAL_ERROR "Rejecting an invalid template library changed the completed cache state.")
-endif()
-foreach(path IN LISTS original_files ITEMS library-previews.json)
-    file(SHA256 "${source}/${path}" source_hash)
-    file(SHA256 "${rejection_cache}/${rejection_batch}/${path}" cache_hash)
-    if(NOT source_hash STREQUAL cache_hash)
-        message(FATAL_ERROR "Rejecting an invalid template library changed a cached asset: ${path}")
-    endif()
-endforeach()
-
-# Staging a completed generated batch must not bypass the managed generator's
-# protection for version-one author configuration stored at the output name.
-function(check_version_one_source_map_staging)
-    set(author_directory "${test_root}/version-one author source")
-    set(fingerprint_directory "${test_root}/version-one fingerprint inputs")
-    file(MAKE_DIRECTORY "${author_directory}/preserved" "${fingerprint_directory}/config"
-        "${fingerprint_directory}/runtime")
-    file(COPY_FILE "${source}/sample.png" "${author_directory}/input.png")
-    file(WRITE "${author_directory}/metadata.json" "{\"cameraModel\":\"Author camera\"}")
-    file(WRITE "${author_directory}/sample.png" "Author sample must not be replaced before rejection.")
-    file(WRITE "${author_directory}/library-previews.json"
-        "{\"version\":1,\"description\":\"Author source note\",\"custom\":{\"keep\":true},"
-        "\"templates\":{\"${cached_id}\":{\"file\":\"input.png\",\"manifest\":\"metadata.json\"}}}")
-    file(WRITE "${fingerprint_directory}/config/defaults.json" "{}")
-    foreach(group IN ITEMS fonts logos)
-        file(MAKE_DIRECTORY "${fingerprint_directory}/assets/${group}")
-        file(WRITE "${fingerprint_directory}/assets/${group}/fixture.txt" "fingerprint fixture")
-    endforeach()
-    file(WRITE "${fingerprint_directory}/runtime/app.dll" "runtime fingerprint fixture")
-    file(WRITE "${fingerprint_directory}/renderer.dll" "renderer fingerprint fixture")
-    file(WRITE "${fingerprint_directory}/text.dll" "text fingerprint fixture")
-    set(PARERGON_PREVIEW_RUNTIME_IDENTIFIER fixture-v1-staging)
-    set(PARERGON_PREVIEW_REPOSITORY "${fingerprint_directory}")
-    set(PARERGON_PREVIEW_TEMPLATES_DIR "${PARERGON_TEST_SOURCE_DIR}/templates")
-    set(PARERGON_PREVIEW_MANAGED_DIR "${fingerprint_directory}/runtime")
-    set(PARERGON_PREVIEW_SCRIPTS_DIR "${PARERGON_TEST_SOURCE_DIR}/cmake")
-    set(PARERGON_PREVIEW_SOURCE_MAP "${author_directory}/library-previews.json")
-    set(PARERGON_PREVIEW_SOURCE "${author_directory}/input.png")
-    set(PARERGON_PREVIEW_SOURCE_MANIFEST "${author_directory}/metadata.json")
-    set(PARERGON_PREVIEW_RENDERER "${fingerprint_directory}/renderer.dll")
-    set(PARERGON_PREVIEW_TEXT_MEASUREMENT "${fingerprint_directory}/text.dll")
-    set(PARERGON_PREVIEW_EXIFTOOL "")
-    set(PARERGON_PREVIEW_CACHE_ROOT "${test_root}/version-one completed cache")
-    parergon_preview_input_hash(v1_input_hash)
-    set(v1_batch "${v1_input_hash}-123456789abc")
-    file(MAKE_DIRECTORY "${PARERGON_PREVIEW_CACHE_ROOT}/${v1_batch}")
-    foreach(path IN LISTS original_files ITEMS library-previews.json)
-        get_filename_component(parent "${PARERGON_PREVIEW_CACHE_ROOT}/${v1_batch}/${path}" DIRECTORY)
-        file(MAKE_DIRECTORY "${parent}")
-        file(COPY_FILE "${source}/${path}" "${PARERGON_PREVIEW_CACHE_ROOT}/${v1_batch}/${path}")
-    endforeach()
-    parergon_preview_output_inventory("${PARERGON_PREVIEW_CACHE_ROOT}/${v1_batch}" v1_output_hash v1_output_files)
-    if(NOT v1_output_hash OR NOT v1_output_files STREQUAL original_files)
-        message(FATAL_ERROR "The version-one staging guard fixture needs a complete generated library cache.")
-    endif()
-    file(WRITE "${PARERGON_PREVIEW_CACHE_ROOT}/state.json"
-        "{\"version\":1,\"inputHash\":\"${v1_input_hash}\",\"cachedDirectory\":\"${v1_batch}\",\"outputHash\":\"${v1_output_hash}\"}")
-    file(SHA256 "${PARERGON_PREVIEW_SOURCE_MAP}" author_map_before)
-    file(SHA256 "${author_directory}/sample.png" author_sample_before)
-    file(SHA256 "${PARERGON_PREVIEW_CACHE_ROOT}/state.json" v1_state_before)
-    set(v1_config "${test_root}/version-one-staging.cmake")
-    file(WRITE "${v1_config}" "")
-    foreach(setting IN ITEMS RUNTIME_IDENTIFIER REPOSITORY TEMPLATES_DIR MANAGED_DIR SCRIPTS_DIR
-            SOURCE_MAP SOURCE SOURCE_MANIFEST RENDERER TEXT_MEASUREMENT EXIFTOOL CACHE_ROOT)
-        file(APPEND "${v1_config}" "set(PARERGON_PREVIEW_${setting} [==[${PARERGON_PREVIEW_${setting}}]==])\n")
-    endforeach()
-    set(v1_destinations "${author_directory}" "${author_directory}/preserved/..")
-    if(CMAKE_HOST_WIN32)
-        string(REPLACE "/" "\\" windows_destination "${author_directory}")
-        string(TOUPPER "${author_directory}" uppercase_destination)
-        list(APPEND v1_destinations "${windows_destination}" "${uppercase_destination}")
-    endif()
-    foreach(v1_destination IN LISTS v1_destinations)
-        execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${v1_config}"
-            "-DPARERGON_PREVIEW_DESTINATION=${v1_destination}"
-            -P "${PARERGON_TEST_SOURCE_DIR}/cmake/StageTemplatePreviews.cmake"
-            RESULT_VARIABLE v1_result OUTPUT_VARIABLE v1_output ERROR_VARIABLE v1_error)
-        string(REGEX REPLACE "[ \t\r\n]+" " " v1_message "${v1_output}${v1_error}")
-        if(v1_result STREQUAL "0" OR NOT v1_message MATCHES "version 1 source map must be separate")
-            message(FATAL_ERROR "A completed cache overwrote version-one author configuration via ${v1_destination}: ${v1_message}")
-        endif()
-        file(SHA256 "${PARERGON_PREVIEW_SOURCE_MAP}" author_map_after)
-        file(SHA256 "${author_directory}/sample.png" author_sample_after)
-        if(NOT author_map_before STREQUAL author_map_after OR NOT author_sample_before STREQUAL author_sample_after
-                OR EXISTS "${author_directory}/v8")
-            message(FATAL_ERROR "Version-one in-place rejection must precede every PNG and catalog write.")
-        endif()
-    endforeach()
-    set(v1_independent_destination "${test_root}/version-one independent stage")
-    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${v1_config}"
-        "-DPARERGON_PREVIEW_DESTINATION=${v1_independent_destination}"
-        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/StageTemplatePreviews.cmake"
-        RESULT_VARIABLE v1_independent_result OUTPUT_VARIABLE v1_independent_output ERROR_VARIABLE v1_independent_error)
-    if(NOT v1_independent_result STREQUAL "0")
-        message(FATAL_ERROR "A version-one source map must remain valid for an independent staging directory: ${v1_independent_output}${v1_independent_error}")
-    endif()
-    foreach(path IN LISTS original_files ITEMS library-previews.json)
-        file(SHA256 "${source}/${path}" expected_hash)
-        file(SHA256 "${v1_independent_destination}/${path}" actual_hash)
+foreach(template_file IN LISTS bundled_templates)
+    get_filename_component(template_dir "${template_file}" DIRECTORY)
+    get_filename_component(template_name "${template_dir}" NAME)
+    foreach(rel IN ITEMS template.json preview.png)
+        file(SHA256 "${templates_copy}/${template_name}/${rel}" expected_hash)
+        file(SHA256 "${destination}/${template_name}/${rel}" actual_hash)
         if(NOT expected_hash STREQUAL actual_hash)
-            message(FATAL_ERROR "Independent version-one staging changed a generated asset: ${path}")
+            message(FATAL_ERROR "SyncTemplatePreviews altered ${template_name}/${rel}.")
         endif()
     endforeach()
-    file(SHA256 "${PARERGON_PREVIEW_CACHE_ROOT}/state.json" v1_state_after)
-    file(SHA256 "${PARERGON_PREVIEW_SOURCE_MAP}" author_map_after)
-    if(NOT v1_state_before STREQUAL v1_state_after OR NOT author_map_before STREQUAL author_map_after)
-        message(FATAL_ERROR "Version-one staging changed the author configuration or completed cache state.")
-    endif()
-    message(STATUS "Version-one author source protection passed: canonical in-place rejection before PNG writes and independent cached staging.")
-endfunction()
-check_version_one_source_map_staging()
+endforeach()
 
+# Missing or corrupt preview.png must fail fast when samples/runner are unavailable (cannot silently pass).
+file(WRITE "${templates_copy}/minimal/preview.png" "corrupt png bytes")
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${preview_config}"
+    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/EnsureTemplatePreviews.cmake"
+    RESULT_VARIABLE corrupt_result OUTPUT_VARIABLE corrupt_output ERROR_VARIABLE corrupt_error)
+if(corrupt_result STREQUAL "0" OR NOT "${corrupt_output}${corrupt_error}" MATCHES "Sample photo manifest is missing")
+    message(FATAL_ERROR "Corrupt preview.png was wrongly treated as ready: ${corrupt_output}${corrupt_error}")
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}"
+    "-DPARERGON_PREVIEW_TEMPLATES_DIR=${templates_copy}"
+    "-DPARERGON_PREVIEW_DESTINATION=${destination}"
+    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/SyncTemplatePreviews.cmake"
+    RESULT_VARIABLE sync_corrupt_result OUTPUT_VARIABLE sync_corrupt_output ERROR_VARIABLE sync_corrupt_error)
+if(sync_corrupt_result STREQUAL "0" OR NOT "${sync_corrupt_output}${sync_corrupt_error}" MATCHES "Invalid PNG header")
+    message(FATAL_ERROR "SyncTemplatePreviews accepted a corrupt PNG: ${sync_corrupt_output}${sync_corrupt_error}")
+endif()
+
+# Retired directory cleanup and symbolic-link guards.
 set(application_output "${test_root}/application output")
 file(MAKE_DIRECTORY "${application_output}/templates/classic_camera" "${application_output}/templates-v8/minimal")
-file(WRITE "${application_output}/templates/classic_camera/template.json" "current v8 template")
+file(WRITE "${application_output}/templates/classic_camera/template.json" "current template")
 file(WRITE "${application_output}/templates-v8/minimal/template.json" "retired output")
 file(WRITE "${application_output}/Parergon.dll" "application")
 file(SHA256 "${application_output}/templates/classic_camera/template.json" template_before)
@@ -333,4 +146,4 @@ if(link_result STREQUAL "0")
 else()
     message(STATUS "Symbolic-link cleanup guard fixture is unavailable on this host: ${link_result}")
 endif()
-message(STATUS "Unified template staging checks passed: v8-only identities, cached legacy/mixed rejection, generic source configuration, nested assets, staging, cleanup and path boundaries.")
+message(STATUS "Unified template staging checks passed: self-contained preview readiness, sync, corruption guard, cleanup and path boundaries.")

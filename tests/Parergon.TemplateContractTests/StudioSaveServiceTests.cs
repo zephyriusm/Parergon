@@ -42,7 +42,7 @@ public sealed class StudioSaveServiceTests
         Assert.Equal("New name", draft.Metadata.Name);
         Assert.Equal(source.TemplateId, draft.Metadata.Origin!.TemplateId);
         Assert.Equal(source.CurrentRevision.ContentRevision, draft.Metadata.Origin.ContentRevision);
-        Assert.Equal(source.ThumbnailId, draft.Metadata.ThumbnailId);
+        Assert.Equal(source.PreviewSample, draft.Metadata.PreviewSample);
         Assert.Equal(1, result.Document.CurrentRevision.ContentRevision);
         Assert.False(draft.HasUnsavedChanges);
     }
@@ -56,7 +56,7 @@ public sealed class StudioSaveServiceTests
         var save = new StudioSaveService(repository).SaveAsAsync(draft, "Written name",
             TestContext.Current.CancellationToken);
         await repository.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        draft.UpdateMetadata(draft.Metadata with { Description = "Newer description", ThumbnailId = "preview.newer" });
+        draft.UpdateMetadata(draft.Metadata with { Description = "Newer description", PreviewSample = "portrait" });
         draft.UpdateContent(draft.WorkingDefinition with
         {
             Canvas = draft.WorkingDefinition.Canvas with { PhotoCornerRadius = 9 },
@@ -69,10 +69,10 @@ public sealed class StudioSaveServiceTests
         Assert.True(result.BaselineAccepted);
         Assert.Equal("Written name", draft.Metadata.Name);
         Assert.Equal("Newer description", draft.Metadata.Description);
-        Assert.Equal("preview.newer", draft.Metadata.ThumbnailId);
+        Assert.Equal("portrait", draft.Metadata.PreviewSample);
         Assert.Equal(source.TemplateId, draft.Metadata.Origin!.TemplateId);
         Assert.Equal(source.Description, result.Document.Description);
-        Assert.Equal(source.ThumbnailId, result.Document.ThumbnailId);
+        Assert.Equal(source.PreviewSample, result.Document.PreviewSample);
         Assert.Equal(0, result.Document.CurrentRevision.Snapshot.Definition.Canvas.PhotoCornerRadius);
         Assert.Equal(9, draft.WorkingDefinition.Canvas.PhotoCornerRadius);
         Assert.Equal("pending", draft.InputBuffers["text"]);
@@ -300,7 +300,7 @@ public sealed class StudioSaveServiceTests
             service.SaveAsync(builtIn, TestContext.Current.CancellationToken));
         var copied = await service.SaveAsAsync(builtIn, "User copy", TestContext.Current.CancellationToken);
         Assert.Equal(TemplateSourceKind.User, copied.Document.Source);
-        Assert.Equal("classic_camera", copied.Document.Origin!.TemplateId);
+        Assert.Equal("builtin.classic-camera", copied.Document.Origin!.TemplateId);
         Assert.False(builtIn.HasUnsavedChanges);
     }
 }

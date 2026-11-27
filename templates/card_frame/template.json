@@ -1,11 +1,9 @@
 {
     "$schema": "../template.schema.json",
     "formatVersion": 9,
-    "id": "builtin.card-frame-v8",
+    "id": "builtin.card-frame",
     "name": "Card Frame",
-    "category": "horizontal",
     "tags": ["card", "camera"],
-    "thumbnailId": "v8.card-frame",
     "canvas": { "photoCornerRadius": 4 },
     "background": "#FFFFFFFF",
     "textStyle": {

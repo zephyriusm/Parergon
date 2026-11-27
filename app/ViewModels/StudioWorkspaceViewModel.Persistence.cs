@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Rendering;
@@ -46,7 +47,7 @@ public sealed partial class StudioWorkspaceViewModel
             LibraryEntries.Clear();
             foreach (var entry in entries)
             {
-                LibraryEntries.Add(new StudioLibraryEntryViewModel(entry, _previews, _localization, _thumbnails));
+                LibraryEntries.Add(new StudioLibraryEntryViewModel(entry, _thumbnailService, _localization));
             }
 
             SelectedLibraryEntry =
@@ -291,23 +292,28 @@ public sealed partial class StudioWorkspaceViewModel
     /// <summary>Each save of a user template re-renders its library thumbnail on the sample photo; failure keeps the old one.</summary>
     private void QueueThumbnail(TemplateLibraryDocument document)
     {
-        if (_thumbnails is null || _previewService is null || document.Source != TemplateSourceKind.User
-            || _samplePhoto is not { IsAvailable: true } sample)
+        if (_thumbnails is null || _previewService is null || document.Source != TemplateSourceKind.User)
         {
             return;
         }
 
-        ThumbnailWork = RenderThumbnailAsync(document, sample, _thumbnails, _previewService);
+        var sample = StudioSamplePhoto.ResolvePreviewInput(_samples, _samplePhoto, document.PreviewSample);
+        if (sample is null || !File.Exists(sample.Value.Path))
+        {
+            return;
+        }
+
+        ThumbnailWork = RenderThumbnailAsync(document, sample.Value.Path, sample.Value.Metadata, _thumbnails,
+            _previewService);
     }
 
-    private async Task RenderThumbnailAsync(TemplateLibraryDocument document, StudioSamplePhoto sample,
-        UserTemplateThumbnailStore store, ITemplatePreviewService previews)
+    private async Task RenderThumbnailAsync(TemplateLibraryDocument document, string samplePath,
+        ImageMetadataOverride sampleMetadata, UserTemplateThumbnailStore store, ITemplatePreviewService previews)
     {
         try
         {
-            var result = await previews.RenderWithMetadataAsync(document.CurrentRevision.Snapshot, sample.Path,
-                sample.Metadata,
-                ThumbnailPpi, ThumbnailLongEdge, _lifetime.Token);
+            var result = await previews.RenderWithMetadataAsync(document.CurrentRevision.Snapshot, samplePath,
+                sampleMetadata, ThumbnailPpi, ThumbnailLongEdge, _lifetime.Token);
             using var bitmap = result.Bitmap;
             if (!_disposed)
             {
@@ -332,7 +338,7 @@ public sealed partial class StudioWorkspaceViewModel
             LibraryEntries.Remove(old);
         }
 
-        var entry = new StudioLibraryEntryViewModel(document, _previews, _localization, _thumbnails);
+        var entry = new StudioLibraryEntryViewModel(document, _thumbnailService, _localization);
         var index = 0;
         while (index < LibraryEntries.Count &&
                StringComparer.Ordinal.Compare(LibraryEntries[index].Name, document.Name) <= 0)

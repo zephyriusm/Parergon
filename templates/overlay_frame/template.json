@@ -1,11 +1,9 @@
 {
     "$schema": "../template.schema.json",
     "formatVersion": 9,
-    "id": "builtin.overlay-frame-v8",
+    "id": "builtin.overlay-frame",
     "name": "Overlay Frame",
-    "category": "overlay",
     "tags": ["overlay", "camera"],
-    "thumbnailId": "v8.overlay-frame",
     "background": "#FFFFFFFF",
     "textStyle": {
         "font": "oxanium",

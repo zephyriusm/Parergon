@@ -22,8 +22,8 @@ public sealed class GalleryObjectCardLayoutTests
             gallery.SelectedInspectorTabIndex = 0;
             foreach (var id in new[]
                      {
-                         "builtin.overlay-frame-v8", "builtin.impression-frame-v8", "builtin.travel-journal-v8",
-                         "builtin.bury-frame-v8"
+                         "builtin.overlay-frame", "builtin.impression-frame", "builtin.travel-journal",
+                         "builtin.blur-frame"
                      })
             {
                 gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry => entry.TemplateId == id));
@@ -38,7 +38,7 @@ public sealed class GalleryObjectCardLayoutTests
                     group => Assert.Equal(gallery.ObjectCardGroups.Count > 1, group.ShowTitle));
                 Assert.Equal(gallery.ObjectCardGroups.Count,
                     gallery.ObjectCardGroups.Select(group => group.Title).Distinct().Count());
-                fixture.Capture("cards-" + id["builtin.".Length..^"-v8".Length]);
+                fixture.Capture("cards-" + id["builtin.".Length..]);
             }
 
             // A changed object shows the mark and an object-level reset that restores the template.
@@ -84,7 +84,7 @@ public sealed class GalleryObjectCardLayoutTests
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
-                entry.TemplateId == "builtin.impression-frame-v8"));
+                entry.TemplateId == "builtin.impression-frame"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             var card = gallery.ObjectCards.First(item => item.GraphicField is not null);
             card.IsExpanded = true;
@@ -168,7 +168,7 @@ public sealed class GalleryObjectCardLayoutTests
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
-                entry.TemplateId == "builtin.classic-camera-v8"));
+                entry.TemplateId == "builtin.classic-camera"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             async Task Settle()
@@ -245,7 +245,7 @@ public sealed class GalleryObjectCardLayoutTests
             await fixture.PreparePhotoAsync();
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
-                entry.TemplateId == "builtin.classic-camera-v8"));
+                entry.TemplateId == "builtin.classic-camera"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             var photo = gallery.Session.SelectedImage!;
             var logos = new Parergon.App.Services.Logos.LogoRegistry();
@@ -284,7 +284,7 @@ public sealed class GalleryObjectCardLayoutTests
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
-                entry.TemplateId == "builtin.classic-camera-v8"));
+                entry.TemplateId == "builtin.classic-camera"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             // The settings card's first row, named after the fields it shows.

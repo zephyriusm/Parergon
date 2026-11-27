@@ -47,13 +47,13 @@ public sealed class BundledV8CatalogTests
             Assert.Contains(documents, document => document.Category == TemplateCategory.Overlay);
             Assert.Contains(documents, document => document.Category == TemplateCategory.Composite);
             var source = services.GetRequiredService<ImageService>().Open(Path.Combine(AppContext.BaseDirectory,
-                "assets", "template-previews", "sample.png"));
-            var previews      = services.GetRequiredService<TemplatePreviewService>();
-            var renderer      = services.GetRequiredService<ContainerNativeRenderer>();
-            var serializer    = services.GetRequiredService<TemplateDocumentSerializer>();
-            var native        = services.GetRequiredService<NativeRenderContractSerializer>();
-            var instances     = services.GetRequiredService<GalleryInstanceService>();
-            var cardsRegistry = services.GetRequiredService<TemplatePreviewRegistry>();
+                "assets", "samples", "default.png"));
+            var previews         = services.GetRequiredService<TemplatePreviewService>();
+            var renderer         = services.GetRequiredService<ContainerNativeRenderer>();
+            var serializer       = services.GetRequiredService<TemplateDocumentSerializer>();
+            var native           = services.GetRequiredService<NativeRenderContractSerializer>();
+            var instances        = services.GetRequiredService<GalleryInstanceService>();
+            var thumbnailService = services.GetRequiredService<LibraryThumbnailService>();
             var artifacts     = Environment.GetEnvironmentVariable("PARERGON_V8_CATALOG_ARTIFACT_DIR");
             if (!string.IsNullOrWhiteSpace(artifacts))
             {
@@ -69,8 +69,9 @@ public sealed class BundledV8CatalogTests
                 var defaultForeground = Assert.IsType<AutoContrastForeground>(
                     document.CurrentRevision.Snapshot.Definition.RootTextStyle.Foreground?.Value);
                 Assert.Equal(ContrastReference.PlacementBackground, defaultForeground.Reference);
-                Assert.StartsWith("v8.", document.ThumbnailId, StringComparison.Ordinal);
-                using var card = cardsRegistry.TryLoadFixedPreview(document.ThumbnailId);
+                Assert.StartsWith("builtin.", document.TemplateId, StringComparison.Ordinal);
+                Assert.False(document.TemplateId.EndsWith("-v8", StringComparison.Ordinal));
+                using var card = thumbnailService.TryLoad(document);
                 Assert.NotNull(card);
                 var copy = await repository.CreateAsync(
                     TemplateEntryMetadata.FromDocument(document) with { Name = document.Name + " copy" },
@@ -78,7 +79,7 @@ public sealed class BundledV8CatalogTests
                 var published = await repository.LoadAsync(copy.TemplateId, TestContext.Current.CancellationToken);
                 Assert.Equal(TemplateSourceKind.User, published.Source);
                 Assert.Equal(document.Category, published.Category);
-                Assert.Equal(document.ThumbnailId, published.ThumbnailId);
+                Assert.Equal(document.PreviewSample, published.PreviewSample);
                 Assert.Equal(document.CurrentRevision.Snapshot.ContentHash,
                     published.CurrentRevision.Snapshot.ContentHash);
                 var builtinInstance = instances.Apply(document, "builtin-photo");
@@ -88,7 +89,7 @@ public sealed class BundledV8CatalogTests
                 Assert.NotEqual(builtinInstance.InstanceId, userInstance.InstanceId);
                 Assert.Equal(serializer.SerializeSnapshot(builtinInstance.Snapshot),
                     serializer.SerializeSnapshot(userInstance.Snapshot));
-                var key = document.TemplateId["builtin.".Length..^"-v8".Length].Replace('-', '_');
+                var key = document.TemplateId["builtin.".Length..].Replace('-', '_');
                 html.Append("<section><h2>").Append(document.Name).Append(" — ").Append(document.Category)
                     .Append("</h2>");
                 foreach (var scenario in new[] { "landscape", "portrait", "missing" })
@@ -100,7 +101,7 @@ public sealed class BundledV8CatalogTests
                     var output   = new ContainerOutputContext(oriented, oriented, 300);
                     var plan = previews.BuildPlan(builtinInstance.Snapshot, image, output,
                         TestContext.Current.CancellationToken);
-                    if (scenario != "missing" && key is "card_frame" or "bury_frame")
+                    if (scenario != "missing" && key is "card_frame" or "blur_frame")
                     {
                         var texts = plan.Composition.InfoBarPlacements.SelectMany(placement => placement.Items)
                             .OfType<NativeTextInfoBarItem>().Select(text => text.Text).ToArray();
@@ -139,7 +140,7 @@ public sealed class BundledV8CatalogTests
                 html.Append("</section>");
             }
 
-            Assert.Empty(cardsRegistry.Warnings);
+            Assert.Empty(thumbnailService.Warnings);
             if (!string.IsNullOrWhiteSpace(artifacts))
             {
                 await File.WriteAllTextAsync(Path.Combine(artifacts, "index.html"), html.ToString(),

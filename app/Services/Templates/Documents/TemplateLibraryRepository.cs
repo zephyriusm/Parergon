@@ -193,7 +193,7 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
             Description   = metadata.Description,
             Tags          = metadata.Tags,
             Category      = metadata.Category,
-            ThumbnailId   = metadata.ThumbnailId,
+            PreviewSample = metadata.PreviewSample,
             Origin        = metadata.Origin,
             Source        = TemplateSourceKind.User,
             CurrentRevision =

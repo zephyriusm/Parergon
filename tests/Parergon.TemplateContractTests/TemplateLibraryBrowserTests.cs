@@ -41,7 +41,7 @@ public sealed class TemplateLibraryBrowserTests
                 });
             var documents = (await bundled.LoadAllAsync(TestContext.Current.CancellationToken))
                 .Where(result => result.IsSuccess).Select(result => result.Document!).ToArray();
-            var classic = documents.Single(document => document.TemplateId == "builtin.classic-camera-v8");
+            var classic = documents.Single(document => document.TemplateId == "builtin.classic-camera");
             var userId  = Guid.NewGuid().ToString("N");
             var user = classic with
             {

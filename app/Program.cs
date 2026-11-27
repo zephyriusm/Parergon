@@ -65,18 +65,13 @@ internal static class Program
             var registrations = new ServiceCollection().AddWatermarkApplication();
             registrations.AddSingleton(new ApplicationConfigurationService(
                 Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"), settingsPath: null));
-            if (command.ExifToolPath is { } exifToolPath)
-            {
-                registrations.AddSingleton(new ExifToolProcess(exifToolPath));
-            }
 
-            using var services = registrations.BuildServiceProvider();
-            var       result   = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);
-            Console.WriteLine($"Generated {result.Previews.Count} template previews: '{result.ManifestPath}'.");
-            foreach (var warning in result.Warnings)
-            {
-                Console.Error.WriteLine($"Template preview warning: {warning}");
-            }
+            using var services  = registrations.BuildServiceProvider();
+            var       result    = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);
+            var       generated = result.Previews.Count(preview => !preview.Reused);
+            var       reused    = result.Previews.Count - generated;
+            Console.WriteLine(
+                $"Checked {result.Previews.Count} template previews ({generated} generated, {reused} reused) in '{result.TemplatesDirectory}'.");
 
             return 0;
         }

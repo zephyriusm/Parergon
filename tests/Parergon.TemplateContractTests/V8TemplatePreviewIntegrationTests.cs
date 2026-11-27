@@ -309,7 +309,7 @@ public sealed class V8TemplatePreviewIntegrationTests
         public ITemplateLibraryRepository Repository => Services.GetRequiredService<ITemplateLibraryRepository>();
 
         public Task<TemplateLibraryDocument> BuiltInAsync() =>
-            Repository.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
+            Repository.LoadAsync("builtin.classic-camera", TestContext.Current.CancellationToken);
 
         public LoadedImage SolidSource(string name, ArgbColor color)
         {

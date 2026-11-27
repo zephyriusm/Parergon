@@ -2,7 +2,7 @@
 
 整理日期：`2026-11-03`。本稿说明共享资源的目录、稳定标识、注册格式、选择规则与部署。模板引用见[模板系统](template.md)，最终原生资源参数见[请求约束](render.md)。
 
-本文记录当前生产资源边界，模板语义以[模型契约](model-contract.md)为准。普通字体、Logo、SVG 等资源继续通过显式注册表解析，不采用模板资源版本锁或自动打包；受控库卡片使用唯一正式 v4 清单。旧模板执行器、动态卡片 LRU 和 flat 预览资产已退役，不要求为历史材料保留运行链。
+本文记录当前生产资源边界，模板语义以[模型契约](model-contract.md)为准。普通字体、Logo 等资源继续通过显式注册表解析，不采用模板资源版本锁或自动打包；内置模板各自包含 `preview.png`，共享样片集中由 `assets/samples/samples.json` 注册。旧模板执行器、动态卡片 LRU、`library-previews.json` 和 `v8/` 预览资产已退役。
 
 ## 目录与唯一注册源
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `assets/fonts/` | `fonts.json`，版本 `2` | 字体族、字重、物理文件、成员与命名实例 |
 | `assets/logos/` | `logos.json`，版本 `3` | 品牌、Logo 造型、颜色版本、相机厂商匹配和回退资源 |
-| `assets/template-previews/` | `library-previews.json`，版本 `4` | v8 样图、拍摄元数据与受控模板卡片；唯一发布清单 |
+| `assets/samples/` | `samples.json`，版本 `1` | 共享样图、布局参考尺寸与统一拍摄元数据 |
 
 目录名仅组织文件，不自动注册资源。v8 定义声明 `familyId`、字重、slant 和显式字体回退族，图形使用注册的 `assetId`；不保存物理路径、格式或伪造的素材尺寸。托管注册表负责解析和校验，原生接收已解析绝对路径。
 
@@ -131,16 +131,17 @@ Logo 使用显式节点设计盒和 contain：模板声明节点大小、容器�
 
 ## 模板预览资产
 
-生产配置是 `assets/template-previews/library-previews.json`，使用版本 `4`，只包含 `version`、`samples` 和 `previews`。七套 v8 条目通过稳定的 `thumbnailId` 引用卡片；各预览通过 `sampleId` 引用共用 `sample.png` 及其登记元数据。旧 flat 清单及其六张 PNG 不再随源码和应用发布，生成输出也只使用正式清单。
+共享样片配置是 `assets/samples/samples.json`（版本 `1`），集中声明 `defaultSample` 与 `samples`。每套内置模板在各自目录下自包含静态预览图 `templates/<name>/preview.png`（长边 `768` px），无需中心化卡片清单；模板可通过头部可选字段 `previewSample` 指定预览所使用的样片 ID（省略时使用 `defaultSample`）。
 
-样图文件路径相对配置文件目录解析。示例：
+样图文件路径相对 `assets/samples/` 解析。示例：
 
 ```json
 {
-  "version": 4,
+  "version": 1,
+  "defaultSample": "default",
   "samples": {
-    "sample-1": {
-      "file": "sample.png",
+    "default": {
+      "file": "default.png",
       "width": 1536,
       "height": 1024,
       "layoutWidth": 1966,
@@ -151,57 +152,39 @@ Logo 使用显式节点设计盒和 contain：模板声明节点大小、容器�
         "orientation": 1
       }
     }
-  },
-  "previews": [
-    { "id": "v8.classic-camera", "file": "v8/classic_camera.png", "size": [768, 574], "sampleId": "sample-1" }
-  ]
+  }
 }
 ```
 
-`previews` 每项只包含四个字段，`size` 是 `[宽, 高]`，单位为像素：
+`samples` 按样图 ID 集中保存文件、尺寸、布局参考尺寸与拍摄元数据，不强制保存 `sha256`。当前默认样图是长边 `1536` 像素、方向已应用到像素的 sRGB PNG，登记方向为 `1`；生成的成品预览长边为 `768` 像素。布局参考尺寸用于按登记的目标照片比例求静态图的几何与字号；它与归一化样图尺寸分开，必须保持照片比例。PNG 往往不携带相机 EXIF，`metadata` 继续保存模板文字需要的相机、镜头、曝光及拍摄时间等信息，Studio 默认样片、用户模板缩略图与离线生成器共同使用这份元数据（未声明的字段如 GPS 经纬度保持为 `null`，Studio 中以 `"NULL"` 显示）。
 
-```json
-{ "id": "v8.classic-camera", "file": "v8/classic_camera.png", "size": [768, 574], "sampleId": "sample-1" }
-```
+### 普通构建与自动补图
 
-`samples` 按样图 ID 集中保存文件、尺寸、布局参考尺寸与拍摄元数据，不保存 `sha256`。当前样图是长边 `1536` 像素、方向已应用到像素的 sRGB PNG，登记方向为 `1`；成品预览长边为 `768` 像素。布局参考尺寸用于按登记的目标照片比例求静态图的几何与字号；它与归一化样图尺寸分开，必须保持照片比例。PNG 往往不携带相机 EXIF，`metadata` 继续保存模板文字需要的相机、镜头、曝光及拍摄时间等信息，生成时直接使用这些值。
-
-### 普通构建与补图
-
-普通构建先按模板标识检查期望的缩略图及引用的样图。文件存在、PNG 签名和尺寸符合登记、引用完整时直接复用。缺少或无效的成品预览直接用对应样图及 JSON 中的元数据补绘；已有有效 PNG 保持原内容和文件时间。样图需要有效存在，构建不会再从外部原片产生一份副本。
-
-样图、元数据、模板内容、样图分配或字体等资源发生变化时，已有缩略图仍保持固定示例效果；需要更新这些图时显式重新生成。内部构建缓存用于复用补图结果，配置无需保存缓存键或文件哈希。完成整批验证后才提交缓存，最后部署 JSON；失败批次不会被发布。
+普通构建先检查 `templates/*/` 下每套内置模板同目录是否存在有效的 `preview.png`（验证 PNG 文件头）。全部齐全时直接跳过生成；若有模板缺失或损坏 `preview.png`，构建会校验该模板定义并通过 `generate-template-previews` 自动使用对应共享样片补绘写回 `templates/<name>/preview.png`，随后同步到输出目录。已有有效 `preview.png` 保持原内容和文件时间。
 
 ### 更新全部内置预览
 
-从仓库根运行：
+修改样片、元数据、模板内容或 `previewSample` 后，从仓库根显式重绘全部内置预览：
 
 ```powershell
 cmake --build --preset release --target parergon_template_previews_regenerate
 cmake --build --preset release
 ```
 
-第一个目标使用已登记的样图重新绘制所有成品预览，并写回统一资产目录；第二个目标把更新后的资产组装到应用。样图本身不重新生成，也不需要原始 JPG 或 ExifTool。生成遵循随包默认配置，忽略开发者的 `settings.json`。
-
-也可以手动运行生成器。省略 `--force` 时复用已有成品预览，加上该开关时重新绘制全部成品预览：
+也可以手动运行生成器。省略 `--force` 时仅补绘缺失或损坏的 `preview.png` 并复用已有有效图片，加上 `--force` 时重新绘制全部内置模板预览：
 
 ```powershell
 dotnet .\build\release\Parergon.dll generate-template-previews `
-    --source-map .\assets\template-previews\library-previews.json `
+    --samples .\assets\samples\samples.json `
     --templates .\templates `
-    --output .\assets\template-previews `
     --force
 ```
 
-生成器保留 `samples` 登记及其拍摄元数据，更新成品预览登记。统一文件支持原路径更新；生成期间若配置被编辑，本次写入停止以保留编辑。图片逐文件原子替换，清单最后提交，这不是覆盖整批文件的文件系统事务；中途失败可能留下尚未登记的成品，下次运行再校验。样图不能被成品预览覆盖，不会自动删除旧批次或无关图片。
-
-照片来源配置版本 1/2/3/4 仍是有效的 v8 生成输入，与模板定义版本分别校验；`--source`、`--source-manifest` 和 `--exiftool` 可用于显式原片/sidecar 导入。v1 只读导入到独立输出目录，原位生成或 Stage 覆盖作者配置会提前拒绝；v2 及以上沿用保留作者字段的原位更新。旧输出 catalog/缓存不会被当作有效正式成品复用，应重建为 v4。日常维护直接样图时无需原片或 ExifTool。
+生成器严格校验 `samples.json` 与每套 `template.json`，仅在文件内容实际发生变化时原子替换目标 `preview.png`。
 
 ### 运行时与部署
 
-生产库条目按 `thumbnailId` 使用受控静态图，不随运行时照片或字段调整重绘；Studio 保存副本保留来源的缩略图标识。Gallery 主预览、照片效果缩略图和 Studio 样片仍通过 v8 管线动态渲染，与库卡片相互独立。旧模板动态卡片生成器及其缓存已退出编译；工具与应用只使用现有 v8 管线。
-
-浏览器等比显示完整卡片画框，按需加载和缓存位图。PNG 格式、尺寸、样图引用与受控相对路径继续校验；库清单允许 `v8/*.png` 子目录并拒绝越界路径。安装包只包含正式库清单及其登记成品与样图，模板定义只来自根 `templates/`；发布清单出现旧路径或未登记预览时明确拒绝。注册表在应用启动时加载，部署后需重启。
+`LibraryThumbnailService` 在加载内置库卡片时直接读取对应模板目录下的 `preview.png` 按需缩放；用户模板读取 `<user-library>/thumbnails/<templateId>.png`；若任一静态图缺失且预览渲染服务可用，可在后台按模板的 `previewSample`（或默认样片）异步兜底补绘。Gallery 主预览、照片效果缩略图和 Studio 样片仍通过同一渲染管线动态渲染。安装包包含 `assets/samples/samples.json`、登记样片以及每套 `templates/<name>/template.json` 与 `preview.png`，打包校验拒绝缺失 `preview.png`、未登记样片及已退役旧路径。
 
 ## 资产更新原则
 

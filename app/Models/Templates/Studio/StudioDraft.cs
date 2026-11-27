@@ -472,8 +472,8 @@ public sealed partial class StudioDraft
         currentRevisions.Description == capturedRevisions.Description ? written.Description : current.Description,
         Tags = currentRevisions.Tags == capturedRevisions.Tags ? written.Tags : current.Tags,
         Category = currentRevisions.Category == capturedRevisions.Category ? written.Category : current.Category,
-        ThumbnailId =
-        currentRevisions.ThumbnailId == capturedRevisions.ThumbnailId ? written.ThumbnailId : current.ThumbnailId,
+        PreviewSample =
+        currentRevisions.PreviewSample == capturedRevisions.PreviewSample ? written.PreviewSample : current.PreviewSample,
         Origin = currentRevisions.Origin == capturedRevisions.Origin ? written.Origin : current.Origin,
     };
 }
@@ -514,7 +514,7 @@ internal sealed record StudioMetadataRevisions
         init;
     }
 
-    public long ThumbnailId
+    public long PreviewSample
     {
         get;
         init;

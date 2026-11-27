@@ -10,7 +10,6 @@ endif()
 if(NOT PARERGON_TEST_SOURCE_DIR OR NOT PARERGON_TEST_BINARY_DIR)
     message(FATAL_ERROR "PARERGON_TEST_SOURCE_DIR and PARERGON_TEST_BINARY_DIR are required.")
 endif()
-include("${PARERGON_TEST_SOURCE_DIR}/cmake/TemplatePreviewCache.cmake")
 
 string(RANDOM LENGTH 12 ALPHABET 0123456789abcdef batch)
 set(test_root "${PARERGON_TEST_BINARY_DIR}/${batch}")
@@ -43,69 +42,36 @@ endfunction()
 
 run_stage("Published application is incomplete")
 set(published_files
-        Parergon.dll Parergon.exe Parergon.deps.json
-        config/defaults.json
-        templates/minimal/template.json assets/fonts/fonts.json
-        assets/logos/logos.json
-        assets/template-previews/library-previews.json
-        tools/exiftool-13.59/win_x64/exiftool.exe
-        tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
+    Parergon.dll Parergon.exe Parergon.deps.json
+    config/defaults.json
+    assets/fonts/fonts.json
+    assets/logos/logos.json
+    assets/samples/samples.json
+    assets/samples/default.png
+    tools/exiftool-13.59/win_x64/exiftool.exe
+    tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
 file(GLOB bundled_entries RELATIVE "${PARERGON_TEST_SOURCE_DIR}"
     "${PARERGON_TEST_SOURCE_DIR}/templates/*/template.json")
 foreach(entry IN LISTS bundled_entries)
-    list(APPEND published_files "${entry}")
+    get_filename_component(template_dir "${entry}" DIRECTORY)
+    list(APPEND published_files "${entry}" "${template_dir}/preview.png")
 endforeach()
 foreach(path IN LISTS published_files ITEMS watermark_renderer.dll watermark_text_measurement.dll)
     get_filename_component(directory "${input}/${path}" DIRECTORY)
     file(MAKE_DIRECTORY "${directory}")
-    file(WRITE "${input}/${path}" "packaging fixture\n")
+    if(path MATCHES "^templates/.*/preview\\.png$")
+        file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/${path}" "${input}/${path}")
+    elseif(path STREQUAL "assets/samples/default.png")
+        file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/samples/default.png" "${input}/${path}")
+    elseif(path STREQUAL "assets/samples/samples.json")
+        file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/samples/samples.json" "${input}/${path}")
+    else()
+        file(WRITE "${input}/${path}" "packaging fixture\n")
+    endif()
 endforeach()
 string(REPLACE ";" "\n" manifest "${published_files};Parergon.runtimeconfig.json")
 file(WRITE "${test_root}/publish.files" "${manifest}\n")
-set(preview_directory "${input}/assets/template-previews")
-parergon_preview_manifest_name("${PARERGON_TEST_SOURCE_DIR}/assets/template-previews" fixture_manifest_name)
-file(READ "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${fixture_manifest_name}" fixture_manifest)
-string(JSON fixture GET "${fixture_manifest}" previews 0)
-string(JSON fixture_file GET "${fixture}" file)
-string(JSON fixture_width GET "${fixture}" size 0)
-string(JSON fixture_height GET "${fixture}" size 1)
-string(JSON fixture_id GET "${fixture}" id)
-foreach(filename IN ITEMS generated.png generated-second.png sample.png)
-    file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${fixture_file}"
-        "${preview_directory}/${filename}")
-endforeach()
-set(sample "{\"file\":\"sample.png\",\"width\":${fixture_width},\"height\":${fixture_height},\"layoutWidth\":3000,\"layoutHeight\":2000,\"metadata\":{\"orientation\":1}}")
-set(first_preview "{\"id\":\"${fixture_id}\",\"file\":\"generated.png\",\"size\":[${fixture_width},${fixture_height}],\"sampleId\":\"sample-1\"}")
-string(JSON second_preview SET "${first_preview}" id "\"second-template\"")
-string(JSON second_preview SET "${second_preview}" file "\"generated-second.png\"")
-set(preview_manifest "{\"version\":4,\"samples\":{\"sample-1\":${sample}},\"previews\":[${first_preview},${second_preview}]}")
-file(WRITE "${preview_directory}/library-previews.json" "${preview_manifest}")
-parergon_preview_output_inventory("${preview_directory}" library_hash library_files)
-if(NOT library_hash OR NOT library_files STREQUAL "generated-second.png;generated.png;sample.png")
-    message(FATAL_ERROR "The only library catalog must resolve and deduplicate its registered samples.")
-endif()
-parergon_preview_output_inventory("${PARERGON_TEST_SOURCE_DIR}/assets/template-previews"
-    source_library_hash source_library_files)
-if(NOT source_library_hash)
-    message(FATAL_ERROR "The source library catalog must match its registered nested PNG dimensions and sample.")
-endif()
-function(check_retired_catalog_names)
-    set(retired_directory "${test_root}/retired-catalog-only")
-    file(MAKE_DIRECTORY "${retired_directory}")
-    foreach(file IN ITEMS generated.png generated-second.png sample.png)
-        file(COPY_FILE "${preview_directory}/${file}" "${retired_directory}/${file}")
-    endforeach()
-    foreach(name IN ITEMS template-previews.json previews.json)
-        file(WRITE "${retired_directory}/${name}" "${preview_manifest}")
-        set(PARERGON_PREVIEW_SOURCE_MAP "${retired_directory}/${name}")
-        parergon_preview_manifest_name("${retired_directory}" selected_manifest)
-        parergon_preview_output_inventory("${retired_directory}" retired_hash retired_files)
-        if(NOT selected_manifest STREQUAL "library-previews.json" OR retired_hash OR retired_files)
-            message(FATAL_ERROR "An obsolete catalog filename must not become a generated-output fallback: ${name}.")
-        endif()
-    endforeach()
-endfunction()
-check_retired_catalog_names()
+
 file(WRITE "${input}/obsolete.dll" "old publication artifact\n")
 file(WRITE "${input}/Parergon.runtimeconfig.json"
     "{\"runtimeOptions\":{\"framework\":{\"name\":\"Microsoft.NETCore.App\",\"version\":\"10.0.0\"}}}")
@@ -115,89 +81,56 @@ run_stage("self-contained .NET publication")
 file(WRITE "${input}/Parergon.runtimeconfig.json"
     "{\"runtimeOptions\":{\"includedFrameworks\":[{\"name\":\"Microsoft.NETCore.App\",\"version\":\"10.0.0\"}]}}")
 file(SHA256 "${input}/Parergon.exe" input_hash)
-# Reject obsolete output schemas and every structural/data-integrity error.
-# Source-map versions 1/2/3 are tested separately below as build inputs.
-foreach(invalid_case IN ITEMS version1 version2 version3 string_version duplicate_id numeric_id missing_size malformed_size wrong_size string_size missing_file unsafe_file absolute_file empty_file missing_sample null_sample samples_array previews_object previews_string unsafe_sample oversize_sample string_sample_size missing_metadata invalid_metadata orientation)
-    set(invalid_manifest "${preview_manifest}")
-    if(invalid_case MATCHES "^version([123])$")
-        string(JSON invalid_manifest SET "${invalid_manifest}" version ${CMAKE_MATCH_1})
-    elseif(invalid_case STREQUAL "string_version")
-        string(JSON invalid_manifest SET "${invalid_manifest}" version "\"4\"")
-    elseif(invalid_case STREQUAL "duplicate_id")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 1 id "\"${fixture_id}\"")
-    elseif(invalid_case STREQUAL "numeric_id")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 id 42)
-    elseif(invalid_case STREQUAL "missing_size")
-        string(JSON invalid_manifest REMOVE "${invalid_manifest}" previews 0 size)
-    elseif(invalid_case STREQUAL "malformed_size")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 size "[${fixture_width}]")
-    elseif(invalid_case STREQUAL "wrong_size")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 size "[1,1]")
-    elseif(invalid_case STREQUAL "string_size")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 size "[\"${fixture_width}\",${fixture_height}]")
-    elseif(invalid_case STREQUAL "missing_file")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 file "\"missing.png\"")
+
+# Validate bundled preview PNG existence & signature.
+set(minimal_preview "${input}/templates/minimal/preview.png")
+file(WRITE "${minimal_preview}" "not a png")
+run_stage("Published template preview is not a valid PNG")
+file(REMOVE "${minimal_preview}")
+run_stage("Published template preview is missing or invalid")
+file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/templates/minimal/preview.png" "${minimal_preview}")
+
+# Validate samples.json schema and sample PNG integrity.
+file(READ "${PARERGON_TEST_SOURCE_DIR}/assets/samples/samples.json" valid_samples_json)
+foreach(invalid_case IN ITEMS version2 missing_default unknown_default unsafe_file not_png empty_samples)
+    set(invalid_samples "${valid_samples_json}")
+    if(invalid_case STREQUAL "version2")
+        string(JSON invalid_samples SET "${invalid_samples}" version 2)
+    elseif(invalid_case STREQUAL "missing_default")
+        string(JSON invalid_samples REMOVE "${invalid_samples}" defaultSample)
+    elseif(invalid_case STREQUAL "unknown_default")
+        string(JSON invalid_samples SET "${invalid_samples}" defaultSample "\"absent\"")
     elseif(invalid_case STREQUAL "unsafe_file")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 file "\"nested/../generated.png\"")
-    elseif(invalid_case STREQUAL "absolute_file")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 file "\"C:/outside.png\"")
-    elseif(invalid_case STREQUAL "empty_file")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 file "\"\"")
-    elseif(invalid_case STREQUAL "missing_sample")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 sampleId "\"missing\"")
-    elseif(invalid_case STREQUAL "null_sample")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews 0 sampleId null)
-    elseif(invalid_case STREQUAL "samples_array")
-        string(JSON invalid_manifest SET "${invalid_manifest}" samples "[]")
-    elseif(invalid_case STREQUAL "previews_object")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews "{\"0\":${first_preview}}")
-    elseif(invalid_case STREQUAL "previews_string")
-        string(JSON invalid_manifest SET "${invalid_manifest}" previews "\"invalid\"")
-    elseif(invalid_case STREQUAL "unsafe_sample")
-        string(JSON invalid_manifest SET "${invalid_manifest}" samples sample-1 file "\"../sample.png\"")
-    elseif(invalid_case STREQUAL "oversize_sample")
-        string(JSON invalid_manifest SET "${invalid_manifest}" samples sample-1 width 1537)
-    elseif(invalid_case STREQUAL "string_sample_size")
-        string(JSON invalid_manifest SET "${invalid_manifest}" samples sample-1 width "\"${fixture_width}\"")
-    elseif(invalid_case STREQUAL "missing_metadata")
-        string(JSON invalid_manifest REMOVE "${invalid_manifest}" samples sample-1 metadata)
-    elseif(invalid_case STREQUAL "invalid_metadata")
-        string(JSON invalid_manifest SET "${invalid_manifest}" samples sample-1 metadata "\"invalid\"")
+        string(JSON invalid_samples SET "${invalid_samples}" samples default file "\"../default.png\"")
+    elseif(invalid_case STREQUAL "not_png")
+        string(JSON invalid_samples SET "${invalid_samples}" samples default file "\"default.jpg\"")
     else()
-        string(JSON invalid_manifest SET "${invalid_manifest}" samples sample-1 metadata orientation 6)
+        string(JSON invalid_samples SET "${invalid_samples}" samples "{}")
     endif()
-    file(WRITE "${preview_directory}/library-previews.json" "${invalid_manifest}")
-    parergon_preview_output_inventory("${preview_directory}" invalid_hash invalid_files)
-    if(invalid_hash OR invalid_files)
-        message(FATAL_ERROR "Invalid catalog ${invalid_case} was accepted by the cache inventory.")
-    endif()
-    run_stage("Published library previews are incomplete or invalid")
+    file(WRITE "${input}/assets/samples/samples.json" "${invalid_samples}")
+    run_stage("Sample manifest|Invalid sample PNG")
 endforeach()
-file(WRITE "${preview_directory}/library-previews.json" "${preview_manifest}")
-foreach(file IN ITEMS sample.png generated.png)
-    file(APPEND "${preview_directory}/${file}" "corrupt PNG bytes")
-    run_stage("Published library previews are incomplete or invalid")
-    file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${fixture_file}"
-        "${preview_directory}/${file}")
-endforeach()
+file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/samples/samples.json" "${input}/assets/samples/samples.json")
+
+file(WRITE "${input}/assets/samples/default.png" "corrupt png")
+run_stage("Published sample is not a valid PNG")
+file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/samples/default.png" "${input}/assets/samples/default.png")
+
 set(incomplete_manifest_files ${published_files} Parergon.runtimeconfig.json)
-list(REMOVE_ITEM incomplete_manifest_files assets/template-previews/library-previews.json)
+list(REMOVE_ITEM incomplete_manifest_files assets/samples/samples.json)
 string(REPLACE ";" "\n" incomplete_manifest "${incomplete_manifest_files}")
 file(WRITE "${test_root}/publish.files" "${incomplete_manifest}\n")
 run_stage("The current publish manifest does not include")
 file(WRITE "${test_root}/publish.files" "${manifest}\n")
 
-# Both current and Windows-style manifest paths must reject retired template
-# directories even when stale files remain in an incremental publication.
+# Retired template directories and legacy template-previews must be rejected.
 foreach(retired_path IN ITEMS
         "templates-v8/classic_camera/template.json"
         "fixtures/legacy_templates/minimal/template.json"
         "templates-v8\\classic_camera\\template.json"
         "fixtures\\legacy_templates\\minimal\\template.json"
-        "assets/template-previews/template-previews.json"
-        "assets/template-previews/previews.json"
-        "assets/template-previews/classic_camera.png"
-        "assets\\template-previews\\overlay_frame.png")
+        "assets/template-previews/library-previews.json"
+        "assets\\template-previews\\sample.png")
     string(REPLACE "\\" "/" normalized_retired_path "${retired_path}")
     get_filename_component(retired_parent "${input}/${normalized_retired_path}" DIRECTORY)
     file(MAKE_DIRECTORY "${retired_parent}")
@@ -205,296 +138,32 @@ foreach(retired_path IN ITEMS
     file(WRITE "${test_root}/publish.files" "${manifest}\n${retired_path}\n")
     run_stage("The publication contains retired template data")
 endforeach()
-file(WRITE "${input}/assets/template-previews/unregistered.png" "stale unregistered card")
-file(WRITE "${test_root}/publish.files" "${manifest}\nassets/template-previews/unregistered.png\n")
-run_stage("The publication contains an unregistered template preview asset")
-file(WRITE "${test_root}/publish.files" "${manifest}\n")
-run_stage("")
 
-# Inputs are content-addressed: relocating a checkout keeps the fingerprint,
-# while replacing either a mapped image or its metadata invalidates the batch.
-foreach(location IN ITEMS first relocated)
-    set(fingerprint_root "${test_root}/fingerprints/${location}")
-    foreach(group IN ITEMS config templates fonts logos runtime scripts inputs)
-        file(MAKE_DIRECTORY "${fingerprint_root}/${group}")
-    endforeach()
-    file(WRITE "${fingerprint_root}/config/defaults.json" "{}")
-    file(WRITE "${fingerprint_root}/templates/template.json" "{}")
-    foreach(group IN ITEMS fonts logos)
-        file(WRITE "${fingerprint_root}/${group}/resource.txt" "resource")
-    endforeach()
-    file(WRITE "${fingerprint_root}/runtime/app.dll" "managed")
-    file(WRITE "${fingerprint_root}/scripts/generation.cmake" "# generation")
-    file(WRITE "${fingerprint_root}/inputs/common.png" "common photo")
-    file(WRITE "${fingerprint_root}/inputs/common.json" "common metadata")
-    file(WRITE "${fingerprint_root}/inputs/mapped.jpg" "mapped photo")
-    file(WRITE "${fingerprint_root}/inputs/mapped.json" "mapped metadata")
-    file(WRITE "${fingerprint_root}/inputs/renderer.dll" "renderer")
-    file(WRITE "${fingerprint_root}/inputs/text.dll" "text")
-    file(WRITE "${fingerprint_root}/inputs/sources.json"
-        "{\"version\":1,\"templates\":{\"first\":{\"file\":\"mapped.jpg\",\"manifest\":\"mapped.json\"},\"second\":null}}")
-    # The normal assets subtree is kept separate from build inputs.
-    file(MAKE_DIRECTORY "${fingerprint_root}/assets")
-    foreach(group IN ITEMS fonts logos)
-        file(COPY "${fingerprint_root}/${group}" DESTINATION "${fingerprint_root}/assets")
-    endforeach()
-    set(PARERGON_PREVIEW_RUNTIME_IDENTIFIER win-x64)
-    set(PARERGON_PREVIEW_REPOSITORY "${fingerprint_root}")
-    set(PARERGON_PREVIEW_TEMPLATES_DIR "${fingerprint_root}/templates")
-    set(PARERGON_PREVIEW_MANAGED_DIR "${fingerprint_root}/runtime")
-    set(PARERGON_PREVIEW_SCRIPTS_DIR "${fingerprint_root}/scripts")
-    set(PARERGON_PREVIEW_SOURCE "${fingerprint_root}/inputs/common.png")
-    set(PARERGON_PREVIEW_SOURCE_MANIFEST "${fingerprint_root}/inputs/common.json")
-    set(PARERGON_PREVIEW_SOURCE_MAP "${fingerprint_root}/inputs/sources.json")
-    set(PARERGON_PREVIEW_RENDERER "${fingerprint_root}/inputs/renderer.dll")
-    set(PARERGON_PREVIEW_TEXT_MEASUREMENT "${fingerprint_root}/inputs/text.dll")
-    parergon_preview_input_hash("fingerprint_${location}")
-endforeach()
-if(NOT fingerprint_first STREQUAL fingerprint_relocated)
-    message(FATAL_ERROR "Absolute checkout paths leaked into preview input fingerprints.")
-endif()
-file(APPEND "${fingerprint_root}/inputs/mapped.jpg" "new pixels")
-parergon_preview_input_hash(changed_image_hash)
-if(changed_image_hash STREQUAL fingerprint_relocated)
-    message(FATAL_ERROR "Changing a mapped photo must invalidate generated previews.")
-endif()
-file(APPEND "${fingerprint_root}/inputs/mapped.json" "new metadata")
-parergon_preview_input_hash(changed_metadata_hash)
-if(changed_metadata_hash STREQUAL changed_image_hash)
-    message(FATAL_ERROR "Changing mapped metadata must invalidate generated previews.")
-endif()
-# Version 2 can use only a photo catalog, even when a reused CMake cache still
-# points at a deleted legacy master photo or metadata snapshot.
-file(WRITE "${fingerprint_root}/inputs/unused.jpg" "unused photo")
-file(WRITE "${fingerprint_root}/inputs/sources.json"
-    "{\"version\":2,\"defaultImage\":\"riverside\",\"images\":{\"riverside\":{\"file\":\"mapped.jpg\"},\"unused\":{\"file\":\"unused.jpg\"}},\"templates\":{\"first\":\"riverside\",\"second\":null}}")
-set(PARERGON_PREVIEW_SOURCE "${fingerprint_root}/no-longer-present.png")
-set(PARERGON_PREVIEW_SOURCE_MANIFEST "${fingerprint_root}/no-longer-present.json")
-file(MAKE_DIRECTORY "${fingerprint_root}/exiftool/exiftool_files/lib")
-file(WRITE "${fingerprint_root}/exiftool/exiftool.exe" "exiftool")
-file(WRITE "${fingerprint_root}/exiftool/exiftool_files/lib/Image.pm" "metadata decoder")
-set(PARERGON_PREVIEW_EXIFTOOL "${fingerprint_root}/exiftool/exiftool.exe")
-parergon_preview_input_hash(catalog_hash)
-file(APPEND "${fingerprint_root}/inputs/unused.jpg" "unused update")
-parergon_preview_input_hash(unused_image_hash)
-if(NOT catalog_hash STREQUAL unused_image_hash)
-    message(FATAL_ERROR "Unused catalog image contents must not invalidate previews.")
-endif()
-file(APPEND "${fingerprint_root}/inputs/mapped.jpg" "selected update")
-parergon_preview_input_hash(selected_image_hash)
-if(selected_image_hash STREQUAL catalog_hash)
-    message(FATAL_ERROR "A selected version 2 photo must invalidate previews.")
-endif()
-file(APPEND "${fingerprint_root}/exiftool/exiftool_files/lib/Image.pm" "decoder update")
-parergon_preview_input_hash(exiftool_hash)
-if(exiftool_hash STREQUAL selected_image_hash)
-    message(FATAL_ERROR "Changing the ExifTool package must invalidate previews.")
-endif()
-file(READ "${fingerprint_root}/inputs/sources.json" source_catalog)
-string(JSON source_catalog SET "${source_catalog}" images riverside manifest "\"mapped.json\"")
-file(WRITE "${fingerprint_root}/inputs/sources.json" "${source_catalog}")
-parergon_preview_input_hash(catalog_snapshot_hash)
-file(APPEND "${fingerprint_root}/inputs/mapped.json" "snapshot update")
-parergon_preview_input_hash(catalog_changed_snapshot_hash)
-if(catalog_snapshot_hash STREQUAL catalog_changed_snapshot_hash)
-    message(FATAL_ERROR "An optional version 2 metadata snapshot must invalidate previews.")
-endif()
-# A unified catalog contains both inputs and generated records. Updating only
-# generated data must not cause the next build to regenerate the same batch.
-string(JSON unified_catalog SET "${source_catalog}" version 3)
-string(JSON unified_catalog SET "${unified_catalog}" samples "{}")
-string(JSON unified_catalog SET "${unified_catalog}" previews "[]")
-file(WRITE "${fingerprint_root}/inputs/sources.json" "${unified_catalog}")
-parergon_preview_input_hash(unified_input_hash)
-string(JSON unified_catalog SET "${unified_catalog}" samples sample-1 "{\"file\":\"sample.png\"}")
-string(JSON unified_catalog SET "${unified_catalog}" previews "[{\"id\":\"generated\"}]")
-file(WRITE "${fingerprint_root}/inputs/sources.json" "${unified_catalog}")
-parergon_preview_input_hash(unified_generated_hash)
-if(NOT unified_input_hash STREQUAL unified_generated_hash)
-    message(FATAL_ERROR "Generated records in the unified catalog must not invalidate preview inputs.")
-endif()
-string(JSON unified_catalog SET "${unified_catalog}" templates first "\"unused\"")
-file(WRITE "${fingerprint_root}/inputs/sources.json" "${unified_catalog}")
-parergon_preview_input_hash(unified_assignment_hash)
-if(unified_input_hash STREQUAL unified_assignment_hash)
-    message(FATAL_ERROR "Changing a unified catalog assignment must invalidate preview inputs.")
-endif()
-string(JSON unified_catalog SET "${unified_catalog}" description "\"Updated photo catalog note\"")
-file(WRITE "${fingerprint_root}/inputs/sources.json" "${unified_catalog}")
-parergon_preview_input_hash(unified_note_hash)
-if(unified_assignment_hash STREQUAL unified_note_hash)
-    message(FATAL_ERROR "Changing a unified catalog extension must invalidate previews before staging.")
-endif()
+file(WRITE "${input}/assets/samples/unregistered.png" "stale unregistered sample")
+file(WRITE "${test_root}/publish.files" "${manifest}\nassets/samples/unregistered.png\n")
+run_stage("The publication contains an unregistered sample asset")
+file(WRITE "${test_root}/publish.files" "${manifest}\n")
+
 run_stage("")
 file(READ "${work}/last-stage.txt" first_stage)
 foreach(path IN ITEMS LICENSE THIRD_PARTY_NOTICES.md
         config/defaults.json
         licenses/third_party/freetype-2.13.3/docs/FTL.TXT
         licenses/app/Assets/Fonts/Inter/LICENSE.txt
-        assets/template-previews/generated.png
-        assets/template-previews/generated-second.png
-        assets/template-previews/sample.png
-        assets/template-previews/library-previews.json
+        assets/samples/samples.json
+        assets/samples/default.png
+        templates/minimal/template.json
+        templates/minimal/preview.png
+        templates/blur_frame/template.json
+        templates/blur_frame/preview.png
         tools/exiftool-13.59/win_x64/exiftool.exe)
     if(NOT EXISTS "${first_stage}/${path}")
         message(FATAL_ERROR "Required staged file is missing: ${path}")
     endif()
 endforeach()
-if(EXISTS "${first_stage}/obsolete.dll")
-    message(FATAL_ERROR "An obsolete file absent from the current manifest entered the installer.")
+if(EXISTS "${first_stage}/obsolete.dll" OR EXISTS "${first_stage}/assets/samples/unregistered.png")
+    message(FATAL_ERROR "An obsolete or unregistered file entered the installer.")
 endif()
-foreach(path IN ITEMS assets/template-previews/template-previews.json assets/template-previews/previews.json
-        assets/template-previews/classic_camera.png assets/template-previews/overlay_frame.png
-        assets/template-previews/unregistered.png)
-    if(EXISTS "${first_stage}/${path}")
-        message(FATAL_ERROR "Retired or unregistered preview data entered the fresh stage: ${path}.")
-    endif()
-endforeach()
-parergon_preview_output_inventory("${preview_directory}" shared_hash shared_files)
-list(LENGTH shared_files shared_file_count)
-if(NOT shared_hash OR NOT shared_file_count EQUAL 3)
-    message(FATAL_ERROR "Consistent shared samples were not deduplicated in the preview inventory.")
-endif()
-# The same normalized pixels may carry distinct per-template metadata and layout intent.
-string(JSON second_sample SET "${sample}" layoutWidth 4000)
-string(JSON second_sample SET "${second_sample}" metadata cameraModel "\"Another camera\"")
-string(JSON distinct_manifest SET "${preview_manifest}" samples sample-2 "${second_sample}")
-string(JSON distinct_manifest SET "${distinct_manifest}" previews 1 sampleId "\"sample-2\"")
-file(WRITE "${preview_directory}/library-previews.json" "${distinct_manifest}")
-parergon_preview_output_inventory("${preview_directory}" distinct_hash distinct_files)
-if(NOT distinct_hash OR NOT distinct_files STREQUAL shared_files)
-    message(FATAL_ERROR "Distinct v4 sample records must share PNGs without losing their metadata or layout intent.")
-endif()
-run_stage("")
-file(WRITE "${preview_directory}/library-previews.json" "${preview_manifest}")
-
-function(check_existing_preview_build)
-    set(PARERGON_PREVIEW_TEMPLATES_DIR "${test_root}/existing-templates")
-    set(PARERGON_PREVIEW_SOURCE_MAP "${preview_directory}/library-previews.json")
-    set(PARERGON_PREVIEW_SOURCE "${test_root}/missing-original.jpg")
-    set(PARERGON_PREVIEW_EXIFTOOL "${test_root}/missing-exiftool.exe")
-    parergon_preview_uses_registered_samples(uses_registered_samples)
-    if(NOT uses_registered_samples)
-        message(FATAL_ERROR "A direct sample catalog must skip original-photo metadata loading, including forced regeneration.")
-    endif()
-    foreach(name IN ITEMS first second)
-        file(MAKE_DIRECTORY "${PARERGON_PREVIEW_TEMPLATES_DIR}/${name}")
-    endforeach()
-    file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/first/template.json"
-        "{\"formatVersion\":9,\"id\":\"builtin.first\",\"thumbnailId\":\"${fixture_id}\"}")
-    file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/second/template.json"
-        "{\"formatVersion\":9,\"id\":\"builtin.second\",\"thumbnailId\":\"second-template\"}")
-    parergon_preview_ready_inventory("${preview_directory}" ready_hash ready_files)
-    if(NOT ready_hash OR NOT ready_files STREQUAL shared_files)
-        message(FATAL_ERROR "Existing PNG assets must satisfy all expected template ids.")
-    endif()
-
-    # Local file ranges preserve binary bytes, including NULs, in truncated fixtures.
-    set(fixture_path "${PARERGON_TEST_SOURCE_DIR}/assets/template-previews/${fixture_file}")
-    string(REPLACE "%" "%25" fixture_url_path "${fixture_path}")
-    string(REPLACE " " "%20" fixture_url_path "${fixture_url_path}")
-    string(REPLACE "#" "%23" fixture_url_path "${fixture_url_path}")
-    if(CMAKE_HOST_WIN32)
-        set(fixture_url "file:///${fixture_url_path}")
-    else()
-        set(fixture_url "file://${fixture_url_path}")
-    endif()
-    file(SIZE "${fixture_path}" fixture_size)
-    math(EXPR without_iend_last "${fixture_size} - 13")
-    foreach(last_byte IN ITEMS 23 ${without_iend_last})
-        file(DOWNLOAD "${fixture_url}" "${preview_directory}/generated.png"
-            RANGE_START 0 RANGE_END ${last_byte} STATUS copy_status)
-        list(GET copy_status 0 copy_result)
-        if(NOT copy_result EQUAL 0)
-            message(FATAL_ERROR "Could not create a truncated PNG fixture: ${copy_status}")
-        endif()
-        parergon_preview_ready_inventory("${preview_directory}" truncated_hash truncated_files)
-        if(truncated_hash)
-            message(FATAL_ERROR "A truncated PNG ending at byte ${last_byte} must not be reused.")
-        endif()
-        run_stage("Published library previews are incomplete or invalid")
-        file(COPY_FILE "${fixture_path}" "${preview_directory}/generated.png")
-    endforeach()
-    parergon_preview_asset_hash(asset_hash)
-    set(PARERGON_PREVIEW_SOURCE "")
-    set(PARERGON_PREVIEW_EXIFTOOL "")
-    parergon_preview_asset_hash(no_original_hash)
-    if(NOT asset_hash STREQUAL no_original_hash)
-        message(FATAL_ERROR "Direct sample catalogs must not depend on an original photo or ExifTool.")
-    endif()
-    file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/first/template.json" "{\"formatVersion\":9,\"id\":\"builtin.first\",\"thumbnailId\":\"${fixture_id}\",\"description\":\"changed template\"}")
-    parergon_preview_asset_hash(changed_template_hash)
-    if(NOT asset_hash STREQUAL changed_template_hash)
-        message(FATAL_ERROR "Template content changes must not regenerate existing example images.")
-    endif()
-    set(preview_config "${test_root}/existing-preview-config.cmake")
-    file(WRITE "${preview_config}"
-        "set(PARERGON_PREVIEW_SOURCE_MAP [==[${PARERGON_PREVIEW_SOURCE_MAP}]==])\n"
-        "set(PARERGON_PREVIEW_TEMPLATES_DIR [==[${PARERGON_PREVIEW_TEMPLATES_DIR}]==])\n"
-        "set(PARERGON_PREVIEW_SOURCE [==[${PARERGON_PREVIEW_SOURCE}]==])\n"
-        "set(PARERGON_PREVIEW_EXIFTOOL [==[${PARERGON_PREVIEW_EXIFTOOL}]==])\n"
-        "set(PARERGON_PREVIEW_CACHE_ROOT [==[${test_root}/empty-preview-cache]==])\n"
-        "set(PARERGON_PREVIEW_SCRIPTS_DIR [==[${PARERGON_TEST_SOURCE_DIR}/cmake]==])\n")
-    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${preview_config}"
-        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/GenerateTemplatePreviews.cmake"
-        RESULT_VARIABLE existing_result OUTPUT_VARIABLE existing_output ERROR_VARIABLE existing_error)
-    if(NOT existing_result STREQUAL "0" OR NOT existing_output MATCHES "Using existing template previews")
-        message(FATAL_ERROR "Complete existing previews must skip the renderer and missing originals/ExifTool: ${existing_output}${existing_error}")
-    endif()
-    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${preview_config}"
-        "-DPARERGON_PREVIEW_DESTINATION=${test_root}/existing-preview-stage"
-        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/StageTemplatePreviews.cmake"
-        RESULT_VARIABLE existing_stage_result OUTPUT_VARIABLE existing_stage_output ERROR_VARIABLE existing_stage_error)
-    if(NOT existing_stage_result STREQUAL "0"
-            OR NOT EXISTS "${test_root}/existing-preview-stage/library-previews.json"
-            OR EXISTS "${test_root}/existing-preview-stage/template-previews.json")
-        message(FATAL_ERROR "Complete source assets must stage without a generated cache: ${existing_stage_output}${existing_stage_error}")
-    endif()
-
-    # A completed batch can fill a source directory that still lacks one PNG.
-    # Repeated builds reuse it without needing the original photo or renderer.
-    set(incomplete_directory "${test_root}/incomplete-previews")
-    file(MAKE_DIRECTORY "${incomplete_directory}")
-    foreach(path IN ITEMS library-previews.json generated.png sample.png)
-        file(COPY_FILE "${preview_directory}/${path}" "${incomplete_directory}/${path}")
-    endforeach()
-    set(PARERGON_PREVIEW_SOURCE_MAP "${incomplete_directory}/library-previews.json")
-    set(PARERGON_PREVIEW_CACHE_ROOT "${test_root}/empty-preview-cache")
-    parergon_preview_asset_hash(incomplete_input)
-    set(completed_batch "${incomplete_input}-123456789abc")
-    file(MAKE_DIRECTORY "${PARERGON_PREVIEW_CACHE_ROOT}/${completed_batch}")
-    foreach(path IN LISTS shared_files ITEMS library-previews.json)
-        file(COPY_FILE "${preview_directory}/${path}" "${PARERGON_PREVIEW_CACHE_ROOT}/${completed_batch}/${path}")
-    endforeach()
-    parergon_preview_output_inventory("${PARERGON_PREVIEW_CACHE_ROOT}/${completed_batch}" completed_hash completed_files)
-    file(WRITE "${PARERGON_PREVIEW_CACHE_ROOT}/state.json"
-        "{\"version\":1,\"inputHash\":\"${incomplete_input}\",\"cachedDirectory\":\"${completed_batch}\",\"outputHash\":\"${completed_hash}\"}")
-    file(APPEND "${preview_config}"
-        "set(PARERGON_PREVIEW_SOURCE_MAP [==[${PARERGON_PREVIEW_SOURCE_MAP}]==])\n")
-    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${preview_config}"
-        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/GenerateTemplatePreviews.cmake"
-        RESULT_VARIABLE cached_result OUTPUT_VARIABLE cached_output ERROR_VARIABLE cached_error)
-    if(NOT cached_result STREQUAL "0" OR NOT cached_output MATCHES "Template previews are up to date")
-        message(FATAL_ERROR "A completed cache must fill missing source PNGs without rendering again: ${cached_output}${cached_error}")
-    endif()
-    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_CONFIG=${preview_config}"
-        "-DPARERGON_PREVIEW_DESTINATION=${test_root}/cached-preview-stage"
-        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/StageTemplatePreviews.cmake"
-        RESULT_VARIABLE cached_stage_result OUTPUT_VARIABLE cached_stage_output ERROR_VARIABLE cached_stage_error)
-    if(NOT cached_stage_result STREQUAL "0" OR NOT EXISTS "${test_root}/cached-preview-stage/generated-second.png"
-            OR NOT EXISTS "${test_root}/cached-preview-stage/library-previews.json"
-            OR EXISTS "${test_root}/cached-preview-stage/template-previews.json")
-        message(FATAL_ERROR "A completed cache must stage all expected images: ${cached_stage_output}${cached_stage_error}")
-    endif()
-    file(MAKE_DIRECTORY "${PARERGON_PREVIEW_TEMPLATES_DIR}/new")
-    file(WRITE "${PARERGON_PREVIEW_TEMPLATES_DIR}/new/template.json"
-        "{\"formatVersion\":9,\"id\":\"builtin.new\",\"thumbnailId\":\"new-template\"}")
-    parergon_preview_ready_inventory("${preview_directory}" incomplete_hash incomplete_files)
-    if(incomplete_hash)
-        message(FATAL_ERROR "A new template without a preview must require generation.")
-    endif()
-endfunction()
-check_existing_preview_build()
 
 file(WRITE "${first_stage}/Parergon.exe" "simulate signing the staging copy\n")
 file(WRITE "${first_stage}/previous-batch-only.txt" "must not leak into another stage\n")
@@ -508,8 +177,6 @@ if(first_stage STREQUAL second_stage OR EXISTS "${second_stage}/previous-batch-o
 endif()
 
 if(CMAKE_HOST_WIN32)
-    # With no signing credentials, packaging must reach the compiler using the
-    # fixed installer name. CMake stands in for ISCC and rejects its arguments.
     file(APPEND "${config}"
         "set(PARERGON_PACKAGE_ISCC [==[${CMAKE_COMMAND}]==])\n")
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env
@@ -523,6 +190,7 @@ if(CMAKE_HOST_WIN32)
         message(FATAL_ERROR "Packaging without signing credentials did not reach ISCC: ${signing_output}${signing_error}")
     endif()
 endif()
+
 execute_process(COMMAND "${CMAKE_COMMAND}"
     "-DPARERGON_TEST_SOURCE_DIR=${PARERGON_TEST_SOURCE_DIR}"
     "-DPARERGON_TEST_BINARY_DIR=${test_root}"
@@ -543,7 +211,6 @@ function(check_macos_exiftool_stage)
     foreach(path IN ITEMS Parergon libwatermark_renderer.dylib libwatermark_text_measurement.dylib)
         file(WRITE "${input}/${path}" "macOS packaging fixture\n")
     endforeach()
-    # A macOS publication must contain both the script and its portable modules.
     set(exiftool_files
         tools/exiftool-13.59/perl/exiftool.pl
         tools/exiftool-13.59/perl/lib/Image/ExifTool.pm
@@ -590,4 +257,4 @@ endif()
 if(CMAKE_HOST_APPLE)
     include("${CMAKE_CURRENT_LIST_DIR}/MacOSBundleTests.cmake")
 endif()
-message(STATUS "Package staging checks passed: incomplete input, self-contained runtime, licenses, single v4 catalog, registered library cards and shared sample integrity, existing preview reuse, expected template coverage, retired-schema rejection, internal fingerprints, obsolete files, isolation, macOS ExifTool deployment and optional signing.")
+message(STATUS "Package staging checks passed: incomplete input, self-contained runtime, licenses, samples.json & self-contained template preview validation, retired-data rejection, isolation, macOS ExifTool deployment and optional signing.")

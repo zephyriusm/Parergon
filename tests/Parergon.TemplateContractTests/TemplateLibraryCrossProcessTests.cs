@@ -89,7 +89,7 @@ public sealed class TemplateLibraryCrossProcessTests : IDisposable
         var snapshot = serializer.CreateSnapshot(
             serializer.DeserializeStoredDefinition(example.RootElement.GetProperty("definition").GetRawText()));
         return await repository.CreateAsync(
-            new TemplateEntryMetadata { Name = "Original", ThumbnailId = "preview.classic" }, snapshot, token);
+            new TemplateEntryMetadata { Name = "Original", PreviewSample = "default" }, snapshot, token);
     }
 
     private Worker StartWorker(string templateId, string role, string mode)

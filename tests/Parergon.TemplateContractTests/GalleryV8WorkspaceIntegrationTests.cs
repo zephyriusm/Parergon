@@ -34,7 +34,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
         {
             // Keep the seven-design routing matrix within a bounded pixel budget.
             // Original-size JPEG/PNG and EXIF remain covered by the photo tests below.
-            var sample = new TemplatePreviewRegistry().TryGetSample("v8.classic-camera");
+            var sample = new SamplePhotoRegistry().DefaultSample;
             Assert.NotNull(sample);
             using var fixture = new Fixture(new SampleMetadataSource(sample.Registration.Metadata));
             await fixture.InitializeAsync(sample.FilePath);
@@ -103,7 +103,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             var second = fixture.Session.Images.Single(photo =>
                 photo.Format == Parergon.App.Models.Images.ImageFileFormat.Png);
             var published =
-                fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
+                fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera");
             fixture.Gallery.SelectedTemplate = published;
             Assert.All(fixture.Session.Images, photo => Assert.NotNull(photo.WatermarkInstance));
             foreach (var photo in fixture.Session.Images)
@@ -239,7 +239,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             using var fixture = new Fixture();
             await fixture.InitializeAsync("DSC_0411-3.jpg");
             var builtIn = fixture.Gallery.LibraryEntries
-                .Single(entry => entry.TemplateId == "builtin.classic-camera-v8").Document;
+                .Single(entry => entry.TemplateId == "builtin.classic-camera").Document;
             var created = await fixture.Repository.CreateAsync(
                 TemplateEntryMetadata.FromDocument(builtIn) with { Name = "Temporary published design" },
                 builtIn.CurrentRevision.Snapshot, TestContext.Current.CancellationToken);
@@ -276,7 +276,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             using var fixture = new Fixture();
             await fixture.InitializeAsync("DSC_0411-3.jpg");
             fixture.Gallery.SelectedTemplate =
-                fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera-v8");
+                fixture.Gallery.LibraryEntries.Single(entry => entry.TemplateId == "builtin.classic-camera");
             Assert.False(fixture.Gallery.HasError, fixture.Gallery.Error);
             await fixture.WaitForPreviewAsync();
             fixture.Workspace.ShowStudioCommand.Execute(null);

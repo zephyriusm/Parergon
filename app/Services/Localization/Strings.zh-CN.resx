@@ -121,7 +121,7 @@
   <data name="Template_NoPresets" xml:space="preserve"><value>没有可用的预设模板。</value></data>
   <data name="Template_Minimal" xml:space="preserve"><value>简约</value></data>
   <data name="Template_ClassicCamera" xml:space="preserve"><value>经典相机</value></data>
-  <data name="Template_BuryFrame" xml:space="preserve"><value>模糊边框</value></data>
+  <data name="Template_BlurFrame" xml:space="preserve"><value>模糊边框</value></data>
   <data name="Template_OverlayFrame" xml:space="preserve"><value>层叠边框</value></data>
   <data name="Template_ImpressionFrame" xml:space="preserve"><value>印象边框</value></data>
   <data name="Template_CardFrame" xml:space="preserve"><value>卡片边框</value></data>
@@ -939,7 +939,7 @@
   <data name="StudioProp_TextStyle" xml:space="preserve"><value>文字样式</value></data>
   <data name="StudioProp_TextStyles" xml:space="preserve"><value>共享文字样式</value></data>
   <data name="StudioProp_Thickness" xml:space="preserve"><value>厚度</value></data>
-  <data name="StudioProp_ThumbnailId" xml:space="preserve"><value>缩略图</value></data>
+  <data name="StudioProp_PreviewSample" xml:space="preserve"><value>预览样片</value></data>
   <data name="StudioProp_Tint" xml:space="preserve"><value>着色</value></data>
   <data name="StudioProp_Top" xml:space="preserve"><value>上</value></data>
   <data name="StudioProp_Unit" xml:space="preserve"><value>单位</value></data>

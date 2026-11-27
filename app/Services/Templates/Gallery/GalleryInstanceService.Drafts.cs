@@ -50,7 +50,7 @@ public sealed partial class GalleryInstanceService
             Description   = metadata.Description,
             Tags          = metadata.Tags,
             Category      = metadata.Category,
-            ThumbnailId   = metadata.ThumbnailId,
+            PreviewSample = metadata.PreviewSample,
             Origin        = metadata.Origin,
             Source        = TemplateSourceKind.User,
             EntryVersion  = 1,

@@ -30,13 +30,19 @@ public sealed class StudioSamplePhotoTests
             Assert.True(workspace.IsPreviewSample);
             Assert.Equal("Sample photo · Sony ILCE-7M4", workspace.PreviewPhotoName);
             var metadata = Assert.IsType<ImageMetadataOverride>(previews.Metadata);
+            Assert.Equal("SONY", metadata.CameraMake);
             Assert.Equal("ILCE-7M4", metadata.CameraModel);
             Assert.Equal("24-70mm F2.8 DG DN | Art 019", metadata.LensModel);
             Assert.Equal(70, metadata.FocalLengthMillimeters);
-            Assert.Equal(2.8, metadata.Aperture);
-            Assert.Equal(0.1m, metadata.ShutterSpeedSeconds);
-            Assert.Equal(50, metadata.Iso);
-            Assert.Equal(new DateTime(2026, 1, 5, 20, 8, 23), metadata.DateTimeOriginal);
+            Assert.Equal(14, metadata.Aperture);
+            Assert.Equal(0.004m, metadata.ShutterSpeedSeconds);
+            Assert.Equal(100, metadata.Iso);
+            Assert.Equal(new DateTime(2025, 5, 4, 17, 13, 13), metadata.DateTimeOriginal);
+            var applied = metadata.ApplyTo(new ImageMetadata());
+            Assert.Equal(105, applied.FocalLength35Millimeters);
+            Assert.Null(applied.GpsLatitude);
+            Assert.Null(applied.GpsLongitude);
+            Assert.Null(applied.Artist);
             var policy = Assert.IsType<FallbackTextPolicy>(previews.Snapshot!.Definition.Formatting.OnMissing);
             Assert.Equal("NULL", policy.Text);
             // The placeholder is a preview aid only: the draft keeps its own policy.

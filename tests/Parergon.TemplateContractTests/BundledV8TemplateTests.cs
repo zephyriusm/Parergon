@@ -19,12 +19,12 @@ public sealed class BundledV8TemplateTests : IDisposable
     public async Task Formal_template_loads_as_a_deterministic_detached_v8_revision_without_creating_the_user_store()
     {
         var catalog = CreateCatalog();
-        var first   = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
+        var first   = await catalog.LoadAsync("builtin.classic-camera", TestContext.Current.CancellationToken);
         var second  = await catalog.LoadAsync(first.TemplateId, TestContext.Current.CancellationToken);
         Assert.Equal(TemplateSourceKind.BuiltIn, first.Source);
         Assert.Equal(9, first.CurrentRevision.Snapshot.Definition.FormatVersion);
         Assert.Equal(1, first.CurrentRevision.ContentRevision);
-        Assert.Equal("v8.classic-camera", first.ThumbnailId);
+        Assert.Null(first.PreviewSample);
         Assert.Equal(_serializer.Serialize(first), _serializer.Serialize(second));
         Assert.NotSame(first.CurrentRevision.Snapshot.Definition, second.CurrentRevision.Snapshot.Definition);
         Assert.Empty(new TemplateDocumentValidator().Validate(first));
@@ -39,7 +39,7 @@ public sealed class BundledV8TemplateTests : IDisposable
     public async Task Builtin_is_read_only_and_save_as_publishes_an_independent_user_revision()
     {
         var catalog  = CreateCatalog();
-        var builtin  = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
+        var builtin  = await catalog.LoadAsync("builtin.classic-camera", TestContext.Current.CancellationToken);
         var metadata = TemplateEntryMetadata.FromDocument(builtin);
         await Assert.ThrowsAsync<InvalidOperationException>(() => catalog.SaveAsync(builtin.TemplateId,
             builtin.EntryVersion,
@@ -75,7 +75,7 @@ public sealed class BundledV8TemplateTests : IDisposable
     public async Task A_user_file_cannot_impersonate_or_shadow_a_bundled_identity()
     {
         var catalog = CreateCatalog();
-        var builtin = await catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken);
+        var builtin = await catalog.LoadAsync("builtin.classic-camera", TestContext.Current.CancellationToken);
         Directory.CreateDirectory(UserDirectory);
         var forged = builtin with { Name = "An attempted shadow" };
         await File.WriteAllTextAsync(Path.Combine(UserDirectory, builtin.TemplateId + ".json"),
@@ -98,7 +98,7 @@ public sealed class BundledV8TemplateTests : IDisposable
         Assert.Equal(2, entries.Count);
         Assert.All(entries, result => Assert.IsType<JsonException>(result.Error));
         await Assert.ThrowsAsync<JsonException>(() =>
-            catalog.LoadAsync("builtin.classic-camera-v8", TestContext.Current.CancellationToken));
+            catalog.LoadAsync("builtin.classic-camera", TestContext.Current.CancellationToken));
     }
 
     [Fact]

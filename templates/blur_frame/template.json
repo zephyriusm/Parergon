@@ -1,11 +1,9 @@
 {
     "$schema": "../template.schema.json",
     "formatVersion": 9,
-    "id": "builtin.bury-frame-v8",
+    "id": "builtin.blur-frame",
     "name": "Blur Frame",
-    "category": "horizontal",
     "tags": ["blur", "camera"],
-    "thumbnailId": "v8.bury-frame",
     "canvas": { "photoCornerRadius": 12 },
     "background": "blurredPhoto",
     "textStyle": {

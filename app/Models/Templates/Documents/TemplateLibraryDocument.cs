@@ -35,7 +35,7 @@ public sealed record TemplateFileHeader
         init;
     } = [];
 
-    public required string ThumbnailId
+    public string? PreviewSample
     {
         get;
         init;
@@ -190,7 +190,7 @@ public sealed record TemplateLibraryDocument
         init;
     }
 
-    public required string ThumbnailId
+    public string? PreviewSample
     {
         get;
         init;

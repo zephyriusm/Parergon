@@ -34,7 +34,7 @@ public sealed class TemplateLibraryDocumentContractTests
         {
             Name = "Renamed",
             Description = "Description",
-            ThumbnailId = "other-preview",
+            PreviewSample = "other-sample",
             Tags = ["other-tag"],
             EntryVersion = 8,
             UpdatedAt = original.UpdatedAt.AddSeconds(1),
@@ -84,7 +84,7 @@ public sealed class TemplateLibraryDocumentContractTests
     [InlineData("source", "\"USER\"")]
     [InlineData("id", "\"00000000000000000000000000000000\"")]
     [InlineData("id", "\"58748A06A4844E30A73E70A990D816D1\"")]
-    [InlineData("thumbnailId", "\"https://example.com/preview.png\"")]
+    [InlineData("previewSample", "\"https://example.com/preview.png\"")]
     [InlineData("createdAt", "\"not-a-date\"")]
     [InlineData("name", "null")]
     public void Invalid_library_metadata_is_rejected(string key, string value)
@@ -229,7 +229,7 @@ public sealed class TemplateLibraryDocumentContractTests
             TemplateId    = id,
             Name          = "Camera",
             Source        = TemplateSourceKind.User,
-            ThumbnailId   = "preview.classic",
+            PreviewSample = "default",
             CurrentRevision =
                 new TemplateRevision
                 {

@@ -28,7 +28,7 @@ public sealed record TemplateEntryMetadata
         init;
     } = TemplateCategory.None;
 
-    public required string ThumbnailId
+    public string? PreviewSample
     {
         get;
         init;
@@ -42,18 +42,18 @@ public sealed record TemplateEntryMetadata
 
     public static TemplateEntryMetadata FromDocument(TemplateLibraryDocument document) => new()
     {
-        Name        = document.Name,
-        Description = document.Description,
-        Tags        = document.Tags,
-        Category    = document.Category,
-        ThumbnailId = document.ThumbnailId,
-        Origin      = document.Origin,
+        Name          = document.Name,
+        Description   = document.Description,
+        Tags          = document.Tags,
+        Category      = document.Category,
+        PreviewSample = document.PreviewSample,
+        Origin        = document.Origin,
     };
 
     public bool HasSameValues(TemplateEntryMetadata other) => Name == other.Name
                                                               && Description == other.Description &&
                                                               Category == other.Category
-                                                              && ThumbnailId == other.ThumbnailId &&
+                                                              && PreviewSample == other.PreviewSample &&
                                                               Origin == other.Origin
                                                               && !Tags.IsDefault && !other.Tags.IsDefault &&
                                                               Tags.SequenceEqual(other.Tags, StringComparer.Ordinal);

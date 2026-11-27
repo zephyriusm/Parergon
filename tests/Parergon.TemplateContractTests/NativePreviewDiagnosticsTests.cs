@@ -77,13 +77,13 @@ public sealed class NativePreviewDiagnosticsTests
         var source = services.GetRequiredService<ImageService>()
             .Open(Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png"));
         using var proxy       = V8PipelineTestFixtures.Proxy(source);
-        var       plan        = V8PipelineTestFixtures.Plan(services, source, "bury_frame");
+        var       plan        = V8PipelineTestFixtures.Plan(services, source, "blur_frame");
         var       full        = V8PipelineTestFixtures.Render(services, plan, proxy, layers: false);
         using var reference   = full.Bitmap;
         using var diagnostics = new PreviewPerformanceDiagnostics(true);
         for (var round = 0; round < 2; round++)
         {
-            using var operation = diagnostics.Start("native-detail", "builtin.bury-frame")!;
+            using var operation = diagnostics.Start("native-detail", "builtin.blur-frame")!;
             using var context   = operation.Enter("worker");
             var       result    = V8PipelineTestFixtures.RenderDiagnostic(services, plan, proxy, useLayers);
             using var measured  = result.Bitmap;

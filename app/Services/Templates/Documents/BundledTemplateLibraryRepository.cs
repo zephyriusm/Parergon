@@ -164,7 +164,7 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
                     await ReadTextAsync(templatePath, cancellationToken).ConfigureAwait(false), templatePath);
                 var header = file.Header ??
                              throw new JsonException(
-                                 "A bundled template needs id, name and thumbnailId at the top of template.json.");
+                                 "A bundled template needs id and name at the top of template.json.");
                 identity = header.Id;
                 if (!identity.StartsWith("builtin.", StringComparison.Ordinal))
                 {
@@ -178,7 +178,7 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
                     TemplateId    = identity,
                     Name          = header.Name,
                     Description   = header.Description,
-                    ThumbnailId   = header.ThumbnailId,
+                    PreviewSample = header.PreviewSample,
                     Tags          = header.Tags,
                     Category      = header.Category ?? TemplateCategory.None,
                     Source        = TemplateSourceKind.BuiltIn,

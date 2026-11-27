@@ -1,11 +1,9 @@
 {
     "$schema": "../template.schema.json",
     "formatVersion": 9,
-    "id": "builtin.classic-camera-v8",
+    "id": "builtin.classic-camera",
     "name": "Classic Camera",
-    "category": "horizontal",
     "tags": ["camera", "classic"],
-    "thumbnailId": "v8.classic-camera",
     "canvas": { "photoCornerRadius": 4 },
     "background": "#FFFFFFFF",
     "textStyle": {

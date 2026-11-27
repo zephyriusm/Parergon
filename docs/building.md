@@ -102,7 +102,7 @@ cmake --build --preset release
 | 托管构建与测试中间文件 | 对应缓存下的 `dotnet/` |
 | 托管发布中间文件 | 对应缓存下的 `dotnet-publish/` |
 | 托管发布模块输出 | 对应缓存下的 `managed-publish/<configuration>/<rid>/` |
-| 模板预览成功批次 | 对应缓存下的 `generated/template-previews/<configuration>/` |
+| 模板预览临时运行目录 | 对应缓存下的 `preview-runner/<configuration>/` |
 | 完整调试应用 | `build/debug/` |
 | 完整发布配置应用 | `build/release/` |
 | 发布包 | `build/publish/<configuration>/<rid>/` |
@@ -252,31 +252,29 @@ python -m unittest discover -s tests/release -v
 
 ## 模板预览生成
 
-完整应用、发布包和测试准备都依赖 `parergon_template_previews`。普通构建按统一配置检查当前模板的预览及样图：有效且齐全时直接部署已有资产，只有缺失或无效的成品预览才使用对应样图补绘。已有图片不会因样图、模板正文、字体或程序代码变化而自动重绘。
+完整应用、发布包和测试准备都依赖 `parergon_template_previews`。普通构建检查 `templates/*/` 下的每套内置模板是否均已包含有效的 `preview.png`（验证 PNG 文件头）：若齐全直接跳过；仅当某个模板缺少或损坏 `preview.png` 时，才使用共享样片注册表自动校验模板并补绘写回对应模板目录的 `preview.png`，随后同步到构建输出目录。
 
 | 配置项 | 默认输入 |
 | --- | --- |
-| `PARERGON_TEMPLATE_PREVIEW_SOURCE_MAP` | `assets/template-previews/library-previews.json` |
+| `PARERGON_PREVIEW_SAMPLES` | `assets/samples/samples.json` |
 
-该配置为 `FILEPATH` 缓存选项，相对路径按源码根解析。 已有 CMakeCache 若仍指向删除的旧 catalog，应显式用 `-DPARERGON_TEMPLATE_PREVIEW_SOURCE_MAP=<现有来源配置或正式library-previews.json>` 重新配置；不会自动重定向或覆盖用户的显式来源选择。版本 `4` 的统一文件只包含 `version`、`samples` 和 `previews`；预览条目仅有 `id`、`file`、`size: [宽, 高]` 和 `sampleId`，样图不登记 `sha256`。`samples` 直接引用资产目录中的样图，并保存尺寸、布局参考尺寸与拍摄元数据。生成直接使用这些样图及元数据，无需原始 JPG 或 ExifTool，也不产生额外样图副本。
+该配置为 `FILEPATH` 缓存选项，相对路径按源码根解析。`samples.json`（版本 `1`）通过 `defaultSample` 与 `samples` 注册共享样片、尺寸、布局参考尺寸与拍摄元数据。生成直接使用这些已登记样图及元数据，无需原始 JPG 或 ExifTool，也不产生额外样图副本。
 
 ```sh
 cmake --preset debug
 cmake --build --preset debug --target parergon_template_previews
 ```
 
-修改样图、元数据、模板内容、样图分配或生成设置后，显式重新绘制全部内置预览，再组装应用：
+修改样图、元数据、模板内容、样图分配（`previewSample`）或生成设置后，显式重新绘制全部内置预览，再组装应用：
 
 ```sh
 cmake --build --preset release --target parergon_template_previews_regenerate
 cmake --build --preset release
 ```
 
-`parergon_template_previews_regenerate` 使用已登记的样图重新绘制所有成品预览，写回统一配置所在资产目录，保留样图及其拍摄元数据。普通补图只写缓存批次；`parergon` 或 `parergon_publish` 把经过校验的资产部署到最终目录。补图缓存只用于避免重复生成，不将哈希写入资产配置。生成仅使用随包默认配置，忽略用户 `settings.json`。
+`parergon_template_previews_regenerate` 使用已登记的样图重新绘制所有内置模板的 `templates/<name>/preview.png`，同时保留未改动图片的原有文件内容。生成仅使用随包默认配置，忽略用户 `settings.json`。
 
-部署包含七套 v8 定义、长边 `768` 的成品卡片、已登记样图和版本 `4` 的 `library-previews.json`。唯一生产模板目录是 `templates/`，每套包含 entry、定义和能力三个 JSON；成套历史定义夹具与旧 flat 预览已退役；少量静态负向输入仅验证旧格式被拒绝，不进入应用或安装包。内置和用户条目的卡片由 `thumbnailId` 引用，主预览及照片效果仍动态渲染。资源替换后需重启应用。
-
-照片来源配置版本 1/2/3/4 和显式原片/sidecar/ExifTool 参数仍可用于 v8 生成，这不是旧模板格式兼容。v1 原位更新会在写入前拒绝，独立目录导入保持原配置；v2 及以上保留 authored 字段。生成、暂存和发布只接受 `library-previews.json` v4 及其登记资产，旧输出缓存不复用。普通与发布构建保留受限的旧产物清理边界，打包拒绝旧模板目录、flat catalog 和 flat PNG 进入当前发布清单。格式、手动生成和失败提交规则见[预览资产](assets.md#模板预览资产)。
+部署包含七套格式 `9` 模板定义与各自的 `preview.png` 预览图、以及 `assets/samples/` 共享样片库。唯一生产模板目录是 `templates/`，每套包含自包含的 `template.json` 与 `preview.png`；旧 `templates-v8/`、`assets/template-previews/` 及历史格式夹具已退役；打包阶段强制校验 `samples.json` 与所有模板的 `preview.png`，拒绝退役路径及未登记样片进入发布清单。格式与手动生成规则见[预览资产](assets.md#模板预览资产)。
 
 ## 测试入口与数据条件
 

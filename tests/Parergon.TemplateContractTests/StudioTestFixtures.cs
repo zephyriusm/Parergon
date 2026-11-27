@@ -37,7 +37,7 @@ internal static class StudioTestFixtures
             AppContext.BaseDirectory, "fixtures", "template_v8_minimal.json")));
         var snapshot = serializer.CreateSnapshot(
             serializer.DeserializeStoredDefinition(json.RootElement.GetProperty("definition").GetRawText()));
-        var id = builtIn ? "classic_camera" : "58748a06a4844e30a73e70a990d816d1";
+        var id = builtIn ? "builtin.classic-camera" : "58748a06a4844e30a73e70a990d816d1";
         return new TemplateLibraryDocument
         {
             SchemaVersion   = 2,
@@ -45,7 +45,6 @@ internal static class StudioTestFixtures
             Name            = "Camera",
             Description     = "Description",
             Source          = builtIn ? TemplateSourceKind.BuiltIn : TemplateSourceKind.User,
-            ThumbnailId     = "preview.classic",
             CurrentRevision = new TemplateRevision { TemplateId = id, ContentRevision = 3, Snapshot = snapshot },
             EntryVersion    = 7,
             CreatedAt       = new DateTimeOffset(2026, 10, 27, 0, 0, 0, TimeSpan.Zero),
@@ -195,7 +194,7 @@ internal sealed class ControlledStudioRepository : ITemplateLibraryRepository
             Tags          = metadata.Tags,
             Category      = metadata.Category,
             Source        = TemplateSourceKind.User,
-            ThumbnailId   = metadata.ThumbnailId,
+            PreviewSample = metadata.PreviewSample,
             Origin        = metadata.Origin,
             CurrentRevision = new TemplateRevision
             {

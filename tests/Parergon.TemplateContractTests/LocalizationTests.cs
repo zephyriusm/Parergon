@@ -36,7 +36,7 @@ public sealed class LocalizationTests
         "TemplateBrowser_Title",
         "Template_Minimal",
         "Template_ClassicCamera",
-        "Template_BuryFrame",
+        "Template_BlurFrame",
         "Template_CardFrame",
         "ContentField_CameraMake",
         "Status_ImagesAddedWithFailures",

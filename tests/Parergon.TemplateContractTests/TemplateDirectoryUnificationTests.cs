@@ -8,15 +8,15 @@ namespace Parergon.TemplateContractTests;
 
 public sealed class TemplateDirectoryUnificationTests
 {
-    private static readonly (string Directory, string TemplateId, string ThumbnailId)[] BundledTemplates =
+    private static readonly (string Directory, string TemplateId)[] BundledTemplates =
     [
-        ("bury_frame", "builtin.bury-frame-v8", "v8.bury-frame"),
-        ("card_frame", "builtin.card-frame-v8", "v8.card-frame"),
-        ("classic_camera", "builtin.classic-camera-v8", "v8.classic-camera"),
-        ("impression_frame", "builtin.impression-frame-v8", "v8.impression-frame"),
-        ("minimal", "builtin.minimal-v8", "v8.minimal"),
-        ("overlay_frame", "builtin.overlay-frame-v8", "v8.overlay-frame"),
-        ("travel_journal", "builtin.travel-journal-v8", "v8.travel-journal"),
+        ("blur_frame", "builtin.blur-frame"),
+        ("card_frame", "builtin.card-frame"),
+        ("classic_camera", "builtin.classic-camera"),
+        ("impression_frame", "builtin.impression-frame"),
+        ("minimal", "builtin.minimal"),
+        ("overlay_frame", "builtin.overlay-frame"),
+        ("travel_journal", "builtin.travel-journal"),
     ];
 
     [Fact]
@@ -31,14 +31,18 @@ public sealed class TemplateDirectoryUnificationTests
         foreach (var template in BundledTemplates)
         {
             var directory = Path.Combine(templates, template.Directory);
-            // One file per template: the library header and the design together, with no hand-kept revision.
+            // One JSON file and one self-contained preview PNG per template, with no hand-kept revision.
             Assert.Equal(new[] { "template.json" },
                 Directory.GetFiles(directory, "*.json").Select(path => Path.GetFileName(path)!));
+            Assert.Equal(new[] { "preview.png" },
+                Directory.GetFiles(directory, "*.png").Select(path => Path.GetFileName(path)!));
             var header = serializer.DeserializeTemplateFile(File.ReadAllText(Path.Combine(directory, "template.json")))
                 .Header!;
             Assert.Equal(template.TemplateId, header.Id);
-            Assert.Equal(template.ThumbnailId, header.ThumbnailId);
+            Assert.Null(header.Category);
             Assert.DoesNotContain("contentRevision", File.ReadAllText(Path.Combine(directory, "template.json")),
+                StringComparison.Ordinal);
+            Assert.DoesNotContain("thumbnailId", File.ReadAllText(Path.Combine(directory, "template.json")),
                 StringComparison.Ordinal);
             var definition =
                 serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json")));
@@ -62,8 +66,11 @@ public sealed class TemplateDirectoryUnificationTests
     public void Retired_template_data_is_absent_from_sources_and_copy_items()
     {
         Assert.False(Directory.Exists(Path.Combine(AppContext.BaseDirectory, "templates-v8")));
-        Assert.Equal(8,
+        Assert.Equal(7,
             Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.json",
+                SearchOption.AllDirectories).Length);
+        Assert.Equal(7,
+            Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "templates"), "*.png",
                 SearchOption.AllDirectories).Length);
         var root    = RepositoryRoot();
         var retired = Path.Combine(root, "tests", "Parergon.TemplateContractTests", "Fixtures", "legacy_templates");
@@ -79,9 +86,12 @@ public sealed class TemplateDirectoryUnificationTests
                                                                       || item.Attribute("CopyToPublishDirectory")?.Value
                                                                           is "Always" or "PreserveNewest"))
             .Select(item => item.Attribute("Include")!.Value.Replace('\\', '/')).ToArray();
-        Assert.Contains("../templates/**/*.json", copiedItems);
+        Assert.Contains("../templates/**/template.json", copiedItems);
+        Assert.Contains("../templates/**/preview.png", copiedItems);
+        Assert.Contains("../assets/samples/**/*", copiedItems);
         Assert.DoesNotContain(copiedItems, path => path.Contains("templates-v8", StringComparison.Ordinal)
                                                    || path.Contains("legacy_templates", StringComparison.Ordinal) ||
+                                                   path.Contains("template-previews", StringComparison.Ordinal) ||
                                                    path.Contains("Fixtures/", StringComparison.Ordinal));
         var tests = XDocument.Load(Path.Combine(root, "tests", "Parergon.TemplateContractTests",
             "Parergon.TemplateContractTests.csproj"));

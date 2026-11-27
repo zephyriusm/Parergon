@@ -89,7 +89,10 @@ public sealed partial class TemplateDocumentValidator
             Id(document.Name, "$.name");
             Text(document.Description, "$.description");
             UniqueIds(document.Tags, "$.tags");
-            ResourceId(document.ThumbnailId, "$.thumbnailId");
+            if (document.PreviewSample is not null)
+            {
+                ResourceId(document.PreviewSample, "$.previewSample");
+            }
             if (document.EntryVersion < 1)
             {
                 Error("$.entryVersion", "The entry version must be positive.");

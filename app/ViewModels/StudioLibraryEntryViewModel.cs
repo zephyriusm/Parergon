@@ -1,4 +1,5 @@
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
@@ -8,19 +9,17 @@ namespace Parergon.App.ViewModels;
 
 public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
 {
-    private readonly TemplatePreviewRegistry?    _previews;
-    private readonly UserTemplateThumbnailStore? _thumbnails;
-    private readonly ILocalizationService        _localization;
-    private          Bitmap?                     _thumbnail;
-    private          bool                        _thumbnailRequested;
-    private          bool                        _disposed;
+    private readonly LibraryThumbnailService?  _thumbnails;
+    private readonly ILocalizationService      _localization;
+    private          CancellationTokenSource?  _fallbackCancellation;
+    private          Bitmap?                   _thumbnail;
+    private          bool                      _thumbnailRequested;
+    private          bool                      _disposed;
 
     public StudioLibraryEntryViewModel(TemplateLibraryDocument document,
-        TemplatePreviewRegistry? previews = null, ILocalizationService? localization = null,
-        UserTemplateThumbnailStore? thumbnails = null)
+        LibraryThumbnailService? thumbnails = null, ILocalizationService? localization = null)
     {
         Document    = document;
-        _previews   = previews;
         _thumbnails = thumbnails;
         if (_thumbnails is not null && IsUserTemplate)
         {
@@ -62,9 +61,11 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
             if (!_thumbnailRequested && !_disposed)
             {
                 _thumbnailRequested = true;
-                // A user template shows its own rendering; others (and a missing file) use the registered preview.
-                _thumbnail = (IsUserTemplate ? _thumbnails?.TryLoad(Document.TemplateId) : null)
-                             ?? _previews?.TryLoadFixedPreview(Document.ThumbnailId);
+                _thumbnail          = _thumbnails?.TryLoad(Document);
+                if (_thumbnail is null && _thumbnails is { CanRenderFallback: true })
+                {
+                    StartFallbackRender();
+                }
             }
 
             return _thumbnail;
@@ -73,6 +74,53 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
 
     public DateTimeOffset UpdatedAt => Document.UpdatedAt;
 
+    private void StartFallbackRender()
+    {
+        _fallbackCancellation?.Cancel();
+        _fallbackCancellation?.Dispose();
+        var cancellation = new CancellationTokenSource();
+        _fallbackCancellation = cancellation;
+        _ = RenderFallbackAsync(cancellation);
+    }
+
+    private async Task RenderFallbackAsync(CancellationTokenSource cancellation)
+    {
+        if (_thumbnails is null)
+        {
+            return;
+        }
+
+        var bitmap = await _thumbnails.TryRenderFallbackAsync(Document, cancellationToken: cancellation.Token)
+            .ConfigureAwait(false);
+        if (bitmap is null)
+        {
+            return;
+        }
+
+        void ApplyBitmap()
+        {
+            if (_disposed || cancellation.IsCancellationRequested)
+            {
+                bitmap.Dispose();
+                return;
+            }
+
+            var previous = _thumbnail;
+            _thumbnail = bitmap;
+            OnPropertyChanged(nameof(Thumbnail));
+            previous?.Dispose();
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            ApplyBitmap();
+        }
+        else
+        {
+            await Dispatcher.UIThread.InvokeAsync(ApplyBitmap);
+        }
+    }
+
     private void OnThumbnailChanged(string templateId)
     {
         if (_disposed || templateId != Document.TemplateId)
@@ -80,6 +128,7 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        _fallbackCancellation?.Cancel();
         var previous = _thumbnail;
         _thumbnail          = null;
         _thumbnailRequested = false;
@@ -100,7 +149,10 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        _disposed                    =  true;
+        _disposed = true;
+        _fallbackCancellation?.Cancel();
+        _fallbackCancellation?.Dispose();
+        _fallbackCancellation        =  null;
         _localization.CultureChanged -= OnCultureChanged;
         if (_thumbnails is not null)
         {

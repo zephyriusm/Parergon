@@ -38,10 +38,14 @@
               Link="config\defaults.json"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
-        <None Include="..\templates\**\*.json"
+        <None Include="..\templates\**\template.json"
               Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="Always"
               CopyToPublishDirectory="Always" />
+        <None Include="..\templates\**\preview.png"
+              Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\assets\fonts\**\*"
               Link="assets\fonts\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
@@ -54,16 +58,8 @@
               Link="assets\connectors\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
-        <None Include="..\assets\template-previews\library-previews.json"
-              Link="assets\template-previews\library-previews.json"
-              CopyToOutputDirectory="PreserveNewest"
-              CopyToPublishDirectory="PreserveNewest" />
-        <None Include="..\assets\template-previews\sample.png"
-              Link="assets\template-previews\sample.png"
-              CopyToOutputDirectory="PreserveNewest"
-              CopyToPublishDirectory="PreserveNewest" />
-        <None Include="..\assets\template-previews\v8\**\*.png"
-              Link="assets\template-previews\v8\%(RecursiveDir)%(Filename)%(Extension)"
+        <None Include="..\assets\samples\**\*"
+              Link="assets\samples\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>

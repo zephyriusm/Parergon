@@ -25,8 +25,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private readonly IGalleryTemplateRenderService _renderer;
     private readonly ILocalizationService          _localization;
     private readonly LogoRegistry?                 _logos;
-    private readonly TemplatePreviewRegistry?      _previews;
-    private readonly UserTemplateThumbnailStore?   _thumbnails;
+    private readonly LibraryThumbnailService?      _thumbnailService;
     private readonly CancellationTokenSource       _lifetime = new();
     private          bool                          _initialized;
     private          bool                          _disposed;
@@ -41,18 +40,21 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     public GalleryWorkspaceViewModel(GalleryPhotoSessionViewModel session, ITemplateLibraryRepository repository,
         GalleryInstanceService instances, IGalleryTemplateRenderService renderer,
-        ILocalizationService? localization = null, LogoRegistry? logos = null, TemplatePreviewRegistry? previews = null,
+        ILocalizationService? localization = null, LogoRegistry? logos = null,
+        LibraryThumbnailService? thumbnailService = null,
         FontRegistry? fonts = null, IFontFallbackHintService? fontHints = null,
         UserTemplateThumbnailStore? thumbnails = null)
     {
-        _thumbnails                     =  thumbnails;
         Session                         =  session ?? throw new ArgumentNullException(nameof(session));
         _repository                     =  repository ?? throw new ArgumentNullException(nameof(repository));
         _instances                      =  instances ?? throw new ArgumentNullException(nameof(instances));
         _renderer                       =  renderer ?? throw new ArgumentNullException(nameof(renderer));
         _localization                   =  localization ?? LocalizationService.English;
         _logos                          =  logos;
-        _previews                       =  previews;
+        _thumbnailService               =  thumbnailService ??
+                                           (thumbnails is null
+                                               ? null
+                                               : new LibraryThumbnailService(userThumbnails: thumbnails));
         LibraryBrowser                  =  new(LibraryEntries, _localization);
         LibraryBrowser.SelectionChanged += entry => SelectedTemplate = entry;
         RefreshLibraryCommand           =  new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !_disposed);
@@ -222,8 +224,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
                 LibraryEntries.Clear();
                 foreach (var result in results.Where(result => result.Document is not null))
                 {
-                    LibraryEntries.Add(new StudioLibraryEntryViewModel(result.Document!, _previews, _localization,
-                        _thumbnails));
+                    LibraryEntries.Add(new StudioLibraryEntryViewModel(result.Document!, _thumbnailService,
+                        _localization));
                 }
 
                 SelectedTemplate =
@@ -322,7 +324,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
         try
         {
-            var entry = new StudioLibraryEntryViewModel(document, _previews, _localization, _thumbnails);
+            var entry = new StudioLibraryEntryViewModel(document, _thumbnailService, _localization);
             _suppressTemplateActivation = true;
             try
             {

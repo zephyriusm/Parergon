@@ -23,7 +23,7 @@ public sealed class LayeredPreviewRenderingTests
     [Theory]
     [InlineData("minimal")]
     [InlineData("classic_camera")]
-    [InlineData("bury_frame")]
+    [InlineData("blur_frame")]
     [InlineData("card_frame")]
     [InlineData("impression_frame")]
     [InlineData("overlay_frame")]

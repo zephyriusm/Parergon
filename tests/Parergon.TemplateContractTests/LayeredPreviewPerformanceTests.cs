@@ -157,7 +157,7 @@ public sealed class LayeredPreviewPerformanceTests
         var source = services.GetRequiredService<ImageService>().Open(sourcePath);
         var results = new List<object>();
         using var process = Process.GetCurrentProcess();
-        foreach (var name in new[] { "minimal", "classic_camera", "bury_frame", "card_frame", "impression_frame", "overlay_frame" }) {
+        foreach (var name in new[] { "minimal", "classic_camera", "blur_frame", "card_frame", "impression_frame", "overlay_frame" }) {
             using var proxy = V8PipelineTestFixtures.Proxy(source);
             var snapshot =
  templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", name, "template.json"));

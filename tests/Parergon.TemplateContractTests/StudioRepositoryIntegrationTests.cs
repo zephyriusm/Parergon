@@ -79,7 +79,7 @@ public sealed class StudioRepositoryIntegrationTests : IDisposable
         Assert.False(draft.HasUnsavedChanges);
         Assert.Equal(original.CurrentRevision.Snapshot.ContentHash, source.CurrentRevision.Snapshot.ContentHash);
         Assert.Equal(original.TemplateId, result.Document.Origin!.TemplateId);
-        Assert.Equal(original.ThumbnailId, result.Document.ThumbnailId);
+        Assert.Equal(original.PreviewSample, result.Document.PreviewSample);
         Assert.Equal(2, (await repository.LoadAllAsync(TestContext.Current.CancellationToken)).Count);
     }
 
@@ -169,7 +169,7 @@ public sealed class StudioRepositoryIntegrationTests : IDisposable
         var snapshot = serializer.CreateSnapshot(
             serializer.DeserializeStoredDefinition(example.RootElement.GetProperty("definition").GetRawText()));
         return await repository.CreateAsync(
-            new TemplateEntryMetadata { Name = "Original", ThumbnailId = "preview.classic" },
+            new TemplateEntryMetadata { Name = "Original", PreviewSample = "default" },
             snapshot, TestContext.Current.CancellationToken);
     }
 

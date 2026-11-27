@@ -68,7 +68,7 @@ public sealed class PreviewPipelinePerformanceCachingTests
 
     [Theory]
     [InlineData("classic_camera")]
-    [InlineData("bury_frame")]
+    [InlineData("blur_frame")]
     public async Task Layered_preview_toggle_and_env_parser_keep_pixels_identical(string templateName)
     {
         AvaloniaTestRuntime.EnsureInitialized();
@@ -106,7 +106,7 @@ public sealed class PreviewPipelinePerformanceCachingTests
     }
 
     [Fact]
-    public async Task Auto_contrast_downsamples_and_shares_preview_proxy_on_bury_frame()
+    public async Task Auto_contrast_downsamples_and_shares_preview_proxy_on_blur_frame()
     {
         AvaloniaTestRuntime.EnsureInitialized();
         var photoPath = Path.Combine(AppContext.BaseDirectory, "photos", "DSC_0411-3.jpg");
@@ -116,7 +116,7 @@ public sealed class PreviewPipelinePerformanceCachingTests
         var previews    = services.GetRequiredService<TemplatePreviewService>();
         var renderer    = services.GetRequiredService<ContainerNativeRenderer>();
         var images      = services.GetRequiredService<ImageService>();
-        var snapshot    = templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", "bury_frame",
+        var snapshot    = templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", "blur_frame",
             "template.json"));
 
         var       preview = await previews.RenderAsync(snapshot, photoPath, outputPpi: 300, previewLongEdge: 1280,
@@ -215,7 +215,7 @@ public sealed class PreviewPipelinePerformanceCachingTests
         var templates = services.GetRequiredService<TemplateFileRenderService>();
         var previews  = services.GetRequiredService<TemplatePreviewService>();
         var gallery   = services.GetRequiredService<GalleryTemplateRenderService>();
-        var snapshot  = templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", "bury_frame",
+        var snapshot  = templates.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "templates", "blur_frame",
             "template.json"));
 
         var studioResult = await previews.RenderAsync(snapshot, photoPath, outputPpi: 300,

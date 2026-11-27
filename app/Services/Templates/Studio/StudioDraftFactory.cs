@@ -33,7 +33,7 @@ public sealed class StudioDraftFactory
             }
         };
         return StudioDraft.Create(_serializer.CreateSnapshot(definition),
-            new TemplateEntryMetadata { Name = name.Trim(), ThumbnailId = "v8.minimal" }, serializer: _serializer);
+            new TemplateEntryMetadata { Name = name.Trim() }, serializer: _serializer);
     }
 
     /// <summary>

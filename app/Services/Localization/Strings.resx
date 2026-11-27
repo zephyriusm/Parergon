@@ -121,7 +121,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Template_NoPresets" xml:space="preserve"><value>No presets are available.</value></data>
   <data name="Template_Minimal" xml:space="preserve"><value>Minimal</value></data>
   <data name="Template_ClassicCamera" xml:space="preserve"><value>Classic Camera</value></data>
-  <data name="Template_BuryFrame" xml:space="preserve"><value>Blur Frame</value></data>
+  <data name="Template_BlurFrame" xml:space="preserve"><value>Blur Frame</value></data>
   <data name="Template_OverlayFrame" xml:space="preserve"><value>Overlay Frame</value></data>
   <data name="Template_ImpressionFrame" xml:space="preserve"><value>Impression Frame</value></data>
   <data name="Template_CardFrame" xml:space="preserve"><value>Card Frame</value></data>
@@ -939,7 +939,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="StudioProp_TextStyle" xml:space="preserve"><value>Text style</value></data>
   <data name="StudioProp_TextStyles" xml:space="preserve"><value>Shared text styles</value></data>
   <data name="StudioProp_Thickness" xml:space="preserve"><value>Thickness</value></data>
-  <data name="StudioProp_ThumbnailId" xml:space="preserve"><value>Thumbnail</value></data>
+  <data name="StudioProp_PreviewSample" xml:space="preserve"><value>Preview sample</value></data>
   <data name="StudioProp_Tint" xml:space="preserve"><value>Tint</value></data>
   <data name="StudioProp_Top" xml:space="preserve"><value>Top</value></data>
   <data name="StudioProp_Unit" xml:space="preserve"><value>Unit</value></data>

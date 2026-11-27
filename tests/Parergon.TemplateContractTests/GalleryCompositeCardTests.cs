@@ -54,7 +54,7 @@ public sealed class GalleryCompositeCardTests
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
-                entry.TemplateId == "builtin.classic-camera-v8"));
+                entry.TemplateId == "builtin.classic-camera"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             // The model rows, the Logo, then the settings rows as one card each.
@@ -151,7 +151,7 @@ public sealed class GalleryCompositeCardTests
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
-                entry.TemplateId == "builtin.classic-camera-v8"));
+                entry.TemplateId == "builtin.classic-camera"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             GalleryObjectCardViewModel Model() => gallery.ObjectCards.Single(card => card.Name == "型号");
             string[] Sizes() => [.. Model().Rows.Select(row => row.FontSizeText)];
@@ -233,7 +233,7 @@ public sealed class GalleryCompositeCardTests
             var gallery = fixture.Workspace.Gallery;
             gallery.SelectedInspectorTabIndex = 0;
             gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
-                entry.TemplateId == "builtin.overlay-frame-v8"));
+                entry.TemplateId == "builtin.overlay-frame"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             Assert.Equal(["相机型号", "参数", "放置区域"], gallery.ObjectCards.Select(card => card.Name));
@@ -287,10 +287,10 @@ public sealed class GalleryCompositeCardTests
         };
         var doc = StudioTestFixtures.Document(builtIn: true) with
         {
-            TemplateId = "builtin.impression-frame-v8",
+            TemplateId = "builtin.impression-frame",
             CurrentRevision = new TemplateRevision
             {
-                TemplateId      = "builtin.impression-frame-v8",
+                TemplateId      = "builtin.impression-frame",
                 ContentRevision = 1,
                 Snapshot        = _serializer.CreateSnapshot(modifiedDef),
             },

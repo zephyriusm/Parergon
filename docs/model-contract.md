@@ -54,7 +54,7 @@ flowchart TD
 
 | 类型 | 必需职责与字段 |
 | --- | --- |
-| `TemplateLibraryEntry` | `templateId`、名称、说明、标签/分类、来源类型、`thumbnailId`、当前 revision、`entryVersion`、时间戳、可选 origin。内置条目只读 |
+| `TemplateLibraryEntry` | `templateId`、名称、说明、标签/分类、来源类型、可选 `previewSample`、当前 revision、`entryVersion`、时间戳、可选 origin。内置条目只读 |
 | `TemplateSnapshot` | `contentHash`、完整 `definition`；不可变，可以来自发布内容或临时草稿。Gallery 开放项由 definition 推导，不保存 |
 | `TemplateRevision` | `templateId`、`contentRevision`、snapshot；为内容增加已发布身份，发布后不原位修改 |
 | `TemplateDefinition` | `formatVersion`、canvas、background、frame、overlays、rootTextStyle、textStyles、formatting；不包含条目名称、缩略图或照片值 |
@@ -110,7 +110,7 @@ F/S/ISO 这类参数标签是文字对象自带的 `label`。标签属于这个�
 | 结构、样式、格式政策、能力 | 已发布内容 | 捕获快照，只读 | 独立工作副本 |
 | 模板暴露字段的修改 | 不直接变化 | 实例 overrides | 从实例创建草稿时可物化 |
 | 照片及元数据覆盖 | 无 | 照片对象所有 | 借用样片或隔离快照供预览 |
-| 名称、分类、thumbnailId | 条目元信息 | 读取展示 | 编辑并保存 |
+| 名称、分类、previewSample | 条目元信息 | 读取展示 | 编辑并保存 |
 | 未提交输入、选择、撤销 | 无 | 实例编辑会话 | 草稿编辑会话 |
 | OutputContext | 无 | 项目/导出设置 | 预览设置 |
 | 文字、资源解析、几何、像素 | 不保存 | 派生结果 | 派生结果 |
@@ -419,11 +419,11 @@ Studio 捕获固定定义、能力和已提交模板覆盖，生成完整设计�
 
 保存前捕获独立候选、draftId、保存目标/其绑定代次、预期 entryVersion。库写操作在同一草稿内串行；写盘期间可继续编辑内容或切换工作区，但不能由另一并行保存随意重定向同一目标。
 
-成功 Save 接受实际写入的定义、能力及条目元信息为基线；成功 SaveAs 改绑新条目并用这些实际写入值建立新基线。未被用户更新的名称、thumbnailId、origin 等随新目标采用已写值；写盘期间较新的内容或元信息输入保留，与已写基线比较后仍可为脏。成功 SaveCopy 不接受来源基线，也不改来源元信息。
+成功 Save 接受实际写入的定义、能力及条目元信息为基线；成功 SaveAs 改绑新条目并用这些实际写入值建立新基线。未被用户更新的名称、previewSample、origin 等随新目标采用已写值；写盘期间较新的内容或元信息输入保留，与已写基线比较后仍可为脏。成功 SaveCopy 不接受来源基线，也不改来源元信息。
 
 用户已切换草稿时，回调只能更新原草稿仍有效的会话，不能把当前界面切回。来源保存绑定已变或会话已关闭时，不让过期回调覆盖新状态；已提交文件仍按成功操作记录。写入失败不改保存目标/基线，提交前取消终止，提交后不能误报未保存。
 
-SaveAs/SaveCopy 继承来源 thumbnailId，无来源取默认；origin 只记来源（templateId、可选 templateName 与 contentRevision），不形成继承或自动更新。templateName 是取得设计时来源的名称，用于显示“基于 …”，须同时有 templateId。它们均不改原库文件或来源 Gallery 实例。普通 Save 无变化为 no-op；名称等元信息改变仍需存储提交。
+SaveAs/SaveCopy 继承来源可选 previewSample；origin 只记来源（templateId、可选 templateName 与 contentRevision），不形成继承或自动更新。templateName 是取得设计时来源的名称，用于显示“基于 …”，须同时有 templateId。它们均不改原库文件或来源 Gallery 实例。普通 Save 无变化为 no-op；名称等元信息改变仍需存储提交。
 
 ### 10.4 显式更新
 
@@ -446,15 +446,13 @@ SaveAs/SaveCopy 继承来源 thumbnailId，无来源取默认；origin 只记来
 模板不再有独立的装饰图标素材：`assets/icons` 目录与图标注册表已删除，参数标签由文字对象的 `label` 直接绘制。Logo、字体、模板 JSON 与受控缩略图分别管理。
 
 
-### 11.2 受控模板卡片
+### 11.2 自包含预览与共享样片
 
-开发者预先指定 thumbnailId 和成品集合，随应用分发，可复用 assets/template-previews。只控制模板库卡片，主预览、Gallery 照片缩略图和 Studio 样片仍动态渲染。
+内置模板各自在同目录保存预生成的 `preview.png`；用户模板在保存时按共享样片渲染并存为 `<user-library>/thumbnails/<templateId>.png`。条目可通过可选 `previewSample` 指定 `assets/samples/samples.json` 中登记的样片 ID（省略取 `defaultSample`），只控制库卡片与 Studio 预览样片来源，主预览与导出仍由用户照片动态渲染。
 
-条目只保存 thumbnailId，不保存用户图片路径/URL。内置由开发者指定，另存沿用来源，新建取默认。若提供选择也限集合内；不开放任意上传、自注册或编辑卡片图，不要求按用户参数动态截图。卡片是识别示意，不保证反映自定义 Logo 或工作草稿。
+运行时直接解码/缩放内置 `preview.png` 或用户缩略图，不构造高分辨率布局请求；缺失时在渲染服务可用时异步补绘兜底，不阻止模板编辑与导出。格式、解码、路径和引用仍校验。
 
-运行时解码/缩放成品，不构造模板布局请求。缺失/无效图回退默认项，再失败用内置占位，不阻止模板编辑与导出。格式、解码、尺寸、路径和引用仍校验。
-
-thumbnailId 属条目元信息，不进 contentHash/contentRevision；显式改绑定推进 entryVersion。同 ID 成品图更新刷新卡片缓存。普通设计资源注册不得覆盖该集合。
+`previewSample` 属条目元信息，不进 contentHash/contentRevision；改变后推进 entryVersion。普通设计资源注册不得覆盖共享样片目录。
 
 ## 12. 持久化、版本与验证
 
@@ -483,7 +481,7 @@ thumbnailId 属条目元信息，不进 contentHash/contentRevision；显式改�
 
 hash 输入仅 `{ definition }` 的规范 JSON，取库内保存的完整写法（每个属性都写出），与模板文件的精简写法无关：同一设计无论文件怎么写，哈希相同。对象键按 Ordinal 排序，UTF-8 无 BOM；数组顺序保留；数字使用无冗余尾零/指数的十进制形式，负零为 0；字符串保留原 Unicode，固定转义引号/反斜杠，控制字符用小写六字符 Unicode 转义，不接受孤立代理项。格式固定缺省按同一规则补齐，不能读取应用配置。
 
-名称、说明、标签/分类、thumbnailId、时间、origin、templateId 和版本计数不入内容 hash；定义中的节点/资源 ID 字符串参与，资源及缩略图字节不参与。重命名不改 contentRevision/hash；同内容另存可同 hash，但 ID 和内容计数独立。
+名称、说明、标签/分类、previewSample、时间、origin、templateId 和版本计数不入内容 hash；定义中的节点/资源 ID 字符串参与，资源及缩略图字节不参与。重命名不改 contentRevision/hash；同内容另存可同 hash，但 ID 和内容计数独立。
 
 首版库只需当前头版本，不承诺历史版本浏览；旧内容由实例/恢复快照保有。旧 presetRevision/updatedAt 不复用为新内容版本或并发令牌。
 
@@ -523,7 +521,6 @@ hash 输入仅 `{ definition }` 的规范 JSON，取库内保存的完整写法�
     "formatVersion": 9,
     "id": "builtin.sample",
     "name": "Sample",
-    "thumbnailId": "sample",
     "background": "#FFFFFFFF",
     "textStyle": {
         "font": "montserrat",

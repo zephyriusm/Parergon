@@ -1,18 +1,14 @@
 namespace Parergon.App.Services.Templates;
 
 public sealed record TemplatePreviewGenerationCommand(
-    string? SourcePath,
+    string SamplesPath,
     string TemplatesDirectory,
-    string OutputDirectory,
-    string? SourceManifestPath = null,
-    string? SourceMapPath = null,
-    string? ExifToolPath = null,
     bool Force = false);
 
 internal static class TemplatePreviewGenerationCommandOptions
 {
     public const string Usage =
-        "Usage: Parergon generate-template-previews --source-map <library-previews.json> --templates <templates-directory> --output <preview-directory> [--source <photo.png|photo.jpg>] [--source-manifest <source.json>] [--exiftool <exiftool.exe>] [--force]";
+        "Usage: Parergon generate-template-previews --samples <samples.json> --templates <templates-directory> [--force]";
 
     public static bool IsCommand(IReadOnlyList<string> arguments)
     {
@@ -44,8 +40,7 @@ internal static class TemplatePreviewGenerationCommandOptions
                 continue;
             }
 
-            if (option is not ("--source" or "--templates" or "--output" or "--source-manifest" or "--source-map"
-                or "--exiftool"))
+            if (option is not ("--samples" or "--templates"))
             {
                 throw new ArgumentException($"Unknown template preview option '{option}'.", nameof(arguments));
             }
@@ -62,23 +57,11 @@ internal static class TemplatePreviewGenerationCommandOptions
             }
         }
 
-        if ((!values.ContainsKey("--source") && !values.ContainsKey("--source-map"))
-            || !values.ContainsKey("--templates") || !values.ContainsKey("--output"))
+        if (!values.ContainsKey("--samples") || !values.ContainsKey("--templates"))
         {
-            throw new ArgumentException(
-                "The command requires --templates, --output, and either --source-map or --source.", nameof(arguments));
+            throw new ArgumentException("The command requires --samples and --templates.", nameof(arguments));
         }
 
-        if (values.ContainsKey("--source-manifest") && !values.ContainsKey("--source"))
-        {
-            throw new ArgumentException(
-                "--source-manifest requires --source; mapped images declare their own optional manifest.",
-                nameof(arguments));
-        }
-
-        return new TemplatePreviewGenerationCommand(values.GetValueOrDefault("--source"), values["--templates"],
-            values["--output"],
-            values.GetValueOrDefault("--source-manifest"), values.GetValueOrDefault("--source-map"),
-            values.GetValueOrDefault("--exiftool"), force);
+        return new TemplatePreviewGenerationCommand(values["--samples"], values["--templates"], force);
     }
 }

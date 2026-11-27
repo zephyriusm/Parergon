@@ -11,7 +11,7 @@
         "description": { "type": "string" },
         "category": { "enum": ["none", "horizontal", "vertical", "overlay", "composite", "frame"] },
         "tags": { "type": "array", "items": { "type": "string" } },
-        "thumbnailId": { "type": "string" },
+        "previewSample": { "type": "string" },
         "canvas": { "$ref": "#/definitions/canvas" },
         "background": { "$ref": "#/definitions/background" },
         "textStyle": { "$ref": "#/definitions/textStyle" },
@@ -22,12 +22,12 @@
     },
     "required": ["formatVersion", "background", "textStyle"],
     "dependencies": {
-        "id": ["name", "thumbnailId"],
-        "name": ["id", "thumbnailId"],
-        "description": ["id", "name", "thumbnailId"],
-        "category": ["id", "name", "thumbnailId"],
-        "tags": ["id", "name", "thumbnailId"],
-        "thumbnailId": ["id", "name"]
+        "id": ["name"],
+        "name": ["id"],
+        "description": ["id", "name"],
+        "category": ["id", "name"],
+        "tags": ["id", "name"],
+        "previewSample": ["id", "name"]
     },
     "additionalProperties": false,
     "definitions": {

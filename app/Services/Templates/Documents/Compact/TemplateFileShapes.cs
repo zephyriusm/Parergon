@@ -246,7 +246,7 @@ internal static class TemplateFileShapes
         .Add("description", Text, fallback: "")
         .Add("category", E<Parergon.App.Models.Templates.Documents.TemplateCategory>())
         .Add("tags", new ArrayShape(Text), fallback: new JsonArray())
-        .Add("thumbnailId", Id, required: true);
+        .Add("previewSample", Id);
 
     /// <summary>用户模板库文件的紧凑头部元信息，与设计内容平铺在同一 JSON 对象中。</summary>
     public static readonly ObjectShape LibraryHeader = new ObjectShape("a template")
@@ -255,7 +255,7 @@ internal static class TemplateFileShapes
         .Add("description", Text, fallback: "")
         .Add("category", E<Parergon.App.Models.Templates.Documents.TemplateCategory>())
         .Add("tags", new ArrayShape(Text), fallback: new JsonArray())
-        .Add("thumbnailId", Id, required: true)
+        .Add("previewSample", Id)
         .Add("source", E<Parergon.App.Models.Templates.Documents.TemplateSourceKind>(), fallback: "user")
         .Add("entryVersion", Whole, fallback: 1)
         .Add("contentRevision", Whole, fallback: 1)

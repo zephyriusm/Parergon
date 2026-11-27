@@ -151,11 +151,11 @@ public sealed class TemplateFileFormatTests
     {
         Assert.Null(_serializer.DeserializeTemplateFile(Base).Header);
         var named = Base.Replace("\"formatVersion\": 9,",
-            "\"formatVersion\": 9, \"id\": \"builtin.sample\", \"name\": \"Sample\", \"thumbnailId\": \"sample\", \"category\": \"horizontal\",",
+            "\"formatVersion\": 9, \"id\": \"builtin.sample\", \"name\": \"Sample\", \"previewSample\": \"default\", \"category\": \"horizontal\",",
             StringComparison.Ordinal);
         var header = _serializer.DeserializeTemplateFile(named).Header!;
-        Assert.Equal(("builtin.sample", "Sample", "", TemplateCategory.Horizontal),
-            (header.Id, header.Name, header.Description, header.Category!.Value));
+        Assert.Equal(("builtin.sample", "Sample", "", "default", TemplateCategory.Horizontal),
+            (header.Id, header.Name, header.Description, header.PreviewSample, header.Category!.Value));
         Assert.Empty(header.Tags);
         var partial = Base.Replace("\"formatVersion\": 9,", "\"formatVersion\": 9, \"name\": \"Sample\",",
             StringComparison.Ordinal);
