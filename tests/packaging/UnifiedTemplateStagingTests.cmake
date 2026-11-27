@@ -44,7 +44,11 @@ if(NOT ensure_result STREQUAL "0" OR NOT ensure_output MATCHES "Built-in templat
     message(FATAL_ERROR "Complete self-contained previews must skip generation: ${ensure_output}${ensure_error}")
 endif()
 
-# SyncTemplatePreviews copies template.json + preview.png into output templates directory.
+# SyncTemplatePreviews mirrors template.json + preview.png and prunes orphan templates/stray files.
+file(MAKE_DIRECTORY "${destination}/orphan_template" "${destination}/minimal")
+file(WRITE "${destination}/orphan_template/template.json" "orphan template")
+file(WRITE "${destination}/template.schema.json" "stray top-level schema")
+file(WRITE "${destination}/minimal/obsolete.txt" "stray template file")
 execute_process(COMMAND "${CMAKE_COMMAND}"
     "-DPARERGON_PREVIEW_TEMPLATES_DIR=${templates_copy}"
     "-DPARERGON_PREVIEW_DESTINATION=${destination}"
@@ -52,6 +56,11 @@ execute_process(COMMAND "${CMAKE_COMMAND}"
     RESULT_VARIABLE sync_result OUTPUT_VARIABLE sync_output ERROR_VARIABLE sync_error)
 if(NOT sync_result STREQUAL "0")
     message(FATAL_ERROR "SyncTemplatePreviews failed: ${sync_output}${sync_error}")
+endif()
+if(EXISTS "${destination}/orphan_template"
+        OR EXISTS "${destination}/template.schema.json"
+        OR EXISTS "${destination}/minimal/obsolete.txt")
+    message(FATAL_ERROR "SyncTemplatePreviews did not prune orphan template entries or stray files.")
 endif()
 foreach(template_file IN LISTS bundled_templates)
     get_filename_component(template_dir "${template_file}" DIRECTORY)
@@ -64,6 +73,29 @@ foreach(template_file IN LISTS bundled_templates)
         endif()
     endforeach()
 endforeach()
+
+set(sync_outside "${test_root}/sync outside")
+file(MAKE_DIRECTORY "${sync_outside}")
+file(WRITE "${sync_outside}/keep.txt" "outside sync data")
+file(SHA256 "${sync_outside}/keep.txt" sync_outside_before)
+file(CREATE_LINK "${sync_outside}" "${destination}/orphan_template" SYMBOLIC RESULT sync_link_result)
+if(sync_link_result STREQUAL "0")
+    execute_process(COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_PREVIEW_TEMPLATES_DIR=${templates_copy}"
+        "-DPARERGON_PREVIEW_DESTINATION=${destination}"
+        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/SyncTemplatePreviews.cmake"
+        RESULT_VARIABLE sync_escape_result OUTPUT_VARIABLE sync_escape_output ERROR_VARIABLE sync_escape_error)
+    string(REGEX REPLACE "[ \t\r\n]+" " " sync_escape_message "${sync_escape_output}${sync_escape_error}")
+    if(sync_escape_result STREQUAL "0" OR NOT sync_escape_message MATCHES "symbolic link"
+            OR NOT IS_SYMLINK "${destination}/orphan_template" OR NOT EXISTS "${sync_outside}/keep.txt")
+        message(FATAL_ERROR "SyncTemplatePreviews must refuse to remove an escaping symbolic link.")
+    endif()
+    file(SHA256 "${sync_outside}/keep.txt" sync_outside_after)
+    if(NOT sync_outside_before STREQUAL sync_outside_after)
+        message(FATAL_ERROR "SyncTemplatePreviews altered data outside its destination.")
+    endif()
+    file(REMOVE "${destination}/orphan_template")
+endif()
 
 # Missing or corrupt preview.png must fail fast when samples/runner are unavailable (cannot silently pass).
 file(WRITE "${templates_copy}/minimal/preview.png" "corrupt png bytes")
@@ -82,68 +114,102 @@ if(sync_corrupt_result STREQUAL "0" OR NOT "${sync_corrupt_output}${sync_corrupt
     message(FATAL_ERROR "SyncTemplatePreviews accepted a corrupt PNG: ${sync_corrupt_output}${sync_corrupt_error}")
 endif()
 
-# Retired directory cleanup and symbolic-link guards.
-set(application_output "${test_root}/application output")
-file(MAKE_DIRECTORY "${application_output}/templates/classic_camera" "${application_output}/templates-v8/minimal")
-file(WRITE "${application_output}/templates/classic_camera/template.json" "current template")
-file(WRITE "${application_output}/templates-v8/minimal/template.json" "retired output")
-file(WRITE "${application_output}/Parergon.dll" "application")
-file(SHA256 "${application_output}/templates/classic_camera/template.json" template_before)
-file(SHA256 "${application_output}/Parergon.dll" application_before)
+# CleanOutputDirectory cleanup, boundary validation, and symbolic-link guards.
+set(clean_root "${test_root}/clean root")
+set(clean_release "${clean_root}/release")
+set(clean_debug "${clean_root}/debug")
+file(MAKE_DIRECTORY
+    "${clean_release}/templates/old_template"
+    "${clean_release}/assets/obsolete"
+    "${clean_debug}")
+file(WRITE "${clean_release}/templates/old_template/template.json" "old template")
+file(WRITE "${clean_release}/assets/obsolete/a.txt" "obsolete asset")
+file(WRITE "${clean_release}/stale.dll" "stale binary")
+file(WRITE "${clean_debug}/keep.txt" "sibling configuration")
+file(SHA256 "${clean_debug}/keep.txt" debug_before)
 foreach(attempt RANGE 1 2)
-    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${application_output}"
-        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
-        RESULT_VARIABLE retirement_result OUTPUT_VARIABLE retirement_output ERROR_VARIABLE retirement_error)
-    if(NOT retirement_result STREQUAL "0" OR EXISTS "${application_output}/templates-v8")
-        message(FATAL_ERROR "Retired output cleanup failed or was not idempotent: ${retirement_output}${retirement_error}")
+    execute_process(COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_CLEAN_ROOT=${clean_root}"
+        "-DPARERGON_CLEAN_TARGET=${clean_release}"
+        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
+        RESULT_VARIABLE clean_result OUTPUT_VARIABLE clean_output ERROR_VARIABLE clean_error)
+    if(NOT clean_result STREQUAL "0" OR EXISTS "${clean_release}" OR IS_SYMLINK "${clean_release}")
+        message(FATAL_ERROR "CleanOutputDirectory failed or was not idempotent: ${clean_output}${clean_error}")
     endif()
 endforeach()
-file(SHA256 "${application_output}/templates/classic_camera/template.json" template_after)
-file(SHA256 "${application_output}/Parergon.dll" application_after)
-if(NOT template_before STREQUAL template_after OR NOT application_before STREQUAL application_after)
-    message(FATAL_ERROR "Retired output cleanup changed current templates or application files.")
-endif()
-execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${test_root}/absent output"
-    -P "${PARERGON_TEST_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
-    RESULT_VARIABLE absent_result OUTPUT_VARIABLE absent_output ERROR_VARIABLE absent_error)
-if(absent_result STREQUAL "0" OR NOT "${absent_output}${absent_error}" MATCHES "existing application output")
-    message(FATAL_ERROR "Retired output cleanup must reject a missing application root.")
+file(SHA256 "${clean_debug}/keep.txt" debug_after)
+if(NOT debug_before STREQUAL debug_after)
+    message(FATAL_ERROR "CleanOutputDirectory altered a sibling configuration directory.")
 endif()
 
-set(outside "${test_root}/outside application output")
+set(outside "${test_root}/outside clean root")
 file(MAKE_DIRECTORY "${outside}")
 file(WRITE "${outside}/keep.txt" "outside data")
 file(SHA256 "${outside}/keep.txt" outside_before)
-file(CREATE_LINK "${outside}" "${application_output}/templates-v8" SYMBOLIC RESULT link_result)
+foreach(invalid_target IN ITEMS "${clean_root}" "${outside}")
+    execute_process(COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_CLEAN_ROOT=${clean_root}"
+        "-DPARERGON_CLEAN_TARGET=${invalid_target}"
+        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
+        RESULT_VARIABLE boundary_result OUTPUT_VARIABLE boundary_output ERROR_VARIABLE boundary_error)
+    if(boundary_result STREQUAL "0" OR NOT "${boundary_output}${boundary_error}" MATCHES "resolves outside")
+        message(FATAL_ERROR "CleanOutputDirectory must reject target outside root (${invalid_target}): ${boundary_output}${boundary_error}")
+    endif()
+endforeach()
+
+file(CREATE_LINK "${outside}" "${clean_release}" SYMBOLIC RESULT link_result)
 if(link_result STREQUAL "0")
-    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${application_output}"
-        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
+    execute_process(COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_CLEAN_ROOT=${clean_root}"
+        "-DPARERGON_CLEAN_TARGET=${clean_release}"
+        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
         RESULT_VARIABLE escape_result OUTPUT_VARIABLE escape_output ERROR_VARIABLE escape_error)
     string(REGEX REPLACE "[ \t\r\n]+" " " escape_message "${escape_output}${escape_error}")
     if(escape_result STREQUAL "0" OR NOT escape_message MATCHES "symbolic link|resolves outside"
-            OR NOT IS_SYMLINK "${application_output}/templates-v8" OR NOT EXISTS "${outside}/keep.txt")
-        message(FATAL_ERROR "Retired output cleanup must preserve an escaping symbolic-link target.")
+            OR NOT IS_SYMLINK "${clean_release}" OR NOT EXISTS "${outside}/keep.txt")
+        message(FATAL_ERROR "CleanOutputDirectory must preserve an escaping symbolic-link target.")
     endif()
-    set(nested_output "${test_root}/nested link output")
-    file(MAKE_DIRECTORY "${nested_output}/templates-v8/keep")
-    file(WRITE "${nested_output}/templates-v8/keep/template.json" "unchanged retired file")
-    file(CREATE_LINK "${outside}" "${nested_output}/templates-v8/linked" SYMBOLIC RESULT nested_link_result)
+    file(REMOVE "${clean_release}")
+
+    set(parent_link_root "${test_root}/parent link root")
+    file(MAKE_DIRECTORY "${parent_link_root}")
+    file(CREATE_LINK "${outside}" "${parent_link_root}/linked_parent" SYMBOLIC RESULT parent_link_result)
+    if(NOT parent_link_result STREQUAL "0")
+        message(FATAL_ERROR "Could not create the parent directory link fixture: ${parent_link_result}")
+    endif()
+    execute_process(COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_CLEAN_ROOT=${parent_link_root}"
+        "-DPARERGON_CLEAN_TARGET=${parent_link_root}/linked_parent/nested"
+        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
+        RESULT_VARIABLE parent_result OUTPUT_VARIABLE parent_output ERROR_VARIABLE parent_error)
+    string(REGEX REPLACE "[ \t\r\n]+" " " parent_message "${parent_output}${parent_error}")
+    if(parent_result STREQUAL "0" OR NOT parent_message MATCHES "symbolic link"
+            OR NOT EXISTS "${outside}/keep.txt")
+        message(FATAL_ERROR "CleanOutputDirectory must reject symbolic-link parent directories.")
+    endif()
+
+    set(nested_output "${clean_root}/nested link output")
+    file(MAKE_DIRECTORY "${nested_output}/keep")
+    file(WRITE "${nested_output}/keep/stale.json" "unchanged stale file")
+    file(CREATE_LINK "${outside}" "${nested_output}/linked" SYMBOLIC RESULT nested_link_result)
     if(NOT nested_link_result STREQUAL "0")
         message(FATAL_ERROR "Could not create the nested directory link fixture: ${nested_link_result}")
     endif()
-    execute_process(COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${nested_output}"
-        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
+    execute_process(COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_CLEAN_ROOT=${clean_root}"
+        "-DPARERGON_CLEAN_TARGET=${nested_output}"
+        -P "${PARERGON_TEST_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
         RESULT_VARIABLE nested_result OUTPUT_VARIABLE nested_stdout ERROR_VARIABLE nested_stderr)
     string(REGEX REPLACE "[ \t\r\n]+" " " nested_message "${nested_stdout}${nested_stderr}")
     if(nested_result STREQUAL "0" OR NOT nested_message MATCHES "contains a symbolic link"
-            OR NOT EXISTS "${nested_output}/templates-v8/keep/template.json" OR NOT EXISTS "${outside}/keep.txt")
-        message(FATAL_ERROR "Retired output cleanup must reject nested links before deleting any files.")
+            OR NOT EXISTS "${nested_output}/keep/stale.json" OR NOT EXISTS "${outside}/keep.txt")
+        message(FATAL_ERROR "CleanOutputDirectory must reject nested links before deleting any files.")
     endif()
     file(SHA256 "${outside}/keep.txt" outside_after)
     if(NOT outside_before STREQUAL outside_after)
-        message(FATAL_ERROR "Retired output cleanup changed data outside its target directory.")
+        message(FATAL_ERROR "CleanOutputDirectory changed data outside its target directory.")
     endif()
 else()
     message(STATUS "Symbolic-link cleanup guard fixture is unavailable on this host: ${link_result}")
 endif()
-message(STATUS "Unified template staging checks passed: self-contained preview readiness, sync, corruption guard, cleanup and path boundaries.")
+message(STATUS "Unified template staging checks passed: self-contained preview readiness, sync, corruption guard, clean output and path boundaries.")

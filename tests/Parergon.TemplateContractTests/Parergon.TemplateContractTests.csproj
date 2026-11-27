@@ -53,8 +53,4 @@
     </ItemGroup>
 
     <Import Project="..\..\cmake\ExifToolRuntime.props" />
-
-    <Target Name="RemoveRetiredTestTemplates" AfterTargets="Build" Condition="'$(TargetDir)' != ''">
-        <RemoveDir Directories="$(TargetDir)templates-v8" Condition="Exists('$(TargetDir)templates-v8')" />
-    </Target>
 </Project>

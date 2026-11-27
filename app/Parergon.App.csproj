@@ -79,13 +79,6 @@
     </ItemGroup>
     <Import Project="..\cmake\ExifToolRuntime.props" />
 
-    <Target Name="RemoveRetiredBuildTemplates" AfterTargets="Build" Condition="'$(TargetDir)' != ''">
-        <RemoveDir Directories="$(TargetDir)templates-v8" Condition="Exists('$(TargetDir)templates-v8')" />
-    </Target>
-    <Target Name="RemoveRetiredPublishTemplates" AfterTargets="Publish" Condition="'$(PublishDir)' != ''">
-        <RemoveDir Directories="$(PublishDir)templates-v8" Condition="Exists('$(PublishDir)templates-v8')" />
-    </Target>
-
     <Target Name="WriteParergonPublishManifest"
             AfterTargets="Publish"
             Condition="'$(ParergonPublishManifest)' != ''">

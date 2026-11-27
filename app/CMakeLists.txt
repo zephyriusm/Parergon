@@ -13,6 +13,10 @@ set(_parergon_dotnet_arguments
 # These targets intentionally run dotnet on every request. MSBuild remains
 # responsible for incremental C# compilation and generated resource changes.
 add_custom_target(parergon_managed
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_CLEAN_ROOT=${CMAKE_BINARY_DIR}"
+        "-DPARERGON_CLEAN_TARGET=${PARERGON_MANAGED_OUTPUT_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
     COMMAND "${PARERGON_DOTNET_EXECUTABLE}" build
         "${_parergon_managed_project}"
         ${_parergon_dotnet_arguments}
@@ -35,6 +39,10 @@ if(PARERGON_ENABLE_PACKAGING)
 endif()
 
 add_custom_target(parergon_managed_publish
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_CLEAN_ROOT=${CMAKE_BINARY_DIR}"
+        "-DPARERGON_CLEAN_TARGET=${PARERGON_MANAGED_PUBLISH_OUTPUT_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
     COMMAND "${PARERGON_DOTNET_EXECUTABLE}" publish
         "${_parergon_managed_project}"
         ${_parergon_dotnet_arguments}
@@ -51,6 +59,10 @@ add_custom_target(parergon_managed_publish
 
 if(BUILD_TESTING)
     add_custom_target(parergon_tests_build
+        COMMAND "${CMAKE_COMMAND}"
+            "-DPARERGON_CLEAN_ROOT=${CMAKE_BINARY_DIR}"
+            "-DPARERGON_CLEAN_TARGET=${PARERGON_TEST_OUTPUT_DIR}"
+            -P "${CMAKE_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
         COMMAND "${PARERGON_DOTNET_EXECUTABLE}" build
             "${CMAKE_SOURCE_DIR}/tests/Parergon.TemplateContractTests/Parergon.TemplateContractTests.csproj"
             ${_parergon_dotnet_arguments}

@@ -161,11 +161,13 @@ add_custom_target(parergon_template_previews_regenerate
 add_dependencies(parergon_template_previews_regenerate parergon_managed parergon_native)
 
 add_custom_target(parergon ALL
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_CLEAN_ROOT=${PARERGON_OUTPUT_ROOT}"
+        "-DPARERGON_CLEAN_TARGET=${PARERGON_APP_OUTPUT_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${PARERGON_APP_OUTPUT_DIR}"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PARERGON_MANAGED_OUTPUT_DIR}" "${PARERGON_APP_OUTPUT_DIR}"
-    COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${PARERGON_APP_OUTPUT_DIR}"
-        -P "${CMAKE_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:watermark_renderer>"
         "$<TARGET_FILE:watermark_text_measurement>"
@@ -179,11 +181,13 @@ add_custom_target(parergon ALL
 add_dependencies(parergon parergon_managed parergon_native parergon_template_previews)
 
 add_custom_target(parergon_publish
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPARERGON_CLEAN_ROOT=${PARERGON_OUTPUT_ROOT}"
+        "-DPARERGON_CLEAN_TARGET=${PARERGON_PUBLISH_OUTPUT_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${PARERGON_PUBLISH_OUTPUT_DIR}"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PARERGON_MANAGED_PUBLISH_OUTPUT_DIR}" "${PARERGON_PUBLISH_OUTPUT_DIR}"
-    COMMAND "${CMAKE_COMMAND}" "-DPARERGON_TEMPLATE_OUTPUT=${PARERGON_PUBLISH_OUTPUT_DIR}"
-        -P "${CMAKE_SOURCE_DIR}/cmake/RemoveRetiredTemplateDirectory.cmake"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:watermark_renderer>"
         "$<TARGET_FILE:watermark_text_measurement>"
