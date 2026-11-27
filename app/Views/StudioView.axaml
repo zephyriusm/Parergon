@@ -37,7 +37,9 @@
                                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:StudioStarterOption">
-                                                    <Button Classes="starter-option" Command="{Binding Command}" ToolTip.Tip="{Binding Description}" Click="OnStarterChosen">
+                                                    <Button Classes="starter-option" Command="{Binding Command}"
+                                                            ToolTip.Tip="{Binding Description, Converter={StaticResource NullIfWhiteSpaceConverter}}"
+                                                            Click="OnStarterChosen">
                                                         <views:StudioStarterTile />
                                                     </Button>
                                                 </DataTemplate>

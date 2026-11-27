@@ -111,7 +111,8 @@
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:StudioStarterOption">
-                            <Button Classes="studio-template studio-new-template" Command="{Binding Command}" ToolTip.Tip="{Binding Description}">
+                            <Button Classes="studio-template studio-new-template" Command="{Binding Command}"
+                                    ToolTip.Tip="{Binding Description, Converter={StaticResource NullIfWhiteSpaceConverter}}">
                                 <views:StudioStarterTile />
                             </Button>
                         </DataTemplate>
@@ -142,7 +143,7 @@
     <UserControl.DataTemplates>
         <DataTemplate x:DataType="vm:StudioTemplateCardViewModel">
             <Button Classes="studio-template" Command="{Binding OpenCommand}" CommandParameter="{Binding Entry}"
-                    ToolTip.Tip="{Binding Entry.Description}">
+                    ToolTip.Tip="{Binding Entry.Description, Converter={StaticResource NullIfWhiteSpaceConverter}}">
                 <Button.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="{DynamicResource Studio_TemplateOpen}" Command="{Binding OpenCommand}" CommandParameter="{Binding Entry}" />
