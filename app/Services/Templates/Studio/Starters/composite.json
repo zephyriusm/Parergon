@@ -12,14 +12,14 @@
         "color": "#FF111111"
     },
     "frame": {
-        "top": { "kind": "border", "thickness": 32, "color": "#FFFFFFFF" },
-        "right": { "kind": "border", "thickness": 32, "color": "#FFFFFFFF" },
+        "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
         "bottom": {
             "kind": "infoBar",
             "id": "bottom-info",
-            "inset": { "x": 32, "y": 20 },
+            "inset": { "x": 16, "y": 4 },
             "background": "#FFFFFFFF",
-            "thickness": { "kind": "content", "min": 80, "max": 200 },
+            "thickness": 80,
             "root": {
                 "kind": "container",
                 "id": "bottom-info-root",
@@ -31,7 +31,7 @@
                         "kind": "container",
                         "id": "bottom-info-identity",
                         "layout": "vertical",
-                        "gap": 6,
+                        "gap": 8,
                         "crossAlign": "start",
                         "asCard": true,
                         "children": [
@@ -39,13 +39,13 @@
                                 "kind": "text",
                                 "id": "bottom-info-camera",
                                 "textStyle": { "weight": "bold", "fontSize": 18 },
-                                "content": [{ "kind": "field", "field": "camera.model" }]
+                                "content": [{ "kind": "field", "field": "lens.model" }]
                             },
                             {
                                 "kind": "text",
                                 "id": "bottom-info-lens",
-                                "textStyle": { "fontSize": 15 },
-                                "content": [{ "kind": "field", "field": "lens.model" }]
+                                "textStyle": { "fontSize": 16 },
+                                "content": [{ "kind": "field", "field": "camera.model" }]
                             }
                         ]
                     },
@@ -91,7 +91,7 @@
                             {
                                 "kind": "text",
                                 "id": "bottom-info-time",
-                                "textStyle": { "fontSize": 15 },
+                                "textStyle": { "fontSize": 16 },
                                 "content": [
                                     {
                                         "kind": "field",
@@ -109,31 +109,30 @@
     },
     "overlays": [
         {
-            "id": "corner-time",
+            "id": "corner-info",
             "background": "#00000000",
             "textStyle": { "color": "#FFFFFFFF" },
             "reference": "photo",
             "clip": "reference",
-            "anchor": "bottomRight",
-            "offset": { "x": -32, "y": -32 },
+            "anchor": "bottomCenter",
+            "offset": { "y": -8 },
             "root": {
                 "kind": "container",
                 "id": "corner-time-root",
+                "textStyle": { "fontSize": 28 },
                 "layout": "vertical",
-                "gap": 4,
-                "crossAlign": "end",
                 "children": [
                     {
                         "kind": "text",
-                        "id": "corner-time-text",
-                        "textStyle": { "fontSize": 18 },
-                        "content": [
-                            {
-                                "kind": "field",
-                                "field": "capture.dateTimeOriginal",
-                                "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm" }
-                            }
-                        ]
+                        "id": "composite-text",
+                        "textStyle": { "font": "italianno", "fontSize": 28 },
+                        "content": ["At the Heart of the Image"]
+                    },
+                    {
+                        "kind": "text",
+                        "id": "composite-author",
+                        "textStyle": { "font": "italianno", "fontSize": 26 },
+                        "content": [{ "kind": "field", "field": "author.artist" }]
                     }
                 ]
             }

@@ -6,7 +6,7 @@
         "weight": "regular",
         "slant": "normal",
         "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
-        "fontSize": 16,
+        "fontSize": 28,
         "lineHeight": "natural",
         "color": "#FF111111"
     },
@@ -29,13 +29,11 @@
                     {
                         "kind": "text",
                         "id": "corner-camera",
-                        "textStyle": { "weight": "bold", "fontSize": 28 },
                         "content": [{ "kind": "field", "field": "camera.model" }]
                     },
                     {
                         "kind": "text",
                         "id": "corner-exposure",
-                        "textStyle": { "fontSize": 20 },
                         "content": [
                             {
                                 "kind": "field",
@@ -62,6 +60,17 @@
                             }
                         ],
                         "separator": "  "
+                    },
+                    {
+                        "kind": "text",
+                        "id": "corner-info-time",
+                        "content": [
+                            {
+                                "kind": "field",
+                                "field": "capture.dateTimeOriginal",
+                                "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm:ss" }
+                            }
+                        ]
                     }
                 ]
             }

@@ -14,9 +14,9 @@
         "bottom": {
             "kind": "infoBar",
             "id": "bottom-info",
-            "inset": { "x": 32, "y": 20 },
+            "inset": { "x": 16, "y": 4 },
             "background": "#FFFFFFFF",
-            "thickness": { "kind": "content", "min": 80, "max": 200 },
+            "thickness": 80,
             "root": {
                 "kind": "container",
                 "id": "bottom-info-root",
@@ -34,15 +34,15 @@
                         "children": [
                             {
                                 "kind": "text",
-                                "id": "bottom-info-camera",
+                                "id": "bottom-info-lens",
                                 "textStyle": { "weight": "bold", "fontSize": 18 },
-                                "content": [{ "kind": "field", "field": "camera.model" }]
+                                "content": [{ "kind": "field", "field": "lens.model" }]
                             },
                             {
                                 "kind": "text",
-                                "id": "bottom-info-lens",
-                                "textStyle": { "fontSize": 15 },
-                                "content": [{ "kind": "field", "field": "lens.model" }]
+                                "id": "bottom-info-camera",
+                                "textStyle": { "fontSize": 16 },
+                                "content": [{ "kind": "field", "field": "camera.model" }]
                             }
                         ]
                     },
@@ -88,7 +88,7 @@
                             {
                                 "kind": "text",
                                 "id": "bottom-info-time",
-                                "textStyle": { "fontSize": 15 },
+                                "textStyle": { "fontSize": 16 },
                                 "content": [
                                     {
                                         "kind": "field",

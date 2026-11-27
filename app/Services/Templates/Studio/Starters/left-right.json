@@ -2,7 +2,7 @@
     "formatVersion": 9,
     "background": "#FFFFFFFF",
     "textStyle": {
-        "font": "montserrat",
+        "font": "eb-garamond",
         "weight": "regular",
         "slant": "normal",
         "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
@@ -16,73 +16,41 @@
             "id": "side-info",
             "inset": { "x": 28, "y": 32 },
             "background": "#FFFFFFFF",
-            "thickness": { "kind": "content", "min": 180, "max": 480 },
+            "thickness": 270,
             "root": {
                 "kind": "container",
                 "id": "side-info-root",
                 "layout": "vertical",
-                "gap": 10,
-                "mainAlign": "end",
-                "crossAlign": "start",
+                "gap": 30,
+                "mainAlign": "center",
                 "children": [
+                    { "kind": "logo", "id": "side-logo", "size": { "height": 64 }, "source": "auto" },
                     {
-                        "kind": "logo",
-                        "id": "side-logo",
-                        "size": { "width": 48, "height": 48 },
-                        "source": "auto"
-                    },
-                    {
-                        "kind": "text",
-                        "id": "side-camera",
-                        "textStyle": { "weight": "bold", "fontSize": 18 },
-                        "content": [{ "kind": "field", "field": "camera.model" }]
-                    },
-                    {
-                        "kind": "text",
-                        "id": "side-lens",
-                        "textStyle": { "fontSize": 15 },
-                        "content": [{ "kind": "field", "field": "lens.model" }]
-                    },
-                    {
-                        "kind": "text",
-                        "id": "side-exposure",
-                        "textStyle": { "fontSize": 15 },
-                        "content": [
+                        "kind": "container",
+                        "id": "side-container",
+                        "textStyle": { "fontSize": 18 },
+                        "layout": "vertical",
+                        "gap": 10,
+                        "crossAlign": "start",
+                        "asCard": true,
+                        "children": [
                             {
-                                "kind": "field",
-                                "field": "exposure.focalLength",
-                                "formatter": { "kind": "number", "format": "0.#", "unit": "mm" }
+                                "kind": "text",
+                                "id": "side-make",
+                                "content": [{ "kind": "field", "field": "camera.make" }],
+                                "label": { "box": "outline" }
                             },
                             {
-                                "kind": "field",
-                                "field": "exposure.aperture",
-                                "formatter": { "kind": "number", "format": "0.#" },
-                                "prefix": "f/"
+                                "kind": "text",
+                                "id": "side-camera",
+                                "content": [{ "kind": "field", "field": "camera.model" }],
+                                "label": { "box": "outline" }
                             },
                             {
-                                "kind": "field",
-                                "field": "exposure.shutterSpeed",
-                                "formatter": "shutterSpeed",
-                                "suffix": "s"
-                            },
-                            {
-                                "kind": "field",
-                                "field": "exposure.iso",
-                                "formatter": { "kind": "number", "format": "0" },
-                                "prefix": "ISO"
-                            }
-                        ],
-                        "separator": "  "
-                    },
-                    {
-                        "kind": "text",
-                        "id": "side-time",
-                        "textStyle": { "fontSize": 15 },
-                        "content": [
-                            {
-                                "kind": "field",
-                                "field": "capture.dateTimeOriginal",
-                                "formatter": { "kind": "dateTime", "format": "yyyy-MM-dd HH:mm" }
+                                "kind": "text",
+                                "id": "side-author",
+                                "content": [{ "kind": "field", "field": "author.artist" }],
+                                "label": { "box": "outline" }
                             }
                         ]
                     }
