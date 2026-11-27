@@ -141,70 +141,43 @@ public sealed class StudioAnnotationOverlayTests : IDisposable
         // 示例：总高 16、下伸超出 0、真实墨迹高 10 -> 底部对齐 16，墨迹范围 [6, 16]，中心 11.0
         var center = StudioAnnotationGeometry.ComputeOpticalInkCenterY(16d, 10d, 0d);
         Assert.Equal(11d, center, 4);
-        Assert.Equal(16d, StudioAnnotationGeometry.ComputeOpticalInkBottomY(16d, 10d, 0d), 4);
-        Assert.Equal(15d, StudioAnnotationGeometry.ComputeOpticalInkBottomY(16d, 10d, -1d), 4);
 
-        // 无效墨迹高度时回退至逻辑行高中心 / 底边
+        // 无效墨迹高度时回退至逻辑行高中心
         Assert.Equal(8d, StudioAnnotationGeometry.ComputeOpticalInkCenterY(16d, 0d, 0d), 4);
         Assert.Equal(8d, StudioAnnotationGeometry.ComputeOpticalInkCenterY(16d, double.NaN, 0d), 4);
-        Assert.Equal(16d, StudioAnnotationGeometry.ComputeOpticalInkBottomY(16d, 0d, 0d), 4);
-        Assert.Equal(16d, StudioAnnotationGeometry.ComputeOpticalInkBottomY(16d, double.NaN, 0d), 4);
-
-        Assert.True(StudioAnnotationGeometry.ContainsCjk("底部信息栏"));
-        Assert.False(StudioAnnotationGeometry.ContainsCjk("984 × 56 du"));
     }
 
     [Fact]
-    public Task OpticalBottomLine_aligns_cjk_name_and_latin_dimensions_and_centers_whole_line() =>
+    public Task SingleLineRichBadge_shares_single_baseline_and_centers_vertically_in_badge() =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
             var uiFont = Application.Current?.TryFindResource("Font.UI", out var found) == true && found is FontFamily ff
                 ? ff
                 : FontFamily.Default;
 
-            static (double BottomY, double InkHeight) MeasureSampleBottom(FontFamily font, string sampleText, FontWeight weight)
-            {
-                var ft = new FormattedText(sampleText, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                    new Typeface(font, FontStyle.Normal, weight), 12.0d, Brushes.Black);
-                var geom = ft.BuildGeometry(default)?.Bounds ?? default;
-                return geom.Height > 0d
-                    ? (geom.Bottom, geom.Height)
-                    : (StudioAnnotationGeometry.ComputeOpticalInkBottomY(ft.Height, ft.Extent, ft.OverhangAfter),
-                        ft.Extent > 0d ? ft.Extent : ft.Height);
-            }
+            var text = new FormattedText(
+                "悬停 · 相机厂商 · 115.7 × 30.8 du",
+                CultureInfo.CurrentUICulture,
+                FlowDirection.LeftToRight,
+                new Typeface(uiFont, FontStyle.Normal, FontWeight.Normal),
+                12.0d,
+                Brushes.Black);
+            text.SetFontWeight(FontWeight.SemiBold, 5, 4);   // 相机厂商
+            text.SetFontWeight(FontWeight.SemiBold, 12, 5);  // 115.7
+            text.SetFontWeight(FontWeight.SemiBold, 20, 4);  // 30.8
 
-            var cjkSample   = MeasureSampleBottom(uiFont, "国", FontWeight.SemiBold);
-            var latinSample = MeasureSampleBottom(uiFont, "0H", FontWeight.SemiBold);
+            var localBounds = text.BuildGeometry(default)!.Bounds;
+            Assert.True(localBounds.Height > 0d);
 
             const double targetCenterY = 23.0d;
-            var lineInkHeight = Math.Max(cjkSample.InkHeight, latinSample.InkHeight);
-            var sharedBottomY = StudioAnnotationGeometry.SnapToPhysicalPixel(targetCenterY + lineInkHeight * 0.5d, 1.0d);
+            var inkCenterY = localBounds.Top + localBounds.Height * 0.5d;
+            var originY    = StudioAnnotationGeometry.SnapToPhysicalPixel(targetCenterY - inkCenterY, 1.0d);
+            var placed     = text.BuildGeometry(new Point(0, originY))!.Bounds;
+            var actualMidY = (placed.Top + placed.Bottom) * 0.5d;
 
-            var cjkText = new FormattedText("底部信息栏", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                new Typeface(uiFont, FontStyle.Normal, FontWeight.SemiBold), 12.0d, Brushes.Black);
-            var latinText = new FormattedText("984 × 56 du", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                new Typeface(uiFont, FontStyle.Normal, FontWeight.Normal), 12.0d, Brushes.Black);
-            latinText.SetFontWeight(FontWeight.SemiBold, 0, 3);
-            latinText.SetFontWeight(FontWeight.SemiBold, 6, 2);
-
-            var cjkOriginY   = StudioAnnotationGeometry.SnapToPhysicalPixel(sharedBottomY - cjkSample.BottomY, 1.0d);
-            var latinOriginY = StudioAnnotationGeometry.SnapToPhysicalPixel(sharedBottomY - latinSample.BottomY, 1.0d);
-
-            var cjkGeom   = cjkText.BuildGeometry(new Point(0, cjkOriginY))!.Bounds;
-            var latinGeom = latinText.BuildGeometry(new Point(0, latinOriginY))!.Bounds;
-
-            Assert.True(Math.Abs(cjkGeom.Bottom - sharedBottomY) <= 1.0d,
-                $"CJK bottom {cjkGeom.Bottom:F2} deviated from sharedBottomY {sharedBottomY:F2}");
-            Assert.True(Math.Abs(latinGeom.Bottom - sharedBottomY) <= 1.0d,
-                $"Latin bottom {latinGeom.Bottom:F2} deviated from sharedBottomY {sharedBottomY:F2}");
-            Assert.True(Math.Abs(cjkGeom.Bottom - latinGeom.Bottom) <= 0.75d,
-                $"CJK bottom {cjkGeom.Bottom:F2} vs Latin bottom {latinGeom.Bottom:F2}");
-
-            var combinedTop    = Math.Min(cjkGeom.Top, latinGeom.Top);
-            var combinedBottom = Math.Max(cjkGeom.Bottom, latinGeom.Bottom);
-            var combinedCenter = (combinedTop + combinedBottom) * 0.5d;
-            Assert.True(Math.Abs(combinedCenter - targetCenterY) <= 1.0d,
-                $"Combined line center {combinedCenter:F2} deviated from target {targetCenterY:F2}");
+            Assert.True(Math.Abs(actualMidY - targetCenterY) <= 0.5d,
+                $"Single-line rich badge center {actualMidY:F2} deviated from target {targetCenterY:F2}");
+            Assert.True(text.Baseline > 0d);
         });
 
     [Fact]
@@ -291,6 +264,89 @@ public sealed class StudioAnnotationOverlayTests : IDisposable
     }
 
     [Fact]
+    public void ComputeExternalBadgePlacement_prefers_opposite_side_when_requested_and_falls_back_when_tight()
+    {
+        var viewport = new Size(800, 500);
+        var badge    = new Size(160, 28);
+
+        // 1. 横版信息栏上下均宽裕，preferLowSide=true 时胶囊优先落在上方（与下方标尺分置）
+        var hBar      = new Rect(100, 200, 600, 60);
+        var hTarget   = new Rect(320, 215, 160, 30);
+        var topBadge  = StudioAnnotationGeometry.ComputeExternalBadgePlacement(
+            hTarget, hBar, badge, viewport, isHorizontalBar: true, preferLowSide: true);
+        Assert.True(topBadge.IsFlipped);
+        Assert.True(topBadge.BadgeRect.Bottom <= hBar.Top - 10d + 1e-4);
+
+        // 上方空间不足时回退到下方
+        var nearTopBar = new Rect(100, 20, 600, 60);
+        var nearTarget = new Rect(320, 35, 160, 30);
+        var fallbackH  = StudioAnnotationGeometry.ComputeExternalBadgePlacement(
+            nearTarget, nearTopBar, badge, viewport, isHorizontalBar: true, preferLowSide: true);
+        Assert.False(fallbackH.IsFlipped);
+        Assert.True(fallbackH.BadgeRect.Top >= nearTopBar.Bottom + 10d - 1e-4);
+
+        // 2. 竖版信息栏左右均宽裕，preferLowSide=true 时胶囊优先落在左侧（与右侧标尺分置）
+        var vBar      = new Rect(300, 60, 180, 380);
+        var vTarget   = new Rect(330, 180, 100, 30);
+        var leftBadge = StudioAnnotationGeometry.ComputeExternalBadgePlacement(
+            vTarget, vBar, badge, viewport, isHorizontalBar: false, preferLowSide: true);
+        Assert.True(leftBadge.IsFlipped);
+        Assert.True(leftBadge.BadgeRect.Right <= vBar.Left - 10d + 1e-4);
+
+        // 左侧空间不足时回退到右侧
+        var nearLeftBar = new Rect(30, 60, 180, 380);
+        var nearVTarget = new Rect(60, 180, 100, 30);
+        var fallbackV   = StudioAnnotationGeometry.ComputeExternalBadgePlacement(
+            nearVTarget, nearLeftBar, badge, viewport, isHorizontalBar: false, preferLowSide: true);
+        Assert.False(fallbackV.IsFlipped);
+        Assert.True(fallbackV.BadgeRect.Left >= nearLeftBar.Right + 10d - 1e-4);
+    }
+
+    [Fact]
+    public void ComputeVerticalRulerTrackOffsets_prevents_inner_label_from_crossing_outer_and_chain_tracks()
+    {
+        var offsets = StudioAnnotationGeometry.ComputeVerticalRulerTrackOffsets(
+            innerTrackGap: 26d,
+            minOuterTrackGap: 48d,
+            minChainTrackGap: 70d,
+            innerLabelWidth: 42d,
+            outerLabelWidth: 48d);
+
+        // 内层文字从 26 + 6 开始占 42px（右缘 74），外层轨必须留在其右侧且保持清晰间距
+        Assert.Equal(26d, offsets.InnerOffset, 4);
+        Assert.True(offsets.OuterOffset >= 26d + 6d + 42d + 14d);
+        Assert.True(offsets.ChainOffset >= offsets.OuterOffset + 6d + 48d + 14d);
+        Assert.True(offsets.TotalRequiredWidth >= offsets.OuterOffset + 6d + 48d);
+
+        // 无内层标签时维持最小基础轨距
+        var minimal = StudioAnnotationGeometry.ComputeVerticalRulerTrackOffsets(26d, 48d, 70d, 0d, 48d);
+        Assert.Equal(48d, minimal.OuterOffset, 4);
+    }
+
+    [Fact]
+    public void ResolveCrossAxisDualSides_splits_narrow_margins_and_keeps_same_side_when_roomy()
+    {
+        // 单侧空间宽裕：同侧堆叠
+        var roomy = StudioAnnotationGeometry.ResolveCrossAxisDualSides(
+            lowMargin: 90d, highMargin: 90d, sameSideRequired: 76d, singleTrackRequired: 38d);
+        Assert.False(roomy.IsSplit);
+        Assert.True(roomy.OuterOnHighSide);
+        Assert.True(roomy.InnerOnHighSide);
+
+        // 单侧都装不下双轨（各 42px），但足够各放一条单轨：自动分置两侧
+        var narrow = StudioAnnotationGeometry.ResolveCrossAxisDualSides(
+            lowMargin: 42d, highMargin: 42d, sameSideRequired: 76d, singleTrackRequired: 38d);
+        Assert.True(narrow.IsSplit);
+        Assert.NotEqual(narrow.OuterOnHighSide, narrow.InnerOnHighSide);
+
+        // 另一侧空间极其局促时，不强拆到越界侧
+        var crampedLow = StudioAnnotationGeometry.ResolveCrossAxisDualSides(
+            lowMargin: 10d, highMargin: 50d, sameSideRequired: 76d, singleTrackRequired: 38d);
+        Assert.False(crampedLow.IsSplit);
+        Assert.True(crampedLow.OuterOnHighSide);
+    }
+
+    [Fact]
     public void LayoutChainSegments_staggers_narrow_adjacent_segments_without_overlap()
     {
         var segments = new[]
@@ -336,17 +392,35 @@ public sealed class StudioAnnotationOverlayTests : IDisposable
                     Assert.True(vsWhiteLc >= 35.0d, $"{theme.Id} ({mode}) SelectionLine vs #FFFFFF |Lc|={vsWhiteLc:F1} < 35");
                     Assert.True(vsBlackLc >= 30.0d, $"{theme.Id} ({mode}) SelectionLine vs #000000 |Lc|={vsBlackLc:F1} < 30");
 
-                    // 2. 圆角尺寸标签实底填充且文字对比度清晰
+                    // 2. 圆角尺寸标签保持无色偏中性浮层实底填充、文字高对比度，且暗色模式下明显抬升于暗房舞台之上
                     Assert.Equal((byte)255, ann.BadgeFill.Alpha);
                     var valRgb    = new ArgbColor(255, ann.BadgeValueText.Red, ann.BadgeValueText.Green, ann.BadgeValueText.Blue);
                     var badgeTextLc = Math.Abs(PerceptualColor.ComputeApcaLc(valRgb, ann.BadgeFill));
                     Assert.True(badgeTextLc >= 60.0d, $"{theme.Id} ({mode}) BadgeValueText on BadgeFill |Lc|={badgeTextLc:F1} < 60");
 
+                    var colors = mode == ApplicationTheme.Light ? theme.Light : theme.Dark;
+                    if (ThemeSerializer.TryParseArgb(colors.Background, out var themeBg))
+                    {
+                        var bgLch         = PerceptualColor.FromArgb(themeBg);
+                        var badgeFillLch  = PerceptualColor.FromArgb(ann.BadgeFill);
+                        var badgeBorderLch = PerceptualColor.FromArgb(ann.BadgeBorder);
+                        Assert.True(Math.Abs(badgeFillLch.C - bgLch.C) < 0.02d,
+                            $"{theme.Id} ({mode}) BadgeFill should stay hue-neutral (chroma {badgeFillLch.C:F3} vs bg {bgLch.C:F3})");
+                        Assert.True(Math.Abs(badgeBorderLch.C - bgLch.C) < 0.02d,
+                            $"{theme.Id} ({mode}) BadgeBorder should stay hue-neutral (chroma {badgeBorderLch.C:F3} vs bg {bgLch.C:F3})");
+
+                        if (mode == ApplicationTheme.Dark)
+                        {
+                            var stageL = PerceptualColor.FromArgb(palette.BackgroundWorkspaceStage).L;
+                            Assert.True(badgeFillLch.L - stageL > 0.04d,
+                                $"{theme.Id} ({mode}) BadgeFill lightness {badgeFillLch.L:F3} should lift cleanly above stage {stageL:F3}");
+                        }
+                    }
+
                     // 3. 高饱和主题（Amber / Crimson）标签填充保持克制，不使用纯 Accent 大面积铺底
                     if (theme.Id is BuiltInThemes.AmberThemeId or BuiltInThemes.CrimsonThemeId)
                     {
-                        var seedColor = ThemeSerializer.TryParseArgb(
-                            (mode == ApplicationTheme.Light ? theme.Light : theme.Dark).Accent, out var parsed)
+                        var seedColor = ThemeSerializer.TryParseArgb(colors.Accent, out var parsed)
                             ? parsed
                             : ann.PrimaryLine;
                         var badgeC = PerceptualColor.FromArgb(ann.BadgeFill).C;

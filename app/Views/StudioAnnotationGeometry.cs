@@ -9,6 +9,21 @@ public readonly record struct ExternalBadgePlacement(
     Point LeaderEnd,
     bool IsFlipped);
 
+/// <summary>竖向信息栏右侧（或左侧）主轴高度轨道的动态偏移量（方案 A：按内层标签实测宽度外推）。</summary>
+public readonly record struct VerticalRulerTrackOffsets(
+    double InnerOffset,
+    double OuterOffset,
+    double ChainOffset,
+    double TotalRequiredWidth);
+
+/// <summary>交叉轴双轨（外层总尺寸 + 内层目标尺寸）的放置侧分配结果。</summary>
+public readonly record struct CrossAxisDualSides(
+    bool OuterOnHighSide,
+    bool InnerOnHighSide)
+{
+    public bool IsSplit => OuterOnHighSide != InnerOnHighSide;
+}
+
 /// <summary>Level 3 链式分段标注的单个原始分段区间（主轴方向）。</summary>
 public readonly record struct ChainSegmentInput(
     double Start,
@@ -136,43 +151,6 @@ public static class StudioAnnotationGeometry
         return double.IsFinite(height) && height > 0d ? height * 0.5d : 0d;
     }
 
-    /// <summary>
-    /// 基于字体真实字形墨迹高度与下伸量推算墨迹底边位置，用于让中西文与数字分段共享同一条视觉底线；
-    /// 当度量缺失或无效时回退至逻辑行高底边。
-    /// </summary>
-    public static double ComputeOpticalInkBottomY(double height, double extent, double overhangAfter)
-    {
-        if (double.IsFinite(height) && double.IsFinite(extent) && double.IsFinite(overhangAfter) && extent > 0d)
-        {
-            var inkBottom = height + overhangAfter;
-            if (double.IsFinite(inkBottom) && inkBottom > 0d)
-            {
-                return inkBottom;
-            }
-        }
-
-        return double.IsFinite(height) && height > 0d ? height : 0d;
-    }
-
-    /// <summary>检测文本中是否包含中日韩（CJK）字符，用于为中西文混排标签选择对应的光学字形样本。</summary>
-    public static bool ContainsCjk(string text)
-    {
-        if (string.IsNullOrEmpty(text))
-        {
-            return false;
-        }
-
-        foreach (var ch in text)
-        {
-            if (ch is (>= '\u3000' and <= '\u9FFF') or (>= '\uF900' and <= '\uFAFF') or (>= '\uFF00' and <= '\uFFEF'))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /// <summary>极小元素退让规则：目标屏幕空间宽高任一小于 16px 时隐藏四角控制点。</summary>
     public static bool ShouldDrawCornerHandles(Rect targetView) =>
         targetView.Width >= MinCornerHandleTargetSize && targetView.Height >= MinCornerHandleTargetSize;
@@ -193,9 +171,62 @@ public static class StudioAnnotationGeometry
             : !(lowMargin >= requiredSpace || lowMargin >= highMargin);
 
     /// <summary>
+    /// 计算竖向信息栏主轴高度各轨道的动态水平偏移（方案 A）：
+    /// 根据内层与外层横排标签的实测宽度动态外推外层总高轨与 Detailed 链式轨，彻底避免穿线及文字遮挡。
+    /// </summary>
+    public static VerticalRulerTrackOffsets ComputeVerticalRulerTrackOffsets(
+        double innerTrackGap,
+        double minOuterTrackGap,
+        double minChainTrackGap,
+        double innerLabelWidth,
+        double outerLabelWidth,
+        double labelPadding = 6d,
+        double trackClearance = 14d)
+    {
+        var safeInner = Math.Max(12d, innerTrackGap);
+        var innerW    = Math.Max(0d, innerLabelWidth);
+        var outerW    = Math.Max(0d, outerLabelWidth);
+        var outerOff = innerW > 0d
+            ? Math.Max(minOuterTrackGap, safeInner + labelPadding + innerW + trackClearance)
+            : Math.Max(minOuterTrackGap, safeInner + 22d);
+        var chainOff = outerW > 0d
+            ? Math.Max(minChainTrackGap, outerOff + labelPadding + outerW + trackClearance)
+            : Math.Max(minChainTrackGap, outerOff + 22d);
+        var totalWidth = outerOff + labelPadding + outerW + 8d;
+        return new VerticalRulerTrackOffsets(safeInner, outerOff, chainOff, totalWidth);
+    }
+
+    /// <summary>
+    /// 为交叉轴双轨（外层总对照轨 + 内层目标主轨）分配放置侧：
+    /// 优先将双轨叠放在同一宽裕侧；若单侧空间不足以容纳双轨且对侧可容纳单轨，则自动分置两侧（外层去对侧、内层留主侧）。
+    /// </summary>
+    public static CrossAxisDualSides ResolveCrossAxisDualSides(
+        double lowMargin,
+        double highMargin,
+        double sameSideRequired,
+        double singleTrackRequired,
+        bool preferHigh = true)
+    {
+        var primaryHigh  = ChooseOuterSide(lowMargin, highMargin, sameSideRequired, preferHigh);
+        var primaryRoom  = primaryHigh ? highMargin : lowMargin;
+        var oppositeRoom = primaryHigh ? lowMargin : highMargin;
+        if (primaryRoom >= sameSideRequired)
+        {
+            return new CrossAxisDualSides(primaryHigh, primaryHigh);
+        }
+
+        if (oppositeRoom >= singleTrackRequired * 0.75d)
+        {
+            return new CrossAxisDualSides(OuterOnHighSide: !primaryHigh, InnerOnHighSide: primaryHigh);
+        }
+
+        return new CrossAxisDualSides(primaryHigh, primaryHigh);
+    }
+
+    /// <summary>
     /// 计算外部圆角矩形标签的安全位置：
-    /// 默认锚定在排斥区（或其外层标尺预留外沿）外侧 <paramref name="offset"/> px 处，
-    /// 当默认侧剩余视口空间不足时自动翻转至对侧，并对垂直于扩展方向的坐标执行视口安全边距钳位。
+    /// 可通过 <paramref name="preferLowSide"/> 指定优先放置于低侧（上方/左侧，与高侧标尺对侧分置），
+    /// 当首选侧剩余视口空间不足时自动翻转至对侧，并对垂直于扩展方向的坐标执行视口安全边距钳位。
     /// </summary>
     public static ExternalBadgePlacement ComputeExternalBadgePlacement(
         Rect targetView,
@@ -204,7 +235,8 @@ public static class StudioAnnotationGeometry
         Size viewportSize,
         bool isHorizontalBar,
         double offset = DefaultBadgeOffset,
-        double safeMargin = DefaultViewportSafeMargin)
+        double safeMargin = DefaultViewportSafeMargin,
+        bool preferLowSide = false)
     {
         var clampedW = Math.Min(badgeSize.Width, Math.Max(1d, viewportSize.Width - safeMargin * 2d));
         var clampedH = Math.Min(badgeSize.Height, Math.Max(1d, viewportSize.Height - safeMargin * 2d));
@@ -214,7 +246,9 @@ public static class StudioAnnotationGeometry
             var roomBelow = viewportSize.Height - safeMargin - exclusionRect.Bottom;
             var roomAbove = exclusionRect.Top - safeMargin;
             var need      = badgeSize.Height + offset;
-            var placeTop  = roomBelow < need && roomAbove > roomBelow;
+            var placeTop  = preferLowSide
+                ? roomAbove >= need || roomAbove >= roomBelow
+                : roomBelow < need && roomAbove > roomBelow;
 
             var maxY = Math.Max(safeMargin, viewportSize.Height - clampedH - safeMargin);
             var rawY = placeTop
@@ -236,7 +270,9 @@ public static class StudioAnnotationGeometry
             var roomRight = viewportSize.Width - safeMargin - exclusionRect.Right;
             var roomLeft  = exclusionRect.Left - safeMargin;
             var need      = badgeSize.Width + offset;
-            var placeLeft = roomRight < need && roomLeft > roomRight;
+            var placeLeft = preferLowSide
+                ? roomLeft >= need || roomLeft >= roomRight
+                : roomRight < need && roomLeft > roomRight;
 
             var maxX = Math.Max(safeMargin, viewportSize.Width - clampedW - safeMargin);
             var rawX = placeLeft

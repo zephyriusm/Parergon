@@ -43,8 +43,8 @@
                     <SolidColorBrush x:Key="Brush.Annotation.PrimaryCap" Color="#FF0064FA" />
                     <SolidColorBrush x:Key="Brush.Annotation.SecondaryLine" Color="#7A1C1F23" />
                     <SolidColorBrush x:Key="Brush.Annotation.ExtensionLine" Color="#421C1F23" />
-                    <SolidColorBrush x:Key="Brush.Annotation.BadgeFill" Color="#FFEBF3FF" />
-                    <SolidColorBrush x:Key="Brush.Annotation.BadgeBorder" Color="#FF84B3FD" />
+                    <SolidColorBrush x:Key="Brush.Annotation.BadgeFill" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="Brush.Annotation.BadgeBorder" Color="#FFD0D3D7" />
                     <SolidColorBrush x:Key="Brush.Annotation.BadgeValueText" Color="#F21C1F23" />
                     <SolidColorBrush x:Key="Brush.Annotation.BadgeUnitText" Color="#801C1F23" />
                     <SolidColorBrush x:Key="Brush.Annotation.HandleFill" Color="#FFFFFFFF" />
@@ -125,8 +125,8 @@
                     <SolidColorBrush x:Key="Brush.Annotation.PrimaryCap" Color="#FF2575F0" />
                     <SolidColorBrush x:Key="Brush.Annotation.SecondaryLine" Color="#7AF4F5F7" />
                     <SolidColorBrush x:Key="Brush.Annotation.ExtensionLine" Color="#42F4F5F7" />
-                    <SolidColorBrush x:Key="Brush.Annotation.BadgeFill" Color="#FF212B3D" />
-                    <SolidColorBrush x:Key="Brush.Annotation.BadgeBorder" Color="#FF244D89" />
+                    <SolidColorBrush x:Key="Brush.Annotation.BadgeFill" Color="#FF2B2C32" />
+                    <SolidColorBrush x:Key="Brush.Annotation.BadgeBorder" Color="#FF4D4F56" />
                     <SolidColorBrush x:Key="Brush.Annotation.BadgeValueText" Color="#F2F4F5F7" />
                     <SolidColorBrush x:Key="Brush.Annotation.BadgeUnitText" Color="#80F4F5F7" />
                     <SolidColorBrush x:Key="Brush.Annotation.HandleFill" Color="#FFFFFFFF" />

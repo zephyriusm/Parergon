@@ -54,22 +54,21 @@ public sealed class StudioPreviewOverlayControl : Control
     private const double HandleSize        = 5.0d;
     private const double HandleStroke      = 1.0d;
     private const double HandleRadius      = 1.0d;
-    private const double BadgeCorner             = 6.0d;
-    private const double BadgeFontSize           = 12.0d;
-    private const double InlineTagFontSize       = 11.0d;
-    private const double BadgeSeparatorGap       = 6.0d;
-    private const double BadgeSeparatorDotRadius = 1.25d;
-    private const double InnerTrackGap           = 26.0d;
-    private const double OuterTrackGap           = 48.0d;
-    private const double ChainTrackGap           = 70.0d;
-    private const double BadgeGapFromBar         = 10.0d;
+    private const double BadgeCorner       = 6.0d;
+    private const double BadgeFontSize     = 12.0d;
+    private const double InlineTagFontSize = 11.0d;
+    private const double BadgeDotDiameter  = 6.0d;
+    private const double BadgeDotGap       = 6.0d;
+    private const double InnerTrackGap     = 26.0d;
+    private const double OuterTrackGap     = 48.0d;
+    private const double ChainTrackGap     = 70.0d;
+    private const double BadgeGapFromBar   = 10.0d;
 
     private static readonly DashStyle LongDash = new([6, 4], 0);
 
-    private readonly Dictionary<(double FontSize, bool IsCjk, FontWeight Weight), OpticalTextMetrics> _opticalMetricsCache = new();
-    private          StudioPreviewOverlaySnapshot?                                                     _snapshot;
-    private          FontFamily?                                                                       _cachedUiFontFamily;
-    private          bool                                                                              _themeHooked;
+    private StudioPreviewOverlaySnapshot? _snapshot;
+    private FontFamily?                   _cachedUiFontFamily;
+    private bool                          _themeHooked;
 
     internal void UpdateSnapshot(StudioPreviewOverlaySnapshot? snapshot)
     {
@@ -108,21 +107,18 @@ public sealed class StudioPreviewOverlayControl : Control
         }
 
         _cachedUiFontFamily = null;
-        _opticalMetricsCache.Clear();
         base.OnDetachedFromVisualTree(e);
     }
 
     private void OnThemeResourcesChanged(object? sender, EventArgs e)
     {
         _cachedUiFontFamily = null;
-        _opticalMetricsCache.Clear();
         InvalidateVisual();
     }
 
     private void OnApplicationResourcesChanged(object? sender, ResourcesChangedEventArgs e)
     {
         _cachedUiFontFamily = null;
-        _opticalMetricsCache.Clear();
         InvalidateVisual();
     }
 
@@ -250,18 +246,31 @@ public sealed class StudioPreviewOverlayControl : Control
         var targetView = hasTarget ? toView(regions[0]) : toView(ruler.ContentBounds);
         var targetSize = sizeDu ?? new DuSize(ruler.ContentBounds.Width, ruler.ContentBounds.Height);
 
-        // 判断主轴及交叉轴放置方向（当右侧/底部视口空间不足时自动翻转）
+        FormattedText?             verticalBarHLabel    = null;
+        FormattedText?             verticalTargetHLabel = null;
+        VerticalRulerTrackOffsets? verticalOffsets      = null;
+        if (!ruler.IsHorizontal && snap.Density >= AnnotationDensityLevel.Standard)
+        {
+            verticalBarHLabel    = CreateDualUnitLabel(ruler.BarBounds.Height, palette, 10d, FontWeight.Medium);
+            verticalTargetHLabel = hasTarget ? CreateDualUnitLabel(targetSize.Height, palette, 10d, FontWeight.SemiBold) : null;
+            verticalOffsets = StudioAnnotationGeometry.ComputeVerticalRulerTrackOffsets(
+                InnerTrackGap,
+                OuterTrackGap,
+                ChainTrackGap,
+                verticalTargetHLabel?.WidthIncludingTrailingWhitespace ?? 0d,
+                verticalBarHLabel.WidthIncludingTrailingWhitespace);
+        }
+
+        var verticalRequiredSpace = verticalOffsets is { } vo
+            ? (snap.Density >= AnnotationDensityLevel.Detailed ? vo.ChainOffset + 34d : vo.TotalRequiredWidth)
+            : 118d;
+
+        // 判断主轴放置方向（当右侧/底部视口空间不足时自动翻转）
         var placeMainHigh = ruler.IsHorizontal
             ? StudioAnnotationGeometry.ChooseOuterSide(
                 exclusionRect.Top, Bounds.Height - exclusionRect.Bottom, 96d, preferHigh: true)
             : StudioAnnotationGeometry.ChooseOuterSide(
-                exclusionRect.Left, Bounds.Width - exclusionRect.Right, 118d, preferHigh: true);
-
-        var placeCrossHigh = ruler.IsHorizontal
-            ? StudioAnnotationGeometry.ChooseOuterSide(
-                exclusionRect.Left, Bounds.Width - exclusionRect.Right, 108d, preferHigh: true)
-            : StudioAnnotationGeometry.ChooseOuterSide(
-                exclusionRect.Top, Bounds.Height - exclusionRect.Bottom, 64d, preferHigh: true);
+                exclusionRect.Left, Bounds.Width - exclusionRect.Right, verticalRequiredSpace, preferHigh: true);
 
         if (snap.Density >= AnnotationDensityLevel.Standard)
         {
@@ -269,38 +278,57 @@ public sealed class StudioPreviewOverlayControl : Control
             {
                 DrawHorizontalDualRulers(context, snap, ruler, barView, exclusionRect,
                     hasTarget ? targetView : null, hasTarget ? targetSize : null,
-                    neighbor, placeMainHigh, placeCrossHigh, palette, dpr);
+                    neighbor, placeMainHigh, palette, dpr);
             }
             else
             {
                 DrawVerticalDualRulers(context, snap, ruler, barView, exclusionRect,
                     hasTarget ? targetView : null, hasTarget ? targetSize : null,
-                    neighbor, placeMainHigh, placeCrossHigh, palette, dpr);
+                    neighbor, placeMainHigh, verticalOffsets!.Value,
+                    verticalBarHLabel!, verticalTargetHLabel, palette, dpr);
             }
         }
 
         if (snap.Density >= AnnotationDensityLevel.Detailed)
         {
-            DrawDetailedChainRuler(context, ruler, barView, exclusionRect, placeMainHigh, palette, dpr);
+            DrawDetailedChainRuler(context, ruler, barView, exclusionRect, placeMainHigh,
+                verticalOffsets?.ChainOffset ?? ChainTrackGap, palette, dpr);
         }
 
         if (hasTarget)
         {
-            // 根据当前档位占用的外置轨道深度，把外部圆角标签基准排斥区再外推以避免压到标尺文字。
-            var badgeAnchorRect = ExpandForRulerTracks(exclusionRect, snap.Density, ruler.IsHorizontal, placeMainHigh);
-            var placement       = ComputeBadgeLayout(targetView, badgeAnchorRect, isHovering, name, targetSize, ruler.IsHorizontal, palette);
+            // 主轴标尺与外部圆角标签默认分置两侧（横版标尺在下/标签在上，竖版标尺在右/标签在左）；
+            // 并按当前档位占用的外置轨道深度外推标尺侧排斥区，防止空间不足翻转回同侧时压到标尺文字。
+            var badgeAnchorRect = ExpandForRulerTracks(
+                exclusionRect, snap.Density, ruler.IsHorizontal, placeMainHigh, verticalOffsets);
+            var preferBadgeOnLowSide = snap.Density >= AnnotationDensityLevel.Standard && placeMainHigh;
+            var placement = ComputeBadgeLayout(
+                targetView, badgeAnchorRect, isHovering, name, targetSize, ruler.IsHorizontal,
+                palette, preferLowSide: preferBadgeOnLowSide);
             DrawExternalBadge(context, placement, dpr, palette);
         }
     }
 
-    private Rect ExpandForRulerTracks(Rect exclusionRect, AnnotationDensityLevel density, bool isHorizontal, bool placeMainHigh)
+    private static Rect ExpandForRulerTracks(
+        Rect exclusionRect,
+        AnnotationDensityLevel density,
+        bool isHorizontal,
+        bool placeMainHigh,
+        VerticalRulerTrackOffsets? verticalOffsets)
     {
-        var extra = density switch
-        {
-            AnnotationDensityLevel.Standard => OuterTrackGap + 12d,
-            AnnotationDensityLevel.Detailed => ChainTrackGap + 24d,
-            _ => 0d,
-        };
+        var extra = isHorizontal
+            ? density switch
+            {
+                AnnotationDensityLevel.Standard => OuterTrackGap + 12d,
+                AnnotationDensityLevel.Detailed => ChainTrackGap + 24d,
+                _ => 0d,
+            }
+            : density switch
+            {
+                AnnotationDensityLevel.Standard => verticalOffsets?.TotalRequiredWidth ?? (OuterTrackGap + 12d),
+                AnnotationDensityLevel.Detailed => verticalOffsets is { } vo ? vo.ChainOffset + 34d : ChainTrackGap + 24d,
+                _ => 0d,
+            };
         if (extra <= 0d)
         {
             return exclusionRect;
@@ -405,7 +433,6 @@ public sealed class StudioPreviewOverlayControl : Control
         DuSize? targetSize,
         (double PrevEdge, double NextEdge)? neighbor,
         bool placeBelow,
-        bool placeRight,
         ResolvedPalette palette,
         double dpr)
     {
@@ -453,32 +480,53 @@ public sealed class StudioPreviewOverlayControl : Control
             }
         }
 
-        // 右侧（或左翻）双轨：外层为信息栏总高，内层为选中容器高
-        var crossDir  = placeRight ? 1d : -1d;
-        var crossEdge = placeRight ? exclusionRect.Right : exclusionRect.Left;
-        var hBarEdge  = placeRight ? barView.Right : barView.Left;
-
-        var barHTrackX = Snap(crossEdge + crossDir * 22d, SecondaryStroke, dpr);
-        DrawExternalExtensionHorizontal(context, extPen, barView.Top, crossEdge, barHTrackX + crossDir * 3d, dpr);
-        DrawExternalExtensionHorizontal(context, extPen, barView.Bottom, crossEdge, barHTrackX + crossDir * 3d, dpr);
-        DrawSecondaryTickVertical(context, secondaryPen, barView.Top, barView.Bottom, barHTrackX, dpr);
-        var barHLabel = CreateDualUnitLabel(ruler.BarBounds.Height, palette, 10d, FontWeight.Medium);
-        DrawTextRunsSide(context, barHLabel,
-            placeRight ? barHTrackX + 6d : barHTrackX - 6d,
-            barView.Center.Y, alignRight: !placeRight, dpr);
-
-        if (targetView is { } tv2 && targetSize is { } ts2)
+        // 交叉轴（左右高度双轨）：单侧空间不足时自动将总高与容器高分置左右两侧
+        var barHLabel         = CreateDualUnitLabel(ruler.BarBounds.Height, palette, 10d, FontWeight.Medium);
+        var targetHLabel      = targetSize is { } tsH ? CreateDualUnitLabel(tsH.Height, palette, 10d, FontWeight.SemiBold) : null;
+        var innerHStackedOff  = 22d + Math.Max(barHLabel.WidthIncludingTrailingWhitespace + 14d, 44d);
+        CrossAxisDualSides crossSides;
+        if (targetView is not null && targetHLabel is not null)
         {
-            var innerHTrackX = Snap(crossEdge + crossDir * (22d + Math.Max(barHLabel.WidthIncludingTrailingWhitespace + 14d, 44d)), PrimaryStroke, dpr);
+            var sameSideReq = innerHStackedOff + 6d + targetHLabel.WidthIncludingTrailingWhitespace + 8d;
+            var singleReq   = 22d + 6d + Math.Max(barHLabel.WidthIncludingTrailingWhitespace, targetHLabel.WidthIncludingTrailingWhitespace) + 8d;
+            crossSides = StudioAnnotationGeometry.ResolveCrossAxisDualSides(
+                exclusionRect.Left, Bounds.Width - exclusionRect.Right, sameSideReq, singleReq, preferHigh: true);
+        }
+        else
+        {
+            var singleReq  = 22d + 6d + barHLabel.WidthIncludingTrailingWhitespace + 8d;
+            var singleHigh = StudioAnnotationGeometry.ChooseOuterSide(
+                exclusionRect.Left, Bounds.Width - exclusionRect.Right, singleReq, preferHigh: true);
+            crossSides = new CrossAxisDualSides(singleHigh, singleHigh);
+        }
+
+        var barHOnRight = crossSides.OuterOnHighSide;
+        var barHDir     = barHOnRight ? 1d : -1d;
+        var barHEdge    = barHOnRight ? exclusionRect.Right : exclusionRect.Left;
+        var barHTrackX  = Snap(barHEdge + barHDir * 22d, SecondaryStroke, dpr);
+        DrawExternalExtensionHorizontal(context, extPen, barView.Top, barHEdge, barHTrackX + barHDir * 3d, dpr);
+        DrawExternalExtensionHorizontal(context, extPen, barView.Bottom, barHEdge, barHTrackX + barHDir * 3d, dpr);
+        DrawSecondaryTickVertical(context, secondaryPen, barView.Top, barView.Bottom, barHTrackX, dpr);
+        DrawTextRunsSide(context, barHLabel,
+            barHOnRight ? barHTrackX + 6d : barHTrackX - 6d,
+            barView.Center.Y, alignRight: !barHOnRight, dpr);
+
+        if (targetView is { } tv2 && targetHLabel is not null)
+        {
+            var targetHOnRight = crossSides.InnerOnHighSide;
+            var targetHDir     = targetHOnRight ? 1d : -1d;
+            var targetHEdge    = targetHOnRight ? exclusionRect.Right : exclusionRect.Left;
+            var targetBarEdge  = targetHOnRight ? barView.Right : barView.Left;
+            var innerOffset    = crossSides.IsSplit ? 22d : innerHStackedOff;
+            var innerHTrackX   = Snap(targetHEdge + targetHDir * innerOffset, PrimaryStroke, dpr);
             DrawPenetratingHorizontal(context, inPen, extPen, tv2.Top,
-                placeRight ? tv2.Right : tv2.Left, hBarEdge, crossEdge, innerHTrackX + crossDir * 4d, dpr);
+                targetHOnRight ? tv2.Right : tv2.Left, targetBarEdge, targetHEdge, innerHTrackX + targetHDir * 4d, dpr);
             DrawPenetratingHorizontal(context, inPen, extPen, tv2.Bottom,
-                placeRight ? tv2.Right : tv2.Left, hBarEdge, crossEdge, innerHTrackX + crossDir * 4d, dpr);
+                targetHOnRight ? tv2.Right : tv2.Left, targetBarEdge, targetHEdge, innerHTrackX + targetHDir * 4d, dpr);
             DrawTCapVertical(context, primaryPen, capPen, tv2.Top, tv2.Bottom, innerHTrackX, dpr);
-            var hLabel = CreateDualUnitLabel(ts2.Height, palette, 10d, FontWeight.SemiBold);
-            DrawTextRunsSide(context, hLabel,
-                placeRight ? innerHTrackX + 6d : innerHTrackX - 6d,
-                tv2.Center.Y, alignRight: !placeRight, dpr);
+            DrawTextRunsSide(context, targetHLabel,
+                targetHOnRight ? innerHTrackX + 6d : innerHTrackX - 6d,
+                tv2.Center.Y, alignRight: !targetHOnRight, dpr);
         }
     }
 
@@ -492,7 +540,9 @@ public sealed class StudioPreviewOverlayControl : Control
         DuSize? targetSize,
         (double PrevEdge, double NextEdge)? neighbor,
         bool placeRight,
-        bool placeBelow,
+        VerticalRulerTrackOffsets verticalOffsets,
+        FormattedText barHLabel,
+        FormattedText? targetHLabel,
         ResolvedPalette palette,
         double dpr)
     {
@@ -506,27 +556,25 @@ public sealed class StudioPreviewOverlayControl : Control
         var mainEdge = placeRight ? exclusionRect.Right : exclusionRect.Left;
         var barEdge  = placeRight ? barView.Right : barView.Left;
 
-        // 外层：竖向信息栏总高度标尺
-        var outerX = Snap(mainEdge + mainDir * OuterTrackGap, SecondaryStroke, dpr);
+        // 外层：竖向信息栏总高度标尺（按内层标签实测宽度动态外推，避免与内层文字穿线重叠）
+        var outerX = Snap(mainEdge + mainDir * verticalOffsets.OuterOffset, SecondaryStroke, dpr);
         DrawExternalExtensionHorizontal(context, extPen, barView.Top, mainEdge, outerX + mainDir * 3d, dpr);
         DrawExternalExtensionHorizontal(context, extPen, barView.Bottom, mainEdge, outerX + mainDir * 3d, dpr);
         DrawSecondaryTickVertical(context, secondaryPen, barView.Top, barView.Bottom, outerX, dpr);
-        var barHLabel = CreateDualUnitLabel(ruler.BarBounds.Height, palette, 10d, FontWeight.Medium);
         DrawTextRunsSide(context, barHLabel,
             placeRight ? outerX + 6d : outerX - 6d,
             barView.Center.Y, alignRight: !placeRight, dpr);
 
         // 内层：竖向容器高度主标尺
-        if (targetView is { } tv && targetSize is { } ts)
+        if (targetView is { } tv && targetHLabel is not null)
         {
-            var innerX = Snap(mainEdge + mainDir * InnerTrackGap, PrimaryStroke, dpr);
+            var innerX = Snap(mainEdge + mainDir * verticalOffsets.InnerOffset, PrimaryStroke, dpr);
             DrawPenetratingHorizontal(context, inPen, extPen, tv.Top,
                 placeRight ? tv.Right : tv.Left, barEdge, mainEdge, innerX + mainDir * 4d, dpr);
             DrawPenetratingHorizontal(context, inPen, extPen, tv.Bottom,
                 placeRight ? tv.Right : tv.Left, barEdge, mainEdge, innerX + mainDir * 4d, dpr);
             DrawTCapVertical(context, primaryPen, capPen, tv.Top, tv.Bottom, innerX, dpr);
-            var hLabel = CreateDualUnitLabel(ts.Height, palette, 10d, FontWeight.SemiBold);
-            DrawTextRunsSide(context, hLabel,
+            DrawTextRunsSide(context, targetHLabel,
                 placeRight ? innerX + 6d : innerX - 6d,
                 tv.Center.Y, alignRight: !placeRight, dpr);
 
@@ -553,30 +601,47 @@ public sealed class StudioPreviewOverlayControl : Control
             }
         }
 
-        // 交叉轴（底或顶）双轨：外层栏宽 + 内层容器宽
-        var crossDir  = placeBelow ? 1d : -1d;
-        var crossEdge = placeBelow ? exclusionRect.Bottom : exclusionRect.Top;
-        var vBarEdge  = placeBelow ? barView.Bottom : barView.Top;
+        // 交叉轴（上下宽度双轨）：窄边单侧放不下双轨时自动拆分为顶部总宽 + 底部元素宽
+        CrossAxisDualSides crossSides;
+        if (targetView is not null)
+        {
+            crossSides = StudioAnnotationGeometry.ResolveCrossAxisDualSides(
+                exclusionRect.Top, Bounds.Height - exclusionRect.Bottom,
+                sameSideRequired: 76d, singleTrackRequired: 38d, preferHigh: true);
+        }
+        else
+        {
+            var singleHigh = StudioAnnotationGeometry.ChooseOuterSide(
+                exclusionRect.Top, Bounds.Height - exclusionRect.Bottom, 38d, preferHigh: true);
+            crossSides = new CrossAxisDualSides(singleHigh, singleHigh);
+        }
 
-        var barWTrackY = Snap(crossEdge + crossDir * 20d, SecondaryStroke, dpr);
-        DrawExternalExtensionVertical(context, extPen, barView.Left, crossEdge, barWTrackY + crossDir * 3d, dpr);
-        DrawExternalExtensionVertical(context, extPen, barView.Right, crossEdge, barWTrackY + crossDir * 3d, dpr);
+        var barWBelow   = crossSides.OuterOnHighSide;
+        var barWDir     = barWBelow ? 1d : -1d;
+        var barWEdge    = barWBelow ? exclusionRect.Bottom : exclusionRect.Top;
+        var barWTrackY  = Snap(barWEdge + barWDir * 20d, SecondaryStroke, dpr);
+        DrawExternalExtensionVertical(context, extPen, barView.Left, barWEdge, barWTrackY + barWDir * 3d, dpr);
+        DrawExternalExtensionVertical(context, extPen, barView.Right, barWEdge, barWTrackY + barWDir * 3d, dpr);
         DrawSecondaryTickHorizontal(context, secondaryPen, barView.Left, barView.Right, barWTrackY, dpr);
         var barWLabel = CreateDualUnitLabel(ruler.BarBounds.Width, palette, 10d, FontWeight.Medium);
         DrawTextRunsCenteredX(context, barWLabel, barView.Center.X,
-            placeBelow ? barWTrackY + 4d : barWTrackY - barWLabel.Height - 4d, dpr);
+            barWBelow ? barWTrackY + 4d : barWTrackY - barWLabel.Height - 4d, dpr);
 
         if (targetView is { } tv2 && targetSize is { } ts2)
         {
-            var innerWTrackY = Snap(crossEdge + crossDir * 44d, PrimaryStroke, dpr);
+            var targetWBelow  = crossSides.InnerOnHighSide;
+            var targetWDir    = targetWBelow ? 1d : -1d;
+            var targetWEdge   = targetWBelow ? exclusionRect.Bottom : exclusionRect.Top;
+            var targetBarEdge = targetWBelow ? barView.Bottom : barView.Top;
+            var innerWTrackY  = Snap(targetWEdge + targetWDir * (crossSides.IsSplit ? 20d : 44d), PrimaryStroke, dpr);
             DrawPenetratingVertical(context, inPen, extPen, tv2.Left,
-                placeBelow ? tv2.Bottom : tv2.Top, vBarEdge, crossEdge, innerWTrackY + crossDir * 4d, dpr);
+                targetWBelow ? tv2.Bottom : tv2.Top, targetBarEdge, targetWEdge, innerWTrackY + targetWDir * 4d, dpr);
             DrawPenetratingVertical(context, inPen, extPen, tv2.Right,
-                placeBelow ? tv2.Bottom : tv2.Top, vBarEdge, crossEdge, innerWTrackY + crossDir * 4d, dpr);
+                targetWBelow ? tv2.Bottom : tv2.Top, targetBarEdge, targetWEdge, innerWTrackY + targetWDir * 4d, dpr);
             DrawTCapHorizontal(context, primaryPen, capPen, tv2.Left, tv2.Right, innerWTrackY, dpr);
             var wLabel = CreateDualUnitLabel(ts2.Width, palette, 10d, FontWeight.SemiBold);
             DrawTextRunsCenteredX(context, wLabel, tv2.Center.X,
-                placeBelow ? innerWTrackY + 4d : innerWTrackY - wLabel.Height - 4d, dpr);
+                targetWBelow ? innerWTrackY + 4d : innerWTrackY - wLabel.Height - 4d, dpr);
         }
     }
 
@@ -623,6 +688,7 @@ public sealed class StudioPreviewOverlayControl : Control
         Rect barView,
         Rect exclusionRect,
         bool placeMainHigh,
+        double verticalChainOffset,
         ResolvedPalette palette,
         double dpr)
     {
@@ -724,7 +790,7 @@ public sealed class StudioPreviewOverlayControl : Control
 
             var mainDir  = placeMainHigh ? 1d : -1d;
             var mainEdge = placeMainHigh ? exclusionRect.Right : exclusionRect.Left;
-            var trackX   = Snap(mainEdge + mainDir * ChainTrackGap, SecondaryStroke, dpr);
+            var trackX   = Snap(mainEdge + mainDir * verticalChainOffset, SecondaryStroke, dpr);
 
             var secondaryPen = new Pen(palette.SecondaryLine, SecondaryStroke);
             var extPen       = new Pen(palette.ExtensionLine, ExtensionStroke);
@@ -858,13 +924,12 @@ public sealed class StudioPreviewOverlayControl : Control
         }
     }
 
-    private readonly record struct OpticalTextMetrics(double InkBottomY, double InkHeight);
-
-    private sealed record BadgePart(FormattedText Text, OpticalTextMetrics Metrics);
-
     private sealed record BadgeBuildResult(
         ExternalBadgePlacement Placement,
-        IReadOnlyList<BadgePart> Parts);
+        FormattedText Text,
+        double InkTop,
+        double InkHeight,
+        IBrush? StatusDotBrush);
 
     private BadgeBuildResult ComputeBadgeLayout(
         Rect targetView,
@@ -873,27 +938,37 @@ public sealed class StudioPreviewOverlayControl : Control
         string name,
         DuSize size,
         bool isHorizontalBar,
-        ResolvedPalette palette)
+        ResolvedPalette palette,
+        bool preferLowSide = false)
     {
-        var partGroups = new List<IReadOnlyList<(string Text, IBrush Brush, bool Bold)>>(3);
+        var segments = new List<(string Text, IBrush Brush, bool Bold)>(8);
+        void AppendGroup(params (string Text, IBrush Brush, bool Bold)[] group)
+        {
+            if (segments.Count > 0)
+            {
+                segments.Add((" · ", palette.BadgeUnitText, false));
+            }
+
+            segments.AddRange(group);
+        }
+
         if (isHovering)
         {
-            partGroups.Add([("悬停", palette.BadgeUnitText, false)]);
+            AppendGroup(("悬停", palette.BadgeUnitText, false));
         }
 
         if (!string.IsNullOrWhiteSpace(name))
         {
-            partGroups.Add([(name, palette.BadgeValueText, true)]);
+            AppendGroup((name, palette.BadgeValueText, true));
         }
 
-        partGroups.Add(
-        [
+        AppendGroup(
             (FormatDuNumberOnly(size.Width), palette.BadgeValueText, true),
             (" × ", palette.BadgeUnitText, false),
             (FormatDuNumberOnly(size.Height), palette.BadgeValueText, true),
-            (" du", palette.BadgeUnitText, false),
-        ]);
-        return ComputeMultiPartBadgeLayout(targetView, exclusionRect, isHorizontalBar, partGroups, palette);
+            (" du", palette.BadgeUnitText, false));
+        var dotBrush = isHovering ? palette.HoverLine : palette.SelectionLine;
+        return ComputeSegmentBadgeLayout(targetView, exclusionRect, isHorizontalBar, segments, palette, preferLowSide, dotBrush);
     }
 
     private BadgeBuildResult ComputeSegmentBadgeLayout(
@@ -901,45 +976,30 @@ public sealed class StudioPreviewOverlayControl : Control
         Rect exclusionRect,
         bool isHorizontalBar,
         IReadOnlyList<(string Text, IBrush Brush, bool Bold)> segments,
-        ResolvedPalette palette) =>
-        ComputeMultiPartBadgeLayout(targetView, exclusionRect, isHorizontalBar, [segments], palette);
-
-    private BadgeBuildResult ComputeMultiPartBadgeLayout(
-        Rect targetView,
-        Rect exclusionRect,
-        bool isHorizontalBar,
-        IReadOnlyList<IReadOnlyList<(string Text, IBrush Brush, bool Bold)>> partSegmentGroups,
-        ResolvedPalette palette)
+        ResolvedPalette palette,
+        bool preferLowSide = false,
+        IBrush? statusDotBrush = null)
     {
         const double padX = 10d;
-        const double padY = 7d;
+        const double padY = 6d;
 
-        var parts        = new List<BadgePart>(partSegmentGroups.Count);
-        var contentW     = 0d;
-        var maxInkHeight = 0d;
-        foreach (var group in partSegmentGroups)
-        {
-            var text           = CreateRichText(group, BadgeFontSize, palette.BadgeValueText);
-            var fullText       = string.Concat(group.Select(static s => s.Text));
-            var dominantWeight = group.Any(static s => s.Bold) ? FontWeight.SemiBold : FontWeight.Normal;
-            var metrics        = ResolveOpticalMetrics(BadgeFontSize, StudioAnnotationGeometry.ContainsCjk(fullText), dominantWeight);
-            parts.Add(new BadgePart(text, metrics));
-            contentW     += text.WidthIncludingTrailingWhitespace;
-            maxInkHeight =  Math.Max(maxInkHeight, metrics.InkHeight);
-        }
-
-        if (parts.Count > 1)
-        {
-            contentW += (parts.Count - 1) * (BadgeSeparatorGap * 2d + BadgeSeparatorDotRadius * 2d);
-        }
-
-        var visualH   = Math.Ceiling(Math.Max(maxInkHeight, BadgeFontSize));
-        var badgeSize = new Size(Math.Ceiling(contentW) + padX * 2d, visualH + padY * 2d);
-        var placement = StudioAnnotationGeometry.ComputeExternalBadgePlacement(
+        var text                = CreateRichText(segments, BadgeFontSize, palette.BadgeValueText);
+        var (inkTop, inkHeight) = MeasureSingleLineInkBounds(text);
+        var dotReserve          = statusDotBrush is not null ? BadgeDotDiameter + BadgeDotGap : 0d;
+        var visualH             = Math.Ceiling(Math.Max(inkHeight, BadgeFontSize));
+        var badgeSize           = new Size(Math.Ceiling(dotReserve + text.WidthIncludingTrailingWhitespace) + padX * 2d, visualH + padY * 2d);
+        var placement           = StudioAnnotationGeometry.ComputeExternalBadgePlacement(
             targetView, exclusionRect, badgeSize, Bounds.Size, isHorizontalBar,
-            BadgeGapFromBar, StudioAnnotationGeometry.DefaultViewportSafeMargin);
-        return new BadgeBuildResult(placement, parts);
+            BadgeGapFromBar, StudioAnnotationGeometry.DefaultViewportSafeMargin, preferLowSide);
+        return new BadgeBuildResult(placement, text, inkTop, inkHeight, statusDotBrush);
     }
+
+    private static BoxShadows CreateBadgeShadow(bool isDark) => new(new BoxShadow
+    {
+        OffsetY = isDark ? 3d : 2d,
+        Blur    = isDark ? 10d : 8d,
+        Color   = isDark ? Color.FromArgb(107, 0, 0, 0) : Color.FromArgb(24, 0, 0, 0),
+    });
 
     private static void DrawExternalBadge(
         DrawingContext context,
@@ -948,36 +1008,30 @@ public sealed class StudioPreviewOverlayControl : Control
         ResolvedPalette palette)
     {
         var p         = build.Placement;
-        var leaderPen = new Pen(palette.PrimaryLine, BadgeBorderStroke);
+        var leaderPen = new Pen(palette.SecondaryLine, BadgeBorderStroke);
         DrawLine(context, leaderPen,
             new Point(Snap(p.LeaderStart.X, BadgeBorderStroke, dpr), Snap(p.LeaderStart.Y, BadgeBorderStroke, dpr)),
             new Point(Snap(p.LeaderEnd.X, BadgeBorderStroke, dpr), Snap(p.LeaderEnd.Y, BadgeBorderStroke, dpr)));
 
         var snappedRect = StudioAnnotationGeometry.SnapStrokeRect(p.BadgeRect, BadgeBorderStroke, dpr);
         var borderPen   = new Pen(palette.BadgeBorder, BadgeBorderStroke);
-        context.DrawRectangle(palette.BadgeFill, borderPen, snappedRect, BadgeCorner, BadgeCorner);
+        context.DrawRectangle(palette.BadgeFill, borderPen, new RoundedRect(snappedRect, BadgeCorner), CreateBadgeShadow(palette.IsDark));
 
-        var totalW = build.Parts.Sum(static part => part.Text.WidthIncludingTrailingWhitespace)
-                     + Math.Max(0, build.Parts.Count - 1) * (BadgeSeparatorGap * 2d + BadgeSeparatorDotRadius * 2d);
-        var x             = snappedRect.X + (snappedRect.Width - totalW) * 0.5d;
-        var centerY       = snappedRect.Y + snappedRect.Height * 0.5d;
-        var lineInkHeight = build.Parts.Count > 0 ? build.Parts.Max(static part => part.Metrics.InkHeight) : BadgeFontSize;
-        var sharedBottomY = StudioAnnotationGeometry.SnapToPhysicalPixel(centerY + lineInkHeight * 0.5d, dpr);
-        var dotY          = StudioAnnotationGeometry.SnapToPhysicalPixel(centerY, dpr);
-
-        for (var i = 0; i < build.Parts.Count; i++)
+        var dotReserve = build.StatusDotBrush is not null ? BadgeDotDiameter + BadgeDotGap : 0d;
+        var totalW     = dotReserve + build.Text.WidthIncludingTrailingWhitespace;
+        var startX     = snappedRect.X + (snappedRect.Width - totalW) * 0.5d;
+        if (build.StatusDotBrush is { } dotBrush)
         {
-            var part = build.Parts[i];
-            DrawSnappedText(context, part.Text, x, sharedBottomY - part.Metrics.InkBottomY, dpr);
-            x += part.Text.WidthIncludingTrailingWhitespace;
-
-            if (i < build.Parts.Count - 1)
-            {
-                var dotX = StudioAnnotationGeometry.SnapToPhysicalPixel(x + BadgeSeparatorGap + BadgeSeparatorDotRadius, dpr);
-                context.DrawEllipse(palette.BadgeUnitText, null, new Point(dotX, dotY), BadgeSeparatorDotRadius, BadgeSeparatorDotRadius);
-                x += BadgeSeparatorGap * 2d + BadgeSeparatorDotRadius * 2d;
-            }
+            var r    = BadgeDotDiameter * 0.5d;
+            var dotX = StudioAnnotationGeometry.SnapToPhysicalPixel(startX + r, dpr);
+            var dotY = StudioAnnotationGeometry.SnapToPhysicalPixel(snappedRect.Y + snappedRect.Height * 0.5d, dpr);
+            context.DrawEllipse(dotBrush, null, new Point(dotX, dotY), r, r);
         }
+
+        var inkCenterY = build.InkTop + build.InkHeight * 0.5d;
+        var textX      = startX + dotReserve;
+        var textY      = snappedRect.Y + snappedRect.Height * 0.5d - inkCenterY;
+        DrawSnappedText(context, build.Text, textX, textY, dpr);
     }
 
     private void DrawInlineRoundedTag(
@@ -991,21 +1045,20 @@ public sealed class StudioPreviewOverlayControl : Control
     {
         const double padX = 9d;
         const double padY = 5d;
-        var text           = CreateRichText(segments, InlineTagFontSize, palette.BadgeValueText);
-        var fullText       = string.Concat(segments.Select(static s => s.Text));
-        var dominantWeight = segments.Any(static s => s.Bold) ? FontWeight.SemiBold : FontWeight.Normal;
-        var metrics        = ResolveOpticalMetrics(InlineTagFontSize, StudioAnnotationGeometry.ContainsCjk(fullText), dominantWeight);
-        var contentW       = Math.Ceiling(text.WidthIncludingTrailingWhitespace);
-        var visualH        = Math.Ceiling(Math.Max(metrics.InkHeight, InlineTagFontSize));
-        var boxW           = contentW + padX * 2d;
-        var boxH           = visualH + padY * 2d;
-        var boxX           = alignRight ? anchorX - boxW : anchorX;
-        var boxRect        = StudioAnnotationGeometry.SnapStrokeRect(new Rect(boxX, centerY - boxH * 0.5d, boxW, boxH), BadgeBorderStroke, dpr);
-        context.DrawRectangle(palette.BadgeFill, new Pen(palette.BadgeBorder, BadgeBorderStroke), boxRect, BadgeCorner, BadgeCorner);
-        var sharedBottomY = StudioAnnotationGeometry.SnapToPhysicalPixel(boxRect.Y + boxRect.Height * 0.5d + metrics.InkHeight * 0.5d, dpr);
+        var text                = CreateRichText(segments, InlineTagFontSize, palette.BadgeValueText);
+        var (inkTop, inkHeight) = MeasureSingleLineInkBounds(text);
+        var contentW            = Math.Ceiling(text.WidthIncludingTrailingWhitespace);
+        var visualH             = Math.Ceiling(Math.Max(inkHeight, InlineTagFontSize));
+        var boxW                = contentW + padX * 2d;
+        var boxH                = visualH + padY * 2d;
+        var boxX                = alignRight ? anchorX - boxW : anchorX;
+        var boxRect             = StudioAnnotationGeometry.SnapStrokeRect(new Rect(boxX, centerY - boxH * 0.5d, boxW, boxH), BadgeBorderStroke, dpr);
+        context.DrawRectangle(palette.BadgeFill, new Pen(palette.BadgeBorder, BadgeBorderStroke),
+            new RoundedRect(boxRect, BadgeCorner), CreateBadgeShadow(palette.IsDark));
+        var inkCenterY = inkTop + inkHeight * 0.5d;
         DrawSnappedText(context, text,
             boxRect.X + (boxRect.Width - text.WidthIncludingTrailingWhitespace) * 0.5d,
-            sharedBottomY - metrics.InkBottomY,
+            boxRect.Y + boxRect.Height * 0.5d - inkCenterY,
             dpr);
     }
 
@@ -1137,35 +1190,26 @@ public sealed class StudioPreviewOverlayControl : Control
     }
 
     /// <summary>
-    /// 测量当前 Font.UI 字体栈下代表性字形的真实墨迹底边与高度（中文取“国”，西文/数字取“0H”），
-    /// 让中西文与数字分段对齐到同一条视觉水平底线并整体居中，自动适应任意字体更换，无需硬编码像素偏移。
+    /// 测量整行 FormattedText 的真实墨迹纵向包围盒，供圆角胶囊把单行文本作为一个整体垂直居中，
+    /// 保持行内中西文、数字与分隔符共享唯一自然基线。
     /// </summary>
-    private OpticalTextMetrics ResolveOpticalMetrics(double fontSize, bool isCjk, FontWeight weight)
+    private static (double InkTop, double InkHeight) MeasureSingleLineInkBounds(FormattedText text)
     {
-        var key = (fontSize, isCjk, weight);
-        if (_opticalMetricsCache.TryGetValue(key, out var cached))
-        {
-            return cached;
-        }
-
-        var sampleText = isCjk ? "国" : "0H";
-        var sample     = CreateText(sampleText, Brushes.Black, fontSize, weight);
-        OpticalTextMetrics metrics;
-        var bounds = sample.BuildGeometry(default)?.Bounds ?? default;
+        var bounds = text.BuildGeometry(default)?.Bounds ?? default;
         if (bounds.Height > 0d && double.IsFinite(bounds.Top) && double.IsFinite(bounds.Bottom))
         {
-            metrics = new OpticalTextMetrics(bounds.Bottom, bounds.Height);
-        }
-        else
-        {
-            var bottomY = StudioAnnotationGeometry.ComputeOpticalInkBottomY(
-                sample.Height, sample.Extent, sample.OverhangAfter);
-            var inkH = sample.Extent > 0d && double.IsFinite(sample.Extent) ? sample.Extent : sample.Height;
-            metrics = new OpticalTextMetrics(bottomY, inkH);
+            return (bounds.Top, bounds.Height);
         }
 
-        _opticalMetricsCache[key] = metrics;
-        return metrics;
+        if (text.Extent > 0d && double.IsFinite(text.Extent))
+        {
+            var inkCenter = StudioAnnotationGeometry.ComputeOpticalInkCenterY(
+                text.Height, text.Extent, text.OverhangAfter);
+            return (inkCenter - text.Extent * 0.5d, text.Extent);
+        }
+
+        var fallbackH = double.IsFinite(text.Height) && text.Height > 0d ? text.Height : 0d;
+        return (0d, fallbackH);
     }
 
     private FormattedText CreateText(string text, IBrush brush, double fontSize, FontWeight weight) =>
@@ -1266,6 +1310,7 @@ public sealed class StudioPreviewOverlayControl : Control
         }
 
         return new ResolvedPalette(
+            IsDark: isDark,
             SelectionLine: ResolveBrush("Brush.Annotation.SelectionLine", fallback.SelectionLine),
             HoverLine: ResolveBrush("Brush.Annotation.SelectionLine", fallback.SelectionLine, 0.70d),
             PenetratingLine: ResolveBrush("Brush.Annotation.PenetratingLine", fallback.PenetratingLine),
@@ -1297,6 +1342,7 @@ public sealed class StudioPreviewOverlayControl : Control
     }
 
     private sealed record ResolvedPalette(
+        bool IsDark,
         IBrush SelectionLine,
         IBrush HoverLine,
         IBrush PenetratingLine,

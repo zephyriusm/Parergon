@@ -377,9 +377,10 @@ public sealed class ThemeService : IThemeService
         var primaryCap     = new ArgbColor(255, primaryBase.Red, primaryBase.Green, primaryBase.Blue);
         var secondaryLine  = new ArgbColor(122, fg.Red, fg.Green, fg.Blue);
         var extensionLine  = new ArgbColor(66, fg.Red, fg.Green, fg.Blue);
-        var badgeFill      = PerceptualColor.BlendOklab(bg, accentSeed, 0.12d);
+        var isBgLight      = PerceptualColor.FromArgb(bg).L > 0.5d;
+        var badgeFill      = isBgLight ? bg : ShiftSurfaceLightness(bg, +0.035d);
         badgeFill          = new ArgbColor(255, badgeFill.Red, badgeFill.Green, badgeFill.Blue);
-        var badgeBorder    = PerceptualColor.BlendOklab(bg, accentSeed, 0.48d);
+        var badgeBorder    = PerceptualColor.BlendOklab(badgeFill, fg, isBgLight ? 0.18d : 0.20d);
         badgeBorder        = new ArgbColor(255, badgeBorder.Red, badgeBorder.Green, badgeBorder.Blue);
         var badgeValueText = new ArgbColor(242, fg.Red, fg.Green, fg.Blue);
         var badgeUnitText  = new ArgbColor(128, fg.Red, fg.Green, fg.Blue);
