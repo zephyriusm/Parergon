@@ -286,6 +286,7 @@ public sealed class ThemeService : IThemeService
         var accentOnSurfaceBadge  = new ArgbColor(51, accentFg.Red, accentFg.Green, accentFg.Blue);
         var accentOnSurfaceBorder = new ArgbColor(89, accentFg.Red, accentFg.Green, accentFg.Blue);
         var accentOnSurfaceRing   = new ArgbColor(166, accentFg.Red, accentFg.Green, accentFg.Blue);
+        var annotation            = DeriveAnnotationPaletteCore(bg, fg, accentSeed, backgroundWorkspace);
 
         return new DerivedThemePalette(
             BackgroundWindow: backgroundWindow,
@@ -322,7 +323,80 @@ public sealed class ThemeService : IThemeService
             StateDisabled: stateDisabled,
             AccentOnSurfaceBadge: accentOnSurfaceBadge,
             AccentOnSurfaceBorder: accentOnSurfaceBorder,
-            AccentOnSurfaceRing: accentOnSurfaceRing);
+            AccentOnSurfaceRing: accentOnSurfaceRing,
+            Annotation: annotation);
+    }
+
+    /// <summary>由三色种子与深浅模式统一派生画布尺寸标注层语义色板（零硬编码，兼容内置及自定义主题）。</summary>
+    public static AnnotationColorPalette DeriveAnnotationPalette(ThemeColorSet colors, bool isDark)
+    {
+        ArgumentNullException.ThrowIfNull(colors);
+        var defaultBg     = isDark ? new ArgbColor(255, 35, 36, 41) : new ArgbColor(255, 255, 255, 255);
+        var defaultFg     = isDark ? new ArgbColor(255, 244, 245, 247) : new ArgbColor(255, 28, 31, 35);
+        var defaultAccent = isDark ? new ArgbColor(255, 37, 117, 240) : new ArgbColor(255, 0, 100, 250);
+
+        var bg         = ThemeSerializer.TryParseArgb(colors.Background, out var parsedBg) ? parsedBg : defaultBg;
+        var fg         = ThemeSerializer.TryParseArgb(colors.Foreground, out var parsedFg) ? parsedFg : defaultFg;
+        var accentSeed = ThemeSerializer.TryParseArgb(colors.Accent, out var parsedAccent) ? parsedAccent : defaultAccent;
+        var isBgLight  = PerceptualColor.FromArgb(bg).L > 0.5d;
+        var workspace  = ShiftSurfaceLightness(bg, isBgLight ? -0.040d : -0.035d);
+        return DeriveAnnotationPaletteCore(bg, fg, accentSeed, workspace);
+    }
+
+    private static AnnotationColorPalette DeriveAnnotationPaletteCore(
+        ArgbColor bg,
+        ArgbColor fg,
+        ArgbColor accentSeed,
+        ArgbColor workspaceBg)
+    {
+        var seedLch = PerceptualColor.FromArgb(accentSeed);
+        // 选框线需在照片、纯白信息栏及纯黑信息栏上同时可见，将 OKLCH 亮度钳位至中间调并在双极背景上保底。
+        var selectionLch = seedLch.C < 0.03d
+            ? new OklchColor(0.58d, seedLch.C, seedLch.H)
+            : new OklchColor(Math.Clamp(seedLch.L, 0.52d, 0.62d), seedLch.C, seedLch.H);
+        var selectionRgb = PerceptualColor.ToArgb(selectionLch, 255);
+        var pureBlack    = new ArgbColor(255, 0, 0, 0);
+        var pureWhite    = new ArgbColor(255, 255, 255, 255);
+        if (Math.Abs(PerceptualColor.ComputeApcaLc(selectionRgb, pureBlack)) < 32.0d)
+        {
+            selectionRgb = PerceptualColor.AdjustLightnessForContrast(selectionRgb, pureBlack, 32.0d);
+        }
+        else if (Math.Abs(PerceptualColor.ComputeApcaLc(selectionRgb, pureWhite)) < 38.0d)
+        {
+            selectionRgb = PerceptualColor.AdjustLightnessForContrast(selectionRgb, pureWhite, 38.0d);
+        }
+
+        var selectionLine   = new ArgbColor(242, selectionRgb.Red, selectionRgb.Green, selectionRgb.Blue);
+        var penetratingLine = new ArgbColor(107, selectionRgb.Red, selectionRgb.Green, selectionRgb.Blue);
+
+        // 外部主尺寸线贴合工作区底色，不足可读对比度时沿 OKLCH 亮度轴自适配调整。
+        var primaryBase = Math.Abs(PerceptualColor.ComputeApcaLc(accentSeed, workspaceBg)) >= 45.0d
+            ? accentSeed
+            : PerceptualColor.AdjustLightnessForContrast(accentSeed, workspaceBg, 48.0d);
+        var primaryLine    = new ArgbColor(235, primaryBase.Red, primaryBase.Green, primaryBase.Blue);
+        var primaryCap     = new ArgbColor(255, primaryBase.Red, primaryBase.Green, primaryBase.Blue);
+        var secondaryLine  = new ArgbColor(122, fg.Red, fg.Green, fg.Blue);
+        var extensionLine  = new ArgbColor(66, fg.Red, fg.Green, fg.Blue);
+        var badgeFill      = PerceptualColor.BlendOklab(bg, accentSeed, 0.12d);
+        badgeFill          = new ArgbColor(255, badgeFill.Red, badgeFill.Green, badgeFill.Blue);
+        var badgeBorder    = PerceptualColor.BlendOklab(bg, accentSeed, 0.48d);
+        badgeBorder        = new ArgbColor(255, badgeBorder.Red, badgeBorder.Green, badgeBorder.Blue);
+        var badgeValueText = new ArgbColor(242, fg.Red, fg.Green, fg.Blue);
+        var badgeUnitText  = new ArgbColor(128, fg.Red, fg.Green, fg.Blue);
+        var handleFill     = new ArgbColor(255, 255, 255, 255);
+
+        return new AnnotationColorPalette(
+            SelectionLine: selectionLine,
+            PenetratingLine: penetratingLine,
+            PrimaryLine: primaryLine,
+            PrimaryCap: primaryCap,
+            SecondaryLine: secondaryLine,
+            ExtensionLine: extensionLine,
+            BadgeFill: badgeFill,
+            BadgeBorder: badgeBorder,
+            BadgeValueText: badgeValueText,
+            BadgeUnitText: badgeUnitText,
+            HandleFill: handleFill);
     }
 
     private static ArgbColor ShiftSurfaceLightness(ArgbColor color, double deltaL)
@@ -457,6 +531,19 @@ public sealed class ThemeService : IThemeService
         SetBrush("Brush.Selection.Border", palette.AccentDefault);
         SetBrush("Brush.Selection.Surface", palette.AccentSoft);
         SetBrush("Brush.Interaction.Focus", palette.AccentSoft);
+
+        // 画布尺寸标注层语义画刷
+        SetBrush("Brush.Annotation.SelectionLine", palette.Annotation.SelectionLine);
+        SetBrush("Brush.Annotation.PenetratingLine", palette.Annotation.PenetratingLine);
+        SetBrush("Brush.Annotation.PrimaryLine", palette.Annotation.PrimaryLine);
+        SetBrush("Brush.Annotation.PrimaryCap", palette.Annotation.PrimaryCap);
+        SetBrush("Brush.Annotation.SecondaryLine", palette.Annotation.SecondaryLine);
+        SetBrush("Brush.Annotation.ExtensionLine", palette.Annotation.ExtensionLine);
+        SetBrush("Brush.Annotation.BadgeFill", palette.Annotation.BadgeFill);
+        SetBrush("Brush.Annotation.BadgeBorder", palette.Annotation.BadgeBorder);
+        SetBrush("Brush.Annotation.BadgeValueText", palette.Annotation.BadgeValueText);
+        SetBrush("Brush.Annotation.BadgeUnitText", palette.Annotation.BadgeUnitText);
+        SetBrush("Brush.Annotation.HandleFill", palette.Annotation.HandleFill);
 
         // 覆盖 Semi 全局主色与控件专属资源键，确保原生控件无默认蓝残留。
         SetBrush("SemiColorPrimary", palette.AccentDefault);
@@ -626,7 +713,22 @@ public readonly record struct DerivedThemePalette(
     ArgbColor StateDisabled,
     ArgbColor AccentOnSurfaceBadge,
     ArgbColor AccentOnSurfaceBorder,
-    ArgbColor AccentOnSurfaceRing)
+    ArgbColor AccentOnSurfaceRing,
+    AnnotationColorPalette Annotation)
 {
     public ArgbColor Surface => BackgroundSurface;
 }
+
+/// <summary>由当前主题三色种子统一派生的画布尺寸标注语义色板。</summary>
+public readonly record struct AnnotationColorPalette(
+    ArgbColor SelectionLine,
+    ArgbColor PenetratingLine,
+    ArgbColor PrimaryLine,
+    ArgbColor PrimaryCap,
+    ArgbColor SecondaryLine,
+    ArgbColor ExtensionLine,
+    ArgbColor BadgeFill,
+    ArgbColor BadgeBorder,
+    ArgbColor BadgeValueText,
+    ArgbColor BadgeUnitText,
+    ArgbColor HandleFill);

@@ -51,26 +51,32 @@ public sealed class ApplicationConfigurationService
     public event EventHandler? Changed;
 
     /// <summary>Commits a sparse user preference before publishing the new state.</summary>
-    public void SetCameraModelSymbols(bool enabled)
+    public void SetCameraModelSymbols(bool enabled) =>
+        UpdateGlobal(current => current with { CameraModelSymbols = enabled });
+
+    /// <summary>原子更新 Studio 画布尺寸标注繁杂度偏好至 settings.json global 节点。</summary>
+    public void SetAnnotationDensity(AnnotationDensityLevel density)
+    {
+        if (!Enum.IsDefined(density))
+        {
+            throw new ArgumentOutOfRangeException(nameof(density));
+        }
+
+        UpdateGlobal(current => current with { AnnotationDensity = density });
+    }
+
+    private void UpdateGlobal(Func<GlobalConfiguration, GlobalConfiguration> transform)
     {
         lock (_sync)
         {
-            if (Configuration.Global.CameraModelSymbols == enabled)
+            var nextGlobal = transform(Configuration.Global);
+            if (nextGlobal == Configuration.Global)
             {
                 return;
             }
 
             var nextOverrides = (JsonObject)_userOverrides.DeepClone();
-            var global        = nextOverrides["global"] as JsonObject ?? new JsonObject();
-            if (enabled == _defaults.Global.CameraModelSymbols)
-            {
-                global.Remove("cameraModelSymbols");
-            }
-            else
-            {
-                global["cameraModelSymbols"] = enabled;
-            }
-
+            var global        = BuildGlobalOverrides(nextGlobal, _defaults.Global);
             if (global.Count == 0)
             {
                 nextOverrides.Remove("global");
@@ -83,10 +89,26 @@ public sealed class ApplicationConfigurationService
             nextOverrides["schemaVersion"] = 1;
             Save(nextOverrides);
             _userOverrides = nextOverrides;
-            Configuration = Configuration with { Global = Configuration.Global with { CameraModelSymbols = enabled }, };
+            Configuration  = Configuration with { Global = nextGlobal };
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static JsonObject BuildGlobalOverrides(GlobalConfiguration next, GlobalConfiguration defaults)
+    {
+        var global = new JsonObject();
+        if (next.CameraModelSymbols != defaults.CameraModelSymbols)
+        {
+            global["cameraModelSymbols"] = next.CameraModelSymbols;
+        }
+
+        if (next.AnnotationDensity != defaults.AnnotationDensity)
+        {
+            global["annotationDensity"] = JsonSerializer.SerializeToNode(next.AnnotationDensity, JsonOptions);
+        }
+
+        return global;
     }
 
     /// <summary>Commits default export parameters as sparse user overrides.</summary>
@@ -544,6 +566,11 @@ public sealed class ApplicationConfigurationService
         if (configuration.SchemaVersion != 1)
         {
             throw new JsonException("Configuration schemaVersion must be 1.");
+        }
+
+        if (!Enum.IsDefined(configuration.Global.AnnotationDensity))
+        {
+            throw new JsonException("Configuration global.annotationDensity is invalid.");
         }
 
         if (configuration.Export.DefaultJpegQuality is < 0 or > 100)

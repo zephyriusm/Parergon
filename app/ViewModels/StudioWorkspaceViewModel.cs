@@ -23,6 +23,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private readonly ILocalizationService         _localization;
     private readonly TemplatePreviewRegistry?     _previews;
     private readonly UserTemplateThumbnailStore?  _thumbnails;
+    private readonly Services.Configuration.ApplicationConfigurationService? _configuration;
     private readonly CancellationTokenSource      _lifetime = new();
     private          StudioDraft?                 _activeDraft;
     private          TemplateDefinition?          _displayedDefinition;
@@ -53,8 +54,18 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         Services.Fonts.FontRegistry? fonts = null,
         StudioOverflowCheckService? overflowCheck = null,
         Services.Templates.Gallery.GalleryInstanceService? galleryInstances = null,
-        Services.Logos.LogoRegistry? logos = null, Services.Fonts.IFontFallbackHintService? fontHints = null)
+        Services.Logos.LogoRegistry? logos = null, Services.Fonts.IFontFallbackHintService? fontHints = null,
+        Services.Configuration.ApplicationConfigurationService? configuration = null)
     {
+        _configuration = configuration;
+        var initialDensity = configuration?.Configuration.Global.AnnotationDensity
+                             ?? Models.Configuration.AnnotationDensityLevel.Standard;
+        _annotationDensity = Enum.IsDefined(initialDensity)
+            ? initialDensity
+            : Models.Configuration.AnnotationDensityLevel.Standard;
+        _lastActiveAnnotationDensity = _annotationDensity == Models.Configuration.AnnotationDensityLevel.Off
+            ? Models.Configuration.AnnotationDensityLevel.Standard
+            : _annotationDensity;
         _galleryInstances = galleryInstances;
         _logos = logos;
         _fontHints = fontHints;
@@ -740,6 +751,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(LibraryDialogMessage));
         OnPropertyChanged(nameof(LibraryDialogConfirmText));
         OnPropertyChanged(nameof(DeleteCurrentTemplateToolTip));
+        OnPropertyChanged(nameof(AnnotationDensityLabel));
+        OnPropertyChanged(nameof(AnnotationDensityDescription));
         RefreshLayoutPanel(rebuild: true);
         RebuildTree(_selectedNode?.NodeId);
         OnPropertyChanged(nameof(PreviewContextSummary));

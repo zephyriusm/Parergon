@@ -34,6 +34,15 @@ public sealed record ApplicationConfiguration
     } = new();
 }
 
+/// <summary>Studio 预览画布尺寸标注的繁杂度档位。</summary>
+public enum AnnotationDensityLevel
+{
+    Off      = 0,
+    Minimal  = 1,
+    Standard = 2,
+    Detailed = 3,
+}
+
 public sealed record GlobalConfiguration
 {
     public bool CameraModelSymbols
@@ -41,6 +50,12 @@ public sealed record GlobalConfiguration
         get;
         init;
     }
+
+    public AnnotationDensityLevel AnnotationDensity
+    {
+        get;
+        init;
+    } = AnnotationDensityLevel.Standard;
 }
 
 public sealed record ExportConfiguration

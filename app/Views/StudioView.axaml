@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cfg="using:Parergon.App.Models.Configuration"
              xmlns:vm="using:Parergon.App.ViewModels"
              xmlns:views="using:Parergon.App.Views"
              x:Class="Parergon.App.Views.StudioView"
@@ -115,47 +116,111 @@
                 <views:StudioOutlinePaneView x:Name="StudioOutlinePane" />
 
                 <Grid Grid.Column="1" RowDefinitions="Auto,*" Background="{DynamicResource Brush.Background.Workspace}">
-                    <Border x:Name="StudioPreviewToolbar" Padding="12,8" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border x:Name="StudioPreviewToolbar" Padding="10,8" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                             <Border x:Name="StudioCentreMode" Classes="segment-track" IsVisible="{Binding HasDraft}">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
                                     <RadioButton x:Name="StudioInfoBarViewButton" GroupName="StudioCentreMode" Classes="inspector-segment" Content="{DynamicResource Studio_InfoBarView}"
-                                                 IsChecked="{Binding IsInfoBarView, Mode=OneWay}" Command="{Binding ShowInfoBarViewCommand}" Padding="12,0" />
+                                                 IsChecked="{Binding IsInfoBarView, Mode=OneWay}" Command="{Binding ShowInfoBarViewCommand}" Padding="9,0" />
                                     <RadioButton x:Name="StudioFinishedViewButton" GroupName="StudioCentreMode" Classes="inspector-segment" Content="{DynamicResource Studio_FinishedView}"
-                                                 IsChecked="{Binding IsFinishedView, Mode=OneWay}" Command="{Binding ShowFinishedViewCommand}" Padding="12,0" />
+                                                 IsChecked="{Binding IsFinishedView, Mode=OneWay}" Command="{Binding ShowFinishedViewCommand}" Padding="9,0" />
                                 </StackPanel>
                             </Border>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <ToggleButton x:Name="StudioGuidesToggleButton" Classes="studio-guides-toggle"
-                                              IsChecked="{Binding ShowPreviewGuides, Mode=TwoWay}"
-                                              IsVisible="{Binding HasDraft}"
-                                              ToolTip.Tip="{DynamicResource Studio_ToggleGuides}"
-                                              AutomationProperties.Name="{DynamicResource Studio_ToggleGuides}">
-                                    <PathIcon Classes="lucide" Width="15" Height="15" Data="{StaticResource Geometry.Ruler}" />
-                                </ToggleButton>
+                                <Border x:Name="StudioGuidesSplitGroup" Classes="studio-guides-split"
+                                        Classes.active="{Binding ShowPreviewGuides}"
+                                        IsVisible="{Binding HasDraft}"
+                                        VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="0">
+                                        <ToggleButton x:Name="StudioGuidesToggleButton" Classes="studio-guides-toggle"
+                                                      IsChecked="{Binding ShowPreviewGuides, Mode=TwoWay}"
+                                                      ToolTip.Tip="{DynamicResource Studio_ToggleGuides}"
+                                                      AutomationProperties.Name="{DynamicResource Studio_ToggleGuides}">
+                                            <PathIcon Classes="lucide" Width="15" Height="15" Data="{StaticResource Geometry.Ruler}" />
+                                        </ToggleButton>
+                                        <Border Classes="studio-guides-split-divider" />
+                                        <Button x:Name="StudioAnnotationDensityButton" Classes="studio-density-trigger"
+                                                ToolTip.Tip="{Binding AnnotationDensityDescription}"
+                                                AutomationProperties.Name="{DynamicResource Studio_AnnotationDensity}">
+                                            <PathIcon Classes="lucide" Width="11" Height="11" Data="{StaticResource Geometry.ChevronDown}" Opacity="0.82" />
+                                            <Button.Flyout>
+                                                <Flyout Placement="BottomEdgeAlignedRight">
+                                                    <StackPanel Spacing="8" Width="240">
+                                                        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_AnnotationDensity}" HorizontalAlignment="Left" />
+                                                        <Border x:Name="StudioAnnotationDensitySelector" Classes="segment-track studio-density-track"
+                                                                HorizontalAlignment="Stretch">
+                                                            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="2">
+                                                                <RadioButton x:Name="StudioDensityOffButton" Grid.Column="0"
+                                                                             GroupName="StudioAnnotationDensity"
+                                                                             Classes="inspector-segment studio-density-segment"
+                                                                             Content="{DynamicResource Studio_AnnotationDensityOff}"
+                                                                             IsChecked="{Binding IsAnnotationOff, Mode=OneWay}"
+                                                                             Command="{Binding SetAnnotationDensityCommand}"
+                                                                             CommandParameter="{x:Static cfg:AnnotationDensityLevel.Off}" />
+                                                                <RadioButton x:Name="StudioDensityMinimalButton" Grid.Column="1"
+                                                                             GroupName="StudioAnnotationDensity"
+                                                                             Classes="inspector-segment studio-density-segment"
+                                                                             Content="{DynamicResource Studio_AnnotationDensityMinimal}"
+                                                                             IsChecked="{Binding IsAnnotationMinimal, Mode=OneWay}"
+                                                                             Command="{Binding SetAnnotationDensityCommand}"
+                                                                             CommandParameter="{x:Static cfg:AnnotationDensityLevel.Minimal}" />
+                                                                <RadioButton x:Name="StudioDensityStandardButton" Grid.Column="2"
+                                                                             GroupName="StudioAnnotationDensity"
+                                                                             Classes="inspector-segment studio-density-segment"
+                                                                             Content="{DynamicResource Studio_AnnotationDensityStandard}"
+                                                                             IsChecked="{Binding IsAnnotationStandard, Mode=OneWay}"
+                                                                             Command="{Binding SetAnnotationDensityCommand}"
+                                                                             CommandParameter="{x:Static cfg:AnnotationDensityLevel.Standard}" />
+                                                                <RadioButton x:Name="StudioDensityDetailedButton" Grid.Column="3"
+                                                                             GroupName="StudioAnnotationDensity"
+                                                                             Classes="inspector-segment studio-density-segment"
+                                                                             Content="{DynamicResource Studio_AnnotationDensityDetailed}"
+                                                                             IsChecked="{Binding IsAnnotationDetailed, Mode=OneWay}"
+                                                                             Command="{Binding SetAnnotationDensityCommand}"
+                                                                             CommandParameter="{x:Static cfg:AnnotationDensityLevel.Detailed}" />
+                                                            </Grid>
+                                                        </Border>
+                                                        <TextBlock Classes="panel-subtitle" Text="{Binding AnnotationDensityDescription}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                                    </StackPanel>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
                                 <Button x:Name="StudioSamplePhotoButton" Classes="studio-sample-pill"
                                         IsVisible="{Binding HasDraft}"
                                         ToolTip.Tip="{DynamicResource Studio_SamplePhotoMenuHint}"
                                         AutomationProperties.Name="{DynamicResource Studio_SamplePhotoMenuHint}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Image}" />
-                                        <TextBlock Text="{Binding PreviewPhotoName}" MaxWidth="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                        <PathIcon Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.ChevronDown}" Opacity="0.7" />
-                                    </StackPanel>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                        <PathIcon Grid.Column="0" Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Image}" />
+                                        <TextBlock x:Name="StudioSamplePhotoText" Grid.Column="1" Text="{Binding PreviewPhotoName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <PathIcon Grid.Column="2" Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.ChevronDown}" Opacity="0.7" />
+                                    </Grid>
                                     <Button.Flyout>
-                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                            <MenuItem x:Name="StudioChoosePreviewPhotoMenuItem"
-                                                      Header="{DynamicResource Studio_ChoosePreviewPhoto}"
-                                                      IsEnabled="{Binding CanChoosePreviewPhoto}"
-                                                      Click="OnChoosePreviewPhotoClick" />
-                                            <MenuItem x:Name="StudioResetSamplePhotoMenuItem"
-                                                      Header="{DynamicResource Studio_ResetSamplePhoto}"
-                                                      Command="{Binding ResetToSamplePhotoCommand}" />
-                                            <Separator />
-                                            <MenuItem x:Name="StudioRefreshPreviewMenuItem"
-                                                      Header="{DynamicResource Studio_RefreshPreview}"
-                                                      Command="{Binding RefreshPreviewCommand}" />
-                                        </MenuFlyout>
+                                        <Flyout Placement="BottomEdgeAlignedLeft"
+                                                HorizontalOffset="0"
+                                                VerticalOffset="4"
+                                                FlyoutPresenterTheme="{StaticResource CompositeDropdownFlyoutPresenterTheme}"
+                                                Opening="OnSamplePhotoFlyoutOpening">
+                                            <StackPanel x:Name="StudioSamplePhotoMenuPanel" Spacing="2">
+                                                <Button x:Name="StudioChoosePreviewPhotoMenuItem" Classes="studio-sample-menu-item"
+                                                        IsEnabled="{Binding CanChoosePreviewPhoto}"
+                                                        Click="OnChoosePreviewPhotoClick">
+                                                    <TextBlock Text="{DynamicResource Studio_ChoosePreviewPhoto}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </Button>
+                                                <Button x:Name="StudioResetSamplePhotoMenuItem" Classes="studio-sample-menu-item"
+                                                        Command="{Binding ResetToSamplePhotoCommand}"
+                                                        Click="OnSamplePhotoMenuActionClick">
+                                                    <TextBlock Text="{DynamicResource Studio_ResetSamplePhoto}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </Button>
+                                                <Border Height="1" Margin="6,2" Background="{DynamicResource Brush.Divider}" />
+                                                <Button x:Name="StudioRefreshPreviewMenuItem" Classes="studio-sample-menu-item"
+                                                        Command="{Binding RefreshPreviewCommand}"
+                                                        Click="OnSamplePhotoMenuActionClick">
+                                                    <TextBlock Text="{DynamicResource Studio_RefreshPreview}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Flyout>
                                     </Button.Flyout>
                                 </Button>
                             </StackPanel>

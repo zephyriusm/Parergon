@@ -50,7 +50,27 @@ public partial class StudioView
             ReportPreviewViewportMetrics();
             UpdatePreviewHighlights();
         };
-        StudioPreviewImage.SizeChanged += (_, _) => UpdatePreviewHighlights();
+        StudioPreviewToolbar.SizeChanged += (_, _) => UpdatePreviewToolbarWidths();
+        StudioCentreMode.SizeChanged     += (_, _) => UpdatePreviewToolbarWidths();
+        StudioPreviewImage.SizeChanged   += (_, _) => UpdatePreviewHighlights();
+    }
+
+    /// <summary>根据预览工具栏剩余宽度自适应约束样片按钮最大宽度，宽窗口完整显示，窄窗口自动收缩防溢出。</summary>
+    private void UpdatePreviewToolbarWidths()
+    {
+        var toolbarWidth = StudioPreviewToolbar.Bounds.Width;
+        if (toolbarWidth <= 0d)
+        {
+            return;
+        }
+
+        var pad         = StudioPreviewToolbar.Padding;
+        var centreWidth = StudioCentreMode.IsVisible ? StudioCentreMode.Bounds.Width : 0d;
+        var splitWidth  = StudioGuidesSplitGroup.IsVisible
+            ? (StudioGuidesSplitGroup.Bounds.Width > 0d ? StudioGuidesSplitGroup.Bounds.Width : 50d)
+            : 0d;
+        var available = toolbarWidth - pad.Left - pad.Right - centreWidth - splitWidth - 16d;
+        StudioSamplePhotoButton.MaxWidth = Math.Max(96d, available);
     }
 
     private void BindOutline(StudioWorkspaceViewModel? workspace)
@@ -70,6 +90,7 @@ public partial class StudioView
 
         _hoveredNodeId = null;
         _hoveredHandle = null;
+        UpdatePreviewToolbarWidths();
         UpdatePreviewHighlights();
     }
 
@@ -120,6 +141,7 @@ public partial class StudioView
             or nameof(StudioWorkspaceViewModel.DisplayedPreviewViewport)
             or nameof(StudioWorkspaceViewModel.PreviewImage)
             or nameof(StudioWorkspaceViewModel.ShowPreviewGuides)
+            or nameof(StudioWorkspaceViewModel.AnnotationDensity)
             or nameof(StudioWorkspaceViewModel.IsInfoBarView)
             or nameof(StudioWorkspaceViewModel.IsFinishedView))
         {
@@ -398,7 +420,7 @@ public partial class StudioView
         var snapshot = new StudioPreviewOverlaySnapshot(
             ImageRect: image,
             ViewportDu: canvas,
-            ShowGuides: _workspace.ShowPreviewGuides,
+            Density: _workspace.AnnotationDensity,
             IsInfoBarView: _workspace.IsInfoBarView,
             IsCanvasSelected: _workspace.IsCanvasSelected,
             SelectedRegions: selectedRegions,

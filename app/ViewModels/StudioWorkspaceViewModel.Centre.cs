@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Rendering.Containers;
 
 namespace Parergon.App.ViewModels;
@@ -18,10 +19,12 @@ public sealed partial class StudioWorkspaceViewModel
 
     private const double                                                   MinimumViewportMargin = 6;
     private       bool                                                     _showFinished;
-    private       bool                                                     _showPreviewGuides = true;
+    private       AnnotationDensityLevel                                   _annotationDensity           = AnnotationDensityLevel.Standard;
+    private       AnnotationDensityLevel                                   _lastActiveAnnotationDensity = AnnotationDensityLevel.Standard;
     private       RelayCommand?                                            _showInfoBarViewCommand;
     private       RelayCommand?                                            _showFinishedViewCommand;
     private       RelayCommand?                                            _togglePreviewGuidesCommand;
+    private       RelayCommand<AnnotationDensityLevel>?                    _setAnnotationDensityCommand;
     private       (WriteableBitmap Bitmap, DuRect Viewport, IImage Image)? _croppedPreview;
 
     /// <summary>The info bar shown in the “Info bar” state: the one holding the selected object.</summary>
@@ -38,15 +41,68 @@ public sealed partial class StudioWorkspaceViewModel
 
     public bool ShowsGalleryPanel => IsGalleryView && CanShowGalleryPanel;
 
+    /// <summary>Studio 画布尺寸标注繁杂度档位（持久化保存至用户配置）。</summary>
+    public AnnotationDensityLevel AnnotationDensity
+    {
+        get => _annotationDensity;
+        set
+        {
+            if (!Enum.IsDefined(value) || _annotationDensity == value)
+            {
+                return;
+            }
+
+            _annotationDensity = value;
+            if (value != AnnotationDensityLevel.Off)
+            {
+                _lastActiveAnnotationDensity = value;
+            }
+
+            _configuration?.SetAnnotationDensity(value);
+            OnPropertyChanged(nameof(AnnotationDensity));
+            OnPropertyChanged(nameof(ShowPreviewGuides));
+            OnPropertyChanged(nameof(IsAnnotationOff));
+            OnPropertyChanged(nameof(IsAnnotationMinimal));
+            OnPropertyChanged(nameof(IsAnnotationStandard));
+            OnPropertyChanged(nameof(IsAnnotationDetailed));
+            OnPropertyChanged(nameof(AnnotationDensityLabel));
+            OnPropertyChanged(nameof(AnnotationDensityDescription));
+        }
+    }
+
+    public bool IsAnnotationOff      => _annotationDensity == AnnotationDensityLevel.Off;
+    public bool IsAnnotationMinimal  => _annotationDensity == AnnotationDensityLevel.Minimal;
+    public bool IsAnnotationStandard => _annotationDensity == AnnotationDensityLevel.Standard;
+    public bool IsAnnotationDetailed => _annotationDensity == AnnotationDensityLevel.Detailed;
+
+    public string AnnotationDensityLabel => _annotationDensity switch
+    {
+        AnnotationDensityLevel.Off      => Text("Studio_AnnotationDensityOff", "Off"),
+        AnnotationDensityLevel.Minimal  => Text("Studio_AnnotationDensityMinimal", "Focus"),
+        AnnotationDensityLevel.Detailed => Text("Studio_AnnotationDensityDetailed", "Full"),
+        _                               => Text("Studio_AnnotationDensityStandard", "Std"),
+    };
+
+    public string AnnotationDensityDescription => _annotationDensity switch
+    {
+        AnnotationDensityLevel.Off      => Text("Studio_AnnotationDensityOffHint", "Hide dimension rulers; keep selection box only (Ctrl+;)"),
+        AnnotationDensityLevel.Minimal  => Text("Studio_AnnotationDensityMinimalHint", "Show selection box and external dimension badge"),
+        AnnotationDensityLevel.Detailed => Text("Studio_AnnotationDensityDetailedHint", "Show full chained segment dimensions across the info bar"),
+        _                               => Text("Studio_AnnotationDensityStandardHint", "Show selection box with dual-layer comparison rulers"),
+    };
+
     /// <summary>是否显示预览画布上的标尺、延伸线与选框辅助层。</summary>
     public bool ShowPreviewGuides
     {
-        get => _showPreviewGuides;
-        set => SetProperty(ref _showPreviewGuides, value);
+        get => _annotationDensity != AnnotationDensityLevel.Off;
+        set => AnnotationDensity = value ? _lastActiveAnnotationDensity : AnnotationDensityLevel.Off;
     }
 
     public RelayCommand TogglePreviewGuidesCommand => _togglePreviewGuidesCommand ??=
         new RelayCommand(() => ShowPreviewGuides = !ShowPreviewGuides, () => HasDraft);
+
+    public RelayCommand<AnnotationDensityLevel> SetAnnotationDensityCommand => _setAnnotationDensityCommand ??=
+        new RelayCommand<AnnotationDensityLevel>(level => AnnotationDensity = level, _ => HasDraft);
 
     public RelayCommand ShowInfoBarViewCommand => _showInfoBarViewCommand ??=
         new RelayCommand(ShowInfoBarView, () => HasDraft && RootNodes.Count != 0);

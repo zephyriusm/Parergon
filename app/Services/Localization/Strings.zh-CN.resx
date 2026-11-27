@@ -1383,6 +1383,15 @@
   <data name="Studio_SaveAndApplyToGallery" xml:space="preserve"><value>保存并应用到勾选照片</value></data>
   <data name="Studio_GalleryPreviewTab" xml:space="preserve"><value>Gallery 预览</value></data>
   <data name="Studio_ToggleGuides" xml:space="preserve"><value>显示/隐藏标尺与辅助线 (Ctrl+;)</value></data>
+  <data name="Studio_AnnotationDensity" xml:space="preserve"><value>标注详细度</value></data>
+  <data name="Studio_AnnotationDensityOff" xml:space="preserve"><value>关</value></data>
+  <data name="Studio_AnnotationDensityMinimal" xml:space="preserve"><value>聚焦</value></data>
+  <data name="Studio_AnnotationDensityStandard" xml:space="preserve"><value>标准</value></data>
+  <data name="Studio_AnnotationDensityDetailed" xml:space="preserve"><value>完整</value></data>
+  <data name="Studio_AnnotationDensityOffHint" xml:space="preserve"><value>关闭尺寸标注，仅保留基础选框（Ctrl+;）</value></data>
+  <data name="Studio_AnnotationDensityMinimalHint" xml:space="preserve"><value>仅显示选中框与外部尺寸标签</value></data>
+  <data name="Studio_AnnotationDensityStandardHint" xml:space="preserve"><value>显示选中框与外框/内容双层对照标尺</value></data>
+  <data name="Studio_AnnotationDensityDetailedHint" xml:space="preserve"><value>展开信息栏完整链式分段尺寸标注</value></data>
   <data name="Studio_ResetSamplePhoto" xml:space="preserve"><value>恢复默认示例照片</value></data>
   <data name="Studio_SamplePhotoMenuHint" xml:space="preserve"><value>切换或刷新预览样片</value></data>
 </root>

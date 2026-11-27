@@ -100,8 +100,11 @@ public partial class StudioView : UserControl
         }
     }
 
-    private void OnTopLevelScalingChanged(object? sender, EventArgs e) =>
+    private void OnTopLevelScalingChanged(object? sender, EventArgs e)
+    {
         ReportPreviewViewportMetrics();
+        UpdatePreviewHighlights();
+    }
 
     private void ReportPreviewViewportMetrics()
     {
@@ -373,8 +376,22 @@ public partial class StudioView : UserControl
         }, DispatcherPriority.Loaded);
     }
 
+    private void OnSamplePhotoFlyoutOpening(object? sender, EventArgs e)
+    {
+        // CompositeDropdownFlyoutPresenterTheme 两侧 BorderThickness=1 + Padding=4 共占 10px，扣除后与按钮外沿等宽对齐。
+        var buttonWidth = StudioSamplePhotoButton.Bounds.Width;
+        if (buttonWidth > 12d)
+        {
+            StudioSamplePhotoMenuPanel.Width = Math.Max(80d, buttonWidth - 10d);
+        }
+    }
+
+    private void OnSamplePhotoMenuActionClick(object? sender, RoutedEventArgs e) =>
+        StudioSamplePhotoButton.Flyout?.Hide();
+
     private async void OnChoosePreviewPhotoClick(object? sender, RoutedEventArgs e)
     {
+        StudioSamplePhotoButton.Flyout?.Hide();
         if (_workspace is not { CanChoosePreviewPhoto: true } workspace
             || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
         {

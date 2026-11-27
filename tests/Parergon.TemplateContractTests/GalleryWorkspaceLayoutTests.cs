@@ -183,9 +183,30 @@ public sealed class GalleryWorkspaceLayoutTests
             }
 
             var studioPreviewToolbar = studioView.FindStudioControl<Border>("StudioPreviewToolbar")!;
+            var guidesToggle         = studioView.FindStudioControl<Avalonia.Controls.Primitives.ToggleButton>("StudioGuidesToggleButton")!;
+            var densityButton        = studioView.FindStudioControl<Button>("StudioAnnotationDensityButton")!;
+            var sampleButton         = studioView.FindStudioControl<Button>("StudioSamplePhotoButton")!;
             AssertInside(studioView.FindStudioControl<Border>("StudioCentreMode")!, studioPreviewToolbar);
-            AssertInside(studioView.FindStudioControl<Avalonia.Controls.Primitives.ToggleButton>("StudioGuidesToggleButton")!, studioPreviewToolbar);
-            AssertInside(studioView.FindStudioControl<Button>("StudioSamplePhotoButton")!, studioPreviewToolbar);
+            AssertInside(guidesToggle, studioPreviewToolbar);
+            AssertInside(densityButton, studioPreviewToolbar);
+            AssertInside(sampleButton, studioPreviewToolbar);
+            Assert.True(BoundsIn(guidesToggle, studioPreviewToolbar).Right <= BoundsIn(densityButton, studioPreviewToolbar).Left);
+            Assert.True(BoundsIn(densityButton, studioPreviewToolbar).Right <= BoundsIn(sampleButton, studioPreviewToolbar).Left - 1);
+            if (width >= 1280)
+            {
+                Assert.True(sampleButton.MaxWidth >= 300d,
+                    $"Expected sample photo button MaxWidth >= 300 at width {width}, actual {sampleButton.MaxWidth}.");
+                var sampleText = studioView.FindStudioControl<TextBlock>("StudioSamplePhotoText")!;
+                Assert.True(sampleText.Bounds.Width + 1d >= sampleText.DesiredSize.Width,
+                    $"Expected sample photo label to fit without ellipsis ({sampleText.Bounds.Width} < {sampleText.DesiredSize.Width}).");
+            }
+
+            var menuPanel = studioView.FindStudioControl<StackPanel>("StudioSamplePhotoMenuPanel")!;
+            sampleButton.Flyout!.ShowAt(sampleButton);
+            fixture.Arrange();
+            Assert.Equal(sampleButton.Bounds.Width, menuPanel.Width + 10d, 1.0);
+            sampleButton.Flyout.Hide();
+
             Assert.NotNull(studioView.FindStudioControl<TabControl>("StudioInspectorTabs"));
 
             fixture.Workspace.ShowGalleryCommand.Execute(null);
