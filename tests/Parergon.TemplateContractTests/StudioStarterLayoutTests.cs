@@ -56,7 +56,7 @@ public sealed class StudioStarterLayoutTests
         using var workspace = StudioMinimumLoopTests.CreateWorkspace();
         Assert.Equal(StudioStarterLayouts.All.Select(starter => starter.Key),
             workspace.StarterOptions.Select(option => option.Key));
-        Assert.All(workspace.StarterOptions, option => Assert.NotEmpty(option.Shapes));
+        Assert.All(workspace.StarterOptions, option => Assert.False(string.IsNullOrWhiteSpace(option.Label)));
         workspace.StarterOptions.Single(option => option.Key == StudioStarterLayouts.LeftRight).Command.Execute(null);
         Assert.Equal(TemplateCategory.Vertical,
             TemplateCategoryClassifier.Classify(workspace.ActiveDraft!.WorkingDefinition));

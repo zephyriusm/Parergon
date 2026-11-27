@@ -87,7 +87,7 @@
     </Style>
     <Style Selector="Button.starter-option Border.starter-thumbnail">
         <Setter Property="Height" Value="52" />
-        <Setter Property="Padding" Value="4" />
+        <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="Button.layout-edge">
         <Setter Property="Padding" Value="4" />

@@ -3,35 +3,139 @@
              xmlns:vm="using:Parergon.App.ViewModels"
              x:Class="Parergon.App.Views.StudioStarterTile"
              x:DataType="vm:StudioStarterOption">
-    <!-- A starting layout as a small picture: the photo in grey, bars and borders in the soft accent, overlays in the accent. -->
+    <!--
+        A starting layout as a small proof print on a 160 × 110 tile: a dusk landscape stands in for the photo, the
+        paper casts a soft shadow, and text is drawn as ink lines. Each layout is a template keyed "Starter.<key>".
+    -->
     <UserControl.Styles>
-        <Style Selector="Border.starter-shape">
+        <Style Selector="Border.starter-paper">
+            <Setter Property="Background" Value="#FBFAF7" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="BoxShadow" Value="0 3 7 0 #66000000" />
+        </Style>
+        <Style Selector="Border.starter-ink">
+            <Setter Property="Background" Value="#22252B" />
+            <Setter Property="Height" Value="2.6" />
+            <Setter Property="CornerRadius" Value="1.3" />
+        </Style>
+        <Style Selector="Border.starter-note">
+            <Setter Property="Background" Value="#A3A7AE" />
+            <Setter Property="Height" Value="2" />
             <Setter Property="CornerRadius" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
         </Style>
-        <Style Selector="Border.starter-shape.photo">
-            <Setter Property="Background" Value="{DynamicResource Brush.Border.Strong}" />
+        <Style Selector="Border.starter-caption">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="Height" Value="2.8" />
+            <Setter Property="CornerRadius" Value="1.4" />
         </Style>
-        <Style Selector="Border.starter-shape.overlay">
-            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Style Selector="Border.starter-caption.minor">
+            <Setter Property="Height" Value="2" />
+            <Setter Property="CornerRadius" Value="1" />
+            <Setter Property="Opacity" Value="0.7" />
         </Style>
-        <Style Selector="ItemsControl.starter-shapes > ContentPresenter" x:CompileBindings="False">
-            <Setter Property="Canvas.Left" Value="{Binding X}" />
-            <Setter Property="Canvas.Top" Value="{Binding Y}" />
+        <Style Selector="Border.starter-scrim">
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Offset="0" Color="#00000000" />
+                    <GradientStop Offset="1" Color="#99000000" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Ellipse.starter-brand">
+            <Setter Property="Fill" Value="#E5484D" />
         </Style>
     </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- 照片占位：黄昏山景，随尺寸裁切填满。 -->
+        <ControlTemplate x:Key="Starter.Scene">
+            <Border CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True">
+                <Viewbox Stretch="UniformToFill">
+                    <Canvas Width="100" Height="60">
+                        <Rectangle Width="100" Height="60">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                    <GradientStop Offset="0" Color="#2B3A67" />
+                                    <GradientStop Offset="0.55" Color="#C8707E" />
+                                    <GradientStop Offset="1" Color="#F2C38F" />
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <Ellipse Canvas.Left="60" Canvas.Top="22" Width="16" Height="16" Fill="#FFE8B8" Opacity="0.92" />
+                        <Path Data="M0,42 L18,30 L30,36 L46,22 L62,38 L76,28 L100,40 V60 H0 Z" Fill="#6A5F92" Opacity="0.9" />
+                        <Path Data="M0,50 L22,40 L40,48 L58,38 L80,50 L100,44 V60 H0 Z" Fill="#2D3047" />
+                    </Canvas>
+                </Viewbox>
+            </Border>
+        </ControlTemplate>
+
+        <!-- 上下栏：照片下方一条信息栏。 -->
+        <ControlTemplate x:Key="Starter.top-bottom">
+            <Canvas Width="160" Height="110">
+                <Border Classes="starter-paper" Canvas.Left="26" Canvas.Top="14" Width="108" Height="82" />
+                <TemplatedControl Template="{StaticResource Starter.Scene}" Canvas.Left="26" Canvas.Top="14" Width="108" Height="62" CornerRadius="2,2,0,0" />
+                <Ellipse Classes="starter-brand" Canvas.Left="30.8" Canvas.Top="82.8" Width="6.4" Height="6.4" />
+                <Border Classes="starter-ink" Canvas.Left="40" Canvas.Top="82.6" Width="26" />
+                <Border Classes="starter-note" Canvas.Left="40" Canvas.Top="87.6" Width="17" />
+                <Rectangle Canvas.Left="99" Canvas.Top="81" Width="0.8" Height="10" Fill="#DDDDDD" />
+                <Border Classes="starter-ink" Canvas.Left="103" Canvas.Top="82.6" Width="25" />
+                <Border Classes="starter-note" Canvas.Left="111" Canvas.Top="87.6" Width="17" />
+            </Canvas>
+        </ControlTemplate>
+
+        <!-- 左右栏：照片右侧一条竖栏。 -->
+        <ControlTemplate x:Key="Starter.left-right">
+            <Canvas Width="160" Height="110">
+                <Border Classes="starter-paper" Canvas.Left="16" Canvas.Top="20" Width="128" Height="70" />
+                <TemplatedControl Template="{StaticResource Starter.Scene}" Canvas.Left="16" Canvas.Top="20" Width="90" Height="70" CornerRadius="2,0,0,2" />
+                <Ellipse Classes="starter-brand" Canvas.Left="121.4" Canvas.Top="29.4" Width="7.2" Height="7.2" />
+                <Border Classes="starter-ink" Canvas.Left="114" Canvas.Top="44" Width="22" />
+                <Border Classes="starter-note" Canvas.Left="117" Canvas.Top="49" Width="16" />
+                <Border Classes="starter-ink" Canvas.Left="114" Canvas.Top="62" Width="22" />
+                <Border Classes="starter-note" Canvas.Left="117" Canvas.Top="67" Width="16" />
+            </Canvas>
+        </ControlTemplate>
+
+        <!-- 叠加：文字压在照片底部的渐暗区域上。 -->
+        <ControlTemplate x:Key="Starter.overlay">
+            <Canvas Width="160" Height="110">
+                <Border Canvas.Left="20" Canvas.Top="15" Width="120" Height="80" CornerRadius="3" Background="Black" BoxShadow="0 3 7 0 #66000000" />
+                <TemplatedControl Template="{StaticResource Starter.Scene}" Canvas.Left="20" Canvas.Top="15" Width="120" Height="80" CornerRadius="3" />
+                <Border Classes="starter-scrim" Canvas.Left="20" Canvas.Top="62" Width="120" Height="33" CornerRadius="0,0,3,3" />
+                <Border Classes="starter-caption" Canvas.Left="28" Canvas.Top="80" Width="32" />
+                <Border Classes="starter-caption minor" Canvas.Left="28" Canvas.Top="85.6" Width="20" />
+                <Ellipse Canvas.Left="124.4" Canvas.Top="79.4" Width="7.2" Height="7.2" Stroke="White" StrokeThickness="1.1" Opacity="0.9" />
+            </Canvas>
+        </ControlTemplate>
+
+        <!-- 边框：四周等宽留白。 -->
+        <ControlTemplate x:Key="Starter.frame">
+            <Canvas Width="160" Height="110">
+                <Border Classes="starter-paper" Canvas.Left="26" Canvas.Top="10" Width="108" Height="90" />
+                <TemplatedControl Template="{StaticResource Starter.Scene}" Canvas.Left="35" Canvas.Top="19" Width="90" Height="72" CornerRadius="1" />
+            </Canvas>
+        </ControlTemplate>
+
+        <!-- 组合：边框 + 底部信息栏 + 与“叠加”同款的照片内文字。 -->
+        <ControlTemplate x:Key="Starter.composite">
+            <Canvas Width="160" Height="110">
+                <Border Classes="starter-paper" Canvas.Left="22" Canvas.Top="8" Width="116" Height="94" />
+                <TemplatedControl Template="{StaticResource Starter.Scene}" Canvas.Left="30" Canvas.Top="16" Width="100" Height="62" CornerRadius="1" />
+                <Border Classes="starter-scrim" Canvas.Left="30" Canvas.Top="54" Width="100" Height="24" CornerRadius="0,0,1,1" />
+                <Border Classes="starter-caption" Canvas.Left="96" Canvas.Top="66" Width="28" />
+                <Border Classes="starter-caption minor" Canvas.Left="104" Canvas.Top="71.6" Width="20" />
+                <Ellipse Classes="starter-brand" Canvas.Left="33.8" Canvas.Top="86.8" Width="6.4" Height="6.4" />
+                <Border Classes="starter-ink" Canvas.Left="43" Canvas.Top="86.6" Width="26" />
+                <Border Classes="starter-note" Canvas.Left="43" Canvas.Top="91.6" Width="16" />
+                <Border Classes="starter-ink" Canvas.Left="104" Canvas.Top="86.6" Width="26" />
+            </Canvas>
+        </ControlTemplate>
+    </UserControl.Resources>
+
     <StackPanel Spacing="6">
-        <Border Classes="starter-thumbnail">
+        <Border Classes="starter-thumbnail" ClipToBounds="True">
             <Viewbox Stretch="Uniform">
-                <ItemsControl Classes="starter-shapes" ItemsSource="{Binding Shapes}" Width="64" Height="44">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:StudioStarterShape">
-                            <Border Classes="starter-shape" Classes.photo="{Binding IsPhoto}" Classes.overlay="{Binding IsOverlay}"
-                                    Width="{Binding Width}" Height="{Binding Height}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <TemplatedControl x:Name="Illustration" Width="160" Height="110" />
             </Viewbox>
         </Border>
         <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
