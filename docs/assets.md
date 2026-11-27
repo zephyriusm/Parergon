@@ -90,12 +90,6 @@ Native 的 syntheticItalic / syntheticBold 是物理绘制参数。TemplateDefin
 
 字体文件缺失、无法打开或回退耗尽都要报告诊断；生产预览和导出使用同一已解析请求。Gallery 提示读取成功预览的真实字体 face、像素字号及明确回退队列，切照片、刷新和释放时取消过期提示。原生不搜索系统字体。
 
-## 字体菜单预览
-
-`assets/fonts/previews/` 保存 `Montserrat`、思源黑体和思源宋体的静态常规 `400` 拉丁子集，可供 FontPreviewConverter 展示族名。它们不进入水印注册表；水印仍使用原始文件和命名实例。
-
-预览采用私有族名、保留归属与 `OFL 1.1` 材料，用于避免界面加载器打开可变字体默认细体。生成输入、成员、实例、哈希与授权记录见[预览资产说明](../assets/fonts/previews/README.md)。转换器缺少预览时使用原始资源；相关测试验证其字符覆盖与常规字重。这些资源不意味着旧文字工具栏仍存在，当前 Gallery 字段按 typed schema 和 familyId 选项编辑。
-
 ## 品牌图形注册
 
 `LogoRegistry` 只读取版本 `3` 的 `logos.json`。品牌使用 `brands` 数组，每个品牌的 `logos` 数组管理多个造型，每个造型通过 `variants` 关联颜色版本。示例：

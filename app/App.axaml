@@ -7,7 +7,6 @@
     <Application.Resources>
         <converters:EnumEqualsConverter x:Key="EnumEqualsConverter" />
         <converters:ArgbColorToBrushConverter x:Key="ArgbColorToBrushConverter" />
-        <converters:FontPreviewConverter x:Key="FontPreviewConverter" />
     </Application.Resources>
 
     <Application.Styles>
