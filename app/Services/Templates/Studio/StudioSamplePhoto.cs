@@ -87,6 +87,7 @@ public sealed class StudioSamplePhoto
     {
         CameraMake               = "SONY",
         CameraModel              = "ILCE-7M4",
+        LensMake                 = "SIGMA",
         LensModel                = "24-70mm F2.8 DG DN | Art 019",
         FocalLengthMillimeters   = 70,
         FocalLength35Millimeters = 105,
@@ -103,7 +104,14 @@ public sealed class StudioSamplePhoto
         DateTimeOriginal         = new DateTime(2025, 5, 4, 17, 13, 13),
         OffsetTimeOriginal       = "+08:00",
         SubSecTimeOriginal       = "489",
+        GpsLatitude              = 30.5728,
+        GpsLongitude             = 104.0668,
+        GpsAltitudeMeters        = 500,
+        GpsDirectionDegrees      = 0,
         Orientation              = 1,
+        SoftwareName             = "ILCE-7M4 v4.00",
+        Artist                   = "Chang He",
+        Copyright                = "© 2025 Chang He",
     };
 
     /// <summary>

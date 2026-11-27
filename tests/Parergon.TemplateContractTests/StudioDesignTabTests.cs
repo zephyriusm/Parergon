@@ -26,8 +26,8 @@ public sealed class StudioDesignTabTests
 
     private static readonly string[] TextFieldExamples =
     [
-        "SONY", "ILCE-6700", "SIGMA", "18-50mm F2.8 DC DN", "50mm", "75mm", "f/2.8", "1/250s", "ISO 400",
-        "2026-11-17 14:30:45", "30.5728° N, 104.0668° E", "Chang He",
+        "SONY", "ILCE-7M4", "SIGMA", "24-70mm F2.8 DG DN | Art 019", "70mm", "105mm", "f/14", "1/250s", "ISO 100",
+        "2025-05-04 17:13:13", "30.5728° N, 104.0668° E", "Chang He",
     ];
 
     [Fact]

@@ -40,9 +40,14 @@ public sealed class StudioSamplePhotoTests
             Assert.Equal(new DateTime(2025, 5, 4, 17, 13, 13), metadata.DateTimeOriginal);
             var applied = metadata.ApplyTo(new ImageMetadata());
             Assert.Equal(105, applied.FocalLength35Millimeters);
-            Assert.Null(applied.GpsLatitude);
-            Assert.Null(applied.GpsLongitude);
-            Assert.Null(applied.Artist);
+            Assert.Equal("SIGMA", applied.LensMake);
+            Assert.Equal(30.5728, applied.GpsLatitude);
+            Assert.Equal(104.0668, applied.GpsLongitude);
+            Assert.Equal(500, applied.GpsAltitudeMeters);
+            Assert.Equal(0, applied.GpsDirectionDegrees);
+            Assert.Equal("Chang He", applied.Artist);
+            Assert.Equal("© 2025 Chang He", applied.Copyright);
+            Assert.Equal("ILCE-7M4 v4.00", applied.SoftwareName);
             var policy = Assert.IsType<FallbackTextPolicy>(previews.Snapshot!.Definition.Formatting.OnMissing);
             Assert.Equal("NULL", policy.Text);
             // The placeholder is a preview aid only: the draft keeps its own policy.

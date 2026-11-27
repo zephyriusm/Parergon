@@ -11,6 +11,7 @@
             "metadata": {
                 "cameraMake": "SONY",
                 "cameraModel": "ILCE-7M4",
+                "lensMake": "SIGMA",
                 "lensModel": "24-70mm F2.8 DG DN | Art 019",
                 "focalLengthMillimeters": 70,
                 "focalLength35Millimeters": 105,
@@ -27,7 +28,14 @@
                 "dateTimeOriginal": "2025-05-04T17:13:13",
                 "offsetTimeOriginal": "+08:00",
                 "subSecTimeOriginal": "489",
-                "orientation": 1
+                "gpsLatitude": 30.5728,
+                "gpsLongitude": 104.0668,
+                "gpsAltitudeMeters": 500,
+                "gpsDirectionDegrees": 0,
+                "orientation": 1,
+                "softwareName": "ILCE-7M4 v4.00",
+                "artist": "Chang He",
+                "copyright": "© 2025 Chang He"
             }
         }
     }
