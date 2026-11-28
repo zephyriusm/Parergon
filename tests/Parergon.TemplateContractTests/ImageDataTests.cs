@@ -12,7 +12,7 @@ public sealed class ImageDataTests
     private readonly ImageColorProfileResolver _colorProfileResolver = new();
 
     [Fact]
-    public void Formatter_builds_the_fixed_seven_rows_and_exact_clipboard_text()
+    public void Formatter_builds_the_fixed_nine_rows_and_exact_clipboard_text()
     {
         var formatter = new ImageDataFormatter(_colorProfileResolver);
         var metadata = new ImageMetadata
@@ -25,6 +25,9 @@ public sealed class ImageDataTests
             ShutterSpeedSeconds    = 0.01m,
             Iso                    = 50,
             DateTimeOriginal       = new DateTime(2026, 8, 23, 1, 23, 54),
+            Artist                 = "Chang He",
+            GpsLatitude            = 30.5728d,
+            GpsLongitude           = 104.0668d,
         };
         var image = CreateImage(
             ImageFileFormat.Png,
@@ -37,8 +40,8 @@ public sealed class ImageDataTests
 
         Assert.Equal("_DSC9219.png", presentation.FileName);
         Assert.Equal([
-            new ImageDataField("File", "_DSC9219.png"),
-            new ImageDataField("Image", "7008 × 4672 · PNG"),
+            new ImageDataField("File", "_DSC9219.png") { IsReadOnly = true },
+            new ImageDataField("Image", "7008 × 4672 · PNG") { IsReadOnly = true },
             new ImageDataField("Lens", "FE 24-70mm F2.8 GM II"),
             new ImageDataField("Camera", "Sony ILCE-7RM5"),
             new ImageDataField(
@@ -47,7 +50,9 @@ public sealed class ImageDataTests
                 "70mm · f/8.0",
                 "1/100s · ISO 50"),
             new ImageDataField("Captured", "2026-08-23 01:23:54") { WrapValue = true },
-            new ImageDataField("ICC Profile", "Display P3"),
+            new ImageDataField("Author", "Chang He"),
+            new ImageDataField("GPS", "30.5728° N, 104.0668° E") { WrapValue = true },
+            new ImageDataField("ICC Profile", "Display P3") { IsReadOnly = true },
         ], presentation.Fields);
 
         var expectedClipboardText = string.Join(Environment.NewLine, [
@@ -57,6 +62,8 @@ public sealed class ImageDataTests
             "Camera       Sony ILCE-7RM5",
             "Shooting     70mm · f/8.0 · 1/100s · ISO 50",
             "Captured     2026-08-23 01:23:54",
+            "Author       Chang He",
+            "GPS          30.5728° N, 104.0668° E",
             "ICC Profile  Display P3",
         ]);
         Assert.Equal(expectedClipboardText, presentation.ClipboardText);
@@ -65,7 +72,8 @@ public sealed class ImageDataTests
         Assert.Equal("1/100s · ISO 50", shooting.SecondaryValue);
         Assert.DoesNotContain('\n', shooting.Value);
         Assert.True(GetField(presentation, "Captured").WrapValue);
-        Assert.All(presentation.Fields.Where(field => field.Label != "Captured"),
+        Assert.True(GetField(presentation, "GPS").WrapValue);
+        Assert.All(presentation.Fields.Where(field => field.Label is not "Captured" and not "GPS"),
             field => Assert.False(field.WrapValue));
     }
 
@@ -91,8 +99,8 @@ public sealed class ImageDataTests
             CreateImage(ImageFileFormat.Png, 7008, 4672, metadata,
                 new EmbeddedIccProfile([1], "ITU-R BT.2020", "RGB ")));
 
-        Assert.Equal(7, presentation.Fields.Count);
-        Assert.Equal(new ImageDataField("文件", "_DSC8013-编辑.png"), presentation.Fields[0]);
+        Assert.Equal(9, presentation.Fields.Count);
+        Assert.Equal(new ImageDataField("文件", "_DSC8013-编辑.png") { IsReadOnly = true }, presentation.Fields[0]);
         Assert.Equal(string.Join(Environment.NewLine, [
             "文件    _DSC8013-编辑.png",
             "图像".PadRight(13) + "7008 × 4672 · PNG",
@@ -100,6 +108,8 @@ public sealed class ImageDataTests
             "相机".PadRight(13) + "Sony ILCE-7M4",
             "拍摄参数".PadRight(13) + "70mm · f/2.8 · 1/50s · ISO 200",
             "拍摄时间".PadRight(13) + "2026-05-02 19:17:17",
+            "作者".PadRight(13) + "—",
+            "GPS".PadRight(13) + "—",
             "ICC 配置文件".PadRight(13) + "Rec.2020",
         ]), presentation.ClipboardText);
         Assert.DoesNotContain(Environment.NewLine + Environment.NewLine, presentation.ClipboardText);
@@ -303,6 +313,50 @@ public sealed class ImageDataTests
         Assert.Equal("No image selected", viewModel.Placeholder);
         Assert.False(viewModel.HasFileName);
         Assert.Empty(viewModel.Fields);
+    }
+
+    [Fact]
+    public void Formatter_displays_lens_make_without_duplication_and_shows_35mm_equivalent_inline()
+    {
+        var formatter = new ImageDataFormatter(_colorProfileResolver);
+        var metadata = new ImageMetadata
+        {
+            LensMake                 = "SIGMA",
+            LensModel                = "24-70mm F2.8 DG DN",
+            FocalLengthMillimeters   = 50d,
+            FocalLength35Millimeters = 75d,
+        };
+
+        var presentation = formatter.Format("apsc.jpg", CreateImage(ImageFileFormat.Jpeg, 6000, 4000, metadata));
+
+        Assert.Equal("SIGMA 24-70mm F2.8 DG DN", GetValue(presentation, "Lens"));
+        Assert.Equal("50mm (35mm eq. 75mm)", GetValue(presentation, "Shooting"));
+    }
+
+    [Theory]
+    [InlineData("30.5728, 104.0668", 30.5728, 104.0668)]
+    [InlineData("30.5728， -104.0668", 30.5728, -104.0668)]
+    [InlineData("30.5728° N, 104.0668° E", 30.5728, 104.0668)]
+    [InlineData("33.8688° S, 151.2093° E", -33.8688, 151.2093)]
+    [InlineData("E 104.0668, N 30.5728", 30.5728, 104.0668)]
+    public void GpsCoordinatesFormatting_parses_decimal_and_cardinal_inputs(string input, double expectedLat, double expectedLon)
+    {
+        Assert.True(GpsCoordinatesFormatting.TryParse(input, out var lat, out var lon));
+        Assert.Equal(expectedLat, lat!.Value, 4);
+        Assert.Equal(expectedLon, lon!.Value, 4);
+    }
+
+    [Theory]
+    [InlineData("91, 104")]
+    [InlineData("30, 181")]
+    [InlineData("30° N, 40° S")]
+    [InlineData("-30° S, 104° E")]
+    [InlineData("not-gps")]
+    public void GpsCoordinatesFormatting_rejects_out_of_range_or_conflicting_coordinates(string input)
+    {
+        Assert.False(GpsCoordinatesFormatting.TryParse(input, out var lat, out var lon));
+        Assert.Null(lat);
+        Assert.Null(lon);
     }
 
     private static LoadedImage CreateImage(

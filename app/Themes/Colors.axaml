@@ -55,6 +55,8 @@
                     <StaticResource x:Key="Brush.Status.Success" ResourceKey="SemiColorSuccess" />
                     <StaticResource x:Key="Brush.Status.Warning" ResourceKey="SemiColorWarning" />
                     <StaticResource x:Key="Brush.Status.Error" ResourceKey="SemiColorDanger" />
+                    <SolidColorBrush x:Key="Brush.Danger.SoftBorder" Color="#F5A6AA" />
+                    <SolidColorBrush x:Key="Brush.Danger.SoftText" Color="#CC2B31" />
                     <StaticResource x:Key="Brush.Chrome.Hover" ResourceKey="SemiColorFill0" />
                     <StaticResource x:Key="Brush.Chrome.Pressed" ResourceKey="SemiColorFill1" />
                     <StaticResource x:Key="Brush.Chrome.CloseHover" ResourceKey="SemiColorDanger" />
@@ -137,6 +139,8 @@
                     <StaticResource x:Key="Brush.Status.Success" ResourceKey="SemiColorSuccess" />
                     <StaticResource x:Key="Brush.Status.Warning" ResourceKey="SemiColorWarning" />
                     <StaticResource x:Key="Brush.Status.Error" ResourceKey="SemiColorDanger" />
+                    <SolidColorBrush x:Key="Brush.Danger.SoftBorder" Color="#9E3E43" />
+                    <SolidColorBrush x:Key="Brush.Danger.SoftText" Color="#FF8A8E" />
                     <StaticResource x:Key="Brush.Chrome.Hover" ResourceKey="SemiColorFill0" />
                     <StaticResource x:Key="Brush.Chrome.Pressed" ResourceKey="SemiColorFill1" />
                     <StaticResource x:Key="Brush.Chrome.CloseHover" ResourceKey="SemiColorDanger" />

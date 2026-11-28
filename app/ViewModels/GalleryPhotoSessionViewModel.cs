@@ -34,6 +34,9 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     private readonly Dictionary<string, ImageMetadataEditSession> _imageMetadataEdits =
         new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly Dictionary<string, (ImageFileVersion Version, ImageMetadata Metadata)> _originalMetadataByIdentity =
+        new(StringComparer.OrdinalIgnoreCase);
+
     private bool                      _cameraModelSymbolsEnabled;
     private bool                      _isDisposed;
     private LoadedImage?              _originalLoadedImage;
@@ -78,7 +81,13 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         _applicationConfiguration = applicationConfiguration ??
                                     throw new ArgumentNullException(nameof(applicationConfiguration));
         _cameraModelSymbolsEnabled = _applicationConfiguration.Configuration.Global.CameraModelSymbols;
-        ImageData                  = new ImageDataViewModel(_localizationService, ApplyImageMetadataOverride);
+        ImageData = new ImageDataViewModel(
+            _localizationService,
+            ApplyImageMetadataOverride,
+            ApplyBatchImageMetadataOverride,
+            ResetCurrentImageMetadataOverride,
+            ResetBatchImageMetadataOverride,
+            allowBatchEdit: true);
         OutputEditor = new OutputEditorViewModel(
             _localizationService,
             _applicationConfiguration,
@@ -425,6 +434,7 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         HasSourceImage = false;
         ImageData.Clear();
         _imageMetadataEdits.Clear();
+        _originalMetadataByIdentity.Clear();
         _thumbnailInterest = [];
         _thumbnailScheduler.CancelExcept(_thumbnailInterest);
         SetLoadedImage(null);

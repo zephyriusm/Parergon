@@ -14,6 +14,7 @@ public sealed partial class StudioWorkspaceViewModel
     private readonly Services.Logos.LogoRegistry?                       _logos;
     private readonly Services.Fonts.IFontFallbackHintService?           _fontHints;
     private          bool                                               _isGalleryView;
+    private          int                                                _selectedInspectorTabIndex;
     private          StudioGalleryTrialViewModel?                       _galleryTrial;
     private          TemplateDefinition?                                _trialDefinition;
     private          RelayCommand?                                      _resetGalleryTrialCommand;
@@ -25,22 +26,42 @@ public sealed partial class StudioWorkspaceViewModel
         get => _isGalleryView;
         set
         {
-            if (!SetProperty(ref _isGalleryView, value && CanShowGalleryView))
+            var effective = value && CanShowGalleryView;
+            if (SetProperty(ref _isGalleryView, effective))
+            {
+                OnPropertyChanged(nameof(ShowsGalleryPanel));
+                RefreshGalleryTrial(force: true);
+            }
+
+            if (effective && _selectedInspectorTabIndex != 1)
+            {
+                _selectedInspectorTabIndex = 1;
+                OnPropertyChanged(nameof(SelectedInspectorTabIndex));
+            }
+            else if (!effective && _selectedInspectorTabIndex == 1)
+            {
+                _selectedInspectorTabIndex = 0;
+                OnPropertyChanged(nameof(SelectedInspectorTabIndex));
+            }
+        }
+    }
+
+    /// <summary>右侧检查器页签索引：0 = 属性，1 = Gallery 预览，2 = 照片信息。</summary>
+    public int SelectedInspectorTabIndex
+    {
+        get => _selectedInspectorTabIndex;
+        set
+        {
+            var clamped = Math.Clamp(value, 0, 2);
+            if (_selectedInspectorTabIndex == clamped)
             {
                 return;
             }
 
-            OnPropertyChanged(nameof(SelectedInspectorTabIndex));
-            OnPropertyChanged(nameof(ShowsGalleryPanel));
-            RefreshGalleryTrial(force: true);
+            _selectedInspectorTabIndex = clamped;
+            OnPropertyChanged();
+            IsGalleryView = clamped == 1;
         }
-    }
-
-    /// <summary>右侧检查器页签索引：0 = 属性，1 = Gallery 预览。</summary>
-    public int SelectedInspectorTabIndex
-    {
-        get => IsGalleryView ? 1 : 0;
-        set => IsGalleryView = value == 1;
     }
 
     public StudioGalleryTrialViewModel? GalleryTrial => _galleryTrial;
@@ -65,7 +86,7 @@ public sealed partial class StudioWorkspaceViewModel
         {
             try
             {
-                var metadata = _previewMetadataOverride?.ApplyTo(new ImageMetadata());
+                var metadata = _previewSource?.Metadata ?? _previewMetadataOverride?.ApplyTo(new ImageMetadata());
                 _galleryTrial = new StudioGalleryTrialViewModel(_galleryInstances, _activeDraft!, _localization, _logos,
                     _fonts, _fontHints,
                     metadata, () => QueuePreview());

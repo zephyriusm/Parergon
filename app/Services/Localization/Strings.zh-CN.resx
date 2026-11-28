@@ -415,23 +415,55 @@
   <data name="Global_CameraModelSymbolsTooltip" xml:space="preserve"><value>在所有模板的预览和导出中使用相机型号符号，作为应用设置保存。</value></data>
   <data name="Status_ConfigurationSaveFailed" xml:space="preserve"><value>无法保存应用设置：{0}</value></data>
   <data name="ImageData_LabelFile" xml:space="preserve"><value>文件</value></data>
+  <data name="ImageData_LabelArtist" xml:space="preserve"><value>作者</value></data>
+  <data name="ImageData_LabelGps" xml:space="preserve"><value>GPS</value></data>
+  <data name="ImageData_LabelCameraMake" xml:space="preserve"><value>相机厂商</value></data>
+  <data name="ImageData_LabelCameraModel" xml:space="preserve"><value>相机型号</value></data>
+  <data name="ImageData_LabelLensMake" xml:space="preserve"><value>镜头厂商</value></data>
+  <data name="ImageData_LabelLensModel" xml:space="preserve"><value>镜头型号</value></data>
+  <data name="ImageData_LabelFocalLength35mm" xml:space="preserve"><value>等效焦距 (mm)</value></data>
   <data name="ImageData_CopyAllTooltip" xml:space="preserve"><value>复制图片数据</value></data>
   <data name="ImageData_EditTooltip" xml:space="preserve"><value>编辑图片数据</value></data>
+  <data name="ImageData_BatchEditTooltip" xml:space="preserve"><value>批量修改已选照片 EXIF</value></data>
+  <data name="ImageData_ResetTooltip" xml:space="preserve"><value>恢复原图 EXIF</value></data>
   <data name="ImageData_CompleteTooltip" xml:space="preserve"><value>确认修改</value></data>
   <data name="ImageData_Editing" xml:space="preserve"><value>编辑模式</value></data>
   <data name="ImageData_SessionOnly" xml:space="preserve"><value>不修改原文件</value></data>
   <data name="ImageData_Done" xml:space="preserve"><value>完成</value></data>
+  <data name="ImageData_ModifiedBadge" xml:space="preserve"><value>已修改</value></data>
+  <data name="ImageData_BatchEditingTitleFormat" xml:space="preserve"><value>批量修改 · 已选 {0} 张</value></data>
+  <data name="ImageData_BatchSessionHint" xml:space="preserve"><value>留空保持原值，点 ⊘ 清除</value></data>
+  <data name="ImageData_BatchApply" xml:space="preserve"><value>应用</value></data>
+  <data name="ImageData_BatchApplyFormat" xml:space="preserve"><value>应用 {0} 项到 {1} 张</value></data>
+  <data name="ImageData_BatchKeepOriginal" xml:space="preserve"><value>留空保持原值</value></data>
+  <data name="ImageData_BatchFieldCleared" xml:space="preserve"><value>将清除</value></data>
+  <data name="ImageData_ClearFieldTooltip" xml:space="preserve"><value>在已选照片上清除此字段</value></data>
+  <data name="ImageData_GroupGeneral" xml:space="preserve"><value>通用</value></data>
+  <data name="ImageData_GroupGear" xml:space="preserve"><value>器材</value></data>
+  <data name="ImageData_GroupShooting" xml:space="preserve"><value>拍摄</value></data>
+  <data name="ImageData_ResetAction" xml:space="preserve"><value>恢复原图</value></data>
+  <data name="ImageData_ResetSelectedAction" xml:space="preserve"><value>恢复已选原图</value></data>
   <data name="ImageData_LabelFocalLength" xml:space="preserve"><value>焦距 (mm)</value></data>
   <data name="ImageData_LabelAperture" xml:space="preserve"><value>光圈 (f/)</value></data>
   <data name="ImageData_LabelShutter" xml:space="preserve"><value>快门 (s)</value></data>
   <data name="ImageData_LabelIso" xml:space="preserve"><value>ISO</value></data>
+  <data name="ImageData_ArtistPlaceholder" xml:space="preserve"><value>补充作者 / 摄影师</value></data>
+  <data name="ImageData_GpsPlaceholder" xml:space="preserve"><value>30.5728, 104.0668</value></data>
+  <data name="ImageData_CameraMakePlaceholder" xml:space="preserve"><value>如 SONY</value></data>
+  <data name="ImageData_LensMakePlaceholder" xml:space="preserve"><value>如 SIGMA</value></data>
   <data name="ImageData_LensPlaceholder" xml:space="preserve"><value>补充镜头型号</value></data>
   <data name="ImageData_CameraPlaceholder" xml:space="preserve"><value>补充相机型号</value></data>
   <data name="ImageData_CapturedPlaceholder" xml:space="preserve"><value>yyyy-MM-dd HH:mm:ss</value></data>
+  <data name="ImageData_Focal35mmInlineFormat" xml:space="preserve"><value>等效 {0}mm</value></data>
+  <data name="ImageData_Focal35mmOnlyFormat" xml:space="preserve"><value>等效 {0}mm</value></data>
+  <data name="ImageData_FocalReferenceFormat" xml:space="preserve"><value>≈ {0}</value></data>
+  <data name="ImageData_FocalReferenceNote" xml:space="preserve"><value>{0}× 参考，不写入</value></data>
+  <data name="ImageData_GpsError" xml:space="preserve"><value>请输入如 30.5728, 104.0668 的经纬度。</value></data>
   <data name="ImageData_PositiveNumberError" xml:space="preserve"><value>请输入大于 0 的数值。</value></data>
   <data name="ImageData_ShutterError" xml:space="preserve"><value>请输入正数秒数或 1/50 等分数。</value></data>
   <data name="ImageData_IsoError" xml:space="preserve"><value>请输入大于 0 的整数。</value></data>
   <data name="ImageData_CapturedError" xml:space="preserve"><value>请使用 yyyy-MM-dd HH:mm:ss 格式。</value></data>
+  <data name="Studio_SamplePhotoReadOnlyHint" xml:space="preserve"><value>内置默认样张为只读，切换为自定义照片后可编辑 EXIF。</value></data>
   <data name="Content_FontFallbackEntryFormat" xml:space="preserve"><value>{0} → {1}（“{2}”）</value></data>
   <data name="Content_FontFallbackHintFormat" xml:space="preserve"><value>部分字符已使用回退字体：{0}</value></data>
   <data name="Content_FontFallbackFailed" xml:space="preserve"><value>部分字符无法显示，回退队列中的字体均不可用或缺少相应字形。</value></data>

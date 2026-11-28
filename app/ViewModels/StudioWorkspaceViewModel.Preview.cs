@@ -12,9 +12,10 @@ namespace Parergon.App.ViewModels;
 
 public sealed partial class StudioWorkspaceViewModel
 {
-    private readonly ITemplatePreviewService? _previewService;
-    private readonly StudioSamplePhoto?       _samplePhoto;
-    private          bool                     _previewIsSample;
+    private readonly ITemplatePreviewService?   _previewService;
+    private readonly StudioSamplePhoto?         _samplePhoto;
+    private readonly Services.Images.ImageDataFormatter _imageDataFormatter;
+    private          bool                       _previewIsSample;
     private          CancellationTokenSource? _previewCancellation;
     private          long                     _previewGeneration;
     private          string?                  _previewDraftId;
@@ -59,6 +60,7 @@ public sealed partial class StudioWorkspaceViewModel
     public bool                 HasPreviewBitmap => PreviewBitmap is not null;
     public ContainerNativePlan? PreviewPlan      => _previewPlan;
     public string               PreviewPhotoPath => _previewPhotoPath;
+    public ImageDataViewModel   ImageData        { get; }
 
     public string PreviewPhotoName => string.IsNullOrEmpty(_previewPhotoPath) ? ""
         : _previewIsSample ? Text("Studio_SamplePhotoName", "Sample photo · Sony ILCE-7M4")
@@ -145,7 +147,90 @@ public sealed partial class StudioWorkspaceViewModel
         OnPropertyChanged(nameof(CanResetToSamplePhoto));
         RefreshPreviewCommand.NotifyCanExecuteChanged();
         ResetToSamplePhotoCommand.NotifyCanExecuteChanged();
+        UpdateStudioImageDataLock();
         return QueuePreview(cancellationToken);
+    }
+
+    private void UpdateStudioImageDataLock()
+    {
+        if (_previewIsSample)
+        {
+            ImageData.ConfigureReadOnlyLock(
+                true,
+                Text("Studio_SamplePhotoReadOnlyHint", "Built-in sample photo is read-only. Switch to your own photo to edit EXIF."));
+        }
+        else
+        {
+            ImageData.ConfigureReadOnlyLock(false);
+        }
+
+        ImageData.SetCurrentOverrideState(!_previewIsSample && _previewMetadataOverride is { IsEmpty: false });
+    }
+
+    private void SyncStudioImageData()
+    {
+        if (_previewSource is null || string.IsNullOrEmpty(_previewPhotoPath))
+        {
+            ImageData.Clear();
+            UpdateStudioImageDataLock();
+            return;
+        }
+
+        var displayName = _previewIsSample
+            ? Text("Studio_SamplePhotoName", "Sample photo · Sony ILCE-7M4")
+            : Path.GetFileName(_previewPhotoPath);
+        ImageData.SetImage(_imageDataFormatter.Format(displayName, _previewSource), _previewSource.Metadata);
+        UpdateStudioImageDataLock();
+    }
+
+    private void RefreshStudioImageDataLocalization()
+    {
+        if (_previewSource is not null && !string.IsNullOrEmpty(_previewPhotoPath))
+        {
+            var displayName = _previewIsSample
+                ? Text("Studio_SamplePhotoName", "Sample photo · Sony ILCE-7M4")
+                : Path.GetFileName(_previewPhotoPath);
+            ImageData.SetPresentation(_imageDataFormatter.Format(displayName, _previewSource));
+        }
+
+        ImageData.RefreshLocalization();
+        UpdateStudioImageDataLock();
+    }
+
+    private void ApplyStudioImageMetadataOverride(ImageMetadataOverride patch)
+    {
+        ArgumentNullException.ThrowIfNull(patch);
+        if (_previewIsSample || string.IsNullOrEmpty(_previewPhotoPath) || patch.IsEmpty)
+        {
+            return;
+        }
+
+        _previewMetadataOverride = _previewMetadataOverride is null ? patch : _previewMetadataOverride.Merge(patch);
+        if (_previewSource is not null)
+        {
+            _previewSource = _previewSource.WithMetadata(patch.ApplyTo(_previewSource.Metadata));
+            SyncStudioImageData();
+        }
+        else
+        {
+            UpdateStudioImageDataLock();
+        }
+
+        RefreshGalleryTrial(force: true);
+        QueuePreview();
+    }
+
+    private void ResetStudioImageMetadataOverride()
+    {
+        if (_previewIsSample || string.IsNullOrEmpty(_previewPhotoPath))
+        {
+            return;
+        }
+
+        _previewMetadataOverride = null;
+        UpdateStudioImageDataLock();
+        RefreshGalleryTrial(force: true);
+        QueuePreview();
     }
 
     private Task ResetToSamplePhotoAsync(CancellationToken cancellationToken) =>
@@ -263,6 +348,7 @@ public sealed partial class StudioWorkspaceViewModel
             _renderedDraftId   = draftId;
             _renderedPhotoPath = photoPath;
             SetPreviewError("");
+            SyncStudioImageData();
             var renderedTarget = result.RenderedTarget as PreviewRenderTarget.Viewport;
             var requestedRegion = result.RenderedViewport is not null
                 ? (renderedTarget?.RegionDu ?? ComputePreviewViewport(result.Plan) ?? result.Plan.Layout.Canvas)
@@ -512,6 +598,10 @@ public sealed partial class StudioWorkspaceViewModel
         _renderedPhotoPath    = null;
         _previewPlan          = null;
         _previewSource        = null;
+        if (string.IsNullOrEmpty(_previewPhotoPath))
+        {
+            ImageData.Clear();
+        }
         SetRenderedFrame(null);
         SetPreviewError("");
         SetPreviewBusy(false);

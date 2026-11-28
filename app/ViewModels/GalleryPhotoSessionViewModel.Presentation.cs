@@ -88,10 +88,8 @@ public sealed partial class GalleryPhotoSessionViewModel
             ImageData.SetPresentation(
                 _imageDataFormatter.Format(SelectedImage.DisplayName, _loadedImage));
         }
-        else
-        {
-            ImageData.RefreshLocalization();
-        }
+
+        ImageData.RefreshLocalization();
     }
 
     private void SetExportResult(

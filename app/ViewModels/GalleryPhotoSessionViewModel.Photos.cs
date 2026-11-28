@@ -368,6 +368,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         }
 
         Images.Clear();
+        _originalMetadataByIdentity.Clear();
         _thumbnailScheduler.CancelExcept(_thumbnailInterest);
         ImageData.Clear();
         RefreshImageSelectionState();
@@ -565,6 +566,22 @@ public sealed partial class GalleryPhotoSessionViewModel
         OnPropertyChanged(nameof(ExportDisabledReason));
         ExportSelectedCommand.NotifyCanExecuteChanged();
         NotifyCollectionCommands();
+        SyncImageDataSelectionAndOverrides();
+    }
+
+    private void SyncImageDataSelectionAndOverrides()
+    {
+        var currentHasOverride = SelectedImage is { } current
+                                 && _imageMetadataEdits.TryGetValue(current.Identity, out var currentEdit)
+                                 && currentEdit.Version == current.Version
+                                 && !currentEdit.MetadataOverride.IsEmpty;
+        var hasSelectedOverrides = Images.Any(image =>
+            image.IsSelected
+            && _imageMetadataEdits.TryGetValue(image.Identity, out var edit)
+            && edit.Version == image.Version
+            && !edit.MetadataOverride.IsEmpty);
+        ImageData.SetCurrentOverrideState(currentHasOverride);
+        ImageData.UpdateBatchSelection(Images.Count, SelectedImageCount, hasSelectedOverrides);
     }
 
     private void SetLoadedImage(LoadedImage? loadedImage)
@@ -594,8 +611,118 @@ public sealed partial class GalleryPhotoSessionViewModel
         image.Metadata = loadedImage.Metadata;
         SetLoadedImage(loadedImage);
         ImageData.SetImage(_imageDataFormatter.Format(image.DisplayName, loadedImage), loadedImage.Metadata);
+        SyncImageDataSelectionAndOverrides();
         PhotoMetadataChanged?.Invoke();
         RequestPreview();
+    }
+
+    private void ApplyBatchImageMetadataOverride(ImageMetadataOverride metadataOverride)
+    {
+        ArgumentNullException.ThrowIfNull(metadataOverride);
+        if (metadataOverride.IsEmpty)
+        {
+            return;
+        }
+
+        var targets = Images.Where(static image => image.IsSelected).ToArray();
+        if (targets.Length == 0)
+        {
+            return;
+        }
+
+        var currentAffected = false;
+        foreach (var target in targets)
+        {
+            var mergedOverride = _imageMetadataEdits.TryGetValue(target.Identity, out var edits)
+                                 && edits.Version == target.Version
+                ? edits.MetadataOverride.Merge(metadataOverride)
+                : metadataOverride;
+            _imageMetadataEdits[target.Identity] = new ImageMetadataEditSession(target.Version, mergedOverride);
+
+            if (ReferenceEquals(target, SelectedImage) && _originalLoadedImage is not null)
+            {
+                var loadedImage = _originalLoadedImage.WithMetadata(mergedOverride.ApplyTo(_originalLoadedImage.Metadata));
+                target.Metadata = loadedImage.Metadata;
+                SetLoadedImage(loadedImage);
+                ImageData.SetImage(_imageDataFormatter.Format(target.DisplayName, loadedImage), loadedImage.Metadata);
+                currentAffected = true;
+            }
+            else if (_originalMetadataByIdentity.TryGetValue(target.Identity, out var cached)
+                     && cached.Version == target.Version)
+            {
+                target.Metadata = mergedOverride.ApplyTo(cached.Metadata);
+            }
+        }
+
+        SyncImageDataSelectionAndOverrides();
+        if (currentAffected)
+        {
+            PhotoMetadataChanged?.Invoke();
+            RequestPreview();
+        }
+    }
+
+    private void ResetCurrentImageMetadataOverride()
+    {
+        if (SelectedImage is not { } image)
+        {
+            return;
+        }
+
+        if (!_imageMetadataEdits.Remove(image.Identity))
+        {
+            SyncImageDataSelectionAndOverrides();
+            return;
+        }
+
+        if (_originalLoadedImage is not null)
+        {
+            image.Metadata = _originalLoadedImage.Metadata;
+            SetLoadedImage(_originalLoadedImage);
+            ImageData.SetImage(_imageDataFormatter.Format(image.DisplayName, _originalLoadedImage), _originalLoadedImage.Metadata);
+            PhotoMetadataChanged?.Invoke();
+            RequestPreview();
+        }
+
+        SyncImageDataSelectionAndOverrides();
+    }
+
+    private void ResetBatchImageMetadataOverride()
+    {
+        var targets = Images.Where(static image => image.IsSelected).ToArray();
+        if (targets.Length == 0)
+        {
+            return;
+        }
+
+        var currentAffected = false;
+        foreach (var target in targets)
+        {
+            if (!_imageMetadataEdits.Remove(target.Identity))
+            {
+                continue;
+            }
+
+            if (ReferenceEquals(target, SelectedImage) && _originalLoadedImage is not null)
+            {
+                target.Metadata = _originalLoadedImage.Metadata;
+                SetLoadedImage(_originalLoadedImage);
+                ImageData.SetImage(_imageDataFormatter.Format(target.DisplayName, _originalLoadedImage), _originalLoadedImage.Metadata);
+                currentAffected = true;
+            }
+            else if (_originalMetadataByIdentity.TryGetValue(target.Identity, out var cached)
+                     && cached.Version == target.Version)
+            {
+                target.Metadata = cached.Metadata;
+            }
+        }
+
+        SyncImageDataSelectionAndOverrides();
+        if (currentAffected)
+        {
+            PhotoMetadataChanged?.Invoke();
+            RequestPreview();
+        }
     }
 
     private void OnImagesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -665,6 +792,7 @@ public sealed partial class GalleryPhotoSessionViewModel
             }
 
             _originalLoadedImage = source;
+            _originalMetadataByIdentity[image.Identity] = (image.Version, source.Metadata);
             if (_imageMetadataEdits.TryGetValue(image.Identity, out var edits) && edits.Version == image.Version)
             {
                 source = source.WithMetadata(edits.MetadataOverride.ApplyTo(source.Metadata));
@@ -673,6 +801,7 @@ public sealed partial class GalleryPhotoSessionViewModel
             image.Metadata = source.Metadata;
             SetLoadedImage(source);
             ImageData.SetImage(_imageDataFormatter.Format(image.DisplayName, source), source.Metadata);
+            SyncImageDataSelectionAndOverrides();
             HasSourceImage = true;
             PhotoMetadataChanged?.Invoke();
             RequestPreview();

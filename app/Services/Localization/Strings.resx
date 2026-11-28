@@ -415,23 +415,55 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Global_CameraModelSymbolsTooltip" xml:space="preserve"><value>Use camera model symbols in previews and exports for all templates. Saved as an application setting.</value></data>
   <data name="Status_ConfigurationSaveFailed" xml:space="preserve"><value>Unable to save application settings: {0}</value></data>
   <data name="ImageData_LabelFile" xml:space="preserve"><value>File</value></data>
+  <data name="ImageData_LabelArtist" xml:space="preserve"><value>Author</value></data>
+  <data name="ImageData_LabelGps" xml:space="preserve"><value>GPS</value></data>
+  <data name="ImageData_LabelCameraMake" xml:space="preserve"><value>Camera Make</value></data>
+  <data name="ImageData_LabelCameraModel" xml:space="preserve"><value>Camera Model</value></data>
+  <data name="ImageData_LabelLensMake" xml:space="preserve"><value>Lens Make</value></data>
+  <data name="ImageData_LabelLensModel" xml:space="preserve"><value>Lens Model</value></data>
+  <data name="ImageData_LabelFocalLength35mm" xml:space="preserve"><value>35mm Eq. (mm)</value></data>
   <data name="ImageData_CopyAllTooltip" xml:space="preserve"><value>Copy image data</value></data>
   <data name="ImageData_EditTooltip" xml:space="preserve"><value>Edit image data</value></data>
+  <data name="ImageData_BatchEditTooltip" xml:space="preserve"><value>Batch edit selected photos' EXIF</value></data>
+  <data name="ImageData_ResetTooltip" xml:space="preserve"><value>Restore original EXIF</value></data>
   <data name="ImageData_CompleteTooltip" xml:space="preserve"><value>Confirm changes</value></data>
   <data name="ImageData_Editing" xml:space="preserve"><value>Editing</value></data>
   <data name="ImageData_SessionOnly" xml:space="preserve"><value>Original file unchanged</value></data>
   <data name="ImageData_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="ImageData_ModifiedBadge" xml:space="preserve"><value>Modified</value></data>
+  <data name="ImageData_BatchEditingTitleFormat" xml:space="preserve"><value>Batch · {0} selected</value></data>
+  <data name="ImageData_BatchSessionHint" xml:space="preserve"><value>Leave blank to keep · ⊘ to clear</value></data>
+  <data name="ImageData_BatchApply" xml:space="preserve"><value>Apply</value></data>
+  <data name="ImageData_BatchApplyFormat" xml:space="preserve"><value>Apply {0} to {1}</value></data>
+  <data name="ImageData_BatchKeepOriginal" xml:space="preserve"><value>Leave blank to keep</value></data>
+  <data name="ImageData_BatchFieldCleared" xml:space="preserve"><value>Clear</value></data>
+  <data name="ImageData_ClearFieldTooltip" xml:space="preserve"><value>Clear this field on selected photos</value></data>
+  <data name="ImageData_GroupGeneral" xml:space="preserve"><value>General</value></data>
+  <data name="ImageData_GroupGear" xml:space="preserve"><value>Gear</value></data>
+  <data name="ImageData_GroupShooting" xml:space="preserve"><value>Shooting</value></data>
+  <data name="ImageData_ResetAction" xml:space="preserve"><value>Restore EXIF</value></data>
+  <data name="ImageData_ResetSelectedAction" xml:space="preserve"><value>Restore Selected</value></data>
   <data name="ImageData_LabelFocalLength" xml:space="preserve"><value>Focal Length (mm)</value></data>
   <data name="ImageData_LabelAperture" xml:space="preserve"><value>Aperture (f/)</value></data>
   <data name="ImageData_LabelShutter" xml:space="preserve"><value>Shutter (s)</value></data>
   <data name="ImageData_LabelIso" xml:space="preserve"><value>ISO</value></data>
+  <data name="ImageData_ArtistPlaceholder" xml:space="preserve"><value>Author / photographer</value></data>
+  <data name="ImageData_GpsPlaceholder" xml:space="preserve"><value>30.5728, 104.0668</value></data>
+  <data name="ImageData_CameraMakePlaceholder" xml:space="preserve"><value>e.g. SONY</value></data>
+  <data name="ImageData_LensMakePlaceholder" xml:space="preserve"><value>e.g. SIGMA</value></data>
   <data name="ImageData_LensPlaceholder" xml:space="preserve"><value>Lens model</value></data>
   <data name="ImageData_CameraPlaceholder" xml:space="preserve"><value>Camera model</value></data>
   <data name="ImageData_CapturedPlaceholder" xml:space="preserve"><value>yyyy-MM-dd HH:mm:ss</value></data>
+  <data name="ImageData_Focal35mmInlineFormat" xml:space="preserve"><value>35mm eq. {0}mm</value></data>
+  <data name="ImageData_Focal35mmOnlyFormat" xml:space="preserve"><value>35mm eq. {0}mm</value></data>
+  <data name="ImageData_FocalReferenceFormat" xml:space="preserve"><value>≈ {0}</value></data>
+  <data name="ImageData_FocalReferenceNote" xml:space="preserve"><value>{0}× ref only</value></data>
+  <data name="ImageData_GpsError" xml:space="preserve"><value>Enter coordinates such as 30.5728, 104.0668.</value></data>
   <data name="ImageData_PositiveNumberError" xml:space="preserve"><value>Enter a positive number.</value></data>
   <data name="ImageData_ShutterError" xml:space="preserve"><value>Enter positive seconds or a fraction such as 1/50.</value></data>
   <data name="ImageData_IsoError" xml:space="preserve"><value>Enter a positive whole number.</value></data>
   <data name="ImageData_CapturedError" xml:space="preserve"><value>Use yyyy-MM-dd HH:mm:ss.</value></data>
+  <data name="Studio_SamplePhotoReadOnlyHint" xml:space="preserve"><value>Built-in sample photo is read-only. Switch to your own photo to edit EXIF.</value></data>
   <data name="Content_FontFallbackEntryFormat" xml:space="preserve"><value>{0} → {1} ("{2}")</value></data>
   <data name="Content_FontFallbackHintFormat" xml:space="preserve"><value>Font fallback used: {0}</value></data>
   <data name="Content_FontFallbackFailed" xml:space="preserve"><value>Some characters cannot be displayed with the available fallback fonts.</value></data>

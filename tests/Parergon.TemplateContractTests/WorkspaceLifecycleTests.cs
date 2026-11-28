@@ -61,8 +61,9 @@ public sealed class WorkspaceLifecycleTests
                 var gallery = window.FindControl<GalleryView>("GalleryWorkspaceView")!;
                 Assert.Single(gallery.GetVisualDescendants().OfType<GalleryStyleStripView>());
                 Assert.Single(gallery.GetVisualDescendants().OfType<GalleryInspectorView>());
+                var imageDataPanel = Assert.Single(gallery.GetLogicalDescendants().OfType<ImageDataPanelView>());
                 Assert.NotEmpty(gallery.GetLogicalDescendants().OfType<SliderValueEditor>());
-                Assert.NotNull(gallery.FindControl<Control>("ImageDataCopyStatus"));
+                Assert.NotNull(imageDataPanel.FindControl<Control>("ImageDataCopyStatus"));
 
                 foreach (var typeName in new[] { "TemplateBrowserView", "TemplateDialogView", "TemplateThumbnailView" })
                 {

@@ -198,10 +198,10 @@ public sealed class StudioInteractionViewTests
             try
             {
                 window.Show();
-                // 右侧检查器仅包含顶层双页签（属性 | Gallery 预览），属性页内部不再拆分多页签、不显示旧式 BoxGroup/FullInspector。
+                // 右侧检查器包含三页签（属性 | Gallery 预览 | 照片信息），属性页内部不拆分多页签、不显示旧式 BoxGroup/FullInspector。
                 var inspectorTabs = view.FindStudioControl<TabControl>("StudioInspectorTabs");
                 Assert.NotNull(inspectorTabs);
-                Assert.Equal(2, inspectorTabs.Items.Count);
+                Assert.Equal(3, inspectorTabs.Items.Count);
                 Assert.Null(view.FindStudioControl<Expander>("StudioBoxGroup"));
                 Assert.Null(view.FindStudioControl<Expander>("StudioFullInspector"));
                 // The centre switches between the info bar and the finished photo; there is no PPI input.
@@ -1004,6 +1004,57 @@ public sealed class StudioInteractionViewTests
             {
                 window.Close();
             }
+        });
+
+    [Fact]
+    public Task Studio_photo_info_tab_keeps_built_in_sample_read_only_and_allows_editing_custom_photo() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var services = new ServiceCollection()
+                .AddWatermarkApplication()
+                .AddSingleton<ApplicationConfigurationService>(new ApplicationConfigurationService(null, null))
+                .BuildServiceProvider();
+            using var studio = services.GetRequiredService<StudioWorkspaceViewModel>();
+            await studio.InitializeAsync(TestContext.Current.CancellationToken);
+            studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
+            await studio.PreviewWork;
+
+            // 默认样张可见完整 EXIF 且可复制，但处于只读锁定态、禁止编辑与批量修改
+            Assert.True(studio.IsPreviewSample);
+            Assert.True(studio.ImageData.HasFields);
+            Assert.True(studio.ImageData.CanCopy);
+            Assert.True(studio.ImageData.IsReadOnlyLocked);
+            Assert.True(studio.ImageData.HasReadOnlyNotice);
+            Assert.False(studio.ImageData.CanEdit);
+            Assert.False(studio.ImageData.BeginEditCommand.CanExecute(null));
+            Assert.False(studio.ImageData.AllowBatchEdit);
+
+            // 切换到自定义照片后解锁编辑，修改作者与 GPS 实时生效并支持恢复原图 EXIF
+            var customPhoto = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
+            await studio.SetPreviewPhotoAsync(customPhoto, TestContext.Current.CancellationToken);
+            Assert.False(studio.IsPreviewSample);
+            Assert.False(studio.ImageData.IsReadOnlyLocked);
+            Assert.True(studio.ImageData.CanEdit);
+            Assert.True(studio.ImageData.BeginEditCommand.CanExecute(null));
+
+            studio.ImageData.BeginEditCommand.Execute(null);
+            studio.ImageData.Draft!.ArtistText         = "Studio Designer";
+            studio.ImageData.Draft.GpsCoordinatesText  = "30.5728, 104.0668";
+            studio.ImageData.CompleteEditCommand.Execute(null);
+            await studio.PreviewWork;
+
+            Assert.True(studio.ImageData.HasCurrentOverride);
+            var localization = services.GetRequiredService<ILocalizationService>();
+            var artistLabel  = localization.Get("ImageData_LabelArtist", "Author");
+            var gpsLabel     = localization.Get("ImageData_LabelGps", "GPS");
+            Assert.Equal("Studio Designer",
+                Assert.Single(studio.ImageData.Fields, f => f.Label == artistLabel).Value);
+            Assert.Equal("30.5728° N, 104.0668° E",
+                Assert.Single(studio.ImageData.Fields, f => f.Label == gpsLabel).Value);
+
+            studio.ImageData.ResetCurrentCommand.Execute(null);
+            await studio.PreviewWork;
+            Assert.False(studio.ImageData.HasCurrentOverride);
         });
 
     private static void AssertChevronCenter(Control host, PathIcon chevron)

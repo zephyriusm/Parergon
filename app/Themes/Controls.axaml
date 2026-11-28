@@ -616,7 +616,157 @@
     <Style Selector="TextBox.image-data-input">
         <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
         <Setter Property="MinWidth" Value="0" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="TextBox.image-data-input.reference-hint,
+                     TextBox.image-data-input.reference-hint:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style x:CompileBindings="False"
+           Selector="TextBox.image-data-input.reference-hint /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-input.reference-hint:pointerover /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-input.reference-hint /template/ Border#PART_BorderElement,
+                     TextBox.image-data-input.reference-hint:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBox.image-data-input.cleared,
+                     TextBox.image-data-input.cleared:focus,
+                     TextBox.image-data-input.cleared:focus-within">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.SoftBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style x:CompileBindings="False"
+           Selector="TextBox.image-data-input.cleared /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-input.cleared:focus /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-input.cleared:focus-within /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-input.cleared /template/ Border#PART_BorderElement,
+                     TextBox.image-data-input.cleared:focus /template/ Border#PART_BorderElement,
+                     TextBox.image-data-input.cleared:focus-within /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.SoftBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBox.image-data-input.cleared:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightPointerover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.SoftBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style x:CompileBindings="False"
+           Selector="TextBox.image-data-input.cleared:pointerover /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-input.cleared:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightPointerover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.SoftBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style x:CompileBindings="False"
+           Selector="TextBox.image-data-input.cleared /template/ TextBlock#PART_Watermark">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger.SoftText}" />
+        <Setter Property="Opacity" Value="0.85" />
+    </Style>
+
+    <Style Selector="Button.image-data-clear-toggle">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.image-data-clear-toggle.active">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightPointerover}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+    </Style>
+    <Style Selector="Button.image-data-clear-toggle.active /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightPointerover}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+    </Style>
+    <Style Selector="Button.image-data-clear-toggle.active:pointerover,
+                     Button.image-data-clear-toggle.active:pressed">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightActive}" />
+    </Style>
+    <Style Selector="Button.image-data-clear-toggle.active:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.image-data-clear-toggle.active:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightActive}" />
+    </Style>
+    <Style Selector="Button.image-data-clear-toggle.active PathIcon.ui-icon,
+                     Button.image-data-clear-toggle.active:pointerover PathIcon.ui-icon,
+                     Button.image-data-clear-toggle.active:pressed PathIcon.ui-icon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger.SoftText}" />
+    </Style>
+
+    <Style Selector="Expander.image-data-group">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Expander.image-data-group /template/ ToggleButton#ExpanderHeader">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="0,6" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Expander.image-data-group /template/ ToggleButton#ExpanderHeader Grid > ContentPresenter">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Expander.image-data-group /template/ Border#ExpanderContent">
+        <Setter Property="Padding" Value="0,4,0,8" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="Border.image-data-group-badge">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Padding" Value="5,1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.image-data-group-badge TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+    </Style>
+    <Style Selector="Border.image-data-group-badge.cleared">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
+    </Style>
+    <Style Selector="Border.image-data-group-badge.cleared TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger.SoftText}" />
+    </Style>
+
+    <Style Selector="Border.image-data-modified-badge">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.image-data-modified-badge TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+    </Style>
+
+    <Style Selector="Border.image-data-readonly-note">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="TextBlock.image-data-reference-note">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
 
     <Style Selector="StackPanel.image-data-editor TextBlock.inspector-label">

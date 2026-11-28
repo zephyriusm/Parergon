@@ -78,4 +78,52 @@ public sealed class ImageMetadataOverrideTests
         Assert.True(new ImageMetadataOverride().IsEmpty);
         Assert.Equal(first, first.Merge(new ImageMetadataOverride()));
     }
+
+    [Fact]
+    public void Extended_12_fields_merge_and_apply_independently_including_null_clears()
+    {
+        var source = new ImageMetadata
+        {
+            CameraMake               = "SONY",
+            CameraModel              = "ILCE-7M4",
+            LensMake                 = "SIGMA",
+            LensModel                = "24-70mm",
+            FocalLengthMillimeters   = 50,
+            FocalLength35Millimeters = 75,
+            Artist                   = "Original Author",
+            GpsLatitude              = 30.5,
+            GpsLongitude             = 104.0,
+        };
+
+        var patch1 = new ImageMetadataOverride
+        {
+            HasArtist                = true,
+            Artist                   = "New Author",
+            HasFocalLength35mm       = true,
+            FocalLength35Millimeters = 50,
+            HasCameraMake            = true,
+            CameraMake               = "LEICA",
+        };
+        var patch2 = new ImageMetadataOverride
+        {
+            HasGpsCoordinates = true,
+            GpsLatitude       = null,
+            GpsLongitude      = null,
+            HasLensModel      = true,
+            LensModel         = "35mm F1.4",
+        };
+
+        var merged    = patch1.Merge(patch2);
+        var effective = merged.ApplyTo(source);
+
+        Assert.Equal("New Author", effective.Artist);
+        Assert.Null(effective.GpsLatitude);
+        Assert.Null(effective.GpsLongitude);
+        Assert.Equal("LEICA", effective.CameraMake);
+        Assert.Equal("ILCE-7M4", effective.CameraModel);
+        Assert.Equal("SIGMA", effective.LensMake);
+        Assert.Equal("35mm F1.4", effective.LensModel);
+        Assert.Equal(50, effective.FocalLengthMillimeters);
+        Assert.Equal(50, effective.FocalLength35Millimeters);
+    }
 }

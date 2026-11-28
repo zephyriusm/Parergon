@@ -35,8 +35,8 @@ public sealed class ImageDataFormatter
         var shooting = FormatShooting(metadata);
         ImageDataField[] fields =
         [
-            new(_localizationService.Get("ImageData_LabelFile", "File"), fileName),
-            new(_localizationService.Get("ImageData_LabelImage", "Image"), FormatImage(image)),
+            new(_localizationService.Get("ImageData_LabelFile", "File"), fileName) { IsReadOnly = true },
+            new(_localizationService.Get("ImageData_LabelImage", "Image"), FormatImage(image)) { IsReadOnly = true },
             new(_localizationService.Get("ImageData_LabelLens", "Lens"), FormatLens(metadata)),
             new(_localizationService.Get("ImageData_LabelCamera", "Camera"), FormatCameraDisplay(metadata)),
             new(
@@ -48,9 +48,17 @@ public sealed class ImageDataFormatter
             {
                 WrapValue = true,
             },
+            new(_localizationService.Get("ImageData_LabelArtist", "Author"), FormatArtist(metadata)),
+            new(_localizationService.Get("ImageData_LabelGps", "GPS"), FormatGps(metadata))
+            {
+                WrapValue = true,
+            },
             new(
                 _localizationService.Get("ImageData_LabelIccProfile", "ICC Profile"),
-                _colorProfileResolver.Resolve(image.IccProfile, metadata) ?? MissingValue),
+                _colorProfileResolver.Resolve(image.IccProfile, metadata) ?? MissingValue)
+            {
+                IsReadOnly = true,
+            },
         ];
 
         return new ImageDataPresentation(
@@ -72,7 +80,30 @@ public sealed class ImageDataFormatter
 
     private static string FormatLens(ImageMetadata metadata)
     {
-        return FirstNonBlank(metadata.LensModel, metadata.LensMake) ?? MissingValue;
+        var model   = NormalizeText(metadata.LensModel);
+        var rawMake = NormalizeText(metadata.LensMake);
+        if (rawMake is null)
+        {
+            return model ?? MissingValue;
+        }
+
+        if (model is null)
+        {
+            return rawMake;
+        }
+
+        if (StartsWithWord(model, rawMake))
+        {
+            return model;
+        }
+
+        var formattedMake = CameraMakeFormatter.Format(rawMake);
+        if (formattedMake is not null && StartsWithWord(model, formattedMake))
+        {
+            return model;
+        }
+
+        return $"{rawMake} {model}";
     }
 
     public static string FormatCameraDisplay(ImageMetadata metadata)
@@ -105,12 +136,29 @@ public sealed class ImageDataFormatter
         return $"{make} {model}";
     }
 
-    private static ShootingPresentation FormatShooting(ImageMetadata metadata)
+    private ShootingPresentation FormatShooting(ImageMetadata metadata)
     {
         var focalLength = ShootingParameterValueFormatter.FormatFocalLength(metadata.FocalLengthMillimeters)
             is { } focalNumber
             ? $"{focalNumber}mm"
             : null;
+        var focal35mm = ShootingParameterValueFormatter.FormatFocalLength(metadata.FocalLength35Millimeters)
+            is { } focal35Number
+            ? focal35Number
+            : null;
+        var focalDisplay = (focalLength, focal35mm) switch
+        {
+            ({ } raw, { } eq35) => $"{raw} (" + string.Format(
+                _localizationService.Culture,
+                _localizationService.Get("ImageData_Focal35mmInlineFormat", "35mm eq. {0}mm"),
+                eq35) + ")",
+            ({ } raw, null) => raw,
+            (null, { } eq35) => string.Format(
+                _localizationService.Culture,
+                _localizationService.Get("ImageData_Focal35mmOnlyFormat", "35mm eq. {0}mm"),
+                eq35),
+            _ => null,
+        };
         var aperture = ShootingParameterValueFormatter.FormatAperture(metadata.Aperture)
             is { } apertureNumber
             ? $"f/{apertureNumber}"
@@ -123,7 +171,7 @@ public sealed class ImageDataFormatter
             is { } isoNumber
             ? $"ISO {isoNumber}"
             : null;
-        var value = JoinAvailable(focalLength, aperture, shutterSpeed, iso);
+        var value = JoinAvailable(focalDisplay, aperture, shutterSpeed, iso);
         if (value is null)
         {
             return new ShootingPresentation(MissingValue, MissingValue, null);
@@ -131,9 +179,18 @@ public sealed class ImageDataFormatter
 
         return new ShootingPresentation(
             value,
-            JoinAvailable(focalLength, aperture) ?? MissingValue,
+            JoinAvailable(focalDisplay, aperture) ?? MissingValue,
             JoinAvailable(shutterSpeed, iso) ?? MissingValue);
     }
+
+    private static string FormatArtist(ImageMetadata metadata) =>
+        NormalizeText(metadata.Artist) ?? MissingValue;
+
+    private static string FormatGps(ImageMetadata metadata) =>
+        metadata.GpsLatitude is { } latitude && double.IsFinite(latitude)
+        && metadata.GpsLongitude is { } longitude && double.IsFinite(longitude)
+            ? GpsCoordinatesFormatting.Format(latitude, longitude)
+            : MissingValue;
 
     private static string FormatCaptured(ImageMetadata metadata)
     {
@@ -172,11 +229,6 @@ public sealed class ImageDataFormatter
     {
         return value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
                && (value.Length == prefix.Length || char.IsWhiteSpace(value[prefix.Length]));
-    }
-
-    private static string? FirstNonBlank(params string?[] values)
-    {
-        return values.Select(NormalizeText).FirstOrDefault(static value => value is not null);
     }
 
     private static string? JoinAvailable(params string?[] values)

@@ -25,6 +25,12 @@ public sealed record ImageDataField(
         get;
         init;
     }
+
+    public bool IsReadOnly
+    {
+        get;
+        init;
+    }
 }
 
 /// <summary>

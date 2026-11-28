@@ -19,12 +19,10 @@ namespace Parergon.App.Views;
 
 public partial class GalleryView : UserControl
 {
-    private const           double   WheelZoomFactor             = 1.15d;
-    private static readonly TimeSpan ImageDataCopyStatusDuration = TimeSpan.FromMilliseconds(1500);
+    private const double WheelZoomFactor = 1.15d;
 
     private readonly PreviewViewportTransformCalculator _previewViewportTransformCalculator = new();
     private readonly PreviewViewportState               _previewViewportState = new() { Mode = PreviewZoomMode.Fit, };
-    private readonly DispatcherTimer                    _imageDataCopyStatusTimer;
     private          ILocalizationService               _localizationService;
     private          TopLevel?                          _topLevel;
     private          GalleryPhotoSessionViewModel?      _previewViewModel;
@@ -46,9 +44,7 @@ public partial class GalleryView : UserControl
     {
         _localizationService = localizationService ?? LocalizationService.English;
         InitializeComponent();
-        _imageDataCopyStatusTimer      =  new DispatcherTimer { Interval = ImageDataCopyStatusDuration, };
-        _imageDataCopyStatusTimer.Tick += OnImageDataCopyStatusTimerTick;
-        DataContextChanged             += OnDataContextChanged;
+        DataContextChanged += OnDataContextChanged;
         GalleryDropTarget.AddHandler(DragDrop.DragEnterEvent, OnPhotoDragOver);
         GalleryDropTarget.AddHandler(DragDrop.DragOverEvent, OnPhotoDragOver);
         GalleryDropTarget.AddHandler(DragDrop.DragLeaveEvent, OnPhotoDragLeave);
@@ -129,8 +125,6 @@ public partial class GalleryView : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         EndPreviewPan();
-        _imageDataCopyStatusTimer.Stop();
-        ImageDataCopyStatus.IsVisible = false;
         if (_topLevel is not null)
         {
             _topLevel.ScalingChanged -= OnScalingChanged;
@@ -155,7 +149,7 @@ public partial class GalleryView : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property != IsVisibleProperty || _imageDataCopyStatusTimer is null)
+        if (change.Property != IsVisibleProperty)
         {
             return;
         }
@@ -163,8 +157,6 @@ public partial class GalleryView : UserControl
         if (!IsVisible)
         {
             EndPreviewPan();
-            _imageDataCopyStatusTimer.Stop();
-            ImageDataCopyStatus.IsVisible = false;
         }
         else
         {
@@ -179,62 +171,6 @@ public partial class GalleryView : UserControl
                 UpdateFilmstripViewport();
             }, DispatcherPriority.Loaded);
         }
-    }
-
-    private async void OnImageDataCopyClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is GalleryWorkspaceViewModel { Session: { ImageData.CanCopy: true } viewModel })
-        {
-            await TryCopyImageDataAsync(viewModel.ImageData.ClipboardText);
-        }
-
-        e.Handled = true;
-    }
-
-    private async void OnImageDataValueDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (sender is not Control { DataContext: ImageDataField field })
-        {
-            return;
-        }
-
-        if (await TryCopyImageDataAsync(field.Value))
-        {
-            e.Handled = true;
-        }
-    }
-
-    private async Task<bool> TryCopyImageDataAsync(string text)
-    {
-        if (string.IsNullOrEmpty(text) || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
-        {
-            return false;
-        }
-
-        try
-        {
-            await clipboard.SetValueAsync(DataFormat.Text, text);
-            ShowImageDataCopiedStatus();
-            return true;
-        }
-        catch (Exception exception)
-        {
-            Trace.WriteLine($"Image Data clipboard copy failed: {exception}");
-            return false;
-        }
-    }
-
-    private void ShowImageDataCopiedStatus()
-    {
-        _imageDataCopyStatusTimer.Stop();
-        ImageDataCopyStatus.IsVisible = true;
-        _imageDataCopyStatusTimer.Start();
-    }
-
-    private void OnImageDataCopyStatusTimerTick(object? sender, EventArgs e)
-    {
-        _imageDataCopyStatusTimer.Stop();
-        ImageDataCopyStatus.IsVisible = false;
     }
 
     private void OnPreviewViewportSizeChanged(object? sender, SizeChangedEventArgs e)

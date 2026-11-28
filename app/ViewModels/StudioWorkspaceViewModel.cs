@@ -57,7 +57,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         Services.Templates.Gallery.GalleryInstanceService? galleryInstances = null,
         Services.Logos.LogoRegistry? logos = null, Services.Fonts.IFontFallbackHintService? fontHints = null,
         Services.Configuration.ApplicationConfigurationService? configuration = null,
-        SamplePhotoRegistry? samples = null)
+        SamplePhotoRegistry? samples = null,
+        Services.Images.ImageDataFormatter? imageDataFormatter = null)
     {
         _configuration = configuration;
         var initialDensity = configuration?.Configuration.Global.AnnotationDensity
@@ -81,6 +82,13 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         _structureEditor = structureEditor;
         _serializer = serializer;
         _localization = localization;
+        _imageDataFormatter = imageDataFormatter ?? new Services.Images.ImageDataFormatter(
+            new Services.Images.ImageColorProfileResolver(), localization);
+        ImageData = new ImageDataViewModel(
+            localization,
+            ApplyStudioImageMetadataOverride,
+            resetSingleOverride: ResetStudioImageMetadataOverride,
+            allowBatchEdit: false);
         _thumbnailService = thumbnailService ??
                             (thumbnails is null ? null : new LibraryThumbnailService(userThumbnails: thumbnails));
         _samplePhoto = samplePhoto;
@@ -760,6 +768,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshLayoutPanel(rebuild: true);
         RebuildTree(_selectedNode?.NodeId);
         OnPropertyChanged(nameof(PreviewContextSummary));
+        RefreshStudioImageDataLocalization();
         RefreshFeedback();
     }
 

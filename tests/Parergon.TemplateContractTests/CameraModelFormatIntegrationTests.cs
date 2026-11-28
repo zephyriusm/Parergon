@@ -31,9 +31,13 @@ public sealed class CameraModelFormatIntegrationTests
         Assert.Equal("NIKON Z50_2", Text(services, Source(metadata), V8PipelineTestFixtures.Snapshot(symbols: false)));
         Assert.Equal("Nikon Z50_2", ImageDataFormatter.FormatCameraDisplay(metadata));
         var draft = new ImageDataEditDraftViewModel(metadata);
-        Assert.Equal("Nikon Z50_2", draft.CameraText);
+        Assert.Equal("NIKON CORPORATION", draft.CameraMakeText);
+        Assert.Equal("NIKON Z50_2", draft.CameraModelText);
+        Assert.Equal("NIKON Z50_2", draft.CameraText);
         Assert.True(draft.TryCreateOverride(out var patch));
         Assert.False(patch.HasCamera);
+        Assert.False(patch.HasCameraMake);
+        Assert.False(patch.HasCameraModel);
         Assert.Equal("NIKON Z50_2", patch.ApplyTo(metadata).CameraModel);
         Assert.Equal("NIKON Z50_2", metadata.RawTags["IFD0:Model"]);
     }
@@ -63,7 +67,7 @@ public sealed class CameraModelFormatIntegrationTests
             editor.Draft!.CameraText = change.Item1;
             editor.CompleteEditCommand.Execute(null);
             Assert.False(editor.IsEditing);
-            Assert.True(submissions[^1].HasCamera);
+            Assert.True(submissions[^1].HasCameraModel || submissions[^1].HasCamera);
             Assert.Equal(change.Item1, selected.Metadata.CameraModel);
             Assert.Equal(change.Item1, merged.CameraModel);
             Assert.Equal(change.Item2, Text(services, selected, V8PipelineTestFixtures.Snapshot()));
