@@ -272,6 +272,32 @@ public sealed partial class StudioWorkspaceViewModel
         ? GalleryPreviewObjectLocator.GetRegions(plan, new NodeCapabilityTarget { NodeId = nodeId })
         : [];
 
+    /// <summary>判断指定节点是否为配置了可见线框的容器，用于选框/悬停框外推避让。</summary>
+    public bool HasVisibleBorder(string nodeId)
+    {
+        if (_activeDraft is null || string.IsNullOrEmpty(nodeId))
+        {
+            return false;
+        }
+
+        if (FindNode(_activeDraft.WorkingDefinition, nodeId) is not ContainerNode
+            {
+                Border: { Width: > 0 } border
+            })
+        {
+            return false;
+        }
+
+        return border.Foreground switch
+        {
+            SolidForeground solid => Services.Appearance.ThemeSerializer.TryParseArgb(solid.Color, out var parsed)
+                ? parsed.Alpha > 0
+                : true,
+            AutoContrastForeground => true,
+            _ => false,
+        };
+    }
+
     /// <summary>当前选中对象的显示名称，供外部圆角标签展示。</summary>
     public string SelectedNodeDisplayName => SelectedNode?.Name ?? "";
 

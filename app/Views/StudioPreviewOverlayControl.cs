@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Rendering.Containers;
@@ -34,7 +35,10 @@ internal sealed record StudioPreviewOverlaySnapshot(
     StudioInfoBarRuler? InfoBarRuler,
     IReadOnlyList<StudioLayoutGuide> LayoutGuides,
     DuRect? CanvasBounds,
-    FrameSide? HighlightSide);
+    FrameSide? HighlightSide,
+    string? SelectedNodeId = null,
+    bool SelectedHasBorder = false,
+    bool HoveredHasBorder = false);
 
 /// <summary>
 /// Studio 预览屏幕空间自绘尺寸标注层（1:1 逻辑像素 + DPR 物理像素对齐）：
@@ -64,16 +68,102 @@ public sealed class StudioPreviewOverlayControl : Control
     private const double ChainTrackGap     = 70.0d;
     private const double BadgeGapFromBar   = 10.0d;
 
-    private static readonly DashStyle LongDash = new([6, 4], 0);
+    private static readonly DashStyle LongDash        = new([6, 4], 0);
+    private static readonly DashStyle HoverBorderDash = new([4, 3], 0);
 
     private StudioPreviewOverlaySnapshot? _snapshot;
     private FontFamily?                   _cachedUiFontFamily;
     private bool                          _themeHooked;
+    private string?                       _lastObservedInfoBarSelectedId;
+    private bool                          _hasObservedInfoBarSelection;
+    private DispatcherTimer?              _flashTimer;
+    private DateTime                      _flashStartUtc;
+    private double                        _flashOpacity;
+
+    internal double CurrentFlashOpacity => _flashOpacity;
 
     internal void UpdateSnapshot(StudioPreviewOverlaySnapshot? snapshot)
     {
         _snapshot = snapshot;
+        UpdateSelectionFlashState(snapshot);
         InvalidateVisual();
+    }
+
+    private void UpdateSelectionFlashState(StudioPreviewOverlaySnapshot? snapshot)
+    {
+        if (snapshot is null || !snapshot.IsInfoBarView)
+        {
+            StopSelectionFlash();
+            _hasObservedInfoBarSelection   = false;
+            _lastObservedInfoBarSelectedId = null;
+            return;
+        }
+
+        if (snapshot.Density != AnnotationDensityLevel.Off)
+        {
+            StopSelectionFlash();
+            _hasObservedInfoBarSelection   = true;
+            _lastObservedInfoBarSelectedId = snapshot.SelectedNodeId;
+            return;
+        }
+
+        if (string.IsNullOrEmpty(snapshot.SelectedNodeId) || snapshot.SelectedRegions.Count == 0)
+        {
+            StopSelectionFlash();
+            _hasObservedInfoBarSelection   = true;
+            _lastObservedInfoBarSelectedId = null;
+            return;
+        }
+
+        var selectionChanged = _hasObservedInfoBarSelection
+                               && !string.Equals(_lastObservedInfoBarSelectedId, snapshot.SelectedNodeId,
+                                   StringComparison.Ordinal);
+        _hasObservedInfoBarSelection   = true;
+        _lastObservedInfoBarSelectedId = snapshot.SelectedNodeId;
+        if (selectionChanged)
+        {
+            StartSelectionFlash();
+        }
+    }
+
+    private void StartSelectionFlash()
+    {
+        _flashStartUtc = DateTime.UtcNow;
+        _flashOpacity  = StudioAnnotationGeometry.ComputeSelectionFlashOpacity(0d);
+        if (_flashTimer is null)
+        {
+            _flashTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+            _flashTimer.Tick += OnFlashTimerTick;
+        }
+
+        if (!_flashTimer.IsEnabled)
+        {
+            _flashTimer.Start();
+        }
+    }
+
+    internal void AdvanceSelectionFlash(double elapsedMs)
+    {
+        _flashOpacity = StudioAnnotationGeometry.ComputeSelectionFlashOpacity(elapsedMs);
+        if (_flashOpacity <= 0d)
+        {
+            StopSelectionFlash();
+        }
+
+        InvalidateVisual();
+    }
+
+    private void OnFlashTimerTick(object? sender, EventArgs e) =>
+        AdvanceSelectionFlash((DateTime.UtcNow - _flashStartUtc).TotalMilliseconds);
+
+    private void StopSelectionFlash()
+    {
+        if (_flashTimer is { IsEnabled: true })
+        {
+            _flashTimer.Stop();
+        }
+
+        _flashOpacity = 0d;
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -95,6 +185,13 @@ public sealed class StudioPreviewOverlayControl : Control
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        StopSelectionFlash();
+        if (_flashTimer is not null)
+        {
+            _flashTimer.Tick -= OnFlashTimerTick;
+            _flashTimer       = null;
+        }
+
         if (_themeHooked)
         {
             ActualThemeVariantChanged -= OnThemeResourcesChanged;
@@ -142,49 +239,76 @@ public sealed class StudioPreviewOverlayControl : Control
 
         var palette = ResolvePalette();
 
-        // 1. 基础交互选框与悬停轮廓（所有繁杂度档位含 Off 均保留，白边与容器内部零填充遮挡）
+        // 成片视图（!IsInfoBarView）保持纯净观感，不绘制节点选中框与悬停框；
+        // 仅当选中顶层画布布局且标注未关闭时显示外侧厚度标尺。
+        if (!snap.IsInfoBarView)
+        {
+            if (snap.Density != AnnotationDensityLevel.Off && snap.IsCanvasSelected && snap.CanvasBounds is { } canvasDu)
+            {
+                DrawCanvasExternalGuides(context, snap, canvasDu, ToView, palette, dpr);
+            }
+
+            return;
+        }
+
+        // 信息栏标注关闭（Off）时隐藏常驻选框、悬停框与标尺；若切换选区触发了闪烁提醒，则柔和绘制临时选框。
+        if (snap.Density == AnnotationDensityLevel.Off)
+        {
+            if (_flashOpacity > 0d)
+            {
+                using (context.PushOpacity(_flashOpacity))
+                {
+                    foreach (var region in snap.SelectedRegions)
+                    {
+                        DrawSelectionBox(context, ToView(region), palette, dpr,
+                            snap.SelectedHasBorder, drawHandles: false);
+                    }
+                }
+            }
+
+            return;
+        }
+
+        // 1. 信息栏交互选框与悬停轮廓（带边框容器外推避让，防止双实线粘连与控制点压角）
         foreach (var region in snap.SelectedRegions)
         {
-            DrawSelectionBox(context, ToView(region), palette, dpr);
+            DrawSelectionBox(context, ToView(region), palette, dpr, snap.SelectedHasBorder, drawHandles: true);
         }
 
         if (!snap.IsHoveringSelectedNode)
         {
             foreach (var region in snap.HoveredRegions)
             {
-                DrawHoverBox(context, ToView(region), palette, dpr);
+                DrawHoverBox(context, ToView(region), palette, dpr, snap.HoveredHasBorder);
             }
         }
 
-        if (snap.Density == AnnotationDensityLevel.Off)
-        {
-            return;
-        }
-
         // 2. 信息栏视图（兼容横向、竖向及叠加信息栏）
-        if (snap.IsInfoBarView && snap.InfoBarRuler is { } infoRuler)
+        if (snap.InfoBarRuler is { } infoRuler)
         {
             DrawInfoBarAnnotations(context, snap, infoRuler, ToView, palette, dpr);
         }
-        // 3. 整体布局视图（外侧四边厚度标尺）
-        else if (snap.IsCanvasSelected && snap.CanvasBounds is { } canvasDu)
-        {
-            DrawCanvasExternalGuides(context, snap, canvasDu, ToView, palette, dpr);
-        }
     }
 
-    private static void DrawSelectionBox(DrawingContext context, Rect rawRect, ResolvedPalette palette, double dpr)
+    private static void DrawSelectionBox(
+        DrawingContext context,
+        Rect rawRect,
+        ResolvedPalette palette,
+        double dpr,
+        bool hasVisibleBorder = false,
+        bool drawHandles = true)
     {
         if (rawRect.Width <= 0d || rawRect.Height <= 0d)
         {
             return;
         }
 
-        var snapped = StudioAnnotationGeometry.SnapOuterStrokeRect(rawRect, PrimaryStroke, dpr, SelectionPadding);
+        var padding = StudioAnnotationGeometry.ResolveSelectionPadding(hasVisibleBorder);
+        var snapped = StudioAnnotationGeometry.SnapOuterStrokeRect(rawRect, PrimaryStroke, dpr, padding);
         var boxPen  = new Pen(palette.SelectionLine, PrimaryStroke);
         context.DrawRectangle(null, boxPen, snapped);
 
-        if (!StudioAnnotationGeometry.ShouldDrawCornerHandles(rawRect))
+        if (!drawHandles || !StudioAnnotationGeometry.ShouldDrawCornerHandles(rawRect))
         {
             return;
         }
@@ -205,15 +329,23 @@ public sealed class StudioPreviewOverlayControl : Control
         }
     }
 
-    private static void DrawHoverBox(DrawingContext context, Rect rawRect, ResolvedPalette palette, double dpr)
+    private static void DrawHoverBox(
+        DrawingContext context,
+        Rect rawRect,
+        ResolvedPalette palette,
+        double dpr,
+        bool hasVisibleBorder = false)
     {
         if (rawRect.Width <= 0d || rawRect.Height <= 0d)
         {
             return;
         }
 
-        var snapped = StudioAnnotationGeometry.SnapOuterStrokeRect(rawRect, SecondaryStroke, dpr, SelectionPadding);
-        var pen     = new Pen(palette.HoverLine, SecondaryStroke);
+        var padding = StudioAnnotationGeometry.ResolveSelectionPadding(hasVisibleBorder);
+        var snapped = StudioAnnotationGeometry.SnapOuterStrokeRect(rawRect, SecondaryStroke, dpr, padding);
+        var pen     = hasVisibleBorder
+            ? new Pen(palette.HoverLine, SecondaryStroke, HoverBorderDash, PenLineCap.Round)
+            : new Pen(palette.HoverLine, SecondaryStroke);
         context.DrawRectangle(null, pen, snapped);
     }
 
@@ -236,11 +368,12 @@ public sealed class StudioPreviewOverlayControl : Control
             return;
         }
 
-        var isHovering = snap.HoveredRegions.Count > 0 && snap.HoveredSizeDu is not null;
-        var regions    = isHovering ? snap.HoveredRegions : snap.SelectedRegions;
-        var sizeDu     = isHovering ? snap.HoveredSizeDu : snap.SelectedSizeDu;
-        var name       = isHovering ? snap.HoveredName : snap.SelectedName;
-        var neighbor   = isHovering ? snap.HoveredNeighborSpan : snap.SelectedNeighborSpan;
+        var isHovering       = snap.HoveredRegions.Count > 0 && snap.HoveredSizeDu is not null;
+        var regions          = isHovering ? snap.HoveredRegions : snap.SelectedRegions;
+        var sizeDu           = isHovering ? snap.HoveredSizeDu : snap.SelectedSizeDu;
+        var name             = isHovering ? snap.HoveredName : snap.SelectedName;
+        var neighbor         = isHovering ? snap.HoveredNeighborSpan : snap.SelectedNeighborSpan;
+        var targetHasBorder  = isHovering ? snap.HoveredHasBorder : snap.SelectedHasBorder;
 
         var hasTarget  = regions.Count > 0 && sizeDu is not null;
         var targetView = hasTarget ? toView(regions[0]) : toView(ruler.ContentBounds);
@@ -278,13 +411,13 @@ public sealed class StudioPreviewOverlayControl : Control
             {
                 DrawHorizontalDualRulers(context, snap, ruler, barView, exclusionRect,
                     hasTarget ? targetView : null, hasTarget ? targetSize : null,
-                    neighbor, placeMainHigh, palette, dpr);
+                    targetHasBorder, neighbor, placeMainHigh, palette, dpr);
             }
             else
             {
                 DrawVerticalDualRulers(context, snap, ruler, barView, exclusionRect,
                     hasTarget ? targetView : null, hasTarget ? targetSize : null,
-                    neighbor, placeMainHigh, verticalOffsets!.Value,
+                    targetHasBorder, neighbor, placeMainHigh, verticalOffsets!.Value,
                     verticalBarHLabel!, verticalTargetHLabel, palette, dpr);
             }
         }
@@ -431,6 +564,7 @@ public sealed class StudioPreviewOverlayControl : Control
         Rect exclusionRect,
         Rect? targetView,
         DuSize? targetSize,
+        bool targetHasBorder,
         (double PrevEdge, double NextEdge)? neighbor,
         bool placeBelow,
         ResolvedPalette palette,
@@ -445,6 +579,9 @@ public sealed class StudioPreviewOverlayControl : Control
         var mainDir  = placeBelow ? 1d : -1d;
         var mainEdge = placeBelow ? exclusionRect.Bottom : exclusionRect.Top;
         var barEdge  = placeBelow ? barView.Bottom : barView.Top;
+        var borderGap = targetHasBorder
+            ? StudioAnnotationGeometry.BorderedSelectionPadding + PrimaryStroke
+            : 0d;
 
         // 外层：整条信息栏总宽对照标尺（1.5px SecondaryLine）
         var outerY = Snap(mainEdge + mainDir * OuterTrackGap, SecondaryStroke, dpr);
@@ -460,9 +597,9 @@ public sealed class StudioPreviewOverlayControl : Control
         {
             var innerY = Snap(mainEdge + mainDir * InnerTrackGap, PrimaryStroke, dpr);
             DrawPenetratingVertical(context, inPen, extPen, tv.Left,
-                placeBelow ? tv.Bottom : tv.Top, barEdge, mainEdge, innerY + mainDir * 4d, dpr);
+                (placeBelow ? tv.Bottom : tv.Top) + mainDir * borderGap, barEdge, mainEdge, innerY + mainDir * 4d, dpr);
             DrawPenetratingVertical(context, inPen, extPen, tv.Right,
-                placeBelow ? tv.Bottom : tv.Top, barEdge, mainEdge, innerY + mainDir * 4d, dpr);
+                (placeBelow ? tv.Bottom : tv.Top) + mainDir * borderGap, barEdge, mainEdge, innerY + mainDir * 4d, dpr);
             DrawTCapHorizontal(context, primaryPen, capPen, tv.Left, tv.Right, innerY, dpr);
 
             var wLabel = CreateDualUnitLabel(ts.Width, palette, 10d, FontWeight.SemiBold);
@@ -520,9 +657,9 @@ public sealed class StudioPreviewOverlayControl : Control
             var innerOffset    = crossSides.IsSplit ? 22d : innerHStackedOff;
             var innerHTrackX   = Snap(targetHEdge + targetHDir * innerOffset, PrimaryStroke, dpr);
             DrawPenetratingHorizontal(context, inPen, extPen, tv2.Top,
-                targetHOnRight ? tv2.Right : tv2.Left, targetBarEdge, targetHEdge, innerHTrackX + targetHDir * 4d, dpr);
+                (targetHOnRight ? tv2.Right : tv2.Left) + targetHDir * borderGap, targetBarEdge, targetHEdge, innerHTrackX + targetHDir * 4d, dpr);
             DrawPenetratingHorizontal(context, inPen, extPen, tv2.Bottom,
-                targetHOnRight ? tv2.Right : tv2.Left, targetBarEdge, targetHEdge, innerHTrackX + targetHDir * 4d, dpr);
+                (targetHOnRight ? tv2.Right : tv2.Left) + targetHDir * borderGap, targetBarEdge, targetHEdge, innerHTrackX + targetHDir * 4d, dpr);
             DrawTCapVertical(context, primaryPen, capPen, tv2.Top, tv2.Bottom, innerHTrackX, dpr);
             DrawTextRunsSide(context, targetHLabel,
                 targetHOnRight ? innerHTrackX + 6d : innerHTrackX - 6d,
@@ -538,6 +675,7 @@ public sealed class StudioPreviewOverlayControl : Control
         Rect exclusionRect,
         Rect? targetView,
         DuSize? targetSize,
+        bool targetHasBorder,
         (double PrevEdge, double NextEdge)? neighbor,
         bool placeRight,
         VerticalRulerTrackOffsets verticalOffsets,
@@ -555,6 +693,9 @@ public sealed class StudioPreviewOverlayControl : Control
         var mainDir  = placeRight ? 1d : -1d;
         var mainEdge = placeRight ? exclusionRect.Right : exclusionRect.Left;
         var barEdge  = placeRight ? barView.Right : barView.Left;
+        var borderGap = targetHasBorder
+            ? StudioAnnotationGeometry.BorderedSelectionPadding + PrimaryStroke
+            : 0d;
 
         // 外层：竖向信息栏总高度标尺（按内层标签实测宽度动态外推，避免与内层文字穿线重叠）
         var outerX = Snap(mainEdge + mainDir * verticalOffsets.OuterOffset, SecondaryStroke, dpr);
@@ -570,9 +711,9 @@ public sealed class StudioPreviewOverlayControl : Control
         {
             var innerX = Snap(mainEdge + mainDir * verticalOffsets.InnerOffset, PrimaryStroke, dpr);
             DrawPenetratingHorizontal(context, inPen, extPen, tv.Top,
-                placeRight ? tv.Right : tv.Left, barEdge, mainEdge, innerX + mainDir * 4d, dpr);
+                (placeRight ? tv.Right : tv.Left) + mainDir * borderGap, barEdge, mainEdge, innerX + mainDir * 4d, dpr);
             DrawPenetratingHorizontal(context, inPen, extPen, tv.Bottom,
-                placeRight ? tv.Right : tv.Left, barEdge, mainEdge, innerX + mainDir * 4d, dpr);
+                (placeRight ? tv.Right : tv.Left) + mainDir * borderGap, barEdge, mainEdge, innerX + mainDir * 4d, dpr);
             DrawTCapVertical(context, primaryPen, capPen, tv.Top, tv.Bottom, innerX, dpr);
             DrawTextRunsSide(context, targetHLabel,
                 placeRight ? innerX + 6d : innerX - 6d,
@@ -635,9 +776,9 @@ public sealed class StudioPreviewOverlayControl : Control
             var targetBarEdge = targetWBelow ? barView.Bottom : barView.Top;
             var innerWTrackY  = Snap(targetWEdge + targetWDir * (crossSides.IsSplit ? 20d : 44d), PrimaryStroke, dpr);
             DrawPenetratingVertical(context, inPen, extPen, tv2.Left,
-                targetWBelow ? tv2.Bottom : tv2.Top, targetBarEdge, targetWEdge, innerWTrackY + targetWDir * 4d, dpr);
+                (targetWBelow ? tv2.Bottom : tv2.Top) + targetWDir * borderGap, targetBarEdge, targetWEdge, innerWTrackY + targetWDir * 4d, dpr);
             DrawPenetratingVertical(context, inPen, extPen, tv2.Right,
-                targetWBelow ? tv2.Bottom : tv2.Top, targetBarEdge, targetWEdge, innerWTrackY + targetWDir * 4d, dpr);
+                (targetWBelow ? tv2.Bottom : tv2.Top) + targetWDir * borderGap, targetBarEdge, targetWEdge, innerWTrackY + targetWDir * 4d, dpr);
             DrawTCapHorizontal(context, primaryPen, capPen, tv2.Left, tv2.Right, innerWTrackY, dpr);
             var wLabel = CreateDualUnitLabel(ts2.Width, palette, 10d, FontWeight.SemiBold);
             DrawTextRunsCenteredX(context, wLabel, tv2.Center.X,
@@ -1075,7 +1216,11 @@ public sealed class StudioPreviewOverlayControl : Control
     {
         var sx  = Snap(x, ExtensionStroke, dpr);
         var dir = outsideEndY >= exclusionEdgeY ? 1d : -1d;
-        DrawLine(context, inPen, new Point(sx, insideStartY), new Point(sx, barEdgeY));
+        if ((barEdgeY - insideStartY) * dir > 1d)
+        {
+            DrawLine(context, inPen, new Point(sx, insideStartY), new Point(sx, barEdgeY));
+        }
+
         var extStartY = exclusionEdgeY + dir * StudioAnnotationGeometry.ExtensionGap;
         if ((outsideEndY - extStartY) * dir > 1d)
         {
@@ -1096,7 +1241,11 @@ public sealed class StudioPreviewOverlayControl : Control
     {
         var sy  = Snap(y, ExtensionStroke, dpr);
         var dir = outsideEndX >= exclusionEdgeX ? 1d : -1d;
-        DrawLine(context, inPen, new Point(insideStartX, sy), new Point(barEdgeX, sy));
+        if ((barEdgeX - insideStartX) * dir > 1d)
+        {
+            DrawLine(context, inPen, new Point(insideStartX, sy), new Point(barEdgeX, sy));
+        }
+
         var extStartX = exclusionEdgeX + dir * StudioAnnotationGeometry.ExtensionGap;
         if ((outsideEndX - extStartX) * dir > 1d)
         {

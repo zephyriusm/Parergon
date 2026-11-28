@@ -10,4 +10,14 @@ public sealed record TemplateAutomaticForeground(ContrastReference Reference, st
 public sealed record TemplateEvaluationResult(
     ContainerPaintDocument Document,
     IReadOnlyDictionary<string, TemplateAutomaticForeground> AutomaticForegrounds,
-    IReadOnlyDictionary<string, TemplateOccurrence> Occurrences);
+    IReadOnlyDictionary<string, TemplateOccurrence> Occurrences)
+{
+    public IReadOnlyDictionary<string, TemplateAutomaticForeground> AutomaticDecorationStrokes
+    {
+        get;
+        init;
+    } = new Dictionary<string, TemplateAutomaticForeground>();
+
+    public bool HasAutomaticForegrounds =>
+        AutomaticForegrounds.Count != 0 || AutomaticDecorationStrokes.Count != 0;
+}

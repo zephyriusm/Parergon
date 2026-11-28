@@ -197,19 +197,34 @@ public sealed partial class StudioObjectPanelViewModel
     public string BorderWidth
     {
         get => _current["borderWidth"];
-        set => Set("borderWidth", value);
+        set
+        {
+            var wasEmpty = string.IsNullOrEmpty(_current["borderWidth"]);
+            Set("borderWidth", value);
+            // 首次开启容器边框且内边距仍为全 0 时，自动预设舒适的呼吸内边距，避免文字紧贴线框。
+            if (wasEmpty
+                && !IsPaddingCustom
+                && IsZeroPadding(_current["paddingX"])
+                && IsZeroPadding(_current["paddingY"])
+                && Services.Rendering.DuInputPolicy.TryParseStroke(value ?? "", out var parsed, allowZero: false)
+                && parsed > 0)
+            {
+                Set("paddingX", "8");
+                Set("paddingY", "4");
+            }
+        }
     }
+
+    private static bool IsZeroPadding(string text) =>
+        text.Length == 0
+        || (double.TryParse(text, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var value)
+            && value == 0);
 
     public string BorderColor
     {
         get => _current["borderColor"];
         set => Set("borderColor", value);
-    }
-
-    public string BorderPickerColor
-    {
-        get => ColorPattern.IsMatch(BorderColor) ? BorderColor : "#FF000000";
-        set => BorderColor = value;
     }
 
     public string Radius
@@ -272,7 +287,7 @@ public sealed partial class StudioObjectPanelViewModel
         Set("background", None);
         Set("backgroundColor", "");
         Set("borderWidth", "");
-        Set("borderColor", "#FF000000");
+        Set("borderColor", "");
         Set("radius", "0");
         Set("paddingCustom", "false");
         Set("paddingX", "0");
@@ -320,7 +335,7 @@ public sealed partial class StudioObjectPanelViewModel
         fields["background"]          = None;
         fields["backgroundColor"]     = "";
         fields["borderWidth"]         = "";
-        fields["borderColor"]         = "#FF000000";
+        fields["borderColor"]         = "";
         fields["radius"]              = "0";
         fields["barBackground"]       = Solid;
         fields["barColor"]            = "";
@@ -381,7 +396,7 @@ public sealed partial class StudioObjectPanelViewModel
             if (container.Border is { } border)
             {
                 fields["borderWidth"] = Number(border.Width);
-                fields["borderColor"] = border.Color;
+                fields["borderColor"] = border.Foreground is SolidForeground solid ? solid.Color : "";
             }
 
             fields["radius"] = Number(container.Radius);
@@ -480,6 +495,7 @@ public sealed partial class StudioObjectPanelViewModel
 
         if (Changed("borderWidth", "borderColor"))
         {
+            var existingBorderAuto = container.Border?.Foreground as AutoContrastForeground;
             container = container with
             {
                 Border = _current["borderWidth"].Length == 0
@@ -488,9 +504,12 @@ public sealed partial class StudioObjectPanelViewModel
                     {
                         Width = StrokeDu(_current["borderWidth"], "Studio_InvalidBorder",
                             "Enter a line width of zero or more, or leave it empty for no line."),
-                        Color = Colour(_current["borderColor"].Length == 0
-                            ? "#FF000000"
-                            : _current["borderColor"]),
+                        Foreground = _current["borderColor"].Length == 0
+                            ? existingBorderAuto ?? new AutoContrastForeground
+                            {
+                                Reference = ContrastReference.PlacementBackground
+                            }
+                            : new SolidForeground { Color = Colour(_current["borderColor"]) },
                     }
             };
         }

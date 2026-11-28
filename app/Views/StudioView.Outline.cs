@@ -437,7 +437,10 @@ public partial class StudioView
             InfoBarRuler: infoRuler,
             LayoutGuides: _workspace.LayoutGuides(),
             CanvasBounds: plan.Layout.Canvas,
-            HighlightSide: _workspace.LayoutPanel?.SelectedSide);
+            HighlightSide: _workspace.LayoutPanel?.SelectedSide,
+            SelectedNodeId: selectedId,
+            SelectedHasBorder: selectedId is not null && _workspace.HasVisibleBorder(selectedId),
+            HoveredHasBorder: hasHover && _workspace.HasVisibleBorder(_hoveredNodeId!));
         StudioPreviewOverlay.UpdateSnapshot(snapshot);
     }
 }

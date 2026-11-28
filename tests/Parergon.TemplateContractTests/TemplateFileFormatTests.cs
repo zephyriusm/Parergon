@@ -75,6 +75,12 @@ public sealed class TemplateFileFormatTests
         "\"id\": \"model\", \"label\": { \"text\": \"\", \"box\": \"outline\" }", true, "\"id\": \"model\"")]
     [InlineData("\"layout\": \"horizontal\"",
         "\"layout\": \"horizontal\", \"gap\": 0, \"mainAlign\": \"start\", \"crossAlign\": \"center\", \"padding\": 0, \"radius\": 0, \"overflow\": \"clip\", \"asCard\": false")]
+    [InlineData("\"layout\": \"horizontal\", \"border\": { \"width\": 2, \"color\": \"#FF112233\" }",
+        "\"layout\": \"horizontal\", \"border\": { \"width\": 2, \"color\": { \"kind\": \"solid\", \"color\": \"#FF112233\" } }",
+        true, "\"layout\": \"horizontal\"")]
+    [InlineData("\"layout\": \"horizontal\"",
+        "\"layout\": \"horizontal\", \"border\": { \"width\": 2, \"color\": { \"kind\": \"autoContrast\", \"reference\": \"placementBackground\" } }",
+        false)]
     [InlineData("\"layout\": \"horizontal\", \"separator\": \"|\"",
         "\"layout\": \"horizontal\", \"separator\": { \"kind\": \"glyph\", \"text\": \"|\" }", true,
         "\"layout\": \"horizontal\"")]
@@ -434,7 +440,7 @@ public sealed class TemplateFileFormatTests
                 AsCard     = depth == 2 && !grid && Chance(40),
                 Padding    = Inset(),
                 Background = Chance(25) ? Back() : null,
-                Border     = Chance(25) ? new ContainerBorder { Width = 1.5, Color = Colour() } : null,
+                Border     = Chance(25) ? new ContainerBorder { Width = 1.5, Foreground = Fore() } : null,
                 Radius     = Pick(0d, 6),
                 Overflow   = Pick(Enum.GetValues<OverflowMode>()),
                 Children   = [.. children],

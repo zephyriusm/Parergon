@@ -236,7 +236,8 @@ public sealed class ContainerLayoutEngine
                 natural = Children().Length == 0 ? 0 : Children().Max(child => child.Dimension(width));
             }
 
-            return natural + (width ? container.Padding.Horizontal : container.Padding.Vertical);
+            var inset = container.ContentInset;
+            return natural + (width ? inset.Horizontal : inset.Vertical);
         }
 
         private AxisResolver[] Children() => _childResolvers ??= _children.Select((child, index) =>
@@ -278,8 +279,9 @@ public sealed class ContainerLayoutEngine
         private double InnerDimension(bool width, string path)
         {
             var container = (LayoutContainer)_prepared.Node;
+            var inset     = container.ContentInset;
             return Math.Max(0,
-                Dimension(width, path) - (width ? container.Padding.Horizontal : container.Padding.Vertical));
+                Dimension(width, path) - (width ? inset.Horizontal : inset.Vertical));
         }
 
         private double[] MainSizes()
@@ -552,9 +554,14 @@ public sealed class ContainerLayoutEngine
             };
         }
 
-        var content = bounds.Inset(container.Padding);
-        var descendantClip =
+        var content = bounds.Inset(container.ContentInset);
+        var boxClip =
             container.Overflow == LayoutOverflow.Clip ? bounds.Intersect(inheritedClip) : inheritedClip;
+        var childClipBox = container.BorderWidth > 0
+            ? bounds.Inset(DuInsets.Uniform(container.BorderWidth))
+            : bounds;
+        var descendantClip =
+            container.Overflow == LayoutOverflow.Clip ? childClipBox.Intersect(inheritedClip) : inheritedClip;
         var arranged   = new List<LayoutBox>();
         var separators = new List<DuRect>();
         if (container.Kind == LayoutContainerKind.Stack)
@@ -566,8 +573,11 @@ public sealed class ContainerLayoutEngine
             ArrangeGrid(node, container, content, descendantClip, arranged);
         }
 
-        return new LayoutBox(node.Node.Id, bounds, content, descendantClip,
-            Array.AsReadOnly(arranged.ToArray()), Array.AsReadOnly(separators.ToArray()));
+        return new LayoutBox(node.Node.Id, bounds, content, boxClip,
+            Array.AsReadOnly(arranged.ToArray()), Array.AsReadOnly(separators.ToArray()))
+        {
+            BorderWidth = container.BorderWidth,
+        };
     }
 
     private static void ArrangeStack(
@@ -696,7 +706,8 @@ public sealed class ContainerLayoutEngine
             return declaredMin;
         }
 
-        var padding = horizontal ? container.Padding.Horizontal : container.Padding.Vertical;
+        var inset   = container.ContentInset;
+        var padding = horizontal ? inset.Horizontal : inset.Vertical;
         double structural;
         if (container.Kind == LayoutContainerKind.Stack)
         {
@@ -840,7 +851,7 @@ public sealed class ContainerLayoutEngine
         var hasOwnLayout = prepared.Node is LayoutLeaf
             ? size.Width > 0 || size.Height > 0
             : prepared.Node is LayoutContainer container
-              && (container.Padding.Horizontal > 0 || container.Padding.Vertical > 0
+              && (container.ContentInset.Horizontal > 0 || container.ContentInset.Vertical > 0
                                                    || columns.Any(value => value > 0) || rows.Any(value => value > 0) ||
                                                    gaps.Any(value => value > 0));
         var capturedNode = prepared.Node is LayoutContainer capturedContainer
@@ -948,6 +959,7 @@ public sealed class ContainerLayoutEngine
         }
 
         ValidateInsets(container.Padding, path + ".padding");
+        ValidateNonNegative(container.BorderWidth, path + ".borderWidth");
         if (container.Separator is { } separator)
         {
             ValidateNonNegative(separator.NaturalMainSize, path + ".separator.mainSize");

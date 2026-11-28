@@ -65,7 +65,7 @@ public sealed class GalleryEditingFieldsTests
         yield return ["container.padding", new GalleryValue<Insets>(new() { Left                      = 12, Top = 8 })];
         yield return
             ["container.background", new GalleryValue<BackgroundSpec>(new SolidBackground { Color = "#FFEEEEEE" })];
-        yield return ["container.border", new GalleryValue<ContainerBorder>(new() { Color = "#FF112233", Width = 3 })];
+        yield return ["container.border", new GalleryValue<ContainerBorder>(new() { Foreground = new SolidForeground { Color = "#FF112233" }, Width = 3 })];
         yield return
         [
             "placement.thickness",
@@ -190,7 +190,7 @@ public sealed class GalleryEditingFieldsTests
             case "container.border":
                 var border = Assert.IsType<GalleryValue<ContainerBorder>>(edited).Value;
                 Assert.Equal(4, border.Width);
-                Assert.Equal("#FF112233", border.Color);
+                Assert.Equal("#FF112233", Assert.IsType<SolidForeground>(border.Foreground).Color);
                 break;
             case "placement.thickness":
                 Assert.Equal(12,

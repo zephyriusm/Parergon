@@ -111,8 +111,13 @@ public static class GalleryPreviewObjectLocator
     private static bool IsVisible(ContainerPlacementLayout placement) =>
         placement.Bounds.HasArea && placement.Clip.HasArea && placement.Root.Participates;
 
-    private static DuRect VisibleBounds(ContainerNativePlan plan, ContainerPlacementLayout placement, LayoutBox box) =>
-        box.VisibleBounds.Intersect(placement.Clip).Intersect(plan.Layout.Canvas);
+    private static DuRect VisibleBounds(ContainerNativePlan plan, ContainerPlacementLayout placement, LayoutBox box)
+    {
+        var placementClip = placement.Bounds.Intersect(placement.Clip).Intersect(plan.Layout.Canvas);
+        return box.BorderWidth > 0
+            ? box.ResolveBorderOuterBounds(placementClip)
+            : box.VisibleBounds.Intersect(placementClip);
+    }
 
     private static bool Contains(DuRect bounds, double x, double y) => bounds.HasArea
                                                                        && x >= bounds.X && x < bounds.Right &&

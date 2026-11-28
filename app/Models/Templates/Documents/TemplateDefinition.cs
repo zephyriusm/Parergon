@@ -873,7 +873,7 @@ public sealed record ContainerBorder
         init;
     }
 
-    public required string Color
+    public required ForegroundSpec Foreground
     {
         get;
         init;

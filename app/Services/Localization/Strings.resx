@@ -1431,7 +1431,7 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_AnnotationDensityMinimal" xml:space="preserve"><value>Focus</value></data>
   <data name="Studio_AnnotationDensityStandard" xml:space="preserve"><value>Std</value></data>
   <data name="Studio_AnnotationDensityDetailed" xml:space="preserve"><value>Full</value></data>
-  <data name="Studio_AnnotationDensityOffHint" xml:space="preserve"><value>Hide dimension rulers; keep selection box only (Ctrl+;)</value></data>
+  <data name="Studio_AnnotationDensityOffHint" xml:space="preserve"><value>Hide all annotations and selection boxes for a clean preview (Ctrl+;)</value></data>
   <data name="Studio_AnnotationDensityMinimalHint" xml:space="preserve"><value>Show selection box and external dimension badge</value></data>
   <data name="Studio_AnnotationDensityStandardHint" xml:space="preserve"><value>Show selection box with dual-layer comparison rulers</value></data>
   <data name="Studio_AnnotationDensityDetailedHint" xml:space="preserve"><value>Show full chained segment dimensions across the info bar</value></data>

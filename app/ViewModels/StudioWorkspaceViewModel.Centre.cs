@@ -85,7 +85,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     public string AnnotationDensityDescription => _annotationDensity switch
     {
-        AnnotationDensityLevel.Off      => Text("Studio_AnnotationDensityOffHint", "Hide dimension rulers; keep selection box only (Ctrl+;)"),
+        AnnotationDensityLevel.Off      => Text("Studio_AnnotationDensityOffHint", "Hide all annotations and selection boxes for a clean preview (Ctrl+;)"),
         AnnotationDensityLevel.Minimal  => Text("Studio_AnnotationDensityMinimalHint", "Show selection box and external dimension badge"),
         AnnotationDensityLevel.Detailed => Text("Studio_AnnotationDensityDetailedHint", "Show full chained segment dimensions across the info bar"),
         _                               => Text("Studio_AnnotationDensityStandardHint", "Show selection box with dual-layer comparison rulers"),

@@ -123,7 +123,7 @@ internal static class TemplateFileShapes
         .Add("text", Text, fallback: "").Add("box", E<TextLabelBox>(), fallback: "none");
 
     private static readonly ObjectShape Border = new ObjectShape("a container border")
-        .Add("width", Number, required: true).Add("color", Color, required: true);
+        .Add("width", Number, required: true).Add("color", Foreground, required: true, full: "foreground");
 
     private static readonly ObjectShape Content = new ObjectShape("text content")
         .Add("content", new ArrayShape(Segment), required: true, full: "segments")

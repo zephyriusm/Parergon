@@ -28,21 +28,21 @@ internal static class TemplateAutomaticForegroundResolver
         var              preferredProxyLevel = previewLongEdgeHint is > 0
             ? renderer.SelectProxyLevel(plan, previewLongEdgeHint.Value)
             : (PreviewProxyLevel?)null;
-        var              document            = evaluated.Document;
-        var              colors              = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
-        var              references          = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
-        WriteableBitmap? photo               = null;
-        WriteableBitmap? background          = null;
+        var              document               = evaluated.Document;
+        var              colors                 = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
+        var              decorationStrokeColors = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
+        var              references             = new Dictionary<string, ArgbColor>(StringComparer.Ordinal);
+        WriteableBitmap? photo                  = null;
+        WriteableBitmap? background             = null;
         try
         {
-            foreach (var (appearance, request) in evaluated.AutomaticForegrounds)
+            ArgbColor ResolveColor(TemplateAutomaticForeground request)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var placement = plan.Layout.Placements.Single(item => item.Id == request.InfoBarId);
                 if (!placement.Bounds.HasArea || !placement.Clip.HasArea)
                 {
-                    colors.Add(appearance, Dark);
-                    continue;
+                    return Dark;
                 }
 
                 var key = request.Reference == ContrastReference.Photo ? "photo" : "placement:" + request.InfoBarId;
@@ -70,7 +70,17 @@ internal static class TemplateAutomaticForegroundResolver
                     references.Add(key, color);
                 }
 
-                colors.Add(appearance, color);
+                return color;
+            }
+
+            foreach (var (appearance, request) in evaluated.AutomaticForegrounds)
+            {
+                colors.Add(appearance, ResolveColor(request));
+            }
+
+            foreach (var (appearance, request) in evaluated.AutomaticDecorationStrokes)
+            {
+                decorationStrokeColors.Add(appearance, ResolveColor(request));
             }
         }
         finally
@@ -84,6 +94,10 @@ internal static class TemplateAutomaticForegroundResolver
             Leaves = document.Leaves.ToDictionary(pair => pair.Key, pair => colors.TryGetValue(pair.Key, out var color)
                 ? Recolor(pair.Value, color)
                 : pair.Value, StringComparer.Ordinal),
+            Decorations = document.Decorations.ToDictionary(pair => pair.Key,
+                pair => decorationStrokeColors.TryGetValue(pair.Key, out var color) && pair.Value.Stroke is not null
+                    ? pair.Value with { Stroke = color }
+                    : pair.Value, StringComparer.Ordinal),
             SeparatorColors = document.SeparatorColors.ToDictionary(pair => pair.Key,
                 pair => colors.GetValueOrDefault(pair.Key, pair.Value), StringComparer.Ordinal),
             GlyphSeparators = document.GlyphSeparators.ToDictionary(pair => pair.Key,

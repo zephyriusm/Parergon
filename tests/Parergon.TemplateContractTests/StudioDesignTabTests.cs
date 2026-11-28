@@ -636,8 +636,16 @@ public sealed class StudioDesignTabTests
         Assert.Equal((0.55, LengthReference.ParentHeight), (lineLen.Ratio, lineLen.Reference));
         Assert.Equal(new Insets { Left = 8, Right = 8, Top = 4, Bottom = 4 }, brand.Padding);
         Assert.Equal("#FF202020", Assert.IsType<SolidBackground>(brand.Background).Color);
-        Assert.Equal((1.5, "#FF000000"), (brand.Border!.Width, brand.Border.Color));
+        Assert.Equal(1.5, brand.Border!.Width);
+        Assert.Equal(ContrastReference.PlacementBackground,
+            Assert.IsType<AutoContrastForeground>(brand.Border.Foreground).Reference);
         Assert.Equal(6d, brand.Radius);
+
+        workspace.ObjectPanel!.BorderColor = "#112233";
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+        brand = (ContainerNode)Node(workspace, "camera-brand");
+        Assert.Equal("#FF112233", Assert.IsType<SolidForeground>(brand.Border!.Foreground).Color);
 
         // 点击 [−] 一次性清除全部底框样式并自动收起。
         workspace.ObjectPanel!.RemoveBoxStyleCommand.Execute(null);
@@ -649,6 +657,20 @@ public sealed class StudioDesignTabTests
         Assert.Equal(0d, brand.Radius);
         Assert.Equal(new Insets(), brand.Padding);
         Assert.False(workspace.ObjectPanel!.IsBoxStyleExpanded);
+
+        // 首次加边框且 Padding 为全 0 时自动补默认呼吸内边距 (8, 4)，修改宽度或已有非零 Padding 时不覆盖。
+        workspace.ObjectPanel.AddBoxStyleCommand.Execute(null);
+        workspace.ObjectPanel.BorderWidth = "2";
+        Assert.Equal(("8", "4"), (workspace.ObjectPanel.PaddingX, workspace.ObjectPanel.PaddingY));
+        await workspace.LiveApplyWork;
+        Assert.Equal(new Insets { Left = 8, Right = 8, Top = 4, Bottom = 4 },
+            ((ContainerNode)Node(workspace, "camera-brand")).Padding);
+
+        workspace.ObjectPanel.PaddingX    = "12";
+        workspace.ObjectPanel.BorderWidth = "3";
+        Assert.Equal(("12", "4"), (workspace.ObjectPanel.PaddingX, workspace.ObjectPanel.PaddingY));
+        workspace.ObjectPanel.RemoveBoxStyleCommand.Execute(null);
+        await workspace.LiveApplyWork;
 
         // 切换到叉号与圆点分隔符并验证百分比比例、自动对比色。
         workspace.ObjectPanel!.SetSeparatorCrossCommand.Execute(null);

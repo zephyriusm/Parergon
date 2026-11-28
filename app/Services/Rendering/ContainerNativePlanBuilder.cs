@@ -72,13 +72,19 @@ public sealed partial class ContainerNativePlanBuilder(
                 continue;
             }
 
-            var path = $"placements[{placement.Id}]";
+            var path          = $"placements[{placement.Id}]";
+            var placementClip = placement.Bounds.Intersect(placement.Clip);
+            if (!placementClip.HasArea)
+            {
+                continue;
+            }
+
             if (surfaces.TryGetValue(placement.Id, out var surface))
             {
                 Rectangle(placement.Bounds, placement.Clip, surface, path + ".surface");
             }
 
-            Paint(placement.Root, path);
+            Paint(placement.Root, path, placementClip);
         }
 
         // The legacy Native contract names its physical content layer an
@@ -107,7 +113,7 @@ public sealed partial class ContainerNativePlanBuilder(
 
         string CommandId() => "paint-" + commands.Count.ToString(CultureInfo.InvariantCulture);
 
-        void Paint(LayoutBox box, string path)
+        void Paint(LayoutBox box, string path, DuRect placementClip)
         {
             if (!box.Participates || !box.Bounds.HasArea || !box.Clip.HasArea)
             {
@@ -117,7 +123,7 @@ public sealed partial class ContainerNativePlanBuilder(
             path += "/" + box.NodeId;
             if (decorations.TryGetValue(box.NodeId, out var decoration))
             {
-                Decorate(box, decoration, path);
+                Decorate(box, decoration, path, placementClip);
             }
 
             if (leaves.TryGetValue(box.NodeId, out var content))
@@ -170,7 +176,7 @@ public sealed partial class ContainerNativePlanBuilder(
 
             foreach (var child in box.Children)
             {
-                Paint(child, path);
+                Paint(child, path, placementClip);
             }
 
             var visibleSeparators = box.Separators.Where(separator => separator.HasArea).ToArray();
@@ -317,7 +323,7 @@ public sealed partial class ContainerNativePlanBuilder(
             }
         }
 
-        void Decorate(LayoutBox box, ContainerDecoration decoration, string path)
+        void Decorate(LayoutBox box, ContainerDecoration decoration, string path, DuRect placementClip)
         {
             if (!double.IsFinite(decoration.CornerRadiusDu) || decoration.CornerRadiusDu < 0
                                                             || !double.IsFinite(decoration.StrokeWidthDu) ||
@@ -334,8 +340,16 @@ public sealed partial class ContainerNativePlanBuilder(
                 return;
             }
 
-            var limit = Math.Min(box.Bounds.Width, box.Bounds.Height) / 2;
-            commands.Add(new NativeDividerInfoBarItem(CommandId(), ToPixels(box.Bounds, k), ToPixels(box.Clip, k), fill,
+            var useExpandedBorderBounds = box.BorderWidth > 0 && stroke is { Alpha: > 0 } && decoration.StrokeWidthDu > 0;
+            var paintBounds             = useExpandedBorderBounds ? box.ResolveBorderOuterBounds(placementClip) : box.Bounds;
+            var paintClip               = useExpandedBorderBounds ? placementClip : box.Clip;
+            if (!paintBounds.HasArea || !paintClip.HasArea)
+            {
+                return;
+            }
+
+            var limit = Math.Min(paintBounds.Width, paintBounds.Height) / 2;
+            commands.Add(new NativeDividerInfoBarItem(CommandId(), ToPixels(paintBounds, k), ToPixels(paintClip, k), fill,
                 new NativeRectangleDecoration(Math.Min(decoration.CornerRadiusDu, limit) * k,
                     stroke is null ? 0 : Math.Min(decoration.StrokeWidthDu, limit) * k, stroke)));
         }

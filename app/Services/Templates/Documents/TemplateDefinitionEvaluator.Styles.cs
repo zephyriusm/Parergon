@@ -81,7 +81,14 @@ public sealed partial class TemplateDefinitionEvaluator
                 slant == FontSlant.Italic)
             ?? throw Failure(path, "No available registered font belongs to family '" + familyId + "'.");
 
-        private TemplateModels.ArgbColor Foreground(ForegroundSpec source, string id, string infoBarId)
+        private TemplateModels.ArgbColor Foreground(ForegroundSpec source, string id, string infoBarId) =>
+            ResolveForeground(source, id, infoBarId, _automatic);
+
+        private TemplateModels.ArgbColor DecorationStroke(ForegroundSpec source, string id, string infoBarId) =>
+            ResolveForeground(source, id, infoBarId, _automaticDecorations);
+
+        private TemplateModels.ArgbColor ResolveForeground(ForegroundSpec source, string id, string infoBarId,
+            Dictionary<string, TemplateAutomaticForeground> targets)
         {
             if (source is SolidForeground solid)
             {
@@ -89,7 +96,7 @@ public sealed partial class TemplateDefinitionEvaluator
             }
 
             var automatic = (AutoContrastForeground)source;
-            _automatic[id] = new(automatic.Reference, infoBarId);
+            targets[id] = new(automatic.Reference, infoBarId);
             // Actual color is selected only after final placement geometry and its content-free base exist.
             return new TemplateModels.ArgbColor(255, 0, 0, 0);
         }

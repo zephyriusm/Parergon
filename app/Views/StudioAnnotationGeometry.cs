@@ -45,10 +45,46 @@ public readonly record struct ChainSegmentLayout(
 /// </summary>
 public static class StudioAnnotationGeometry
 {
-    public const double MinCornerHandleTargetSize = 16d;
-    public const double DefaultBadgeOffset        = 10d;
-    public const double DefaultViewportSafeMargin = 8d;
-    public const double ExtensionGap              = 4d;
+    public const double MinCornerHandleTargetSize  = 16d;
+    public const double DefaultBadgeOffset         = 10d;
+    public const double DefaultViewportSafeMargin  = 8d;
+    public const double ExtensionGap               = 4d;
+    public const double DefaultSelectionPadding    = 1.0d;
+    public const double BorderedSelectionPadding   = 4.0d;
+    public const double SelectionFlashDurationMs   = 1400d;
+
+    /// <summary>有可见容器线框时外推选框与悬停框留白，防止与真实边框粘连及控制点压角。</summary>
+    public static double ResolveSelectionPadding(bool hasVisibleBorder) =>
+        hasVisibleBorder ? BorderedSelectionPadding : DefaultSelectionPadding;
+
+    /// <summary>计算信息栏无标注模式下切换选区时的柔和双脉冲闪烁透明度（0..1）。</summary>
+    public static double ComputeSelectionFlashOpacity(
+        double elapsedMs,
+        double durationMs = SelectionFlashDurationMs)
+    {
+        if (!double.IsFinite(elapsedMs) || elapsedMs < 0d || durationMs <= 0d || elapsedMs >= durationMs)
+        {
+            return 0d;
+        }
+
+        var t = elapsedMs / durationMs;
+        if (t < 0.15d)
+        {
+            return 0.5d * (1d - Math.Cos(Math.PI * (t / 0.15d)));
+        }
+
+        if (t < 0.45d)
+        {
+            return 1d - 0.78d * (0.5d * (1d - Math.Cos(Math.PI * ((t - 0.15d) / 0.30d))));
+        }
+
+        if (t < 0.65d)
+        {
+            return 0.22d + 0.68d * (0.5d * (1d - Math.Cos(Math.PI * ((t - 0.45d) / 0.20d))));
+        }
+
+        return 0.90d * (0.5d * (1d + Math.Cos(Math.PI * ((t - 0.65d) / 0.35d))));
+    }
 
     /// <summary>计算在指定 DPR 下的物理像素线宽，最小为 1 物理像素。</summary>
     public static int ComputePhysicalStrokeWidth(double logicalWidth, double dpr)

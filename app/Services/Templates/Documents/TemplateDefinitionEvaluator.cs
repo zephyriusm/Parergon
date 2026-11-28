@@ -54,6 +54,7 @@ public sealed partial class TemplateDefinitionEvaluator
         private readonly Dictionary<string, LayoutSeparatorKind> _separatorKinds = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ContainerTextPaint> _glyphSeparators = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateAutomaticForeground> _automatic = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, TemplateAutomaticForeground> _automaticDecorations = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateOccurrence> _occurrences = new(StringComparer.Ordinal);
         private readonly Dictionary<TemplateModels.CanvasSide, TemplateModels.ArgbColor> _frameColors = [];
 
@@ -133,7 +134,10 @@ public sealed partial class TemplateDefinitionEvaluator
                 Background = background,
                 PhotoCornerRadiusDu = _definition.Canvas.PhotoCornerRadius,
             };
-            return new(document, ReadOnly(_automatic), ReadOnly(_occurrences));
+            return new(document, ReadOnly(_automatic), ReadOnly(_occurrences))
+            {
+                AutomaticDecorationStrokes = ReadOnly(_automaticDecorations),
+            };
         }
 
         private ContainerFrameEdge Frame(FrameEdge edge, TemplateModels.CanvasSide side) => edge switch

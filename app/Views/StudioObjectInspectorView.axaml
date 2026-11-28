@@ -386,7 +386,7 @@
                                                Text="{Binding BorderWidth, Mode=TwoWay}" Unit="du" NormalizationMode="StrokeDu" AllowZero="True" AllowEmpty="True"
                                                PlaceholderText="{DynamicResource Studio_PanelBorderHint}"
                                                AutomationProperties.Name="{DynamicResource Studio_PanelBorder}" />
-                        <views:BlockColorPicker x:Name="StudioBorderColor" Grid.Column="1" Margin="6,0,0,0" ColorText="{Binding BorderPickerColor, Mode=TwoWay}" IsVisible="{Binding HasBorder}" />
+                        <views:BlockColorPicker x:Name="StudioBorderColor" Grid.Column="1" Margin="6,0,0,0" ColorText="{Binding BorderColor, Mode=TwoWay}" AllowsAutoContrast="True" IsVisible="{Binding HasBorder}" />
                     </Grid>
                 </Grid>
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" IsVisible="{Binding ShowsRadius}">

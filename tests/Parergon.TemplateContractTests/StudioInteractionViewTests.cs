@@ -266,7 +266,7 @@ public sealed class StudioInteractionViewTests
                 Assert.True(colour.ColorPicker.AllowsAutoContrast);
                 Assert.False(view.FindStudioControl<ColorField>("StudioCanvasBackgroundInput")!.AllowsAutoContrast);
                 Assert.False(view.FindStudioControl<ColorField>("StudioEdgeBorderColorInput")!.AllowsAutoContrast);
-                Assert.False(view.FindStudioControl<BlockColorPicker>("StudioBorderColor")!.AllowsAutoContrast);
+                Assert.True(view.FindStudioControl<BlockColorPicker>("StudioBorderColor")!.AllowsAutoContrast);
                 Assert.Equal(ColorField.Shorten(studio.TextStyleEditor!.Color), colour.HexInput.Text);
                 // A typed value is taken when it is a colour and refused, with the old one back, when it is not.
                 var before = studio.TextStyleEditor!.Color;
@@ -506,6 +506,13 @@ public sealed class StudioInteractionViewTests
                 studio.ObjectPanel!.BorderWidth = "1";
                 await DrainAsync(window, view);
                 Assert.True(Shown("StudioRadiusInput") && Shown("StudioBorderColor"));
+                Assert.True(view.FindStudioControl<BlockColorPicker>("StudioBorderColor")!.IsAutoContrast);
+                Assert.Equal(("8", "4"), (studio.ObjectPanel.PaddingX, studio.ObjectPanel.PaddingY));
+                await studio.LiveApplyWork;
+                Assert.IsType<AutoContrastForeground>(
+                    Assert.IsType<ContainerNode>(studio.SelectedNode!.Node).Border!.Foreground);
+                Assert.Equal(new Insets { Left = 8, Right = 8, Top = 4, Bottom = 4 },
+                    Assert.IsType<ContainerNode>(studio.SelectedNode!.Node).Padding);
 
                 Assert.False(containerBg.HexInput.IsEffectivelyVisible);
                 studio.ObjectPanel!.Background = studio.ObjectPanel.BackgroundOptions

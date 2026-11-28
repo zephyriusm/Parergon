@@ -196,7 +196,7 @@ public sealed partial class TemplateDefinitionEvaluator
             if (outlined)
             {
                 _decorations.Add(boxId,
-                    new ContainerDecoration(null, Foreground(style.Foreground, boxId, infoBarId), em * LabelStroke,
+                    new ContainerDecoration(null, DecorationStroke(style.Foreground, boxId, infoBarId), em * LabelStroke,
                         em * LabelRadius));
             }
 
@@ -339,7 +339,8 @@ public sealed partial class TemplateDefinitionEvaluator
             var children          = new List<LayoutChildSlot>();
             var evaluatedChildren = new List<EvaluatedNode>();
             var labelColumn       = LabelColumn(source, infoBarId, style, path);
-            var innerSpace        = ShrinkByPadding(containerSpace, source.Padding);
+            var borderWidth       = source.Border?.Width ?? 0;
+            var innerSpace        = ShrinkByPadding(containerSpace, source.Padding, borderWidth);
             for (var index = 0; index < source.Children.Length; index++)
             {
                 var slot       = source.Children[index];
@@ -400,6 +401,7 @@ public sealed partial class TemplateDefinitionEvaluator
             var result = new LayoutContainer(id)
             {
                 Padding       = Insets(source.Padding),
+                BorderWidth   = borderWidth,
                 Overflow      = source.Overflow == OverflowMode.Clip ? LayoutOverflow.Clip : LayoutOverflow.Visible,
                 EmptyBehavior = Empty(source.EmptyBehavior),
                 Children      = children.AsReadOnly(),
@@ -443,7 +445,8 @@ public sealed partial class TemplateDefinitionEvaluator
             {
                 _decorations.Add(id, new ContainerDecoration(
                     source.Background is null ? null : Surface(source.Background, path + ".background"),
-                    source.Border is null ? null : Color(source.Border.Color), source.Border?.Width ?? 0,
+                    source.Border is null ? null : DecorationStroke(source.Border.Foreground, id, infoBarId),
+                    source.Border?.Width ?? 0,
                     source.Radius));
             }
 
@@ -707,10 +710,10 @@ public sealed partial class TemplateDefinitionEvaluator
                 _ => null,
             };
 
-        private static KnownSpace ShrinkByPadding(KnownSpace space, Insets padding)
+        private static KnownSpace ShrinkByPadding(KnownSpace space, Insets padding, double borderWidth = 0)
         {
-            var horizontal = padding.Left + padding.Right;
-            var vertical   = padding.Top + padding.Bottom;
+            var horizontal = padding.Left + padding.Right + borderWidth * 2;
+            var vertical   = padding.Top + padding.Bottom + borderWidth * 2;
             return new(
                 space.KnownWidth is { } kw ? Math.Max(0, kw - horizontal) : null,
                 space.AvailableWidth is { } aw ? Math.Max(0, aw - horizontal) : null,

@@ -87,7 +87,7 @@ public sealed class TemplateDocumentContractTests
                 Columns = [new FixedAxisSize { Value = new AbsoluteLength(40) }, new ContentAxisSize()],
             },
             TextStyle = new TextStyle { FontSize    = StyleValue<DesignFontSize>.Inherited() },
-            Border    = new ContainerBorder { Width = 1.5, Color = "#80445566" },
+            Border    = new ContainerBorder { Width = 1.5, Foreground = new SolidForeground { Color = "#80445566" } },
             Children =
             [
                 new ChildSlot

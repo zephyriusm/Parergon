@@ -294,7 +294,7 @@ public sealed class TemplatePreviewService(
         var evaluated = _evaluator.Evaluate(snapshot, source.Metadata, output);
         var plan      = _plans.Build(evaluated.Document, output);
         ValidateBudget(plan);
-        if (evaluated.AutomaticForegrounds.Count != 0)
+        if (evaluated.HasAutomaticForegrounds)
         {
             var painted = TemplateAutomaticForegroundResolver.Resolve(evaluated, plan, source, _renderer,
                 cancellationToken, previewLongEdgeHint);

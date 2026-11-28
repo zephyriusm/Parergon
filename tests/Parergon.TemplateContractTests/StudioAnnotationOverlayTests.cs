@@ -511,4 +511,110 @@ public sealed class StudioAnnotationOverlayTests : IDisposable
         studio.AnnotationDensity = AnnotationDensityLevel.Standard;
         Assert.Null(JsonNode.Parse(File.ReadAllText(settingsPath))!["global"]);
     }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2.0)]
+    public void Bordered_selection_padding_keeps_corner_handles_outside_container_border(double dpr)
+    {
+        Assert.Equal(1.0d, StudioAnnotationGeometry.ResolveSelectionPadding(false));
+        Assert.Equal(4.0d, StudioAnnotationGeometry.ResolveSelectionPadding(true));
+
+        var raw     = new Rect(40.25, 22.75, 160d, 44d);
+        var padding = StudioAnnotationGeometry.ResolveSelectionPadding(true);
+        var snapped = StudioAnnotationGeometry.SnapOuterStrokeRect(raw, 2.0d, dpr, padding);
+        const double handleHalf = 2.5d;
+        // 5x5px 控制点内沿（corner +/- 2.5）仍与容器边界保留净空，不会压在真实线框四角上。
+        Assert.True(snapped.Left + handleHalf < raw.Left - 1.0d);
+        Assert.True(snapped.Top + handleHalf < raw.Top - 1.0d);
+        Assert.True(snapped.Right - handleHalf > raw.Right + 1.0d);
+        Assert.True(snapped.Bottom - handleHalf > raw.Bottom + 1.0d);
+    }
+
+    [Fact]
+    public void Selection_flash_opacity_pulses_smoothly_and_returns_zero_after_duration()
+    {
+        Assert.Equal(0d, StudioAnnotationGeometry.ComputeSelectionFlashOpacity(-10d));
+        Assert.Equal(0d, StudioAnnotationGeometry.ComputeSelectionFlashOpacity(0d), 6);
+        var peak1 = StudioAnnotationGeometry.ComputeSelectionFlashOpacity(
+            StudioAnnotationGeometry.SelectionFlashDurationMs * 0.15d);
+        var dip   = StudioAnnotationGeometry.ComputeSelectionFlashOpacity(
+            StudioAnnotationGeometry.SelectionFlashDurationMs * 0.45d);
+        var peak2 = StudioAnnotationGeometry.ComputeSelectionFlashOpacity(
+            StudioAnnotationGeometry.SelectionFlashDurationMs * 0.65d);
+        Assert.Equal(1.0d, peak1, 3);
+        Assert.InRange(dip, 0.2d, 0.25d);
+        Assert.InRange(peak2, 0.88d, 0.92d);
+        Assert.Equal(0d, StudioAnnotationGeometry.ComputeSelectionFlashOpacity(
+            StudioAnnotationGeometry.SelectionFlashDurationMs));
+        Assert.Equal(0d, StudioAnnotationGeometry.ComputeSelectionFlashOpacity(
+            StudioAnnotationGeometry.SelectionFlashDurationMs + 500d));
+    }
+
+    [Fact]
+    public Task Overlay_hides_box_in_finished_view_and_flashes_briefly_when_switching_nodes_with_annotations_off() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var control = new StudioPreviewOverlayControl { Width = 800, Height = 500 };
+            var image   = new Rect(50, 50, 700, 400);
+            var vp      = new Parergon.App.Models.Rendering.Containers.DuRect(0, 0, 700, 400);
+            var regionA = new[] { new Parergon.App.Models.Rendering.Containers.DuRect(20, 20, 120, 40) };
+            var regionB = new[] { new Parergon.App.Models.Rendering.Containers.DuRect(160, 20, 140, 40) };
+
+            StudioPreviewOverlaySnapshot Snap(
+                bool isInfoBar,
+                AnnotationDensityLevel density,
+                string? nodeId,
+                IReadOnlyList<Parergon.App.Models.Rendering.Containers.DuRect> regions) => new(
+                ImageRect: image,
+                ViewportDu: vp,
+                Density: density,
+                IsInfoBarView: isInfoBar,
+                IsCanvasSelected: false,
+                SelectedRegions: regions,
+                SelectedName: nodeId ?? "",
+                SelectedSizeDu: new(120, 40),
+                SelectedNeighborSpan: null,
+                HoveredRegions: [],
+                HoveredName: "",
+                HoveredSizeDu: null,
+                HoveredNeighborSpan: null,
+                IsHoveringSelectedNode: false,
+                HoveredHandle: null,
+                HoveredHandleText: "",
+                InfoBarRuler: null,
+                LayoutGuides: [],
+                CanvasBounds: vp,
+                HighlightSide: null,
+                SelectedNodeId: nodeId,
+                SelectedHasBorder: true,
+                HoveredHasBorder: false);
+
+            // 1. 初次以标注关闭状态进入信息栏不主动闪烁
+            control.UpdateSnapshot(Snap(true, AnnotationDensityLevel.Off, "node-a", regionA));
+            Assert.Equal(0d, control.CurrentFlashOpacity);
+
+            // 2. 在信息栏关闭标注时切换到另一个节点，触发闪烁并在结束后自动归零
+            control.UpdateSnapshot(Snap(true, AnnotationDensityLevel.Off, "node-b", regionB));
+            control.AdvanceSelectionFlash(StudioAnnotationGeometry.SelectionFlashDurationMs * 0.15d);
+            Assert.True(control.CurrentFlashOpacity > 0.9d);
+            control.AdvanceSelectionFlash(StudioAnnotationGeometry.SelectionFlashDurationMs + 10d);
+            Assert.Equal(0d, control.CurrentFlashOpacity);
+
+            // 3. 切回标注开启或切至成片视图时立即停止闪烁
+            control.UpdateSnapshot(Snap(true, AnnotationDensityLevel.Off, "node-a", regionA));
+            control.AdvanceSelectionFlash(StudioAnnotationGeometry.SelectionFlashDurationMs * 0.15d);
+            Assert.True(control.CurrentFlashOpacity > 0.9d);
+            control.UpdateSnapshot(Snap(true, AnnotationDensityLevel.Standard, "node-a", regionA));
+            Assert.Equal(0d, control.CurrentFlashOpacity);
+
+            control.UpdateSnapshot(Snap(true, AnnotationDensityLevel.Off, "node-a", regionA));
+            control.UpdateSnapshot(Snap(true, AnnotationDensityLevel.Off, "node-b", regionB));
+            control.AdvanceSelectionFlash(StudioAnnotationGeometry.SelectionFlashDurationMs * 0.15d);
+            Assert.True(control.CurrentFlashOpacity > 0.9d);
+            control.UpdateSnapshot(Snap(false, AnnotationDensityLevel.Off, "node-b", regionB));
+            Assert.Equal(0d, control.CurrentFlashOpacity);
+        });
 }

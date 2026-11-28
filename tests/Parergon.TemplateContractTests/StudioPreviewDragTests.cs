@@ -419,6 +419,26 @@ public sealed class StudioPreviewDragTests
             }
         });
 
+    [Fact]
+    public Task Bordered_container_padding_handles_start_inside_the_border_stroke() => Run(Classic(),
+        async workspace =>
+        {
+            var group = workspace.RootNodes[0].Children.First(node => node.IsContainer);
+            Assert.False(workspace.HasVisibleBorder(group.NodeId));
+            workspace.SelectedNode = group;
+            workspace.ObjectPanel!.AddBoxStyleCommand.Execute(null);
+            workspace.ObjectPanel.BorderWidth = "2";
+            await workspace.LiveApplyWork;
+            await workspace.PreviewWork;
+            Assert.True(workspace.HasVisibleBorder(group.NodeId));
+
+            var handles = workspace.PreviewHandles();
+            var leftPad = Assert.Single(handles, h => h.Kind == StudioHandleKind.PaddingLeft);
+            var topPad  = Assert.Single(handles, h => h.Kind == StudioHandleKind.PaddingTop);
+            Assert.Equal(8d, leftPad.Rect.Width, 6);
+            Assert.Equal(4d, topPad.Rect.Height, 6);
+        });
+
     private static TemplateLibraryDocument Starter(string key)
     {
         var snapshot = Serializer.CreateSnapshot(StudioStarterLayouts.Load(Serializer, key));

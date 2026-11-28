@@ -271,10 +271,7 @@
         },
         "containerBorder": {
             "type": "object",
-            "properties": {
-                "width": { "type": "number" },
-                "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" }
-            },
+            "properties": { "width": { "type": "number" }, "color": { "$ref": "#/definitions/textColour" } },
             "required": ["width", "color"],
             "additionalProperties": false
         },

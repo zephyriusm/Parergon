@@ -718,7 +718,7 @@ public sealed partial class TemplateDocumentValidator
             }
 
             Nonnegative(border.Width, path + ".width");
-            Color(border.Color, path + ".color");
+            Foreground(border.Foreground, path + ".foreground");
         }
 
         private void Tint(GraphicTint? tint, string path)

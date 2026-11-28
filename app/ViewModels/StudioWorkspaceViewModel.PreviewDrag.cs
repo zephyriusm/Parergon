@@ -282,7 +282,8 @@ public sealed partial class StudioWorkspaceViewModel
             }
         }
 
-        var (outer, inner) = (box.Bounds, box.ContentBounds);
+        var outer = box.BorderWidth > 0 ? box.Bounds.Inset(DuInsets.Uniform(box.BorderWidth)) : box.Bounds;
+        var inner = box.ContentBounds;
         handles.Add(new(StudioHandleKind.PaddingLeft,
             new DuRect(outer.X, outer.Y, Math.Max(inner.X - outer.X, 0), outer.Height)));
         handles.Add(new(StudioHandleKind.PaddingRight,

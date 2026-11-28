@@ -215,6 +215,18 @@ public sealed record LayoutContainer(string Id) : LayoutNode(Id)
         init;
     } = DuInsets.Zero;
 
+    /// <summary>容器内描边宽度（du），与 Padding 一并计入容器内容内缩占位。</summary>
+    public double BorderWidth
+    {
+        get;
+        init;
+    }
+
+    internal DuInsets ContentInset => BorderWidth > 0
+        ? new DuInsets(Padding.Left + BorderWidth, Padding.Top + BorderWidth,
+            Padding.Right + BorderWidth, Padding.Bottom + BorderWidth)
+        : Padding;
+
     public LayoutAlignment MainAlignment
     {
         get;
@@ -335,8 +347,41 @@ public sealed record LayoutBox(
         init;
     } = true;
 
+    public double BorderWidth
+    {
+        get;
+        init;
+    }
+
     public DuRect VisibleBounds => Bounds.Intersect(Clip);
     public bool   HasArea       => Participates && VisibleBounds.HasArea;
+
+    /// <summary>
+    /// 解析带线框容器的实际外框绘制边界：以内容区（扣除 BorderWidth）受父容器 Clip 裁剪后的范围作为框线内沿下限，
+    /// 向外增厚 BorderWidth 并钳位在当前信息栏/画布物理边界 <paramref name="placementClip"/> 内，
+    /// 保持内容 Clip 策略不变的同时避免线框被父容器裁切消失。
+    /// </summary>
+    public DuRect ResolveBorderOuterBounds(DuRect placementClip)
+    {
+        if (BorderWidth <= 0 || !Bounds.HasArea || !Clip.HasArea || !placementClip.HasArea)
+        {
+            return VisibleBounds.Intersect(placementClip);
+        }
+
+        var inner        = Bounds.Inset(DuInsets.Uniform(BorderWidth));
+        var clippedInner = inner.Intersect(Clip);
+        if (!clippedInner.HasArea)
+        {
+            return VisibleBounds.Intersect(placementClip);
+        }
+
+        var expanded = new DuRect(
+            clippedInner.X - BorderWidth,
+            clippedInner.Y - BorderWidth,
+            clippedInner.Width + 2 * BorderWidth,
+            clippedInner.Height + 2 * BorderWidth);
+        return expanded.Intersect(placementClip);
+    }
 }
 
 internal sealed record MeasuredLayoutNode(

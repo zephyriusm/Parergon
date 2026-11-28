@@ -606,6 +606,53 @@ public sealed class ContainerLayoutEngineTests
         Assert.Equal((5d, 5d, 24d), (vSep.Width, vSep.Height, vSep.Y));
     }
 
+    [Fact]
+    public void Container_border_width_adds_to_outer_occupancy_and_clips_children_inside_the_stroke()
+    {
+        var bordered = new LayoutContainer("bordered")
+        {
+            BorderWidth    = 2,
+            Padding        = new DuInsets(4, 3, 4, 3),
+            Overflow       = LayoutOverflow.Clip,
+            CrossAlignment = LayoutAlignment.Start,
+            Children       = [Slot("inner", width: LayoutAxisSize.Fixed(20), height: LayoutAxisSize.Fixed(10))],
+        };
+        var measurement = _engine.Measure(bordered, Intrinsic(), Natural(20, 10));
+        // 宽 = 20 + (4 + 2) * 2 = 32；高 = 10 + (3 + 2) * 2 = 20
+        Assert.Equal(new DuSize(32, 20), measurement.DesiredSize);
+
+        var arranged = _engine.Arrange(measurement, new DuRect(10, 20, 32, 20), new DuRect(0, 0, 100, 100));
+        Assert.Equal(2, arranged.BorderWidth);
+        // 容器自身 Clip 保留完整外框（自身边框不被自己裁切），内容区从 Padding + BorderWidth 开始。
+        Assert.Equal(new DuRect(10, 20, 32, 20), arranged.Clip);
+        Assert.Equal(new DuRect(16, 25, 20, 10), arranged.ContentBounds);
+        var child = Assert.Single(arranged.Children);
+        Assert.Equal(new DuRect(16, 25, 20, 10), child.Bounds);
+        // 子节点的 Clip 位于线框内沿之内（[12, 22, 28, 16]），避免溢出子元素覆盖容器线框。
+        Assert.Equal(new DuRect(12, 22, 28, 16), child.Clip);
+
+        // 当父容器 Clip 更窄、而物理信息栏边界更宽时，ResolveBorderOuterBounds 从内框裁剪区向外增厚 BorderWidth，
+        // 并在物理边界处钳位，保证四边完整闭合不被裁断。
+        var placementClip = new DuRect(0, 0, 100, 100);
+        var clippedBox = new LayoutBox(
+            "clipped-border",
+            Bounds: new DuRect(10, 6, 40, 68),
+            ContentBounds: new DuRect(12, 8, 36, 64),
+            Clip: new DuRect(10, 12, 40, 56),
+            Children: [],
+            Separators: [])
+        {
+            BorderWidth = 2,
+        };
+        var expanded = clippedBox.ResolveBorderOuterBounds(placementClip);
+        Assert.Equal(new DuRect(10, 10, 40, 60), expanded);
+
+        // 极端 inset = 0 贴边场景下，框线外扩仍安全钳位在 placementClip 内。
+        var tightClip     = new DuRect(10, 12, 40, 56);
+        var clampedBounds = clippedBox.ResolveBorderOuterBounds(tightClip);
+        Assert.Equal(tightClip, clampedBounds);
+    }
+
     private static LayoutContainer Stack(params LayoutChildSlot[] children) => new("root")
     {
         Direction = LayoutStackDirection.Horizontal, CrossAlignment = LayoutAlignment.Start, Children = children,
