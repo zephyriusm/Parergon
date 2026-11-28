@@ -7,9 +7,9 @@
     <!-- 整体布局属性面板：四边配置、画布背景/模糊度/照片圆角、叠加信息栏、文本缺失策略与多比例溢出检查。 -->
     <StackPanel x:Name="StudioCanvasPanel" Spacing="12">
         <StackPanel x:Name="StudioLayoutPanel" Spacing="12" DataContext="{Binding LayoutPanel}" x:DataType="vm:StudioLayoutPanelViewModel">
-            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_LayoutHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+            <TextBlock Margin="6,0" Classes="panel-subtitle" Text="{DynamicResource Studio_LayoutHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
             <!-- 四边示意图：点击各边即可在下方切换无 / 边框 / 信息栏并调整参数。 -->
-            <Grid x:Name="StudioLayoutDiagram" ColumnDefinitions="64,*,64" RowDefinitions="Auto,92,Auto" ColumnSpacing="4" RowSpacing="4">
+            <Grid x:Name="StudioLayoutDiagram" Margin="6,0" ColumnDefinitions="64,*,64" RowDefinitions="Auto,92,Auto" ColumnSpacing="4" RowSpacing="4">
                 <Button x:Name="StudioLayoutEdgeTop" Classes="layout-edge" Classes.selected="{Binding TopEdge.IsSelected}" Classes.bar="{Binding TopEdge.IsInfoBar}"
                         Command="{Binding TopEdge.SelectCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Grid.ColumnSpan="3" MinHeight="40">
                     <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -42,8 +42,8 @@
                     </StackPanel>
                 </Button>
             </Grid>
-            <TextBlock Classes="inspector-group-title" Text="{Binding SelectedSideTitle}" HorizontalAlignment="Left" />
-            <Border x:Name="StudioEdgeKind" Classes="segment-track" HorizontalAlignment="Stretch">
+            <TextBlock Margin="6,0" Classes="inspector-group-title" Text="{Binding SelectedSideTitle}" HorizontalAlignment="Left" />
+            <Border x:Name="StudioEdgeKind" Margin="6,0" Classes="segment-track" HorizontalAlignment="Stretch">
                 <UniformGrid Columns="3">
                     <RadioButton x:Name="StudioEdgeNone" GroupName="StudioEdgeKind" Classes="inspector-segment" Content="{DynamicResource Studio_EdgeNone}"
                                  IsChecked="{Binding IsNone, Mode=OneWay}" Command="{Binding SetNoneCommand}" />
@@ -54,7 +54,7 @@
                 </UniformGrid>
             </Border>
             <!-- 边框配置：统一 72px 标签列与右侧控件撑满对齐，尾部联动开关同步四边。 -->
-            <StackPanel x:Name="StudioEdgeBorderGroup" Spacing="8" IsVisible="{Binding IsBorder}">
+            <StackPanel x:Name="StudioEdgeBorderGroup" Margin="6,0" Spacing="8" IsVisible="{Binding IsBorder}">
                 <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
                     <TextBlock Text="{DynamicResource Studio_BarThickness}" VerticalAlignment="Center" />
                     <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
@@ -79,7 +79,7 @@
                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_ValueInTemplateFile}" IsVisible="{Binding IsBorderThicknessCustom}" TextWrapping="Wrap" HorizontalAlignment="Left" />
             </StackPanel>
             <!-- 信息栏边配置：统一 72px 标签列；厚度采用 SizeModeEditor + 随内容扩展行，留白采用成对前置图标 UnitNumberField。 -->
-            <StackPanel x:Name="StudioEdgeBarGroup" Spacing="8" IsVisible="{Binding IsInfoBar}">
+            <StackPanel x:Name="StudioEdgeBarGroup" Margin="6,0" Spacing="8" IsVisible="{Binding IsInfoBar}">
                 <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
                     <TextBlock Text="{DynamicResource Studio_BarThickness}" VerticalAlignment="Center" />
                     <views:SizeModeEditor x:Name="StudioEdgeBarThicknessInput" Grid.Column="1"
@@ -166,8 +166,9 @@
                 </StackPanel>
             </StackPanel>
             <!-- 画布属性：采用标准 72px 单列标签，背景分段与同位 32px 参数行。 -->
-            <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupCanvas}" HorizontalAlignment="Left" />
-            <Grid x:Name="StudioCanvasSettingsGrid" ColumnDefinitions="72,*" RowDefinitions="Auto,32,Auto" ColumnSpacing="8" RowSpacing="8">
+            <Border Classes="inspector-section-divider" Margin="6,2,6,0" />
+            <TextBlock Margin="6,0" Classes="inspector-group-title" Text="{DynamicResource Studio_GroupCanvas}" HorizontalAlignment="Left" />
+            <Grid x:Name="StudioCanvasSettingsGrid" Margin="6,0" ColumnDefinitions="72,*" RowDefinitions="Auto,32,Auto" ColumnSpacing="8" RowSpacing="8">
                 <TextBlock Text="{DynamicResource Studio_PanelBackground}" VerticalAlignment="Center" />
                 <Border x:Name="StudioCanvasBackgroundMode" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Stretch">
                     <UniformGrid Rows="1">
@@ -216,15 +217,16 @@
                                        AutomationProperties.Name="{DynamicResource StudioProp_PhotoCornerRadius}" />
             </Grid>
             <!-- 叠加信息栏：按绘制顺序排列，浮层表单使用 52px 窄标签列宽。 -->
-            <Grid ColumnDefinitions="*,Auto">
+            <Border Classes="inspector-section-divider" Margin="6,2,6,0" />
+            <Grid Margin="6,0,0,0" ColumnDefinitions="*,Auto">
                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupOverlays}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                <Button x:Name="StudioAddOverlayButton" Grid.Column="1" Classes="ghost" Command="{Binding AddOverlayCommand}" ToolTip.Tip="{DynamicResource Studio_AddOverlay}"
+                <Button x:Name="StudioAddOverlayButton" Grid.Column="1" Classes="ghost inspector-icon-action" Command="{Binding AddOverlayCommand}" ToolTip.Tip="{DynamicResource Studio_AddOverlay}"
                         AutomationProperties.Name="{DynamicResource Studio_AddOverlay}">
                     <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Plus}" />
                 </Button>
             </Grid>
-            <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_NoOverlays}" IsVisible="{Binding !HasOverlays}" HorizontalAlignment="Left" />
-            <ItemsControl x:Name="StudioOverlayList" ItemsSource="{Binding Overlays}">
+            <TextBlock Margin="6,0" Classes="panel-subtitle" Text="{DynamicResource Studio_NoOverlays}" IsVisible="{Binding !HasOverlays}" HorizontalAlignment="Left" />
+            <ItemsControl x:Name="StudioOverlayList" Margin="6,0" ItemsSource="{Binding Overlays}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:StudioLayoutOverlay">
                         <Button Classes="layout-overlay" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,4">
@@ -302,8 +304,9 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <!-- 文本显示策略：标准 72px 单列标签宽。 -->
-            <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextDisplay}" HorizontalAlignment="Left" />
-            <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+            <Border Classes="inspector-section-divider" Margin="6,2,6,0" />
+            <TextBlock Margin="6,0" Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextDisplay}" HorizontalAlignment="Left" />
+            <Grid Margin="6,0" ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
                 <TextBlock Text="{DynamicResource Studio_MissingLabel}" VerticalAlignment="Center" />
                 <Border Grid.Column="1" x:Name="StudioMissingInput" Classes="segment-track" HorizontalAlignment="Stretch">
                     <UniformGrid Columns="3">
@@ -322,19 +325,20 @@
                 <TextBlock Grid.Row="3" Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_ModelSymbolsHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
             </Grid>
         </StackPanel>
-        <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_OverflowCheck}" HorizontalAlignment="Left" />
-        <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_OverflowHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-        <Button x:Name="StudioCheckOverflowButton" Content="{DynamicResource Studio_OverflowRun}" Command="{Binding CheckOverflowCommand}"
+        <Border Classes="inspector-section-divider" Margin="6,2,6,0" />
+        <TextBlock Margin="6,0" Classes="inspector-group-title" Text="{DynamicResource Studio_OverflowCheck}" HorizontalAlignment="Left" />
+        <TextBlock Margin="6,0" Classes="panel-subtitle" Text="{DynamicResource Studio_OverflowHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+        <Button x:Name="StudioCheckOverflowButton" Margin="6,0" Content="{DynamicResource Studio_OverflowRun}" Command="{Binding CheckOverflowCommand}"
                 IsVisible="{Binding CanCheckOverflow}" HorizontalAlignment="Left" />
-        <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsCheckingOverflow}" />
-        <TextBlock Text="{Binding OverflowSummary}" TextWrapping="Wrap" HorizontalAlignment="Left" />
-        <Grid IsVisible="{Binding HasOverflowRows}" ColumnDefinitions="*,44,44,44,44">
+        <ProgressBar Margin="6,0" IsIndeterminate="True" Height="3" IsVisible="{Binding IsCheckingOverflow}" />
+        <TextBlock Margin="6,0" Text="{Binding OverflowSummary}" TextWrapping="Wrap" HorizontalAlignment="Left" />
+        <Grid Margin="6,0" IsVisible="{Binding HasOverflowRows}" ColumnDefinitions="*,44,44,44,44">
             <TextBlock Grid.Column="1" Text="{Binding OverflowRatios[0]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
             <TextBlock Grid.Column="2" Text="{Binding OverflowRatios[1]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
             <TextBlock Grid.Column="3" Text="{Binding OverflowRatios[2]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
             <TextBlock Grid.Column="4" Text="{Binding OverflowRatios[3]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
         </Grid>
-        <ItemsControl x:Name="StudioOverflowRows" ItemsSource="{Binding OverflowRows}">
+        <ItemsControl x:Name="StudioOverflowRows" Margin="6,0" ItemsSource="{Binding OverflowRows}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:StudioOverflowRow">
                     <Grid ColumnDefinitions="*,Auto" Margin="0,2">

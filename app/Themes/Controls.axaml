@@ -199,6 +199,51 @@
                 </ControlTemplate>
             </Setter>
         </ControlTheme>
+
+        <!-- 卡片内嵌手风琴：顶部分割线与 12px 内边距齐平，圆角热区保持零负边距 -->
+        <ControlTheme x:Key="Theme.CardBlockExpander" TargetType="Expander">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel>
+                            <Border x:Name="PART_TopDivider"
+                                    Height="1"
+                                    Margin="0,0,0,6"
+                                    Background="{DynamicResource Brush.Divider}" />
+                            <ToggleButton x:Name="ExpanderHeader"
+                                          Theme="{StaticResource Theme.ImageDataGroupExpanderHeader}"
+                                          Margin="0,0,0,4"
+                                          Padding="6,0"
+                                          CornerRadius="{DynamicResource Radius.Control}"
+                                          IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"
+                                          Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                            <Border x:Name="ExpanderContent"
+                                    IsVisible="{TemplateBinding IsExpanded}"
+                                    Padding="0,4,0,0"
+                                    Background="Transparent"
+                                    BorderThickness="0">
+                                <ContentPresenter x:Name="PART_ContentPresenter"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
     </Styles.Resources>
 
     <Style Selector="Window">
@@ -719,6 +764,28 @@
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- 侧边栏通用分割线与 6px 光学出血图标按钮（28px 热区配 16px 图标，水平内边距恰为 6px） -->
+    <Style Selector="Border.inspector-section-divider">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+
+    <Style Selector="Button.inspector-icon-action">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.inspector-icon-action:pointerover PathIcon,
+                     Button.inspector-icon-action:pressed PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
     </Style>
 
     <!-- 紧凑输入壳体：28px 高、全站统一 6px 圆角、低一级背景 + 1px 细描边 -->

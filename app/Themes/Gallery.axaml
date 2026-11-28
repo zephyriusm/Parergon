@@ -448,7 +448,7 @@
     <Style Selector="Border.gallery-object-card">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Margin" Value="0,0,0,10" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Panel}" />
     </Style>
@@ -461,6 +461,7 @@
         <Setter Property="Height" Value="24" />
         <Setter Property="MinHeight" Value="24" />
         <Setter Property="Padding" Value="6,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
@@ -501,6 +502,7 @@
         <Setter Property="Height" Value="24" />
         <Setter Property="MinHeight" Value="24" />
         <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
     <Style Selector="Button.gallery-swap-logos">
@@ -543,7 +545,7 @@
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
-        <Setter Property="Margin" Value="2,4,0,0" />
+        <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
 
     <!-- Logo picker: one trigger showing the current logo, and a tile grid like the color palette. -->
@@ -562,7 +564,7 @@
     <Style Selector="Border.gallery-logo-swatch">
         <Setter Property="Width" Value="60" />
         <Setter Property="Height" Value="28" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
     </Style>
     <Style Selector="views|LogoThumbnail.gallery-logo-image">
@@ -593,7 +595,7 @@
     <Style Selector="Border.gallery-logo-panel">
         <Setter Property="Width" Value="264" />
         <Setter Property="Padding" Value="8" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -605,7 +607,7 @@
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Margin" Value="2" />
         <Setter Property="Padding" Value="4,6" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="2" />
@@ -653,14 +655,14 @@
     <Style Selector="Border.gallery-chip-box">
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="Padding" Value="4,4,1,4" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
     </Style>
     <Style Selector="Border.gallery-chip">
         <Setter Property="Height" Value="26" />
         <Setter Property="Padding" Value="8,0,2,0" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -715,7 +717,7 @@
     <Style Selector="Border.gallery-chip-panel">
         <Setter Property="Width" Value="280" />
         <Setter Property="Padding" Value="4" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
     </Style>
     <Style Selector="Button.gallery-chip-option">
@@ -742,7 +744,34 @@
     <Style Selector="Expander.gallery-object-expander /template/ ToggleButton#ExpanderHeader">
         <Setter Property="MinHeight" Value="56" />
         <Setter Property="Padding" Value="12,10" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Expander.gallery-block-expander">
+        <Setter Property="Theme" Value="{StaticResource Theme.CardBlockExpander}" />
+    </Style>
+    <Style Selector="Expander.gallery-block-expander /template/ ToggleButton#ExpanderHeader">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Label}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Expander.gallery-block-expander /template/ ToggleButton#ExpanderHeader:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Expander.gallery-block-expander /template/ ToggleButton#ExpanderHeader:pressed">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
+    </Style>
+    <Style Selector="Expander.gallery-block-expander /template/ ToggleButton#ExpanderHeader:checked /template/ PathIcon#PART_ExpandChevron">
+        <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    </Style>
+    <Style Selector="Expander.gallery-block-expander /template/ ToggleButton#ExpanderHeader:pointerover /template/ PathIcon#PART_ExpandChevron">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
     </Style>
     <Style Selector="Expander.gallery-object-expander /template/ PathIcon#PART_PathIcon">
         <Setter Property="Width" Value="16" />

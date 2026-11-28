@@ -7,21 +7,22 @@
     <!-- 选中对象属性面板：单列统一 72px 标签宽，双列区块采用上小标题 + *,* 均分；无“更多”抽屉，按需显示底框样式。 -->
     <StackPanel Spacing="14">
         <!-- 对象名称（卡片标题）：启用切换在检查器标题栏右侧眼睛按钮；Gallery 卡片开关紧跟其下。 -->
-        <StackPanel DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8">
-            <TextBlock Text="{DynamicResource Studio_ObjectName}" IsVisible="{Binding IsNotCard}" />
-            <TextBlock Text="{DynamicResource Studio_CardTitle}" IsVisible="{Binding IsCard}" />
+        <StackPanel Margin="6,0" DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8">
+            <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_ObjectName}" IsVisible="{Binding IsNotCard}" />
+            <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_CardTitle}" IsVisible="{Binding IsCard}" />
             <TextBox x:Name="StudioNodeNameInput" Text="{Binding DisplayName, Mode=TwoWay}"
                      PlaceholderText="{DynamicResource Studio_ObjectNameHint}" />
             <TextBlock Classes="panel-subtitle" TextWrapping="Wrap" Text="{DynamicResource Studio_CardTitleHint}"
                        IsVisible="{Binding IsCard}" HorizontalAlignment="Left" />
         </StackPanel>
-        <StackPanel Spacing="4" IsVisible="{Binding CanToggleCard}">
+        <StackPanel Margin="6,0" Spacing="4" IsVisible="{Binding CanToggleCard}">
             <CheckBox x:Name="StudioCardSwitch" Content="{DynamicResource Studio_CardSwitch}" IsChecked="{Binding IsSelectedCard, Mode=TwoWay}" />
             <TextBlock x:Name="StudioCardSwitchHintText" Classes="panel-subtitle" Text="{Binding CardSwitchHint}"
                        TextWrapping="Wrap" HorizontalAlignment="Left" />
         </StackPanel>
         <!-- 信息条根：背景设置与整体布局跳转摘要（标准 72px 标签列） -->
-        <StackPanel x:Name="StudioInfoBarGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsInfoBarRoot, FallbackValue=False}">
+        <StackPanel x:Name="StudioInfoBarGroup" Margin="6,0" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsInfoBarRoot, FallbackValue=False}">
+            <Border Classes="inspector-section-divider" />
             <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupInfoBar}" HorizontalAlignment="Left" />
             <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
                 <TextBlock Text="{DynamicResource Studio_PanelBackground}" VerticalAlignment="Center" />
@@ -32,7 +33,7 @@
                                        EmptyColor="#FFFFFFFF"
                                        ModeAutomationName="{DynamicResource Studio_PanelBackground}" />
             </Grid>
-            <Border Classes="studio-summary" Padding="8,6" CornerRadius="6" Background="{DynamicResource Brush.Background.Muted}">
+            <Border Classes="studio-summary" Padding="8,6" CornerRadius="{DynamicResource Radius.Control}" Background="{DynamicResource Brush.Background.Muted}">
                 <StackPanel Spacing="6">
                     <TextBlock x:Name="StudioInfoBarSizeSummary" Text="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).InfoBarSizeSummary}"
                                TextWrapping="Wrap" Classes="panel-subtitle" HorizontalAlignment="Left" />
@@ -42,12 +43,13 @@
             </Border>
         </StackPanel>
         <!-- 文本内容词条 -->
-        <StackPanel Spacing="8" IsVisible="{Binding HasContentGroup}">
+        <StackPanel Margin="6,0" Spacing="8" IsVisible="{Binding HasContentGroup}">
+            <Border Classes="inspector-section-divider" />
             <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupContent}" HorizontalAlignment="Left" />
             <views:GalleryFieldEditorView x:Name="StudioContentChips" DataContext="{Binding ContentEditor}" />
         </StackPanel>
         <!-- 对象自身参数：文本标签（上提直达）、Logo、Spacer 单轴与线条，统一 72px 单列标签宽 -->
-        <StackPanel x:Name="StudioObjectPanel" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
+        <StackPanel x:Name="StudioObjectPanel" Margin="6,0" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
                     IsVisible="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).HasSelectedNode}">
             <StackPanel x:Name="StudioLabelGroup" Spacing="8" IsVisible="{Binding IsText}" ToolTip.Tip="{DynamicResource Studio_PanelLabelHint}">
                 <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
@@ -95,7 +97,8 @@
             </StackPanel>
         </StackPanel>
         <!-- 文字样式：双列 *,* 均分、小标题在上（方案 4A 取消继承提示与右键重置菜单） -->
-        <StackPanel Spacing="8" IsVisible="{Binding HasTextStyle}">
+        <StackPanel Margin="6,0" Spacing="8" IsVisible="{Binding HasTextStyle}">
+            <Border Classes="inspector-section-divider" />
             <StackPanel x:Name="StudioTextStyleGroup" Spacing="8" DataContext="{Binding TextStyleEditor}" x:DataType="vm:StudioTextStyleEditorViewModel">
                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextStyle}" HorizontalAlignment="Left" />
                 <ComboBox x:Name="StudioStyleFamily" ItemsSource="{Binding FamilyOptions}" SelectedItem="{Binding Family, Mode=TwoWay}"
@@ -152,7 +155,8 @@
             </StackPanel>
         </StackPanel>
         <!-- 堆叠排列：双列 *,* 均分、小标题在上（含主轴两端分布按钮） -->
-        <StackPanel x:Name="StudioArrangementGroup" DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8" IsVisible="{Binding IsStack, FallbackValue=False}">
+        <StackPanel x:Name="StudioArrangementGroup" Margin="6,0" DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="8" IsVisible="{Binding IsStack, FallbackValue=False}">
+            <Border Classes="inspector-section-divider" />
             <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupArrangement}" HorizontalAlignment="Left" />
             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8">
                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldDirection}" HorizontalAlignment="Left" Margin="0,0,0,4" />
@@ -269,7 +273,7 @@
             </Grid>
         </StackPanel>
         <!-- 分隔符：统一 72px 标签宽 + 图标分段切换，仅当容器有至少 2 个成员或已配置分隔符时显示。 -->
-        <StackPanel x:Name="StudioSeparatorGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
+        <StackPanel x:Name="StudioSeparatorGroup" Margin="6,0" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
                     IsVisible="{Binding CanShowSeparator, FallbackValue=False}">
             <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
                 <TextBlock Text="{DynamicResource Studio_GroupSeparator}" VerticalAlignment="Center" />
@@ -348,26 +352,26 @@
                 <TextBox x:Name="StudioSeparatorTextInput" Grid.Column="1" Text="{Binding SeparatorText, Mode=TwoWay}" />
             </Grid>
         </StackPanel>
-        <TextBlock x:Name="StudioDirectionHint" Classes="panel-subtitle" Text="{Binding DirectionHint}" IsVisible="{Binding HasDirectionHint}"
+        <TextBlock x:Name="StudioDirectionHint" Margin="6,0" Classes="panel-subtitle" Text="{Binding DirectionHint}" IsVisible="{Binding HasDirectionHint}"
                    TextWrapping="Wrap" HorizontalAlignment="Left" />
         <!-- 非根容器按需底框样式：平时折叠为单一标题行 [+]，点击展开或已有样式时自动展开并提供 [−] 一键清除。 -->
         <StackPanel x:Name="StudioBoxStyleGroup" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
                     IsVisible="{Binding CanShowBoxStyle, FallbackValue=False}">
-            <Border Height="1" Background="{DynamicResource Brush.Divider}" Margin="0,2,0,0" />
-            <Grid ColumnDefinitions="*,Auto">
+            <Border Classes="inspector-section-divider" Margin="6,2,6,0" />
+            <Grid Margin="6,0,0,0" ColumnDefinitions="*,Auto">
                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupBoxStyle}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                <Button x:Name="StudioAddBoxStyleButton" Grid.Column="1" Classes="ghost" Command="{Binding AddBoxStyleCommand}"
+                <Button x:Name="StudioAddBoxStyleButton" Grid.Column="1" Classes="ghost inspector-icon-action" Command="{Binding AddBoxStyleCommand}"
                         IsVisible="{Binding !IsBoxStyleExpanded}"
                         ToolTip.Tip="{DynamicResource Studio_AddBoxStyle}" AutomationProperties.Name="{DynamicResource Studio_AddBoxStyle}">
                     <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Plus}" />
                 </Button>
-                <Button x:Name="StudioRemoveBoxStyleButton" Grid.Column="1" Classes="ghost" Command="{Binding RemoveBoxStyleCommand}"
+                <Button x:Name="StudioRemoveBoxStyleButton" Grid.Column="1" Classes="ghost inspector-icon-action" Command="{Binding RemoveBoxStyleCommand}"
                         IsVisible="{Binding IsBoxStyleExpanded}"
                         ToolTip.Tip="{DynamicResource Studio_RemoveBoxStyle}" AutomationProperties.Name="{DynamicResource Studio_RemoveBoxStyle}">
                     <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Minus}" />
                 </Button>
             </Grid>
-            <StackPanel x:Name="StudioBoxStyleContent" Spacing="8" IsVisible="{Binding IsBoxStyleExpanded}">
+            <StackPanel x:Name="StudioBoxStyleContent" Margin="6,0" Spacing="8" IsVisible="{Binding IsBoxStyleExpanded}">
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBackground}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                     <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBorder}" HorizontalAlignment="Left" Margin="0,0,0,4" />

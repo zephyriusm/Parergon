@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -963,6 +964,30 @@ public sealed class StudioInteractionViewTests
                 var detailsGrid = Assert.IsType<Grid>(detailsExpander.Content);
                 Assert.Equal(new GridLength(72), detailsGrid.ColumnDefinitions[0].Width);
 
+                // Studio 检查器正向双轨对齐：TemplateDetails 手风琴零负边距、6px 圆角热区、50%,50% 折叠箭头且左右溢出主轴 6px
+                var detailsHeader = detailsExpander.GetVisualDescendants().OfType<ToggleButton>()
+                    .First(toggle => toggle.Name == "ExpanderHeader");
+                var detailsSurface = detailsHeader.GetVisualDescendants().OfType<Border>()
+                    .First(border => border.Name == "PART_HeaderSurface");
+                var detailsDivider = detailsExpander.GetVisualDescendants().OfType<Border>()
+                    .First(border => border.Name == "PART_TopDivider");
+                var detailsChevron = detailsHeader.GetVisualDescendants().OfType<PathIcon>()
+                    .First(icon => icon.Name == "PART_ExpandChevron");
+                Assert.Equal(0.0, detailsHeader.Margin.Left, 0.1);
+                Assert.Equal(0.0, detailsHeader.Margin.Right, 0.1);
+                Assert.True(detailsHeader.CornerRadius.TopLeft >= 6.0);
+                Assert.Equal(HorizontalAlignment.Stretch, detailsHeader.HorizontalContentAlignment);
+                Assert.Equal(RelativePoint.Center, detailsChevron.RenderTransformOrigin);
+                var templateNameInput = view.FindStudioControl<TextBox>("StudioTemplateNameInput")!;
+                Assert.Equal(6.0,
+                    detailsDivider.TranslatePoint(default, canvasInspector)!.Value.X -
+                    detailsSurface.TranslatePoint(default, canvasInspector)!.Value.X,
+                    1.0);
+                Assert.Equal(6.0,
+                    detailsSurface.TranslatePoint(new Point(detailsSurface.Bounds.Width, 0), canvasInspector)!.Value.X -
+                    templateNameInput.TranslatePoint(new Point(templateNameInput.Bounds.Width, 0), canvasInspector)!.Value.X,
+                    1.0);
+
                 studio.LayoutPanel!.BottomEdge.SelectCommand.Execute(null);
                 await DrainAsync(window, view);
                 Assert.True(studio.LayoutPanel.IsInfoBar);
@@ -989,9 +1014,21 @@ public sealed class StudioInteractionViewTests
                 studio.UndoCommand.Execute(null);
                 await DrainAsync(window, view);
 
-                // 信息条根与 Logo / Spacer / 线条：统一 72px 单列标签宽
+                // 信息条根与 Logo / Spacer / 线条：统一 72px 单列标签宽，检查器标题与启用开关遵循正向双轨
                 studio.SelectedNode = studio.RootNodes[0];
                 await DrainAsync(window, view);
+                var inspectorTitle = view.FindStudioControl<TextBlock>("StudioInspectorTitle")!;
+                var enabledToggle  = view.FindStudioControl<ToggleButton>("StudioNodeEnabledToggle")!;
+                var nodeNameInput  = view.FindStudioControl<TextBox>("StudioNodeNameInput")!;
+                Assert.Equal(0.0, enabledToggle.Margin.Right, 0.1);
+                Assert.Equal(
+                    nodeNameInput.TranslatePoint(default, view)!.Value.X,
+                    inspectorTitle.TranslatePoint(default, view)!.Value.X,
+                    1.0);
+                Assert.Equal(6.0,
+                    enabledToggle.TranslatePoint(new Point(enabledToggle.Bounds.Width, 0), view)!.Value.X -
+                    nodeNameInput.TranslatePoint(new Point(nodeNameInput.Bounds.Width, 0), view)!.Value.X,
+                    1.0);
                 var infoBarGrid = view.FindStudioControl<StackPanel>("StudioInfoBarGroup")!.Children.OfType<Grid>().First();
                 Assert.Equal(new GridLength(72), infoBarGrid.ColumnDefinitions[0].Width);
 

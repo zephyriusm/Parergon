@@ -253,8 +253,8 @@
                         <TabControl x:Name="StudioInspectorTabs" Classes="studio-inspector-tabs" SelectedIndex="{Binding SelectedInspectorTabIndex, Mode=TwoWay}">
                             <TabItem Header="{DynamicResource Studio_Properties}">
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                    <StackPanel Margin="16" Spacing="10">
-                                        <Border x:Name="StudioDirectionSuggestion" Classes="studio-card-section" IsVisible="{Binding HasDirectionSuggestion}">
+                                    <StackPanel Margin="6,12,6,14" Spacing="12">
+                                        <Border x:Name="StudioDirectionSuggestion" Margin="6,0" Classes="studio-card-section" IsVisible="{Binding HasDirectionSuggestion}">
                                             <StackPanel Spacing="8">
                                                 <TextBlock Text="{Binding DirectionSuggestionText}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
@@ -265,7 +265,7 @@
                                                 </Grid>
                                             </StackPanel>
                                         </Border>
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasInspectorTitle}">
+                                        <Grid Margin="6,0,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasInspectorTitle}">
                                             <TextBlock x:Name="StudioInspectorTitle" Text="{Binding InspectorTitle}" FontSize="15" FontWeight="SemiBold"
                                                        TextWrapping="Wrap" HorizontalAlignment="Left" VerticalAlignment="Center" />
                                             <ToggleButton x:Name="StudioNodeEnabledToggle" Grid.Column="1" Classes="studio-visibility-toggle"
@@ -292,7 +292,7 @@
                                                     <Binding Path="$self.IsExpanded" />
                                                 </MultiBinding>
                                             </Expander.IsVisible>
-                                            <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                                            <Grid Margin="6,0" ColumnDefinitions="72,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
                                                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_TemplateName}" VerticalAlignment="Center" HorizontalAlignment="Left" />
                                                 <TextBox x:Name="StudioTemplateNameInput" Grid.Column="1" Text="{Binding MetadataName, Mode=TwoWay}" />
                                                 <TextBlock Grid.Row="1" Classes="panel-subtitle" Text="{DynamicResource Studio_TemplateTags}" VerticalAlignment="Center" HorizontalAlignment="Left" />

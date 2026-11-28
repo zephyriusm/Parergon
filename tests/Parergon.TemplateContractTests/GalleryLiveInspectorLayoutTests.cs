@@ -284,6 +284,24 @@ public sealed class GalleryLiveInspectorLayoutTests
     private static void AssertCardsFit(GalleryView view)
     {
         var tabs = view.FindControl<TabControl>("GalleryInspectorTabs")!;
+        var templateTitle = view.GetVisualDescendants().OfType<TextBlock>()
+            .FirstOrDefault(text => text.Classes.Contains("gallery-template-title"));
+        var moreButton = view.GetVisualDescendants().OfType<Button>()
+            .FirstOrDefault(button => button.Name == "GalleryTemplateMoreButton");
+        var firstCard = view.GetVisualDescendants().OfType<GalleryObjectCardView>().FirstOrDefault();
+        if (templateTitle is not null && moreButton is { IsVisible: true } && firstCard is not null)
+        {
+            Assert.Equal(0.0, moreButton.Margin.Right, 0.1);
+            Assert.Equal(
+                firstCard.TranslatePoint(default, tabs)!.Value.X,
+                templateTitle.TranslatePoint(default, tabs)!.Value.X,
+                1.0);
+            Assert.Equal(6.0,
+                moreButton.TranslatePoint(new Point(moreButton.Bounds.Width, 0), tabs)!.Value.X -
+                firstCard.TranslatePoint(new Point(firstCard.Bounds.Width, 0), tabs)!.Value.X,
+                1.0);
+        }
+
         foreach (var card in view.GetVisualDescendants().OfType<GalleryObjectCardView>())
         {
             var left = card.TranslatePoint(default, tabs)!.Value.X;
@@ -292,6 +310,8 @@ public sealed class GalleryLiveInspectorLayoutTests
             var header = Assert.Single(expander.GetVisualDescendants().OfType<ToggleButton>(), button =>
                 button.Name == "ExpanderHeader" &&
                 ReferenceEquals(button.GetVisualAncestors().OfType<Expander>().First(), expander));
+            Assert.True(header.CornerRadius.TopLeft >= 6.0,
+                $"Expected >= 6px card header CornerRadius, got {header.CornerRadius}.");
             var arrow = Assert.Single(header.GetVisualDescendants().OfType<PathIcon>(),
                 icon => icon.Name == "PART_PathIcon");
             var name = card.FindControl<TextBlock>("GalleryObjectName")!;

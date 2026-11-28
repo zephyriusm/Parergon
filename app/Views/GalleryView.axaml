@@ -311,7 +311,7 @@
                     <TabControl x:Name="GalleryInspectorTabs" SelectedIndex="{Binding SelectedInspectorTabIndex, Mode=TwoWay}" Classes="gallery-inspector-tabs">
                         <TabItem Header="{DynamicResource Gallery_EffectAdjustments}">
                             <ScrollViewer x:Name="GalleryEffectsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                <views:GalleryInspectorView x:Name="GalleryInspector" Margin="12" DataContext="{Binding}" />
+                                <views:GalleryInspectorView x:Name="GalleryInspector" Margin="6,12,6,14" DataContext="{Binding}" />
                             </ScrollViewer>
                         </TabItem>
                         <TabItem Header="{DynamicResource Gallery_PhotoInformation}">

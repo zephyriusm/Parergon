@@ -8,11 +8,11 @@
         </DataTemplate>
     </UserControl.DataTemplates>
     <StackPanel Spacing="12">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Grid Margin="6,0,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBlock Classes="gallery-template-title" Text="{Binding ActiveTemplateName}" TextWrapping="Wrap" VerticalAlignment="Center" />
-            <Button x:Name="GalleryTemplateMoreButton" Grid.Column="1" Classes="ghost toolbar-icon" IsVisible="{Binding HasInstance}"
+            <Button x:Name="GalleryTemplateMoreButton" Grid.Column="1" Classes="ghost inspector-icon-action" IsVisible="{Binding HasInstance}"
                     ToolTip.Tip="{DynamicResource Studio_MoreActions}" AutomationProperties.Name="{DynamicResource Studio_MoreActions}">
-                <PathIcon Classes="lucide" Data="{StaticResource Geometry.More}" />
+                <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.More}" />
                 <Button.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                         <MenuItem x:Name="GalleryCreateStudioDraftItem" Header="{DynamicResource Gallery_CreateStudioDraft}" Command="{Binding CreateStudioDraftCommand}" />
@@ -20,16 +20,16 @@
                 </Button.Flyout>
             </Button>
         </Grid>
-        <Border x:Name="GalleryBatchEditHint" Classes="gallery-batch-hint" IsVisible="{Binding IsBatchEditing}">
+        <Border x:Name="GalleryBatchEditHint" Margin="6,0" Classes="gallery-batch-hint" IsVisible="{Binding IsBatchEditing}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                 <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Link}" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1" Text="{Binding BatchEditStatus}" TextWrapping="Wrap" VerticalAlignment="Center" />
             </Grid>
         </Border>
-        <TextBlock Text="{DynamicResource Gallery_InspectorNoInstance}" IsVisible="{Binding !HasInstance}" Classes="panel-subtitle" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
-        <ItemsControl x:Name="GalleryObjectCards" ItemsSource="{Binding ObjectCardGroups}" IsEnabled="{Binding Session.IsNotExporting}">
+        <TextBlock Margin="6,0" Text="{DynamicResource Gallery_InspectorNoInstance}" IsVisible="{Binding !HasInstance}" Classes="panel-subtitle" TextWrapping="Wrap" />
+        <TextBlock Margin="6,0" Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
+        <TextBlock Margin="6,0" Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
+        <ItemsControl x:Name="GalleryObjectCards" Margin="6,0" ItemsSource="{Binding ObjectCardGroups}" IsEnabled="{Binding Session.IsNotExporting}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:GalleryObjectCardGroupViewModel">
                     <StackPanel Classes="gallery-card-group">
@@ -41,6 +41,6 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock Text="{Binding FontFallbackHints}" IsVisible="{Binding HasFontFallbackHints}" Classes="panel-subtitle" TextWrapping="Wrap" />
+        <TextBlock Margin="6,0" Text="{Binding FontFallbackHints}" IsVisible="{Binding HasFontFallbackHints}" Classes="panel-subtitle" TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>
