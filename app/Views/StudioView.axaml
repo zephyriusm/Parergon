@@ -327,11 +327,7 @@
                                 </ScrollViewer>
                             </TabItem>
                             <TabItem x:Name="StudioPhotoInfoTab" Header="{DynamicResource Gallery_PhotoInformation}">
-                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                    <StackPanel Margin="12">
-                                        <views:ImageDataPanelView x:Name="StudioImageDataPanel" DataContext="{Binding ImageData}" />
-                                    </StackPanel>
-                                </ScrollViewer>
+                                <views:ImageDataPanelView x:Name="StudioImageDataPanel" DataContext="{Binding ImageData}" />
                             </TabItem>
                         </TabControl>
                     </Grid>

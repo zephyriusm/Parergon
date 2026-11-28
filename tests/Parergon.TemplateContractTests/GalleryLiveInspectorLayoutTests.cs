@@ -241,8 +241,10 @@ public sealed class GalleryLiveInspectorLayoutTests
             tabs.SelectedIndex = 1;
             fixture.Capture("photo-information");
             AssertActionsFit(view);
-            Assert.Same(view.FindControl<ScrollViewer>("GalleryPhotoInfoScroll"), tabs.SelectedContent);
-            Assert.Contains(tabs, view.FindControl<ScrollViewer>("GalleryPhotoInfoScroll")!.GetVisualAncestors());
+            var imageDataPanel = view.FindControl<ImageDataPanelView>("GalleryImageDataPanel")!;
+            Assert.Same(imageDataPanel, tabs.SelectedContent);
+            var photoInfoScroll = imageDataPanel.FindControl<ScrollViewer>("ImageDataContentScroll")!;
+            Assert.Contains(tabs, photoInfoScroll.GetVisualAncestors());
             tabs.SelectedIndex = 2;
             fixture.Capture("export-settings");
             AssertActionsFit(view);

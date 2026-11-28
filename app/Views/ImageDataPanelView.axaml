@@ -1,22 +1,20 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:models="using:Parergon.App.Models.Images"
+             xmlns:themes="using:Parergon.App.Themes"
              xmlns:vm="using:Parergon.App.ViewModels"
              x:Class="Parergon.App.Views.ImageDataPanelView"
              x:DataType="vm:ImageDataViewModel">
     <Border x:Name="ImageDataSection" Classes="metadata">
         <Border.Resources>
             <DataTemplate x:Key="ImageDataFieldTemplate" x:DataType="models:ImageDataField">
-                <Grid Classes="inspector-field-row" ColumnDefinitions="72,*">
-                    <TextBlock Classes="inspector-label"
-                               VerticalAlignment="Center"
-                               TextAlignment="Left"
+                <Grid Classes="inspector-field-row image-data-field-row" ColumnDefinitions="72,*">
+                    <TextBlock Classes="inspector-label image-data-field-label"
                                Text="{Binding Label}" />
-                    <Border Grid.Column="1" Classes="image-data-value-surface" VerticalAlignment="Center">
+                    <Border Grid.Column="1" Classes="image-data-value-surface" VerticalAlignment="Top">
                         <StackPanel>
                             <SelectableTextBlock Classes="image-data-value"
                                                  Classes.missing="{Binding IsMissing}"
-                                                 Classes.wrap="{Binding WrapValue}"
                                                  Text="{Binding PrimaryValue, Mode=OneWay}"
                                                  ToolTip.Tip="{Binding Value}"
                                                  DoubleTapped="OnImageDataValueDoubleTapped" />
@@ -30,31 +28,62 @@
                 </Grid>
             </DataTemplate>
         </Border.Resources>
-        <Grid RowDefinitions="Auto,Auto" HorizontalAlignment="Stretch">
+        <Grid RowDefinitions="Auto,*,Auto" HorizontalAlignment="Stretch">
+            <!-- Row 0：顶部状态栏（查看态操作入口 / 编辑态状态徽标） -->
             <Border MinHeight="40"
+                    Padding="12,0"
                     Background="{DynamicResource Brush.Transparent}"
                     BorderBrush="{DynamicResource Brush.Divider}"
                     BorderThickness="0,0,0,1"
                     CornerRadius="{DynamicResource Radius.None}">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto"
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource Spacing.XS}">
-                    <Border Grid.Column="0"
-                            Classes="image-data-modified-badge"
-                            HorizontalAlignment="Left">
-                        <Border.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="IsViewing" />
-                                <Binding Path="HasCurrentOverride" />
-                            </MultiBinding>
-                        </Border.IsVisible>
-                        <TextBlock Text="{DynamicResource ImageData_ModifiedBadge}" />
-                    </Border>
-                    <TextBlock Grid.Column="0"
-                               Classes="inspector-label"
-                               VerticalAlignment="Center"
-                               HorizontalAlignment="Left"
-                               IsVisible="{Binding IsEditing}"
-                               Text="{Binding EditHeaderTitle}" />
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding !IsEditing}">
+                        <TextBlock Classes="image-data-header-title"
+                                   Text="{DynamicResource ImageData_ExifHeader}" />
+                        <Border Classes="image-data-modified-badge"
+                                IsVisible="{Binding HasCurrentOverride}">
+                            <TextBlock Text="{DynamicResource ImageData_ModifiedBadge}" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding IsSingleEditing}">
+                        <PathIcon Classes="lucide"
+                                  Width="13"
+                                  Height="13"
+                                  Foreground="{DynamicResource Brush.Accent.Text}"
+                                  Data="{StaticResource Geometry.Edit}" />
+                        <TextBlock Classes="image-data-header-title"
+                                   Text="{DynamicResource ImageData_Editing}" />
+                    </StackPanel>
+                    <Grid Grid.Column="0"
+                          Grid.ColumnSpan="6"
+                          ColumnDefinitions="*,Auto"
+                          ColumnSpacing="8"
+                          VerticalAlignment="Center"
+                          IsVisible="{Binding IsBatchEditing}">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Center">
+                            <PathIcon Classes="lucide"
+                                      Width="13"
+                                      Height="13"
+                                      Foreground="{DynamicResource Brush.Accent.Text}"
+                                      Data="{StaticResource Geometry.Layers}" />
+                            <TextBlock Classes="image-data-header-title"
+                                       Text="{DynamicResource ImageData_BatchEditTitle}" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Classes="image-data-count-pill">
+                            <TextBlock Text="{Binding BatchSelectedBadgeText}" />
+                        </Border>
+                    </Grid>
 
                     <TextBlock x:Name="ImageDataCopyStatus"
                                Grid.Column="1"
@@ -88,76 +117,57 @@
                             VerticalAlignment="Center"
                             Background="{DynamicResource Brush.Divider}"
                             IsVisible="{Binding !IsEditing}" />
-                    <Button x:Name="ImageDataEditButton"
-                            Grid.Column="5"
-                            Classes="ghost image-data-action"
-                            IsVisible="{Binding !IsEditing}"
-                            IsEnabled="{Binding CanEdit}"
-                            Command="{Binding BeginEditCommand}"
-                            ToolTip.Tip="{DynamicResource ImageData_EditTooltip}"
-                            AutomationProperties.Name="{DynamicResource ImageData_EditTooltip}">
-                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Edit}" />
-                    </Button>
-                    <Button x:Name="ImageDataBatchEditButton"
-                            Grid.Column="6"
-                            Classes="ghost image-data-action"
-                            IsEnabled="{Binding CanBatchEdit}"
-                            Command="{Binding BeginBatchEditCommand}"
-                            ToolTip.Tip="{DynamicResource ImageData_BatchEditTooltip}"
-                            AutomationProperties.Name="{DynamicResource ImageData_BatchEditTooltip}">
-                        <Button.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="!IsEditing" />
-                                <Binding Path="AllowBatchEdit" />
-                            </MultiBinding>
-                        </Button.IsVisible>
-                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Layers}" />
-                    </Button>
-                    <Button x:Name="ImageDataCompleteButton"
-                            Grid.Column="6"
-                            Classes="ghost image-data-action"
-                            IsVisible="{Binding IsEditing}"
-                            Command="{Binding CompleteEditCommand}"
-                            ToolTip.Tip="{DynamicResource ImageData_CompleteTooltip}"
-                            AutomationProperties.Name="{DynamicResource ImageData_CompleteTooltip}">
-                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Check}" />
-                    </Button>
+                    <StackPanel Grid.Column="5"
+                                Orientation="Horizontal"
+                                Spacing="{DynamicResource Spacing.XS}"
+                                IsVisible="{Binding !IsEditing}">
+                        <Button x:Name="ImageDataEditButton"
+                                Classes="ghost image-data-action"
+                                IsEnabled="{Binding CanEdit}"
+                                Command="{Binding BeginEditCommand}"
+                                ToolTip.Tip="{DynamicResource ImageData_EditTooltip}"
+                                AutomationProperties.Name="{DynamicResource ImageData_EditTooltip}">
+                            <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Edit}" />
+                        </Button>
+                        <Button x:Name="ImageDataBatchEditButton"
+                                Classes="ghost image-data-action"
+                                IsVisible="{Binding AllowBatchEdit}"
+                                IsEnabled="{Binding CanBatchEdit}"
+                                Command="{Binding BeginBatchEditCommand}"
+                                ToolTip.Tip="{DynamicResource ImageData_BatchEditTooltip}"
+                                AutomationProperties.Name="{DynamicResource ImageData_BatchEditTooltip}">
+                            <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Layers}" />
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
 
-            <StackPanel Grid.Row="1"
-                        Classes="inspector-section-content"
-                        HorizontalAlignment="Stretch">
-                <Border x:Name="ImageDataReadOnlyNotice"
-                        Classes="image-data-readonly-note">
-                    <Border.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="IsViewing" />
-                            <Binding Path="HasReadOnlyNotice" />
-                        </MultiBinding>
-                    </Border.IsVisible>
-                    <TextBlock Classes="image-data-edit-note"
-                               Text="{Binding ReadOnlyNotice}"
-                               TextWrapping="Wrap" />
-                </Border>
+            <!-- Row 1：中间可滚动内容区（正向双轨：6px 出血轨 + 6px 内容缩进 = 12px 主轴） -->
+            <ScrollViewer x:Name="ImageDataContentScroll"
+                          Grid.Row="1"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="6,10,6,14"
+                            Spacing="10"
+                            HorizontalAlignment="Stretch">
+                    <Border x:Name="ImageDataReadOnlyNotice"
+                            Margin="6,0"
+                            Classes="image-data-readonly-note">
+                        <Border.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="IsViewing" />
+                                <Binding Path="HasReadOnlyNotice" />
+                            </MultiBinding>
+                        </Border.IsVisible>
+                        <TextBlock Classes="image-data-edit-note"
+                                   Text="{Binding ReadOnlyNotice}"
+                                   TextWrapping="Wrap" />
+                    </Border>
 
-                <ItemsControl ItemsSource="{Binding Fields}"
-                              ItemTemplate="{StaticResource ImageDataFieldTemplate}"
-                              IsVisible="{Binding IsViewing}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Spacing="{DynamicResource Spacing.XS}" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-
-                <StackPanel x:Name="ImageDataEditor"
-                            Classes="image-data-editor"
-                            IsVisible="{Binding IsEditing}"
-                            Spacing="{DynamicResource Spacing.M}">
-                    <ItemsControl ItemsSource="{Binding ReadOnlyFields}"
+                    <ItemsControl Margin="6,0"
+                                  ItemsSource="{Binding Fields}"
                                   ItemTemplate="{StaticResource ImageDataFieldTemplate}"
-                                  IsVisible="{Binding IsSingleEditing}">
+                                  IsVisible="{Binding IsViewing}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Spacing="{DynamicResource Spacing.XS}" />
@@ -165,37 +175,110 @@
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
 
-                    <TextBlock Classes="image-data-edit-note" Text="{Binding EditHeaderSubtitle}" />
+                    <StackPanel x:Name="ImageDataEditor"
+                                Classes="image-data-editor"
+                                IsVisible="{Binding IsEditing}"
+                                Spacing="12">
+                        <StackPanel Margin="6,0" Spacing="10">
+                            <ItemsControl ItemsSource="{Binding ReadOnlyFields}"
+                                          ItemTemplate="{StaticResource ImageDataFieldTemplate}"
+                                          IsVisible="{Binding IsSingleEditing}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{DynamicResource Spacing.XS}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
 
-                    <!-- 通用（全宽单列：作者、拍摄时间、GPS） -->
-                    <Expander x:Name="ImageDataGeneralExpander"
-                              Classes="image-data-group"
-                              IsExpanded="{Binding IsGeneralSectionExpanded, Mode=TwoWay}">
-                        <Expander.Header>
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_GroupGeneral}" />
-                                <Border Grid.Column="1"
-                                        DataContext="{Binding Draft}"
+                            <!-- 常驻非破坏性提示条（26px 高） -->
+                            <Border Classes="image-data-notice-bar">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                    <PathIcon Grid.Column="0"
+                                              Classes="lucide"
+                                              Width="12"
+                                              Height="12"
+                                              Foreground="{DynamicResource Brush.Text.Secondary}"
+                                              IsVisible="{Binding IsSingleEditing}"
+                                              Data="{StaticResource Geometry.Lock}" />
+                                    <PathIcon Grid.Column="0"
+                                              Classes="lucide"
+                                              Width="12"
+                                              Height="12"
+                                              Foreground="{DynamicResource Brush.Text.Secondary}"
+                                              IsVisible="{Binding IsBatchEditing}"
+                                              Data="{StaticResource Geometry.Info}" />
+                                    <TextBlock Grid.Column="1"
+                                               Classes="image-data-notice-text"
+                                               IsVisible="{Binding IsSingleEditing}"
+                                               Text="{Binding EditHeaderSubtitle}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal"
+                                                Spacing="3"
+                                                VerticalAlignment="Center"
+                                                IsVisible="{Binding IsBatchEditing}">
+                                        <TextBlock Classes="image-data-notice-text"
+                                                   Text="{DynamicResource ImageData_BatchSessionHintPrefix}" />
+                                        <PathIcon Classes="lucide"
+                                                  Width="11"
+                                                  Height="11"
+                                                  VerticalAlignment="Center"
+                                                  Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                  Data="{StaticResource Geometry.Ban}" />
+                                        <TextBlock Classes="image-data-notice-text"
+                                                   Text="{DynamicResource ImageData_BatchSessionHintSuffix}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 通用区（General：作者、拍摄时间、GPS） -->
+                        <Expander x:Name="ImageDataGeneralExpander"
+                                  Classes="image-data-group"
+                                  IsExpanded="{Binding IsGeneralSectionExpanded, Mode=TwoWay}">
+                            <Expander.Header>
+                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6">
+                                    <TextBlock Classes="image-data-group-title"
+                                               Text="{DynamicResource ImageData_GroupGeneral}" />
+                                    <Ellipse Grid.Column="1"
+                                             DataContext="{Binding Draft}"
+                                             x:DataType="vm:ImageDataEditDraftViewModel"
+                                             Classes="image-data-dirty-dot"
+                                             IsVisible="{Binding HasGeneralDirty, FallbackValue=False}" />
+                                    <Border Grid.Column="2"
+                                            HorizontalAlignment="Right"
+                                            DataContext="{Binding Draft}"
+                                            x:DataType="vm:ImageDataEditDraftViewModel"
+                                            Classes="image-data-group-badge"
+                                            Classes.cleared="{Binding HasGeneralCleared, FallbackValue=False}"
+                                            IsVisible="{Binding HasGeneralBatchChanges, FallbackValue=False}">
+                                        <TextBlock Text="{Binding GeneralBatchChangeCount, FallbackValue=0}" />
+                                    </Border>
+                                </Grid>
+                            </Expander.Header>
+                            <StackPanel DataContext="{Binding Draft}"
                                         x:DataType="vm:ImageDataEditDraftViewModel"
-                                        Classes="image-data-group-badge"
-                                        Classes.cleared="{Binding HasGeneralCleared, FallbackValue=False}"
-                                        IsVisible="{Binding HasGeneralBatchChanges, FallbackValue=False}">
-                                    <TextBlock Text="{Binding GeneralBatchChangeCount, FallbackValue=0}" />
-                                </Border>
-                            </Grid>
-                        </Expander.Header>
-                        <StackPanel DataContext="{Binding Draft}"
-                                    x:DataType="vm:ImageDataEditDraftViewModel"
-                                    Spacing="{DynamicResource Spacing.S}">
-                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelArtist}" />
-                                <TextBox x:Name="ImageDataArtistInput"
-                                         Classes="image-data-input"
-                                         Classes.cleared="{Binding IsArtistCleared}"
-                                         Text="{Binding ArtistText}"
-                                         PlaceholderText="{Binding ArtistPlaceholder}">
-                                    <TextBox.InnerRightContent>
-                                        <Button Classes="ghost image-data-clear-toggle"
+                                        Margin="6,0"
+                                        Spacing="8">
+                                <!-- 作者 -->
+                                <Border Classes="image-data-input-shell"
+                                        Classes.cleared="{Binding IsArtistCleared}"
+                                        PointerPressed="OnInputShellPointerPressed"
+                                        ToolTip.Tip="{DynamicResource ImageData_LabelArtist}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+                                        <PathIcon Classes="lucide image-data-affix-icon" Data="{StaticResource Geometry.User}" />
+                                        <TextBox x:Name="ImageDataArtistInput"
+                                                 Grid.Column="1"
+                                                 Classes="image-data-inner-input"
+                                                 Classes.cleared="{Binding IsArtistCleared}"
+                                                 Text="{Binding ArtistText}"
+                                                 PlaceholderText="{Binding ArtistPlaceholder}"
+                                                 AutomationProperties.Name="{DynamicResource ImageData_LabelArtist}" />
+                                        <Ellipse Grid.Column="2"
+                                                 Classes="image-data-dirty-dot"
+                                                 IsVisible="{Binding IsArtistDirty}" />
+                                        <Button Grid.Column="3"
+                                                Classes="ghost image-data-clear-toggle"
                                                 Classes.active="{Binding IsArtistCleared}"
                                                 IsVisible="{Binding IsBatchMode}"
                                                 Command="{Binding ToggleClearFieldCommand}"
@@ -203,19 +286,29 @@
                                                 ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
                                             <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
                                         </Button>
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                            </StackPanel>
+                                    </Grid>
+                                </Border>
 
-                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelCaptured}" />
-                                <TextBox x:Name="ImageDataCapturedInput"
-                                         Classes="image-data-input"
-                                         Classes.cleared="{Binding IsCapturedCleared}"
-                                         Text="{Binding CapturedText}"
-                                         PlaceholderText="{Binding CapturedPlaceholder}">
-                                    <TextBox.InnerRightContent>
-                                        <Button Classes="ghost image-data-clear-toggle"
+                                <!-- 拍摄时间 -->
+                                <Border Classes="image-data-input-shell"
+                                        Classes.error="{Binding HasCapturedError}"
+                                        Classes.cleared="{Binding IsCapturedCleared}"
+                                        PointerPressed="OnInputShellPointerPressed"
+                                        ToolTip.Tip="{DynamicResource ImageData_LabelCaptured}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+                                        <PathIcon Classes="lucide image-data-affix-icon" Data="{StaticResource Geometry.Clock}" />
+                                        <TextBox x:Name="ImageDataCapturedInput"
+                                                 Grid.Column="1"
+                                                 Classes="image-data-inner-input tnum"
+                                                 Classes.cleared="{Binding IsCapturedCleared}"
+                                                 Text="{Binding CapturedText}"
+                                                 PlaceholderText="{Binding CapturedPlaceholder}"
+                                                 AutomationProperties.Name="{DynamicResource ImageData_LabelCaptured}" />
+                                        <Ellipse Grid.Column="2"
+                                                 Classes="image-data-dirty-dot"
+                                                 IsVisible="{Binding IsCapturedDirty}" />
+                                        <Button Grid.Column="3"
+                                                Classes="ghost image-data-clear-toggle"
                                                 Classes.active="{Binding IsCapturedCleared}"
                                                 IsVisible="{Binding IsBatchMode}"
                                                 Command="{Binding ToggleClearFieldCommand}"
@@ -223,20 +316,29 @@
                                                 ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
                                             <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
                                         </Button>
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                                <TextBlock Classes="inspector-error" IsVisible="{Binding HasCapturedError}" Text="{Binding CapturedError}" />
-                            </StackPanel>
+                                    </Grid>
+                                </Border>
 
-                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelGps}" />
-                                <TextBox x:Name="ImageDataGpsInput"
-                                         Classes="image-data-input"
-                                         Classes.cleared="{Binding IsGpsCoordinatesCleared}"
-                                         Text="{Binding GpsCoordinatesText}"
-                                         PlaceholderText="{Binding GpsCoordinatesPlaceholder}">
-                                    <TextBox.InnerRightContent>
-                                        <Button Classes="ghost image-data-clear-toggle"
+                                <!-- GPS -->
+                                <Border Classes="image-data-input-shell"
+                                        Classes.error="{Binding HasGpsCoordinatesError}"
+                                        Classes.cleared="{Binding IsGpsCoordinatesCleared}"
+                                        PointerPressed="OnInputShellPointerPressed"
+                                        ToolTip.Tip="{DynamicResource ImageData_LabelGps}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+                                        <PathIcon Classes="lucide image-data-affix-icon" Data="{StaticResource Geometry.MapPin}" />
+                                        <TextBox x:Name="ImageDataGpsInput"
+                                                 Grid.Column="1"
+                                                 Classes="image-data-inner-input tnum"
+                                                 Classes.cleared="{Binding IsGpsCoordinatesCleared}"
+                                                 Text="{Binding GpsCoordinatesText}"
+                                                 PlaceholderText="{Binding GpsCoordinatesPlaceholder}"
+                                                 AutomationProperties.Name="{DynamicResource ImageData_LabelGps}" />
+                                        <Ellipse Grid.Column="2"
+                                                 Classes="image-data-dirty-dot"
+                                                 IsVisible="{Binding IsGpsCoordinatesDirty}" />
+                                        <Button Grid.Column="3"
+                                                Classes="ghost image-data-clear-toggle"
                                                 Classes.active="{Binding IsGpsCoordinatesCleared}"
                                                 IsVisible="{Binding IsBatchMode}"
                                                 Command="{Binding ToggleClearFieldCommand}"
@@ -244,146 +346,234 @@
                                                 ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
                                             <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
                                         </Button>
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                                <TextBlock Classes="inspector-error" IsVisible="{Binding HasGpsCoordinatesError}" Text="{Binding GpsCoordinatesError}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Expander>
-
-                    <!-- 器材（全宽单列：相机与镜头厂商/型号） -->
-                    <Expander x:Name="ImageDataGearExpander"
-                              Classes="image-data-group"
-                              IsExpanded="{Binding IsGearSectionExpanded, Mode=TwoWay}">
-                        <Expander.Header>
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_GroupGear}" />
-                                <Border Grid.Column="1"
-                                        DataContext="{Binding Draft}"
-                                        x:DataType="vm:ImageDataEditDraftViewModel"
-                                        Classes="image-data-group-badge"
-                                        Classes.cleared="{Binding HasGearCleared, FallbackValue=False}"
-                                        IsVisible="{Binding HasGearBatchChanges, FallbackValue=False}">
-                                    <TextBlock Text="{Binding GearBatchChangeCount, FallbackValue=0}" />
+                                    </Grid>
                                 </Border>
-                            </Grid>
-                        </Expander.Header>
-                        <StackPanel DataContext="{Binding Draft}"
-                                    x:DataType="vm:ImageDataEditDraftViewModel"
-                                    Spacing="{DynamicResource Spacing.S}">
-                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelCameraMake}" />
-                                <TextBox x:Name="ImageDataCameraMakeInput"
-                                         Classes="image-data-input"
-                                         Classes.cleared="{Binding IsCameraMakeCleared}"
-                                         Text="{Binding CameraMakeText}"
-                                         PlaceholderText="{Binding CameraMakePlaceholder}">
-                                    <TextBox.InnerRightContent>
-                                        <Button Classes="ghost image-data-clear-toggle"
-                                                Classes.active="{Binding IsCameraMakeCleared}"
-                                                IsVisible="{Binding IsBatchMode}"
-                                                Command="{Binding ToggleClearFieldCommand}"
-                                                CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldCameraMake}"
-                                                ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
-                                            <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
-                                        </Button>
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                            </StackPanel>
 
-                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelCameraModel}" />
-                                <TextBox x:Name="ImageDataCameraInput"
-                                         Classes="image-data-input"
-                                         Classes.cleared="{Binding IsCameraModelCleared}"
-                                         Text="{Binding CameraModelText}"
-                                         PlaceholderText="{Binding CameraModelPlaceholder}">
-                                    <TextBox.InnerRightContent>
-                                        <Button Classes="ghost image-data-clear-toggle"
-                                                Classes.active="{Binding IsCameraModelCleared}"
-                                                IsVisible="{Binding IsBatchMode}"
-                                                Command="{Binding ToggleClearFieldCommand}"
-                                                CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldCameraModel}"
-                                                ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
-                                            <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
-                                        </Button>
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
+                                <TextBlock Classes="inspector-error"
+                                           IsVisible="{Binding HasGeneralErrorSummary}"
+                                           Text="{Binding GeneralErrorSummary}" />
                             </StackPanel>
+                        </Expander>
 
-                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelLensMake}" />
-                                <TextBox x:Name="ImageDataLensMakeInput"
-                                         Classes="image-data-input"
-                                         Classes.cleared="{Binding IsLensMakeCleared}"
-                                         Text="{Binding LensMakeText}"
-                                         PlaceholderText="{Binding LensMakePlaceholder}">
-                                    <TextBox.InnerRightContent>
-                                        <Button Classes="ghost image-data-clear-toggle"
-                                                Classes.active="{Binding IsLensMakeCleared}"
-                                                IsVisible="{Binding IsBatchMode}"
-                                                Command="{Binding ToggleClearFieldCommand}"
-                                                CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldLensMake}"
-                                                ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
-                                            <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
-                                        </Button>
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                            </StackPanel>
-
-                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelLensModel}" />
-                                <TextBox x:Name="ImageDataLensInput"
-                                         Classes="image-data-input"
-                                         Classes.cleared="{Binding IsLensModelCleared}"
-                                         Text="{Binding LensModelText}"
-                                         PlaceholderText="{Binding LensModelPlaceholder}">
-                                    <TextBox.InnerRightContent>
-                                        <Button Classes="ghost image-data-clear-toggle"
-                                                Classes.active="{Binding IsLensModelCleared}"
-                                                IsVisible="{Binding IsBatchMode}"
-                                                Command="{Binding ToggleClearFieldCommand}"
-                                                CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldLensModel}"
-                                                ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
-                                            <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
-                                        </Button>
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                            </StackPanel>
-                        </StackPanel>
-                    </Expander>
-
-                    <!-- 拍摄（双列数值：焦距、等效焦距、光圈、快门、ISO） -->
-                    <Expander x:Name="ImageDataShootingExpander"
-                              Classes="image-data-group"
-                              IsExpanded="{Binding IsShootingSectionExpanded, Mode=TwoWay}">
-                        <Expander.Header>
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
-                                <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_GroupShooting}" />
-                                <Border Grid.Column="1"
-                                        DataContext="{Binding Draft}"
+                        <!-- 器材区（方案 3：相机 1:2 + 镜头一体化拼接与自动收起/2 行折行） -->
+                        <Expander x:Name="ImageDataGearExpander"
+                                  Classes="image-data-group"
+                                  IsExpanded="{Binding IsGearSectionExpanded, Mode=TwoWay}">
+                            <Expander.Header>
+                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6">
+                                    <TextBlock Classes="image-data-group-title"
+                                               Text="{DynamicResource ImageData_GroupGear}" />
+                                    <Ellipse Grid.Column="1"
+                                             DataContext="{Binding Draft}"
+                                             x:DataType="vm:ImageDataEditDraftViewModel"
+                                             Classes="image-data-dirty-dot"
+                                             IsVisible="{Binding HasGearDirty, FallbackValue=False}" />
+                                    <Border Grid.Column="2"
+                                            HorizontalAlignment="Right"
+                                            DataContext="{Binding Draft}"
+                                            x:DataType="vm:ImageDataEditDraftViewModel"
+                                            Classes="image-data-group-badge"
+                                            Classes.cleared="{Binding HasGearCleared, FallbackValue=False}"
+                                            IsVisible="{Binding HasGearBatchChanges, FallbackValue=False}">
+                                        <TextBlock Text="{Binding GearBatchChangeCount, FallbackValue=0}" />
+                                    </Border>
+                                </Grid>
+                            </Expander.Header>
+                            <StackPanel DataContext="{Binding Draft}"
                                         x:DataType="vm:ImageDataEditDraftViewModel"
-                                        Classes="image-data-group-badge"
-                                        Classes.cleared="{Binding HasShootingCleared, FallbackValue=False}"
-                                        IsVisible="{Binding HasShootingBatchChanges, FallbackValue=False}">
-                                    <TextBlock Text="{Binding ShootingBatchChangeCount, FallbackValue=0}" />
-                                </Border>
-                            </Grid>
-                        </Expander.Header>
-                        <StackPanel DataContext="{Binding Draft}"
-                                    x:DataType="vm:ImageDataEditDraftViewModel"
-                                    Spacing="{DynamicResource Spacing.S}">
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}">
-                                <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelFocalLength}" />
-                                    <TextBox x:Name="ImageDataFocalLengthInput"
-                                             Classes="image-data-input"
-                                             Classes.reference-hint="{Binding HasFocalLengthReference}"
-                                             Classes.cleared="{Binding IsFocalLengthCleared}"
-                                             Text="{Binding FocalLengthText}"
-                                             PlaceholderText="{Binding FocalLengthPlaceholder}">
-                                        <TextBox.InnerRightContent>
-                                            <Button Classes="ghost image-data-clear-toggle"
+                                        Spacing="8">
+                                <!-- 相机 1:2 并排 -->
+                                <StackPanel Margin="6,0" Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Classes="image-data-sub-label" Text="{DynamicResource ImageData_LabelCamera}" />
+                                        <Ellipse Classes="image-data-dirty-dot" IsVisible="{Binding IsCameraDirty}" />
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,2*" ColumnSpacing="6">
+                                        <Border Classes="image-data-input-shell"
+                                                Classes.cleared="{Binding IsCameraMakeCleared}"
+                                                PointerPressed="OnInputShellPointerPressed">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBox x:Name="ImageDataCameraMakeInput"
+                                                         Classes="image-data-inner-input"
+                                                         Classes.cleared="{Binding IsCameraMakeCleared}"
+                                                         Text="{Binding CameraMakeText}"
+                                                         PlaceholderText="{Binding CameraMakePlaceholder}"
+                                                         AutomationProperties.Name="{DynamicResource ImageData_LabelCameraMake}" />
+                                                <Button Grid.Column="1"
+                                                        Classes="ghost image-data-clear-toggle"
+                                                        Classes.active="{Binding IsCameraMakeCleared}"
+                                                        IsVisible="{Binding IsBatchMode}"
+                                                        Command="{Binding ToggleClearFieldCommand}"
+                                                        CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldCameraMake}"
+                                                        ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
+                                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                        <Border Grid.Column="1"
+                                                Classes="image-data-input-shell"
+                                                Classes.cleared="{Binding IsCameraModelCleared}"
+                                                PointerPressed="OnInputShellPointerPressed">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBox x:Name="ImageDataCameraInput"
+                                                         Classes="image-data-inner-input"
+                                                         Classes.cleared="{Binding IsCameraModelCleared}"
+                                                         Text="{Binding CameraModelText}"
+                                                         PlaceholderText="{Binding CameraModelPlaceholder}"
+                                                         AutomationProperties.Name="{DynamicResource ImageData_LabelCameraModel}" />
+                                                <Button Grid.Column="1"
+                                                        Classes="ghost image-data-clear-toggle"
+                                                        Classes.active="{Binding IsCameraModelCleared}"
+                                                        IsVisible="{Binding IsBatchMode}"
+                                                        Command="{Binding ToggleClearFieldCommand}"
+                                                        CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldCameraModel}"
+                                                        ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
+                                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- 镜头组合单元（上下一体化拼接框） -->
+                                <StackPanel Spacing="4">
+                                    <Grid Margin="6,0,0,0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6" MinHeight="20">
+                                        <TextBlock Classes="image-data-sub-label" Text="{DynamicResource ImageData_LabelLens}" />
+                                        <Ellipse Grid.Column="1"
+                                                 Classes="image-data-dirty-dot"
+                                                 IsVisible="{Binding IsLensDirty}" />
+                                        <Button x:Name="ImageDataAddLensMakeButton"
+                                                Grid.Column="3"
+                                                Classes="ghost image-data-add-make"
+                                                IsVisible="{Binding ShowAddLensMakeButton}"
+                                                Click="OnAddLensMakeClick"
+                                                Content="{DynamicResource ImageData_AddMake}" />
+                                    </Grid>
+                                    <Border x:Name="ImageDataLensCombo"
+                                            Margin="6,0"
+                                            Classes="image-data-lens-combo">
+                                        <StackPanel>
+                                            <!-- 上层：镜头厂商（26px 高，左侧内嵌前缀「厂商」） -->
+                                            <Border x:Name="ImageDataLensMakeRow"
+                                                    Classes="image-data-lens-make-row"
+                                                    Classes.cleared="{Binding IsLensMakeCleared}"
+                                                    IsVisible="{Binding IsLensMakeExpanded}"
+                                                    GotFocus="OnLensMakeRowGotFocus"
+                                                    LostFocus="OnLensMakeRowLostFocus"
+                                                    PointerPressed="OnInputShellPointerPressed">
+                                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+                                                    <TextBlock Classes="image-data-affix"
+                                                               Text="{DynamicResource ImageData_AffixMake}" />
+                                                    <TextBox x:Name="ImageDataLensMakeInput"
+                                                             Grid.Column="1"
+                                                             Classes="image-data-inner-input"
+                                                             Classes.cleared="{Binding IsLensMakeCleared}"
+                                                             Text="{Binding LensMakeText}"
+                                                             PlaceholderText="{Binding LensMakePlaceholder}"
+                                                             AutomationProperties.Name="{DynamicResource ImageData_LabelLensMake}" />
+                                                    <Ellipse Grid.Column="2"
+                                                             Classes="image-data-dirty-dot"
+                                                             IsVisible="{Binding IsLensMakeDirty}" />
+                                                    <Button x:Name="ImageDataLensMakeClearButton"
+                                                            Grid.Column="3"
+                                                            Classes="ghost image-data-clear-toggle"
+                                                            Classes.active="{Binding IsLensMakeCleared}"
+                                                            IsVisible="{Binding IsBatchMode}"
+                                                            Command="{Binding ToggleClearFieldCommand}"
+                                                            CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldLensMake}"
+                                                            ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
+                                                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+
+                                            <!-- 下层：镜头型号（2 行自动折行，Enter 防换行） -->
+                                            <Border Classes="image-data-lens-model-row"
+                                                    Classes.cleared="{Binding IsLensModelCleared}"
+                                                    PointerPressed="OnInputShellPointerPressed">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                                    <TextBox x:Name="ImageDataLensInput"
+                                                             Classes="image-data-lens-multiline"
+                                                             Classes.cleared="{Binding IsLensModelCleared}"
+                                                             AcceptsReturn="False"
+                                                             TextWrapping="Wrap"
+                                                             Text="{Binding LensModelText}"
+                                                             PlaceholderText="{Binding LensModelPlaceholder}"
+                                                             KeyDown="OnLensModelKeyDown"
+                                                             AutomationProperties.Name="{DynamicResource ImageData_LabelLensModel}" />
+                                                    <Button Grid.Column="1"
+                                                            Classes="ghost image-data-clear-toggle"
+                                                            Classes.active="{Binding IsLensModelCleared}"
+                                                            VerticalAlignment="Top"
+                                                            Margin="0,4,0,0"
+                                                            IsVisible="{Binding IsBatchMode}"
+                                                            Command="{Binding ToggleClearFieldCommand}"
+                                                            CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldLensModel}"
+                                                            ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
+                                                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </Expander>
+
+                        <!-- 拍摄区（单张 2+3 网格 / 批量方案 A：2 列网格） -->
+                        <Expander x:Name="ImageDataShootingExpander"
+                                  Classes="image-data-group"
+                                  IsExpanded="{Binding IsShootingSectionExpanded, Mode=TwoWay}">
+                            <Expander.Header>
+                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6">
+                                    <TextBlock Classes="image-data-group-title"
+                                               Text="{DynamicResource ImageData_GroupShooting}" />
+                                    <Ellipse Grid.Column="1"
+                                             DataContext="{Binding Draft}"
+                                             x:DataType="vm:ImageDataEditDraftViewModel"
+                                             Classes="image-data-dirty-dot"
+                                             IsVisible="{Binding HasShootingDirty, FallbackValue=False}" />
+                                    <Border Grid.Column="2"
+                                            HorizontalAlignment="Right"
+                                            DataContext="{Binding Draft}"
+                                            x:DataType="vm:ImageDataEditDraftViewModel"
+                                            Classes="image-data-group-badge"
+                                            Classes.cleared="{Binding HasShootingCleared, FallbackValue=False}"
+                                            IsVisible="{Binding HasShootingBatchChanges, FallbackValue=False}">
+                                        <TextBlock Text="{Binding ShootingBatchChangeCount, FallbackValue=0}" />
+                                    </Border>
+                                </Grid>
+                            </Expander.Header>
+                            <StackPanel DataContext="{Binding Draft}"
+                                        x:DataType="vm:ImageDataEditDraftViewModel"
+                                        Margin="6,0"
+                                        Spacing="8">
+                                <!-- 第 1 行（2 列等宽：焦距、等效焦距） -->
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                    <Border Classes="image-data-input-shell"
+                                            Classes.reference-hint="{Binding HasFocalLengthReference}"
+                                            Classes.error="{Binding HasFocalLengthError}"
+                                            Classes.cleared="{Binding IsFocalLengthCleared}"
+                                            PointerPressed="OnInputShellPointerPressed"
+                                            ToolTip.Tip="{DynamicResource ImageData_LabelFocalLength}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
+                                            <TextBlock Classes="image-data-affix"
+                                                       Text="{DynamicResource ImageData_AffixFocal}" />
+                                            <TextBox x:Name="ImageDataFocalLengthInput"
+                                                     Grid.Column="1"
+                                                     Classes="image-data-inner-input tnum"
+                                                     Classes.cleared="{Binding IsFocalLengthCleared}"
+                                                     Text="{Binding FocalLengthText}"
+                                                     PlaceholderText="{Binding FocalLengthPlaceholder}"
+                                                     AutomationProperties.Name="{DynamicResource ImageData_LabelFocalLength}" />
+                                            <TextBlock Grid.Column="2"
+                                                       Classes="image-data-affix"
+                                                       Text="mm" />
+                                            <Ellipse Grid.Column="3"
+                                                     Classes="image-data-dirty-dot"
+                                                     IsVisible="{Binding IsFocalLengthDirty}" />
+                                            <Button Grid.Column="4"
+                                                    Classes="ghost image-data-clear-toggle"
                                                     Classes.active="{Binding IsFocalLengthCleared}"
                                                     IsVisible="{Binding IsBatchMode}"
                                                     Command="{Binding ToggleClearFieldCommand}"
@@ -391,23 +581,34 @@
                                                     ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
                                                 <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
                                             </Button>
-                                        </TextBox.InnerRightContent>
-                                    </TextBox>
-                                    <TextBlock Classes="image-data-reference-note"
-                                               IsVisible="{Binding HasFocalLengthReference}"
-                                               Text="{Binding FocalReferenceNote}" />
-                                    <TextBlock Classes="inspector-error" IsVisible="{Binding HasFocalLengthError}" Text="{Binding FocalLengthError}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing.XS}">
-                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelFocalLength35mm}" />
-                                    <TextBox x:Name="ImageDataFocalLength35mmInput"
-                                             Classes="image-data-input"
-                                             Classes.reference-hint="{Binding HasFocalLength35mmReference}"
-                                             Classes.cleared="{Binding IsFocalLength35mmCleared}"
-                                             Text="{Binding FocalLength35mmText}"
-                                             PlaceholderText="{Binding FocalLength35mmPlaceholder}">
-                                        <TextBox.InnerRightContent>
-                                            <Button Classes="ghost image-data-clear-toggle"
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Grid.Column="1"
+                                            Classes="image-data-input-shell"
+                                            Classes.reference-hint="{Binding HasFocalLength35mmReference}"
+                                            Classes.error="{Binding HasFocalLength35mmError}"
+                                            Classes.cleared="{Binding IsFocalLength35mmCleared}"
+                                            PointerPressed="OnInputShellPointerPressed"
+                                            ToolTip.Tip="{DynamicResource ImageData_LabelFocalLength35mm}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
+                                            <TextBlock Classes="image-data-affix"
+                                                       Text="{DynamicResource ImageData_AffixFocal35}" />
+                                            <TextBox x:Name="ImageDataFocalLength35mmInput"
+                                                     Grid.Column="1"
+                                                     Classes="image-data-inner-input tnum"
+                                                     Classes.cleared="{Binding IsFocalLength35mmCleared}"
+                                                     Text="{Binding FocalLength35mmText}"
+                                                     PlaceholderText="{Binding FocalLength35mmPlaceholder}"
+                                                     AutomationProperties.Name="{DynamicResource ImageData_LabelFocalLength35mm}" />
+                                            <TextBlock Grid.Column="2"
+                                                       Classes="image-data-affix"
+                                                       Text="mm" />
+                                            <Ellipse Grid.Column="3"
+                                                     Classes="image-data-dirty-dot"
+                                                     IsVisible="{Binding IsFocalLength35mmDirty}" />
+                                            <Button Grid.Column="4"
+                                                    Classes="ghost image-data-clear-toggle"
                                                     Classes.active="{Binding IsFocalLength35mmCleared}"
                                                     IsVisible="{Binding IsBatchMode}"
                                                     Command="{Binding ToggleClearFieldCommand}"
@@ -415,114 +616,210 @@
                                                     ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
                                                 <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
                                             </Button>
-                                        </TextBox.InnerRightContent>
-                                    </TextBox>
-                                    <TextBlock Classes="image-data-reference-note"
-                                               IsVisible="{Binding HasFocalLength35mmReference}"
-                                               Text="{Binding FocalReferenceNote}" />
-                                    <TextBlock Classes="inspector-error" IsVisible="{Binding HasFocalLength35mmError}" Text="{Binding FocalLength35mmError}" />
-                                </StackPanel>
-                            </Grid>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
 
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}">
-                                <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelAperture}" />
-                                    <TextBox x:Name="ImageDataApertureInput"
-                                             Classes="image-data-input"
-                                             Classes.cleared="{Binding IsApertureCleared}"
-                                             Text="{Binding ApertureText}"
-                                             PlaceholderText="{Binding AperturePlaceholder}">
-                                        <TextBox.InnerRightContent>
-                                            <Button Classes="ghost image-data-clear-toggle"
-                                                    Classes.active="{Binding IsApertureCleared}"
-                                                    IsVisible="{Binding IsBatchMode}"
-                                                    Command="{Binding ToggleClearFieldCommand}"
-                                                    CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldAperture}"
-                                                    ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
-                                                <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
-                                            </Button>
-                                        </TextBox.InnerRightContent>
-                                    </TextBox>
-                                    <TextBlock Classes="inspector-error" IsVisible="{Binding HasApertureError}" Text="{Binding ApertureError}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing.XS}">
-                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelShutter}" />
-                                    <TextBox x:Name="ImageDataShutterInput"
-                                             Classes="image-data-input"
-                                             Classes.cleared="{Binding IsShutterCleared}"
-                                             Text="{Binding ShutterText}"
-                                             PlaceholderText="{Binding ShutterPlaceholder}">
-                                        <TextBox.InnerRightContent>
-                                            <Button Classes="ghost image-data-clear-toggle"
-                                                    Classes.active="{Binding IsShutterCleared}"
-                                                    IsVisible="{Binding IsBatchMode}"
-                                                    Command="{Binding ToggleClearFieldCommand}"
-                                                    CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldShutter}"
-                                                    ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
-                                                <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
-                                            </Button>
-                                        </TextBox.InnerRightContent>
-                                    </TextBox>
-                                    <TextBlock Classes="inspector-error" IsVisible="{Binding HasShutterError}" Text="{Binding ShutterError}" />
-                                </StackPanel>
-                            </Grid>
+                                <TextBlock Classes="image-data-reference-note"
+                                           IsVisible="{Binding HasAnyFocalReference}"
+                                           Text="{Binding FocalReferenceNote}" />
+                                <TextBlock Classes="inspector-error"
+                                           IsVisible="{Binding HasFocalRowErrorSummary}"
+                                           Text="{Binding FocalRowErrorSummary}" />
 
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}">
-                                <StackPanel Spacing="{DynamicResource Spacing.XS}">
-                                    <TextBlock Classes="inspector-label" Text="{DynamicResource ImageData_LabelIso}" />
-                                    <TextBox x:Name="ImageDataIsoInput"
-                                             Classes="image-data-input"
-                                             Classes.cleared="{Binding IsIsoCleared}"
-                                             Text="{Binding IsoText}"
-                                             PlaceholderText="{Binding IsoPlaceholder}">
-                                        <TextBox.InnerRightContent>
-                                            <Button Classes="ghost image-data-clear-toggle"
-                                                    Classes.active="{Binding IsIsoCleared}"
-                                                    IsVisible="{Binding IsBatchMode}"
-                                                    Command="{Binding ToggleClearFieldCommand}"
-                                                    CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldIso}"
-                                                    ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
-                                                <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
-                                            </Button>
-                                        </TextBox.InnerRightContent>
-                                    </TextBox>
-                                    <TextBlock Classes="inspector-error" IsVisible="{Binding HasIsoError}" Text="{Binding IsoError}" />
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </Expander>
+                                <!-- 第 2 行（单张模式：3 列等宽光圈、快门、ISO） -->
+                                <Grid x:Name="ImageDataSingleExposureGrid"
+                                      ColumnDefinitions="*,*,*"
+                                      ColumnSpacing="6"
+                                      IsVisible="{Binding !IsBatchMode}">
+                                    <Border Classes="image-data-input-shell"
+                                            Classes.error="{Binding HasApertureError}"
+                                            PointerPressed="OnInputShellPointerPressed"
+                                            ToolTip.Tip="{DynamicResource ImageData_LabelAperture}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                                            <TextBlock Classes="image-data-affix" Text="f/" />
+                                            <TextBox x:Name="ImageDataApertureInput"
+                                                     Grid.Column="1"
+                                                     Classes="image-data-inner-input tnum"
+                                                     Text="{Binding ApertureText}"
+                                                     PlaceholderText="{Binding AperturePlaceholder}"
+                                                     AutomationProperties.Name="{DynamicResource ImageData_LabelAperture}" />
+                                            <Ellipse Grid.Column="2"
+                                                     Classes="image-data-dirty-dot"
+                                                     IsVisible="{Binding IsApertureDirty}" />
+                                        </Grid>
+                                    </Border>
 
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Name="ImageDataResetSingleButton"
-                                    Classes="ghost"
-                                    IsVisible="{Binding IsSingleEditing}"
-                                    IsEnabled="{Binding CanResetCurrent}"
-                                    Command="{Binding ResetCurrentCommand}"
-                                    Content="{DynamicResource ImageData_ResetAction}" />
-                            <Button x:Name="ImageDataResetBatchButton"
-                                    Classes="ghost"
-                                    IsVisible="{Binding IsBatchEditing}"
-                                    IsEnabled="{Binding CanResetBatch}"
-                                    Command="{Binding ResetBatchCommand}"
-                                    Content="{DynamicResource ImageData_ResetSelectedAction}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Spacing.S}">
-                            <Button Command="{Binding CancelEditCommand}" Content="{DynamicResource Action_Cancel}" />
-                            <Button x:Name="ImageDataDoneButton"
-                                    Classes="image-data-done"
-                                    Command="{Binding CompleteEditCommand}"
-                                    Content="{Binding ConfirmButtonLabel}" />
-                        </StackPanel>
-                    </Grid>
+                                    <Border Grid.Column="1"
+                                            Classes="image-data-input-shell"
+                                            Classes.error="{Binding HasShutterError}"
+                                            PointerPressed="OnInputShellPointerPressed"
+                                            ToolTip.Tip="{DynamicResource ImageData_LabelShutter}">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                                            <TextBox x:Name="ImageDataShutterInput"
+                                                     Classes="image-data-inner-input tnum"
+                                                     Text="{Binding ShutterText}"
+                                                     PlaceholderText="{Binding ShutterPlaceholder}"
+                                                     AutomationProperties.Name="{DynamicResource ImageData_LabelShutter}" />
+                                            <TextBlock Grid.Column="1" Classes="image-data-affix" Text="s" />
+                                            <Ellipse Grid.Column="2"
+                                                     Classes="image-data-dirty-dot"
+                                                     IsVisible="{Binding IsShutterDirty}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Grid.Column="2"
+                                            Classes="image-data-input-shell"
+                                            Classes.error="{Binding HasIsoError}"
+                                            PointerPressed="OnInputShellPointerPressed"
+                                            ToolTip.Tip="{DynamicResource ImageData_LabelIso}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                                            <TextBlock Classes="image-data-affix" Text="ISO" />
+                                            <TextBox x:Name="ImageDataIsoInput"
+                                                     Grid.Column="1"
+                                                     Classes="image-data-inner-input tnum"
+                                                     Text="{Binding IsoText}"
+                                                     PlaceholderText="{Binding IsoPlaceholder}"
+                                                     AutomationProperties.Name="{DynamicResource ImageData_LabelIso}" />
+                                            <Ellipse Grid.Column="2"
+                                                     Classes="image-data-dirty-dot"
+                                                     IsVisible="{Binding IsIsoDirty}" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+
+                                <!-- 批量模式方案 A（2 列等宽，保障 ⊘ 按钮空间） -->
+                                <StackPanel x:Name="ImageDataBatchExposureGrid"
+                                            Spacing="8"
+                                            IsVisible="{Binding IsBatchMode}">
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                        <Border Classes="image-data-input-shell"
+                                                Classes.error="{Binding HasApertureError}"
+                                                Classes.cleared="{Binding IsApertureCleared}"
+                                                PointerPressed="OnInputShellPointerPressed"
+                                                ToolTip.Tip="{DynamicResource ImageData_LabelAperture}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                                                <TextBlock Classes="image-data-affix" Text="f/" />
+                                                <TextBox x:Name="ImageDataBatchApertureInput"
+                                                         Grid.Column="1"
+                                                         Classes="image-data-inner-input tnum"
+                                                         Classes.cleared="{Binding IsApertureCleared}"
+                                                         Text="{Binding ApertureText}"
+                                                         PlaceholderText="{Binding AperturePlaceholder}"
+                                                         AutomationProperties.Name="{DynamicResource ImageData_LabelAperture}" />
+                                                <Button Grid.Column="2"
+                                                        Classes="ghost image-data-clear-toggle"
+                                                        Classes.active="{Binding IsApertureCleared}"
+                                                        Command="{Binding ToggleClearFieldCommand}"
+                                                        CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldAperture}"
+                                                        ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
+                                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Grid.Column="1"
+                                                Classes="image-data-input-shell"
+                                                Classes.error="{Binding HasShutterError}"
+                                                Classes.cleared="{Binding IsShutterCleared}"
+                                                PointerPressed="OnInputShellPointerPressed"
+                                                ToolTip.Tip="{DynamicResource ImageData_LabelShutter}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                                                <TextBox x:Name="ImageDataBatchShutterInput"
+                                                         Classes="image-data-inner-input tnum"
+                                                         Classes.cleared="{Binding IsShutterCleared}"
+                                                         Text="{Binding ShutterText}"
+                                                         PlaceholderText="{Binding ShutterPlaceholder}"
+                                                         AutomationProperties.Name="{DynamicResource ImageData_LabelShutter}" />
+                                                <TextBlock Grid.Column="1" Classes="image-data-affix" Text="s" />
+                                                <Button Grid.Column="2"
+                                                        Classes="ghost image-data-clear-toggle"
+                                                        Classes.active="{Binding IsShutterCleared}"
+                                                        Command="{Binding ToggleClearFieldCommand}"
+                                                        CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldShutter}"
+                                                        ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
+                                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                        <Border Classes="image-data-input-shell"
+                                                Classes.error="{Binding HasIsoError}"
+                                                Classes.cleared="{Binding IsIsoCleared}"
+                                                PointerPressed="OnInputShellPointerPressed"
+                                                ToolTip.Tip="{DynamicResource ImageData_LabelIso}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                                                <TextBlock Classes="image-data-affix" Text="ISO" />
+                                                <TextBox x:Name="ImageDataBatchIsoInput"
+                                                         Grid.Column="1"
+                                                         Classes="image-data-inner-input tnum"
+                                                         Classes.cleared="{Binding IsIsoCleared}"
+                                                         Text="{Binding IsoText}"
+                                                         PlaceholderText="{Binding IsoPlaceholder}"
+                                                         AutomationProperties.Name="{DynamicResource ImageData_LabelIso}" />
+                                                <Button Grid.Column="2"
+                                                        Classes="ghost image-data-clear-toggle"
+                                                        Classes.active="{Binding IsIsoCleared}"
+                                                        Command="{Binding ToggleClearFieldCommand}"
+                                                        CommandParameter="{x:Static vm:ImageDataEditDraftViewModel.FieldIso}"
+                                                        ToolTip.Tip="{DynamicResource ImageData_ClearFieldTooltip}">
+                                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Ban}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+
+                                <TextBlock Classes="inspector-error"
+                                           IsVisible="{Binding HasExposureRowErrorSummary}"
+                                           Text="{Binding ExposureRowErrorSummary}" />
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+
+                    <TextBlock Margin="6,0"
+                               Classes="inspector-placeholder"
+                               TextAlignment="Center"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding IsPlaceholderVisible}"
+                               Text="{Binding Placeholder}" />
                 </StackPanel>
+            </ScrollViewer>
 
-                <TextBlock Classes="inspector-placeholder"
-                           TextAlignment="Center"
-                           VerticalAlignment="Center"
-                           IsVisible="{Binding IsPlaceholderVisible}"
-                           Text="{Binding Placeholder}" />
-            </StackPanel>
+            <!-- Row 2：底部固定操作栏 Sticky Footer -->
+            <Border x:Name="ImageDataStickyFooter"
+                    Grid.Row="2"
+                    Classes="image-data-sticky-footer"
+                    IsVisible="{Binding IsEditing}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="ImageDataResetSingleButton"
+                                Classes="ghost image-data-reset-link"
+                                IsVisible="{Binding IsSingleEditing}"
+                                IsEnabled="{Binding CanRestoreDraftToOriginal}"
+                                Command="{Binding RestoreDraftToOriginalCommand}"
+                                Content="{DynamicResource ImageData_ResetAction}" />
+                        <Button x:Name="ImageDataResetBatchButton"
+                                Classes="ghost image-data-reset-link"
+                                IsVisible="{Binding IsBatchEditing}"
+                                IsEnabled="{Binding CanResetBatch}"
+                                Command="{Binding ResetBatchCommand}"
+                                Content="{DynamicResource ImageData_ResetSelectedAction}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+                        <Button x:Name="ImageDataCancelButton"
+                                Classes="image-data-footer-secondary"
+                                Command="{Binding CancelEditCommand}"
+                                Content="{DynamicResource Action_Cancel}" />
+                        <Button x:Name="ImageDataDoneButton"
+                                Classes="image-data-done"
+                                Command="{Binding CompleteEditCommand}"
+                                Content="{Binding ConfirmButtonLabel}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
     </Border>
 </UserControl>

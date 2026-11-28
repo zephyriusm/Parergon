@@ -30,6 +30,7 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
     private readonly ImageMetadata?       _source;
     private readonly ILocalizationService _localizationService;
     private readonly string[]             _initialValues;
+    private readonly string[]             _originalValues;
     private readonly double               _focalCropFactor;
 
     private string _artistText;
@@ -44,6 +45,7 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
     private string _shutterText;
     private string _isoText;
     private string _capturedText;
+    private bool   _isLensMakeExpanded;
 
     private bool _isArtistCleared;
     private bool _isGpsCoordinatesCleared;
@@ -67,14 +69,15 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
     private string? _capturedError;
 
     public ImageDataEditDraftViewModel(ImageMetadata source, ILocalizationService? localizationService = null)
-        : this(source ?? throw new ArgumentNullException(nameof(source)), localizationService, isBatchMode: false)
+        : this(source ?? throw new ArgumentNullException(nameof(source)), localizationService, isBatchMode: false, originalSource: null)
     {
     }
 
     public ImageDataEditDraftViewModel(
         ImageMetadata? source,
         ILocalizationService? localizationService,
-        bool isBatchMode)
+        bool isBatchMode,
+        ImageMetadata? originalSource = null)
     {
         if (!isBatchMode && source is null)
         {
@@ -100,35 +103,37 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             _shutterText         = string.Empty;
             _isoText             = string.Empty;
             _capturedText        = string.Empty;
+            _initialValues =
+            [
+                string.Empty, string.Empty, string.Empty, string.Empty,
+                string.Empty, string.Empty, string.Empty, string.Empty,
+                string.Empty, string.Empty, string.Empty, string.Empty,
+            ];
+            _originalValues = [.. _initialValues];
         }
         else
         {
-            var meta = source!;
-            _artistText = Normalize(meta.Artist) ?? string.Empty;
-            _gpsCoordinatesText = meta.GpsLatitude is { } lat && double.IsFinite(lat)
-                                  && meta.GpsLongitude is { } lon && double.IsFinite(lon)
-                ? GpsCoordinatesFormatting.Format(lat, lon)
-                : string.Empty;
-            _cameraMakeText      = Normalize(meta.CameraMake) ?? string.Empty;
-            _cameraModelText     = Normalize(meta.CameraModel) ?? string.Empty;
-            _lensMakeText        = Normalize(meta.LensMake) ?? string.Empty;
-            _lensModelText       = Normalize(meta.LensModel) ?? string.Empty;
-            _focalLengthText     = FormatPositive(meta.FocalLengthMillimeters);
-            _focalLength35mmText = FormatPositive(meta.FocalLength35Millimeters);
-            _apertureText        = FormatPositive(meta.Aperture);
-            _shutterText         = FormatShutter(meta.ShutterSpeedSeconds);
-            _isoText             = meta.Iso is > 0 ? meta.Iso.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
-            _capturedText = meta.DateTimeOriginal?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ??
-                            string.Empty;
+            var initial = FormatMetadataFields(source!);
+            _initialValues  = initial;
+            _originalValues = originalSource is not null ? FormatMetadataFields(originalSource) : [.. initial];
+
+            _artistText          = initial[0];
+            _gpsCoordinatesText  = initial[1];
+            _cameraMakeText      = initial[2];
+            _cameraModelText     = initial[3];
+            _lensMakeText        = initial[4];
+            _lensModelText       = initial[5];
+            _focalLengthText     = initial[6];
+            _focalLength35mmText = initial[7];
+            _apertureText        = initial[8];
+            _shutterText         = initial[9];
+            _isoText             = initial[10];
+            _capturedText        = initial[11];
         }
 
-        _initialValues =
-        [
-            _artistText, _gpsCoordinatesText, _cameraMakeText, _cameraModelText,
-            _lensMakeText, _lensModelText, _focalLengthText, _focalLength35mmText,
-            _apertureText, _shutterText, _isoText, _capturedText,
-        ];
+        _isLensMakeExpanded     = !isBatchMode && !string.IsNullOrWhiteSpace(_lensMakeText);
         ToggleClearFieldCommand = new RelayCommand<string?>(ToggleClearField, _ => IsBatchMode);
+        ExpandLensMakeCommand   = new RelayCommand(() => IsLensMakeExpanded = true);
     }
 
     public bool IsBatchMode
@@ -139,6 +144,83 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
     public IRelayCommand<string?> ToggleClearFieldCommand
     {
         get;
+    }
+
+    public IRelayCommand ExpandLensMakeCommand
+    {
+        get;
+    }
+
+    public bool IsLensMakeExpanded
+    {
+        get => _isLensMakeExpanded;
+        set
+        {
+            if (SetProperty(ref _isLensMakeExpanded, value))
+            {
+                OnPropertyChanged(nameof(ShowAddLensMakeButton));
+            }
+        }
+    }
+
+    public bool ShowAddLensMakeButton => !IsLensMakeExpanded;
+
+    public void TryAutoCollapseLensMake()
+    {
+        if (!IsLensMakeCleared && string.IsNullOrWhiteSpace(_lensMakeText))
+        {
+            IsLensMakeExpanded = false;
+        }
+    }
+
+    /// <summary>单张编辑态下将草稿原地还原为原图初始值，并按原图镜头厂商状态收起/展开。</summary>
+    public void RestoreToOriginal()
+    {
+        if (IsBatchMode)
+        {
+            return;
+        }
+
+        _artistText          = _originalValues[0];
+        _gpsCoordinatesText  = _originalValues[1];
+        _cameraMakeText      = _originalValues[2];
+        _cameraModelText     = _originalValues[3];
+        _lensMakeText        = _originalValues[4];
+        _lensModelText       = _originalValues[5];
+        _focalLengthText     = _originalValues[6];
+        _focalLength35mmText = _originalValues[7];
+        _apertureText        = _originalValues[8];
+        _shutterText         = _originalValues[9];
+        _isoText             = _originalValues[10];
+        _capturedText        = _originalValues[11];
+
+        GpsCoordinatesError  = null;
+        FocalLengthError     = null;
+        FocalLength35mmError = null;
+        ApertureError        = null;
+        ShutterError         = null;
+        IsoError             = null;
+        CapturedError        = null;
+
+        OnPropertyChanged(nameof(ArtistText));
+        OnPropertyChanged(nameof(GpsCoordinatesText));
+        OnPropertyChanged(nameof(CameraMakeText));
+        OnPropertyChanged(nameof(CameraModelText));
+        OnPropertyChanged(nameof(CameraText));
+        OnPropertyChanged(nameof(LensMakeText));
+        OnPropertyChanged(nameof(LensModelText));
+        OnPropertyChanged(nameof(LensText));
+        OnPropertyChanged(nameof(FocalLengthText));
+        OnPropertyChanged(nameof(FocalLength35mmText));
+        OnPropertyChanged(nameof(ApertureText));
+        OnPropertyChanged(nameof(ShutterText));
+        OnPropertyChanged(nameof(IsoText));
+        OnPropertyChanged(nameof(CapturedText));
+
+        IsLensMakeExpanded = !string.IsNullOrWhiteSpace(_lensMakeText);
+        NotifyFocalLengthReferenceChanged();
+        NotifyErrorSummariesChanged();
+        NotifyDirtyStateChanged();
     }
 
     public string ArtistText
@@ -321,7 +403,11 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
         && focal is > 0;
 
     public string ArtistPlaceholder =>
-        _isArtistCleared ? ClearedPlaceholder() : string.Empty;
+        _isArtistCleared
+            ? ClearedPlaceholder()
+            : IsBatchMode
+                ? string.Empty
+                : _localizationService.Get("ImageData_ArtistPlaceholder", "Author / photographer");
 
     public string GpsCoordinatesPlaceholder =>
         _isGpsCoordinatesCleared
@@ -329,16 +415,30 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             : _localizationService.Get("ImageData_GpsPlaceholder", "30.5728, 104.0668");
 
     public string CameraMakePlaceholder =>
-        _isCameraMakeCleared ? ClearedPlaceholder() : string.Empty;
+        _isCameraMakeCleared
+            ? ClearedPlaceholder()
+            : IsBatchMode
+                ? string.Empty
+                : _localizationService.Get("ImageData_CameraMakeShortPlaceholder", "Make");
 
     public string CameraModelPlaceholder =>
-        _isCameraModelCleared ? ClearedPlaceholder() : string.Empty;
+        _isCameraModelCleared
+            ? ClearedPlaceholder()
+            : IsBatchMode
+                ? string.Empty
+                : _localizationService.Get("ImageData_CameraModelShortPlaceholder", "Camera model");
 
     public string LensMakePlaceholder =>
-        _isLensMakeCleared ? ClearedPlaceholder() : string.Empty;
+        _isLensMakeCleared
+            ? ClearedPlaceholder()
+            : _localizationService.Get("ImageData_LensMakePlaceholder", "e.g. SIGMA");
 
     public string LensModelPlaceholder =>
-        _isLensModelCleared ? ClearedPlaceholder() : string.Empty;
+        _isLensModelCleared
+            ? ClearedPlaceholder()
+            : IsBatchMode
+                ? string.Empty
+                : _localizationService.Get("ImageData_LensPlaceholder", "Lens model");
 
     public string FocalLengthPlaceholder
     {
@@ -405,6 +505,8 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             if (SetProperty(ref _gpsCoordinatesError, value))
             {
                 OnPropertyChanged(nameof(HasGpsCoordinatesError));
+                OnPropertyChanged(nameof(GeneralErrorSummary));
+                OnPropertyChanged(nameof(HasGeneralErrorSummary));
             }
         }
     }
@@ -417,6 +519,8 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             if (SetProperty(ref _focalLengthError, value))
             {
                 OnPropertyChanged(nameof(HasFocalLengthError));
+                OnPropertyChanged(nameof(FocalRowErrorSummary));
+                OnPropertyChanged(nameof(HasFocalRowErrorSummary));
             }
         }
     }
@@ -429,6 +533,8 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             if (SetProperty(ref _focalLength35mmError, value))
             {
                 OnPropertyChanged(nameof(HasFocalLength35mmError));
+                OnPropertyChanged(nameof(FocalRowErrorSummary));
+                OnPropertyChanged(nameof(HasFocalRowErrorSummary));
             }
         }
     }
@@ -441,6 +547,8 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             if (SetProperty(ref _apertureError, value))
             {
                 OnPropertyChanged(nameof(HasApertureError));
+                OnPropertyChanged(nameof(ExposureRowErrorSummary));
+                OnPropertyChanged(nameof(HasExposureRowErrorSummary));
             }
         }
     }
@@ -453,6 +561,8 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             if (SetProperty(ref _shutterError, value))
             {
                 OnPropertyChanged(nameof(HasShutterError));
+                OnPropertyChanged(nameof(ExposureRowErrorSummary));
+                OnPropertyChanged(nameof(HasExposureRowErrorSummary));
             }
         }
     }
@@ -465,6 +575,8 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             if (SetProperty(ref _isoError, value))
             {
                 OnPropertyChanged(nameof(HasIsoError));
+                OnPropertyChanged(nameof(ExposureRowErrorSummary));
+                OnPropertyChanged(nameof(HasExposureRowErrorSummary));
             }
         }
     }
@@ -477,6 +589,8 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             if (SetProperty(ref _capturedError, value))
             {
                 OnPropertyChanged(nameof(HasCapturedError));
+                OnPropertyChanged(nameof(GeneralErrorSummary));
+                OnPropertyChanged(nameof(HasGeneralErrorSummary));
             }
         }
     }
@@ -488,6 +602,62 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
     public bool HasShutterError         => ShutterError is not null;
     public bool HasIsoError             => IsoError is not null;
     public bool HasCapturedError        => CapturedError is not null;
+
+    public bool HasAnyFocalReference => HasFocalLengthReference || HasFocalLength35mmReference;
+
+    public string? GeneralErrorSummary  => JoinErrors(CapturedError, GpsCoordinatesError);
+    public bool    HasGeneralErrorSummary => GeneralErrorSummary is not null;
+    public string? FocalRowErrorSummary   => JoinErrors(FocalLengthError, FocalLength35mmError);
+    public bool    HasFocalRowErrorSummary => FocalRowErrorSummary is not null;
+    public string? ExposureRowErrorSummary => JoinErrors(ApertureError, ShutterError, IsoError);
+    public bool    HasExposureRowErrorSummary => ExposureRowErrorSummary is not null;
+
+    public bool IsArtistDirty         => IsFieldDirty(0, _artistText);
+    public bool IsGpsCoordinatesDirty => IsFieldDirty(1, _gpsCoordinatesText);
+    public bool IsCameraMakeDirty     => IsFieldDirty(2, _cameraMakeText);
+    public bool IsCameraModelDirty    => IsFieldDirty(3, _cameraModelText);
+    public bool IsLensMakeDirty       => IsFieldDirty(4, _lensMakeText);
+    public bool IsLensModelDirty      => IsFieldDirty(5, _lensModelText);
+    public bool IsFocalLengthDirty    => IsFieldDirty(6, _focalLengthText);
+    public bool IsFocalLength35mmDirty => IsFieldDirty(7, _focalLength35mmText);
+    public bool IsApertureDirty       => IsFieldDirty(8, _apertureText);
+    public bool IsShutterDirty        => IsFieldDirty(9, _shutterText);
+    public bool IsIsoDirty            => IsFieldDirty(10, _isoText);
+    public bool IsCapturedDirty       => IsFieldDirty(11, _capturedText);
+
+    public bool IsCameraDirty    => IsCameraMakeDirty || IsCameraModelDirty;
+    public bool IsLensDirty      => IsLensMakeDirty || IsLensModelDirty;
+    public bool HasGeneralDirty  => IsArtistDirty || IsCapturedDirty || IsGpsCoordinatesDirty;
+    public bool HasGearDirty     => IsCameraDirty || IsLensDirty;
+    public bool HasShootingDirty => IsFocalLengthDirty || IsFocalLength35mmDirty || IsApertureDirty || IsShutterDirty || IsIsoDirty;
+
+    public int DirtyFieldCount
+    {
+        get
+        {
+            if (IsBatchMode)
+            {
+                return 0;
+            }
+
+            var count = 0;
+            if (IsArtistDirty) count++;
+            if (IsGpsCoordinatesDirty) count++;
+            if (IsCameraMakeDirty) count++;
+            if (IsCameraModelDirty) count++;
+            if (IsLensMakeDirty) count++;
+            if (IsLensModelDirty) count++;
+            if (IsFocalLengthDirty) count++;
+            if (IsFocalLength35mmDirty) count++;
+            if (IsApertureDirty) count++;
+            if (IsShutterDirty) count++;
+            if (IsIsoDirty) count++;
+            if (IsCapturedDirty) count++;
+            return count;
+        }
+    }
+
+    public bool HasAnyDirty => DirtyFieldCount > 0;
 
     public int PendingBatchChangeCount =>
         IsBatchMode ? GeneralBatchChangeCount + GearBatchChangeCount + ShootingBatchChangeCount : 0;
@@ -622,30 +792,30 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
 
         patch = new ImageMetadataOverride
         {
-            HasArtist                = ArtistText != _initialValues[0],
+            HasArtist                = NormalizeDirty(ArtistText) != NormalizeDirty(_initialValues[0]),
             Artist                   = Normalize(ArtistText),
-            HasGpsCoordinates        = GpsCoordinatesText != _initialValues[1],
+            HasGpsCoordinates        = NormalizeDirty(GpsCoordinatesText) != NormalizeDirty(_initialValues[1]),
             GpsLatitude              = gpsValid.Item2,
             GpsLongitude             = gpsValid.Item3,
-            HasCameraMake            = CameraMakeText != _initialValues[2],
+            HasCameraMake            = NormalizeDirty(CameraMakeText) != NormalizeDirty(_initialValues[2]),
             CameraMake               = Normalize(CameraMakeText),
-            HasCameraModel           = CameraModelText != _initialValues[3],
+            HasCameraModel           = NormalizeDirty(CameraModelText) != NormalizeDirty(_initialValues[3]),
             CameraModel              = Normalize(CameraModelText),
-            HasLensMake              = LensMakeText != _initialValues[4],
+            HasLensMake              = NormalizeDirty(LensMakeText) != NormalizeDirty(_initialValues[4]),
             LensMake                 = Normalize(LensMakeText),
-            HasLensModel             = LensModelText != _initialValues[5],
+            HasLensModel             = NormalizeDirty(LensModelText) != NormalizeDirty(_initialValues[5]),
             LensModel                = Normalize(LensModelText),
-            HasFocalLength           = FocalLengthText != _initialValues[6],
+            HasFocalLength           = NormalizeDirty(FocalLengthText) != NormalizeDirty(_initialValues[6]),
             FocalLengthMillimeters   = focalValid.Item2,
-            HasFocalLength35mm       = FocalLength35mmText != _initialValues[7],
+            HasFocalLength35mm       = NormalizeDirty(FocalLength35mmText) != NormalizeDirty(_initialValues[7]),
             FocalLength35Millimeters = focal35Valid.Item2,
-            HasAperture              = ApertureText != _initialValues[8],
+            HasAperture              = NormalizeDirty(ApertureText) != NormalizeDirty(_initialValues[8]),
             Aperture                 = apertureValid.Item2,
-            HasShutter               = ShutterText != _initialValues[9],
+            HasShutter               = NormalizeDirty(ShutterText) != NormalizeDirty(_initialValues[9]),
             ShutterSpeedSeconds      = shutterValid.Item2,
-            HasIso                   = IsoText != _initialValues[10],
+            HasIso                   = NormalizeDirty(IsoText) != NormalizeDirty(_initialValues[10]),
             Iso                      = isoValid.Item2,
-            HasCaptured              = CapturedText != _initialValues[11],
+            HasCaptured              = NormalizeDirty(CapturedText) != NormalizeDirty(_initialValues[11]),
             DateTimeOriginal         = capturedValid.Item2,
         };
         return true;
@@ -672,6 +842,7 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsoPlaceholder));
         OnPropertyChanged(nameof(CapturedPlaceholder));
         OnPropertyChanged(nameof(FocalReferenceNote));
+        NotifyErrorSummariesChanged();
     }
 
     private void ToggleClearField(string? fieldKey)
@@ -786,6 +957,11 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
         }
 
         NotifyBatchChangesChanged();
+        if (!IsBatchMode)
+        {
+            NotifyDirtyStateChanged();
+        }
+
         return true;
     }
 
@@ -793,9 +969,82 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(HasFocalLengthReference));
         OnPropertyChanged(nameof(HasFocalLength35mmReference));
+        OnPropertyChanged(nameof(HasAnyFocalReference));
         OnPropertyChanged(nameof(FocalLengthPlaceholder));
         OnPropertyChanged(nameof(FocalLength35mmPlaceholder));
         OnPropertyChanged(nameof(FocalReferenceNote));
+    }
+
+    private void NotifyErrorSummariesChanged()
+    {
+        OnPropertyChanged(nameof(GeneralErrorSummary));
+        OnPropertyChanged(nameof(HasGeneralErrorSummary));
+        OnPropertyChanged(nameof(FocalRowErrorSummary));
+        OnPropertyChanged(nameof(HasFocalRowErrorSummary));
+        OnPropertyChanged(nameof(ExposureRowErrorSummary));
+        OnPropertyChanged(nameof(HasExposureRowErrorSummary));
+    }
+
+    private void NotifyDirtyStateChanged()
+    {
+        OnPropertyChanged(nameof(IsArtistDirty));
+        OnPropertyChanged(nameof(IsGpsCoordinatesDirty));
+        OnPropertyChanged(nameof(IsCameraMakeDirty));
+        OnPropertyChanged(nameof(IsCameraModelDirty));
+        OnPropertyChanged(nameof(IsLensMakeDirty));
+        OnPropertyChanged(nameof(IsLensModelDirty));
+        OnPropertyChanged(nameof(IsFocalLengthDirty));
+        OnPropertyChanged(nameof(IsFocalLength35mmDirty));
+        OnPropertyChanged(nameof(IsApertureDirty));
+        OnPropertyChanged(nameof(IsShutterDirty));
+        OnPropertyChanged(nameof(IsIsoDirty));
+        OnPropertyChanged(nameof(IsCapturedDirty));
+        OnPropertyChanged(nameof(IsCameraDirty));
+        OnPropertyChanged(nameof(IsLensDirty));
+        OnPropertyChanged(nameof(HasGeneralDirty));
+        OnPropertyChanged(nameof(HasGearDirty));
+        OnPropertyChanged(nameof(HasShootingDirty));
+        OnPropertyChanged(nameof(DirtyFieldCount));
+        OnPropertyChanged(nameof(HasAnyDirty));
+    }
+
+    private bool IsFieldDirty(int index, string currentValue) =>
+        !IsBatchMode && !string.Equals(
+            NormalizeDirty(currentValue),
+            NormalizeDirty(_originalValues[index]),
+            StringComparison.Ordinal);
+
+    private static string NormalizeDirty(string? value) => string.IsNullOrWhiteSpace(value)
+        ? string.Empty
+        : value.Replace('\r', ' ').Replace('\n', ' ').Trim();
+
+    private static string? JoinErrors(params string?[] errors)
+    {
+        var list = errors.Where(static e => !string.IsNullOrWhiteSpace(e)).ToArray();
+        return list.Length == 0 ? null : string.Join(" ", list);
+    }
+
+    private static string[] FormatMetadataFields(ImageMetadata meta)
+    {
+        var gps = meta.GpsLatitude is { } lat && double.IsFinite(lat)
+                  && meta.GpsLongitude is { } lon && double.IsFinite(lon)
+            ? GpsCoordinatesFormatting.Format(lat, lon)
+            : string.Empty;
+        return
+        [
+            Normalize(meta.Artist) ?? string.Empty,
+            gps,
+            Normalize(meta.CameraMake) ?? string.Empty,
+            Normalize(meta.CameraModel) ?? string.Empty,
+            Normalize(meta.LensMake) ?? string.Empty,
+            Normalize(meta.LensModel) ?? string.Empty,
+            FormatPositive(meta.FocalLengthMillimeters),
+            FormatPositive(meta.FocalLength35Millimeters),
+            FormatPositive(meta.Aperture),
+            FormatShutter(meta.ShutterSpeedSeconds),
+            meta.Iso is > 0 ? meta.Iso.Value.ToString(CultureInfo.InvariantCulture) : string.Empty,
+            meta.DateTimeOriginal?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ?? string.Empty,
+        ];
     }
 
     private void NotifyBatchChangesChanged()

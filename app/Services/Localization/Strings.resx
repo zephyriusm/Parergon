@@ -427,8 +427,13 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="ImageData_BatchEditTooltip" xml:space="preserve"><value>Batch edit selected photos' EXIF</value></data>
   <data name="ImageData_ResetTooltip" xml:space="preserve"><value>Restore original EXIF</value></data>
   <data name="ImageData_CompleteTooltip" xml:space="preserve"><value>Confirm changes</value></data>
-  <data name="ImageData_Editing" xml:space="preserve"><value>Editing</value></data>
-  <data name="ImageData_SessionOnly" xml:space="preserve"><value>Original file unchanged</value></data>
+  <data name="ImageData_ExifHeader" xml:space="preserve"><value>EXIF Info</value></data>
+  <data name="ImageData_Editing" xml:space="preserve"><value>Edit EXIF</value></data>
+  <data name="ImageData_BatchEditTitle" xml:space="preserve"><value>Batch Edit</value></data>
+  <data name="ImageData_BatchSelectedBadgeFormat" xml:space="preserve"><value>{0} selected</value></data>
+  <data name="ImageData_BatchSessionHintPrefix" xml:space="preserve"><value>Leave blank to keep ·</value></data>
+  <data name="ImageData_BatchSessionHintSuffix" xml:space="preserve"><value>to clear</value></data>
+  <data name="ImageData_SessionOnly" xml:space="preserve"><value>Export &amp; frame only; original file unchanged</value></data>
   <data name="ImageData_Done" xml:space="preserve"><value>Done</value></data>
   <data name="ImageData_ModifiedBadge" xml:space="preserve"><value>Modified</value></data>
   <data name="ImageData_BatchEditingTitleFormat" xml:space="preserve"><value>Batch · {0} selected</value></data>
@@ -441,8 +446,14 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="ImageData_GroupGeneral" xml:space="preserve"><value>General</value></data>
   <data name="ImageData_GroupGear" xml:space="preserve"><value>Gear</value></data>
   <data name="ImageData_GroupShooting" xml:space="preserve"><value>Shooting</value></data>
-  <data name="ImageData_ResetAction" xml:space="preserve"><value>Restore EXIF</value></data>
+  <data name="ImageData_ResetAction" xml:space="preserve"><value>Restore Original</value></data>
   <data name="ImageData_ResetSelectedAction" xml:space="preserve"><value>Restore Selected</value></data>
+  <data name="ImageData_AddMake" xml:space="preserve"><value>+ Make</value></data>
+  <data name="ImageData_AffixMake" xml:space="preserve"><value>Make</value></data>
+  <data name="ImageData_AffixFocal" xml:space="preserve"><value>FL</value></data>
+  <data name="ImageData_AffixFocal35" xml:space="preserve"><value>Eq.</value></data>
+  <data name="ImageData_CameraMakeShortPlaceholder" xml:space="preserve"><value>Make</value></data>
+  <data name="ImageData_CameraModelShortPlaceholder" xml:space="preserve"><value>Camera model</value></data>
   <data name="ImageData_LabelFocalLength" xml:space="preserve"><value>Focal Length (mm)</value></data>
   <data name="ImageData_LabelAperture" xml:space="preserve"><value>Aperture (f/)</value></data>
   <data name="ImageData_LabelShutter" xml:space="preserve"><value>Shutter (s)</value></data>

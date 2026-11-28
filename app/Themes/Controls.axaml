@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:converters="using:Parergon.App.Converters"
+        xmlns:themes="using:Parergon.App.Themes"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <Styles.Resources>
         <converters:SliderTickFrequencyConverter x:Key="Converter.SliderTickFrequency" />
@@ -106,6 +107,95 @@
                                       HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                       VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
                                       RecognizesAccessKey="True" />
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <!-- 照片信息分组：无灰底高亮条、顶部 1px 极细分割线 + 范式 A 负边距圆角热区 + 右侧 14px 折叠箭头 -->
+        <ControlTheme x:Key="Theme.ImageDataGroupExpanderHeader" TargetType="ToggleButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="PART_HeaderSurface"
+                            Background="{TemplateBinding Background}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <ContentPresenter Grid.Column="0"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            <PathIcon x:Name="PART_ExpandChevron"
+                                      Grid.Column="1"
+                                      Classes="lucide"
+                                      Width="14"
+                                      Height="14"
+                                      VerticalAlignment="Center"
+                                      Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                      Data="{DynamicResource Geometry.ChevronDown}"
+                                      RenderTransform="rotate(-90deg)"
+                                      RenderTransformOrigin="50%,50%">
+                                <PathIcon.Transitions>
+                                    <Transitions>
+                                        <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource Motion.Fast}" />
+                                    </Transitions>
+                                </PathIcon.Transitions>
+                            </PathIcon>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <ControlTheme x:Key="Theme.ImageDataGroupExpander" TargetType="Expander">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel>
+                            <Border x:Name="PART_TopDivider"
+                                    Height="1"
+                                    Margin="6,0,6,6"
+                                    Background="{DynamicResource Brush.Divider}" />
+                            <ToggleButton x:Name="ExpanderHeader"
+                                          Theme="{StaticResource Theme.ImageDataGroupExpanderHeader}"
+                                          Margin="0,0,0,4"
+                                          IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"
+                                          Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                            <Border x:Name="ExpanderContent"
+                                    IsVisible="{TemplateBinding IsExpanded}"
+                                    Padding="0,4,0,0"
+                                    Background="Transparent"
+                                    BorderThickness="0">
+                                <ContentPresenter x:Name="PART_ContentPresenter"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
                 </ControlTemplate>
             </Setter>
         </ControlTheme>
@@ -580,100 +670,244 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <Style Selector="Grid.inspector-field-row.image-data-field-row">
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+
+    <Style Selector="TextBlock.image-data-field-label">
+        <Setter Property="LineHeight" Value="17" />
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="Padding" Value="0,2" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="TextAlignment" Value="Left" />
+    </Style>
+
+    <Style Selector="TextBlock.image-data-header-title">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <Style Selector="SelectableTextBlock.image-data-value">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
-        <Setter Property="FontSize" Value="{DynamicResource Typography.Value}" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="LineHeight" Value="17" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="MinHeight" Value="20" />
         <Setter Property="Padding" Value="2,2" />
         <Setter Property="TextAlignment" Value="Right" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        <Setter Property="TextWrapping" Value="NoWrap" />
-        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="None" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Top" />
         <Setter Property="Focusable" Value="True" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
 
     <Style Selector="SelectableTextBlock.image-data-value.missing">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
 
-    <Style Selector="SelectableTextBlock.image-data-value.wrap">
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="TextTrimming" Value="None" />
-    </Style>
-
     <Style Selector="Button.image-data-action">
-        <Setter Property="Width" Value="28" />
-        <Setter Property="Height" Value="28" />
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="26" />
         <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <Style Selector="TextBox.image-data-input">
-        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
-        <Setter Property="MinWidth" Value="0" />
+    <!-- 紧凑输入壳体：28px 高、全站统一 6px 圆角、低一级背景 + 1px 细描边 -->
+    <Style Selector="Border.image-data-input-shell">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Input.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Input.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="BorderBrush" Duration="{DynamicResource Motion.Fast}" />
+                <BrushTransition Property="Background" Duration="{DynamicResource Motion.Fast}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.image-data-input-shell:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Input.BorderHover}" />
+    </Style>
+    <Style Selector="Border.image-data-input-shell:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Border.image-data-input-shell.reference-hint,
+                     Border.image-data-input-shell.reference-hint:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
+    </Style>
+    <Style Selector="Border.image-data-input-shell.error,
+                     Border.image-data-input-shell.error:pointerover,
+                     Border.image-data-input-shell.error:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Border.image-data-input-shell.cleared,
+                     Border.image-data-input-shell.cleared:pointerover,
+                     Border.image-data-input-shell.cleared:focus-within">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.SoftBorder}" />
+    </Style>
+
+    <!-- 壳体内部无边框单行输入框 -->
+    <Style Selector="TextBox.image-data-inner-input">
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
-    <Style Selector="TextBox.image-data-input.reference-hint,
-                     TextBox.image-data-input.reference-hint:pointerover">
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
+    <Style Selector="TextBox.image-data-inner-input.tnum">
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
-    <Style x:CompileBindings="False"
-           Selector="TextBox.image-data-input.reference-hint /template/ Border#PART_ContentPresenterBorder,
-                     TextBox.image-data-input.reference-hint:pointerover /template/ Border#PART_ContentPresenterBorder,
-                     TextBox.image-data-input.reference-hint /template/ Border#PART_BorderElement,
-                     TextBox.image-data-input.reference-hint:pointerover /template/ Border#PART_BorderElement">
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="TextBox.image-data-input.cleared,
-                     TextBox.image-data-input.cleared:focus,
-                     TextBox.image-data-input.cleared:focus-within">
-        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.SoftBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
+    <Style Selector="TextBox.image-data-inner-input.right">
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
     </Style>
     <Style x:CompileBindings="False"
-           Selector="TextBox.image-data-input.cleared /template/ Border#PART_ContentPresenterBorder,
-                     TextBox.image-data-input.cleared:focus /template/ Border#PART_ContentPresenterBorder,
-                     TextBox.image-data-input.cleared:focus-within /template/ Border#PART_ContentPresenterBorder,
-                     TextBox.image-data-input.cleared /template/ Border#PART_BorderElement,
-                     TextBox.image-data-input.cleared:focus /template/ Border#PART_BorderElement,
-                     TextBox.image-data-input.cleared:focus-within /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.SoftBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="TextBox.image-data-input.cleared:pointerover">
-        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightPointerover}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.SoftBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
+           Selector="TextBox.image-data-inner-input /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-inner-input:pointerover /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-inner-input:focus /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-inner-input /template/ Border#PART_BorderElement,
+                     TextBox.image-data-inner-input:pointerover /template/ Border#PART_BorderElement,
+                     TextBox.image-data-inner-input:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style x:CompileBindings="False"
-           Selector="TextBox.image-data-input.cleared:pointerover /template/ Border#PART_ContentPresenterBorder,
-                     TextBox.image-data-input.cleared:pointerover /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLightPointerover}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.SoftBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style x:CompileBindings="False"
-           Selector="TextBox.image-data-input.cleared /template/ TextBlock#PART_Watermark">
+           Selector="TextBox.image-data-inner-input.cleared /template/ TextBlock#PART_Watermark,
+                     TextBox.image-data-lens-multiline.cleared /template/ TextBlock#PART_Watermark">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Danger.SoftText}" />
-        <Setter Property="Opacity" Value="0.85" />
+        <Setter Property="Opacity" Value="0.9" />
+    </Style>
+
+    <!-- 方案 3：镜头上下一体化拼接框 -->
+    <Style Selector="Border.image-data-lens-combo">
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Input.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Input.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="BorderBrush" Duration="{DynamicResource Motion.Fast}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.image-data-lens-combo:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Input.BorderHover}" />
+    </Style>
+    <Style Selector="Border.image-data-lens-combo:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Border.image-data-lens-make-row">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.image-data-lens-make-row.cleared">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
+    </Style>
+    <Style Selector="Border.image-data-lens-model-row">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.image-data-lens-model-row.cleared">
+        <Setter Property="Background" Value="{DynamicResource SemiColorDangerLight}" />
+    </Style>
+
+    <!-- 镜头型号 2 行自动折行多行框 -->
+    <Style Selector="TextBox.image-data-lens-multiline">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="LineHeight" Value="17" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MaxHeight" Value="46" />
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="Padding" Value="0,5" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    </Style>
+    <Style x:CompileBindings="False"
+           Selector="TextBox.image-data-lens-multiline /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-lens-multiline:pointerover /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-lens-multiline:focus /template/ Border#PART_ContentPresenterBorder,
+                     TextBox.image-data-lens-multiline /template/ Border#PART_BorderElement,
+                     TextBox.image-data-lens-multiline:pointerover /template/ Border#PART_BorderElement,
+                     TextBox.image-data-lens-multiline:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <!-- 内嵌单位与图标（11px、低对比度灰、pointer-events: none） -->
+    <Style Selector="TextBlock.image-data-affix">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Input.Affix}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="PathIcon.image-data-affix-icon">
+        <Setter Property="Width" Value="13" />
+        <Setter Property="Height" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Input.Affix}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- 4px 脏数据主题色小圆点 -->
+    <Style Selector="Ellipse.image-data-dirty-dot">
+        <Setter Property="Width" Value="4" />
+        <Setter Property="Height" Value="4" />
+        <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.image-data-sub-label">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.image-data-add-make">
+        <Setter Property="Height" Value="22" />
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <Style Selector="Button.image-data-clear-toggle">
-        <Setter Property="Width" Value="24" />
-        <Setter Property="Height" Value="24" />
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
         <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Margin" Value="0,0,2,0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -700,28 +934,49 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Danger.SoftText}" />
     </Style>
 
+    <!-- 分组：11.5px Bold 次级灰标题 + 顶部 1px 分割线 + 右侧 14px 折叠箭头 -->
     <Style Selector="Expander.image-data-group">
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
-        <Setter Property="BorderThickness" Value="0,1,0,0" />
-        <Setter Property="CornerRadius" Value="0" />
-        <Setter Property="Padding" Value="0" />
+        <Setter Property="Theme" Value="{StaticResource Theme.ImageDataGroupExpander}" />
     </Style>
+    <!-- 显式覆盖全局 ToggleButton 的 Center 对齐，保证分组标题贴左对齐并由负边距热区承接圆角 Hover -->
     <Style Selector="Expander.image-data-group /template/ ToggleButton#ExpanderHeader">
-        <Setter Property="MinHeight" Value="34" />
-        <Setter Property="Padding" Value="0,6" />
-        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Expander.image-data-group /template/ ToggleButton#ExpanderHeader Grid > ContentPresenter">
+    <Style Selector="Expander.image-data-group /template/ ToggleButton#ExpanderHeader:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector="Expander.image-data-group /template/ ToggleButton#ExpanderHeader:pressed">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
+    </Style>
+    <Style Selector="Expander.image-data-group /template/ ToggleButton#ExpanderHeader:checked /template/ PathIcon#PART_ExpandChevron">
+        <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    </Style>
+    <Style Selector="Expander.image-data-group /template/ ToggleButton#ExpanderHeader:pointerover /template/ PathIcon#PART_ExpandChevron">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Expander.image-data-group /template/ ToggleButton#ExpanderHeader:pointerover TextBlock.image-data-group-title">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="TextBlock.image-data-group-title">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Expander.image-data-group /template/ Border#ExpanderContent">
-        <Setter Property="Padding" Value="0,4,0,8" />
-        <Setter Property="BorderThickness" Value="0" />
+
+    <Style Selector="Border.image-data-count-pill">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.image-data-count-pill TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
 
     <Style Selector="Border.image-data-group-badge">
@@ -751,9 +1006,23 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.image-data-modified-badge TextBlock">
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+    </Style>
+
+    <Style Selector="Border.image-data-notice-bar">
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Notice.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.image-data-notice-text">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <Style Selector="Border.image-data-readonly-note">
@@ -762,23 +1031,51 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
         <Setter Property="Padding" Value="8,6" />
-        <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
     <Style Selector="TextBlock.image-data-reference-note">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
 
-    <Style Selector="StackPanel.image-data-editor TextBlock.inspector-label">
-        <Setter Property="TextAlignment" Value="Left" />
-        <Setter Property="MinHeight" Value="20" />
+    <!-- 底部固定操作栏 Sticky Footer -->
+    <Style Selector="Border.image-data-sticky-footer">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="6,10,12,10" />
+    </Style>
+    <Style Selector="Button.image-data-reset-link">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+    </Style>
+    <Style Selector="Button.image-data-reset-link:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+    </Style>
+    <Style Selector="Button.image-data-footer-secondary">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="11,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="FontSize" Value="12" />
     </Style>
 
     <Style Selector="Button.image-data-done">
         <Setter Property="Theme" Value="{StaticResource SolidButton}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
-        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Button.image-data-done /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
@@ -806,6 +1103,7 @@
 
     <Style Selector="Border.image-data-value-surface">
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
     </Style>
 
     <Style Selector="Border.image-data-value-surface:pointerover">
@@ -887,10 +1185,9 @@
 
     <Style Selector="Border.metadata">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Large}" />
-        <Setter Property="Padding" Value="{DynamicResource Padding.Metadata}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="0" />
     </Style>
 
     <Style Selector="Button.export-button">

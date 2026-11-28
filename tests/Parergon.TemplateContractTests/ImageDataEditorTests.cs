@@ -1,7 +1,15 @@
 using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Parergon.App.Models.Images;
 using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels;
+using Parergon.App.Views;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -541,6 +549,338 @@ public sealed class ImageDataEditorTests
         Assert.True(draft.HasShootingCleared);
         Assert.Equal("Clear", draft.IsoPlaceholder);
     }
+
+    [Fact]
+    public void Dual_baseline_dirty_tracking_and_trim_normalization_persist_across_reedit()
+    {
+        var original = CreateMetadata();
+        var edited = new ImageMetadata
+        {
+            CameraMake             = original.CameraMake,
+            CameraModel            = original.CameraModel,
+            LensMake               = original.LensMake,
+            LensModel              = original.LensModel,
+            FocalLengthMillimeters = original.FocalLengthMillimeters,
+            Aperture               = original.Aperture,
+            ShutterSpeedSeconds    = original.ShutterSpeedSeconds,
+            Iso                    = 400,
+            DateTimeOriginal       = original.DateTimeOriginal,
+        };
+
+        var model = new ImageDataViewModel(applyOverride: _ => { });
+        model.SetImage(Presentation(), edited, original);
+        model.SetCurrentOverrideState(true);
+        model.BeginEditCommand.Execute(null);
+
+        var draft = model.Draft!;
+        Assert.True(draft.IsIsoDirty);
+        Assert.True(draft.HasShootingDirty);
+        Assert.False(draft.HasGeneralDirty);
+        Assert.False(draft.HasGearDirty);
+        Assert.Equal(1, draft.DirtyFieldCount);
+        Assert.True(model.RestoreDraftToOriginalCommand.CanExecute(null));
+
+        // 仅增删首尾空格不应误判为脏
+        draft.CameraMakeText = "  SONY  ";
+        Assert.False(draft.IsCameraMakeDirty);
+        Assert.Equal(1, draft.DirtyFieldCount);
+    }
+
+    [Fact]
+    public void Restore_draft_to_original_stays_in_editing_mode_and_resets_lens_make_state()
+    {
+        var original = new ImageMetadata
+        {
+            CameraMake             = "SONY",
+            CameraModel            = "ILCE-7M4",
+            LensModel              = "FE 24-70mm F2.8 GM II",
+            FocalLengthMillimeters = 37d,
+            Iso                    = 100,
+        };
+        var edited = new ImageMetadata
+        {
+            CameraMake             = "SONY",
+            CameraModel            = "ILCE-7M4",
+            LensMake               = "SONY",
+            LensModel              = "FE 24-70mm F2.8 GM II",
+            FocalLengthMillimeters = 37d,
+            Iso                    = 400,
+        };
+
+        var submissions = new List<ImageMetadataOverride>();
+        var resetCount  = 0;
+        var model = new ImageDataViewModel(
+            applyOverride: submissions.Add,
+            resetSingleOverride: () => resetCount++);
+        model.SetImage(Presentation(), edited, original);
+        model.SetCurrentOverrideState(true);
+        model.BeginEditCommand.Execute(null);
+
+        var draft = model.Draft!;
+        Assert.True(draft.IsLensMakeExpanded);
+        Assert.Equal(2, draft.DirtyFieldCount);
+
+        model.RestoreDraftToOriginalCommand.Execute(null);
+
+        // 点击「还原原始值」后仍留在编辑态，且原图 LensMake 为空时立即收起
+        Assert.True(model.IsEditing);
+        Assert.True(model.IsSingleEditing);
+        Assert.Equal("100", draft.IsoText);
+        Assert.Equal(string.Empty, draft.LensMakeText);
+        Assert.False(draft.IsLensMakeExpanded);
+        Assert.False(draft.HasAnyDirty);
+        Assert.False(model.RestoreDraftToOriginalCommand.CanExecute(null));
+
+        // 还原后点「完成」应通知宿主清除已存在的覆写状态
+        model.CompleteEditCommand.Execute(null);
+        Assert.False(model.IsEditing);
+        Assert.Empty(submissions);
+        Assert.Equal(1, resetCount);
+    }
+
+    [Fact]
+    public void Lens_make_state_machine_initializes_expands_and_collapses_safely()
+    {
+        var noLensMakeDraft = new ImageDataEditDraftViewModel(new ImageMetadata { LensModel = "35mm F1.4" });
+        Assert.False(noLensMakeDraft.IsLensMakeExpanded);
+        Assert.True(noLensMakeDraft.ShowAddLensMakeButton);
+
+        noLensMakeDraft.ExpandLensMakeCommand.Execute(null);
+        Assert.True(noLensMakeDraft.IsLensMakeExpanded);
+        Assert.False(noLensMakeDraft.ShowAddLensMakeButton);
+
+        noLensMakeDraft.TryAutoCollapseLensMake();
+        Assert.False(noLensMakeDraft.IsLensMakeExpanded);
+
+        noLensMakeDraft.ExpandLensMakeCommand.Execute(null);
+        noLensMakeDraft.LensMakeText = "SIGMA";
+        noLensMakeDraft.TryAutoCollapseLensMake();
+        Assert.True(noLensMakeDraft.IsLensMakeExpanded);
+
+        // 批量模式下若标为清除，即使文本为空也不能自动收起
+        var batchDraft = new ImageDataEditDraftViewModel(null, null, isBatchMode: true);
+        batchDraft.ExpandLensMakeCommand.Execute(null);
+        batchDraft.ToggleClearFieldCommand.Execute(ImageDataEditDraftViewModel.FieldLensMake);
+        Assert.True(batchDraft.IsLensMakeCleared);
+        batchDraft.TryAutoCollapseLensMake();
+        Assert.True(batchDraft.IsLensMakeExpanded);
+    }
+
+    [Fact]
+    public void Row_error_summaries_aggregate_validation_messages_across_columns()
+    {
+        var draft = new ImageDataEditDraftViewModel(CreateMetadata())
+        {
+            CapturedText    = "bad-date",
+            FocalLengthText = "0",
+            ShutterText     = "1/0",
+            IsoText         = "abc",
+        };
+
+        Assert.False(draft.TryCreateOverride(out _));
+        Assert.True(draft.HasGeneralErrorSummary);
+        Assert.True(draft.HasFocalRowErrorSummary);
+        Assert.True(draft.HasExposureRowErrorSummary);
+        Assert.Contains("1/50", draft.ExposureRowErrorSummary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public Task ImageDataPanelView_renders_sticky_footer_scheme3_and_switches_2_vs_3_column_exposure_grids() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var model = new ImageDataViewModel(
+                applyOverride: _ => { },
+                applyBatchOverride: _ => { },
+                allowBatchEdit: true);
+            model.SetImage(Presentation(), new ImageMetadata { CameraMake = "SONY", CameraModel = "ILCE-7M4", Iso = 100 });
+            model.UpdateBatchSelection(totalPhotoCount: 2, selectedPhotoCount: 2, hasSelectedOverrides: false);
+
+            var panel  = new ImageDataPanelView { DataContext = model };
+            var window = new Window { Width = 300, Height = 680, Content = panel };
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                Assert.Null(panel.FindControl<Button>("ImageDataCompleteButton"));
+                Assert.NotNull(panel.FindControl<ScrollViewer>("ImageDataContentScroll"));
+                var stickyFooter = panel.FindControl<Border>("ImageDataStickyFooter")!;
+                Assert.False(stickyFooter.IsVisible);
+
+                model.IsGearSectionExpanded = true;
+                model.BeginEditCommand.Execute(null);
+                window.UpdateLayout();
+
+                Assert.True(stickyFooter.IsVisible);
+                Assert.True(panel.FindControl<Button>("ImageDataAddLensMakeButton")!.IsVisible);
+                Assert.False(panel.FindControl<Border>("ImageDataLensMakeRow")!.IsVisible);
+
+                // 只读元信息行（文件 / 图像 / ICC 配置文件）左右标签与数值首行严格垂直平齐
+                var readOnlyRows = panel.FindControl<StackPanel>("ImageDataEditor")!
+                    .GetVisualDescendants()
+                    .OfType<Grid>()
+                    .Where(grid => grid.Classes.Contains("image-data-field-row"))
+                    .ToList();
+                Assert.Equal(3, readOnlyRows.Count);
+                foreach (var row in readOnlyRows)
+                {
+                    var fieldLabel = row.GetVisualDescendants().OfType<TextBlock>()
+                        .First(text => text.Classes.Contains("image-data-field-label"));
+                    var fieldValue = row.GetVisualDescendants().OfType<SelectableTextBlock>()
+                        .First(text => text.Classes.Contains("image-data-value"));
+                    Assert.Equal(
+                        fieldLabel.TranslatePoint(default, panel)!.Value.Y,
+                        fieldValue.TranslatePoint(default, panel)!.Value.Y,
+                        0.5);
+                    Assert.Equal(fieldLabel.Bounds.Height, fieldValue.Bounds.Height, 0.5);
+                }
+
+                // 正向双轨对齐：分组手风琴头部左对齐、独立顶部分割线、零负边距圆角热区（左右各溢出主轴 6px）且折叠箭头不撞顶线
+                var generalExpander = panel.FindControl<Expander>("ImageDataGeneralExpander")!;
+                Assert.Equal(new Thickness(0), generalExpander.BorderThickness);
+                var topDivider = generalExpander.GetVisualDescendants().OfType<Border>()
+                    .First(border => border.Name == "PART_TopDivider");
+                Assert.Equal(1.0, topDivider.Bounds.Height, 1.0);
+                var generalHeader = generalExpander.GetVisualDescendants().OfType<ToggleButton>()
+                    .First(toggle => toggle.Name == "ExpanderHeader");
+                var headerSurface = generalHeader.GetVisualDescendants().OfType<Border>()
+                    .First(border => border.Name == "PART_HeaderSurface");
+                Assert.Equal(Brushes.Transparent, generalHeader.Background);
+                Assert.Equal(HorizontalAlignment.Stretch, generalHeader.HorizontalContentAlignment);
+                Assert.Equal(0.0, generalHeader.Margin.Left, 0.1);
+                Assert.Equal(0.0, generalHeader.Margin.Right, 0.1);
+                Assert.True(generalHeader.CornerRadius.TopLeft >= 6.0, $"Expected >= 6px CornerRadius, got {generalHeader.CornerRadius}");
+                Assert.True(headerSurface.CornerRadius.TopLeft >= 6.0, $"Expected >= 6px surface CornerRadius, got {headerSurface.CornerRadius}");
+
+                var addLensMakeButton = panel.FindControl<Button>("ImageDataAddLensMakeButton")!;
+                var resetSingleButton = panel.FindControl<Button>("ImageDataResetSingleButton")!;
+                Assert.Equal(0.0, addLensMakeButton.Margin.Right, 0.1);
+                Assert.Equal(0.0, resetSingleButton.Margin.Left, 0.1);
+
+                var artistShell  = panel.FindControl<TextBox>("ImageDataArtistInput")!.FindAncestorOfType<Border>()!;
+                var lensCombo    = panel.FindControl<Border>("ImageDataLensCombo")!;
+                var generalTitle = generalHeader.GetVisualDescendants().OfType<TextBlock>().First();
+                var generalChevron = generalHeader.GetVisualDescendants().OfType<PathIcon>()
+                    .First(icon => icon.Name == "PART_ExpandChevron");
+
+                var artistLeft   = artistShell.TranslatePoint(default, panel)!.Value.X;
+                var artistRight  = artistShell.TranslatePoint(new Point(artistShell.Bounds.Width, 0), panel)!.Value.X;
+                var headerLeft   = headerSurface.TranslatePoint(default, panel)!.Value.X;
+                var headerRight  = headerSurface.TranslatePoint(new Point(headerSurface.Bounds.Width, 0), panel)!.Value.X;
+                var dividerLeft  = topDivider.TranslatePoint(default, panel)!.Value.X;
+                var dividerRight = topDivider.TranslatePoint(new Point(topDivider.Bounds.Width, 0), panel)!.Value.X;
+                var titleLeft    = generalTitle.TranslatePoint(default, panel)!.Value.X;
+                var chevronRight = generalChevron.TranslatePoint(new Point(generalChevron.Bounds.Width, 0), panel)!.Value.X;
+                var resetLeft    = resetSingleButton.TranslatePoint(default, panel)!.Value.X;
+                var addMakeRight = addLensMakeButton.TranslatePoint(new Point(addLensMakeButton.Bounds.Width, 0), panel)!.Value.X;
+                var lensRight    = lensCombo.TranslatePoint(new Point(lensCombo.Bounds.Width, 0), panel)!.Value.X;
+
+                Assert.Equal(6.0, artistLeft - headerLeft, 1.0);
+                Assert.Equal(6.0, headerRight - artistRight, 1.0);
+                Assert.Equal(artistLeft, titleLeft, 1.0);
+                Assert.Equal(artistRight, chevronRight, 1.0);
+                Assert.Equal(artistLeft, dividerLeft, 1.0);
+                Assert.Equal(artistRight, dividerRight, 1.0);
+                Assert.Equal(headerLeft, resetLeft, 1.0);
+                Assert.Equal(headerRight, addMakeRight, 1.0);
+                Assert.Equal(6.0, addMakeRight - lensRight, 1.0);
+
+                var shootingExpander = panel.FindControl<Expander>("ImageDataShootingExpander")!;
+                var shootingHeader = shootingExpander.GetVisualDescendants().OfType<ToggleButton>()
+                    .First(toggle => toggle.Name == "ExpanderHeader");
+                var shootingChevron = shootingHeader.GetVisualDescendants().OfType<PathIcon>()
+                    .First(icon => icon.Name == "PART_ExpandChevron");
+                Assert.Equal(RelativePoint.Center, shootingChevron.RenderTransformOrigin);
+                var rotatedTop = new[]
+                {
+                    new Point(0, 0),
+                    new Point(shootingChevron.Bounds.Width, 0),
+                    new Point(0, shootingChevron.Bounds.Height),
+                    new Point(shootingChevron.Bounds.Width, shootingChevron.Bounds.Height),
+                }.Min(pt => shootingChevron.TranslatePoint(pt, shootingExpander)!.Value.Y);
+                Assert.True(rotatedTop >= 4.0, $"Collapsed chevron top Y={rotatedTop} overlapped top divider.");
+
+                model.IsShootingSectionExpanded = true;
+                window.UpdateLayout();
+                Assert.True(panel.FindControl<Grid>("ImageDataSingleExposureGrid")!.IsVisible);
+                Assert.False(panel.FindControl<StackPanel>("ImageDataBatchExposureGrid")!.IsVisible);
+
+                // 拍摄参数全部统一左对齐
+                Assert.DoesNotContain("right", panel.FindControl<TextBox>("ImageDataFocalLengthInput")!.Classes);
+                Assert.DoesNotContain("right", panel.FindControl<TextBox>("ImageDataFocalLength35mmInput")!.Classes);
+                Assert.DoesNotContain("right", panel.FindControl<TextBox>("ImageDataShutterInput")!.Classes);
+                Assert.DoesNotContain("right", panel.FindControl<TextBox>("ImageDataBatchShutterInput")!.Classes);
+
+                model.Draft!.ExpandLensMakeCommand.Execute(null);
+                window.UpdateLayout();
+                Assert.False(panel.FindControl<Button>("ImageDataAddLensMakeButton")!.IsVisible);
+                Assert.True(panel.FindControl<Border>("ImageDataLensMakeRow")!.IsVisible);
+
+                model.CancelEditCommand.Execute(null);
+                model.BeginBatchEditCommand.Execute(null);
+                window.UpdateLayout();
+
+                Assert.False(panel.FindControl<Grid>("ImageDataSingleExposureGrid")!.IsVisible);
+                Assert.True(panel.FindControl<StackPanel>("ImageDataBatchExposureGrid")!.IsVisible);
+            }
+            finally
+            {
+                window.DataContext = null;
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public Task Batch_lens_make_auto_collapses_after_toggling_clear_off_and_blurring_to_another_input() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var model = new ImageDataViewModel(
+                applyOverride: _ => { },
+                applyBatchOverride: _ => { },
+                allowBatchEdit: true);
+            model.SetImage(Presentation(), CreateMetadata());
+            model.UpdateBatchSelection(totalPhotoCount: 2, selectedPhotoCount: 2, hasSelectedOverrides: false);
+            model.IsGeneralSectionExpanded = true;
+            model.IsGearSectionExpanded    = true;
+            model.BeginBatchEditCommand.Execute(null);
+
+            var panel  = new ImageDataPanelView { DataContext = model };
+            var window = new Window { Width = 300, Height = 680, Content = panel };
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                var draft = model.Draft!;
+                draft.ExpandLensMakeCommand.Execute(null);
+                window.UpdateLayout();
+
+                var lensMakeInput = panel.FindControl<TextBox>("ImageDataLensMakeInput")!;
+                var clearButton   = panel.FindControl<Button>("ImageDataLensMakeClearButton")!;
+                var artistInput   = panel.FindControl<TextBox>("ImageDataArtistInput")!;
+
+                Assert.True(lensMakeInput.Focus());
+                Assert.True(clearButton.Focus());
+                clearButton.Command!.Execute(clearButton.CommandParameter);
+                Assert.True(draft.IsLensMakeCleared);
+
+                // 取消清除状态，此时焦点仍在行内的清除按钮上
+                clearButton.Command!.Execute(clearButton.CommandParameter);
+                Assert.False(draft.IsLensMakeCleared);
+                Assert.True(draft.IsLensMakeExpanded);
+
+                // 切换到其他输入框后，等待 >150ms 应自动收起厂商行
+                Assert.True(artistInput.Focus());
+                await Task.Delay(250);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                Assert.False(draft.IsLensMakeExpanded);
+            }
+            finally
+            {
+                window.DataContext = null;
+                window.Close();
+            }
+        });
 
     private static ImageDataPresentation Presentation(string name = "photo.png", string clipboard = "confirmed") => new(
         name,

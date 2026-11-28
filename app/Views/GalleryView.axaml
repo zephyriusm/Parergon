@@ -315,11 +315,7 @@
                             </ScrollViewer>
                         </TabItem>
                         <TabItem Header="{DynamicResource Gallery_PhotoInformation}">
-                            <ScrollViewer x:Name="GalleryPhotoInfoScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                <StackPanel Margin="12">
-                                    <views:ImageDataPanelView x:Name="GalleryImageDataPanel" DataContext="{Binding Session.ImageData}" />
-                                </StackPanel>
-                            </ScrollViewer>
+                            <views:ImageDataPanelView x:Name="GalleryImageDataPanel" DataContext="{Binding Session.ImageData}" />
                         </TabItem>
                         <TabItem Header="{DynamicResource Gallery_ExportSettings}">
                             <ScrollViewer x:Name="GalleryExportSettingsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">

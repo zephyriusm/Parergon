@@ -27,6 +27,7 @@ public sealed class ImageDataViewModel : ViewModelBase
     private          Action?                        _resetSingleOverride;
     private          Action?                        _resetBatchOverride;
     private          ImageMetadata?                 _metadata;
+    private          ImageMetadata?                 _originalMetadata;
     private          ImageDataEditDraftViewModel?   _draft;
     private          ImageDataEditMode              _editMode     = ImageDataEditMode.None;
     private          string                         _clipboardText = string.Empty;
@@ -64,6 +65,7 @@ public sealed class ImageDataViewModel : ViewModelBase
         CancelEditCommand    = new RelayCommand(CancelEdit, () => IsEditing);
         ResetCurrentCommand  = new RelayCommand(ResetCurrent, () => CanResetCurrent);
         ResetBatchCommand    = new RelayCommand(ResetBatch, () => CanResetBatch);
+        RestoreDraftToOriginalCommand = new RelayCommand(RestoreDraftToOriginal, () => CanRestoreDraftToOriginal);
     }
 
     public ObservableCollection<ImageDataField> Fields
@@ -105,6 +107,13 @@ public sealed class ImageDataViewModel : ViewModelBase
     {
         get;
     }
+
+    public IRelayCommand RestoreDraftToOriginalCommand
+    {
+        get;
+    }
+
+    public bool CanRestoreDraftToOriginal => IsSingleEditing && Draft is { HasAnyDirty: true };
 
     public ImageDataEditDraftViewModel? Draft
     {
@@ -230,6 +239,7 @@ public sealed class ImageDataViewModel : ViewModelBase
             if (SetProperty(ref _selectedPhotoCount, value))
             {
                 OnPropertyChanged(nameof(EditHeaderTitle));
+                OnPropertyChanged(nameof(BatchSelectedBadgeText));
                 OnPropertyChanged(nameof(ConfirmButtonLabel));
                 NotifyEditorStateChanged();
             }
@@ -265,9 +275,14 @@ public sealed class ImageDataViewModel : ViewModelBase
             SelectedPhotoCount)
         : _localizationService.Get("ImageData_Editing", "Editing");
 
+    public string BatchSelectedBadgeText => string.Format(
+        _localizationService.Culture,
+        _localizationService.Get("ImageData_BatchSelectedBadgeFormat", "{0} selected"),
+        SelectedPhotoCount);
+
     public string EditHeaderSubtitle => IsBatchEditing
         ? _localizationService.Get("ImageData_BatchSessionHint", "Only filled or cleared fields apply")
-        : _localizationService.Get("ImageData_SessionOnly", "Original file unchanged");
+        : _localizationService.Get("ImageData_SessionOnly", "Export & frame only; original file unchanged");
 
     public string ConfirmButtonLabel
     {
@@ -356,13 +371,17 @@ public sealed class ImageDataViewModel : ViewModelBase
                 CancelEdit();
             }
 
-            _metadata = null;
+            _metadata         = null;
+            _originalMetadata = null;
         }
 
         SetState(presentation.FileName, PlaceholderState.None, presentation);
     }
 
-    public void SetImage(ImageDataPresentation presentation, ImageMetadata metadata)
+    public void SetImage(
+        ImageDataPresentation presentation,
+        ImageMetadata metadata,
+        ImageMetadata? originalMetadata = null)
     {
         ArgumentNullException.ThrowIfNull(presentation);
         ArgumentNullException.ThrowIfNull(metadata);
@@ -372,7 +391,8 @@ public sealed class ImageDataViewModel : ViewModelBase
         }
 
         SetState(presentation.FileName, PlaceholderState.None, presentation);
-        _metadata = metadata;
+        _metadata         = metadata;
+        _originalMetadata = originalMetadata ?? metadata;
         NotifyEditorStateChanged();
     }
 
@@ -383,8 +403,9 @@ public sealed class ImageDataViewModel : ViewModelBase
             CancelEdit();
         }
 
-        _metadata      = metadata;
-        _applyOverride = applyOverride;
+        _metadata         = metadata;
+        _originalMetadata = metadata;
+        _applyOverride    = applyOverride;
         NotifyEditorStateChanged();
     }
 
@@ -417,6 +438,7 @@ public sealed class ImageDataViewModel : ViewModelBase
         Placeholder = GetPlaceholder();
         Draft?.RefreshLocalization();
         OnPropertyChanged(nameof(EditHeaderTitle));
+        OnPropertyChanged(nameof(BatchSelectedBadgeText));
         OnPropertyChanged(nameof(EditHeaderSubtitle));
         OnPropertyChanged(nameof(ConfirmButtonLabel));
     }
@@ -428,7 +450,11 @@ public sealed class ImageDataViewModel : ViewModelBase
             return;
         }
 
-        Draft    = new ImageDataEditDraftViewModel(_metadata!, _localizationService, isBatchMode: false);
+        Draft = new ImageDataEditDraftViewModel(
+            _metadata!,
+            _localizationService,
+            isBatchMode: false,
+            originalSource: _originalMetadata);
         EditMode = ImageDataEditMode.Single;
     }
 
@@ -481,12 +507,33 @@ public sealed class ImageDataViewModel : ViewModelBase
             return;
         }
 
+        if (!Draft.HasAnyDirty)
+        {
+            CancelEdit();
+            if (HasCurrentOverride && _resetSingleOverride is not null)
+            {
+                _resetSingleOverride();
+            }
+
+            return;
+        }
+
         CancelEdit();
         if (!patch.IsEmpty)
         {
             _metadata = patch.ApplyTo(_metadata!);
             _applyOverride!(patch);
         }
+    }
+
+    private void RestoreDraftToOriginal()
+    {
+        if (!CanRestoreDraftToOriginal || Draft is null)
+        {
+            return;
+        }
+
+        Draft.RestoreToOriginal();
     }
 
     private void CancelEdit()
@@ -529,6 +576,12 @@ public sealed class ImageDataViewModel : ViewModelBase
             OnPropertyChanged(nameof(ConfirmButtonLabel));
             CompleteEditCommand.NotifyCanExecuteChanged();
         }
+        else if (e.PropertyName is nameof(ImageDataEditDraftViewModel.HasAnyDirty)
+                 or nameof(ImageDataEditDraftViewModel.DirtyFieldCount))
+        {
+            OnPropertyChanged(nameof(CanRestoreDraftToOriginal));
+            RestoreDraftToOriginalCommand.NotifyCanExecuteChanged();
+        }
     }
 
     private void NotifyEditorStateChanged()
@@ -539,7 +592,9 @@ public sealed class ImageDataViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanBatchEdit));
         OnPropertyChanged(nameof(CanResetCurrent));
         OnPropertyChanged(nameof(CanResetBatch));
+        OnPropertyChanged(nameof(CanRestoreDraftToOriginal));
         OnPropertyChanged(nameof(EditHeaderTitle));
+        OnPropertyChanged(nameof(BatchSelectedBadgeText));
         OnPropertyChanged(nameof(EditHeaderSubtitle));
         OnPropertyChanged(nameof(ConfirmButtonLabel));
         BeginEditCommand.NotifyCanExecuteChanged();
@@ -548,6 +603,7 @@ public sealed class ImageDataViewModel : ViewModelBase
         CancelEditCommand.NotifyCanExecuteChanged();
         ResetCurrentCommand.NotifyCanExecuteChanged();
         ResetBatchCommand.NotifyCanExecuteChanged();
+        RestoreDraftToOriginalCommand.NotifyCanExecuteChanged();
     }
 
     private void SetState(
@@ -562,7 +618,8 @@ public sealed class ImageDataViewModel : ViewModelBase
                 CancelEdit();
             }
 
-            _metadata = null;
+            _metadata         = null;
+            _originalMetadata = null;
         }
 
         Fields.Clear();

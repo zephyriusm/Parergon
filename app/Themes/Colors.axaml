@@ -87,6 +87,11 @@
                     <SolidColorBrush x:Key="Brush.Background.TabBar" Color="#EFF1F4" />
                     <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#EDEEF0" />
                     <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#E2E4E7" />
+                    <SolidColorBrush x:Key="Brush.Input.Surface" Color="#F4F5F7" />
+                    <SolidColorBrush x:Key="Brush.Input.Border" Color="#1F1C1F23" />
+                    <SolidColorBrush x:Key="Brush.Input.BorderHover" Color="#471C1F23" />
+                    <SolidColorBrush x:Key="Brush.Input.Affix" Color="#6E1C1F23" />
+                    <SolidColorBrush x:Key="Brush.Notice.Surface" Color="#0A1C1F23" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <StaticResource x:Key="Brush.Background.Window" ResourceKey="SemiColorBackground1" />
@@ -171,6 +176,11 @@
                     <SolidColorBrush x:Key="Brush.Background.TabBar" Color="#1E1F24" />
                     <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#1B1C20" />
                     <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#15161A" />
+                    <SolidColorBrush x:Key="Brush.Input.Surface" Color="#141416" />
+                    <SolidColorBrush x:Key="Brush.Input.Border" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="Brush.Input.BorderHover" Color="#33FFFFFF" />
+                    <SolidColorBrush x:Key="Brush.Input.Affix" Color="#61FFFFFF" />
+                    <SolidColorBrush x:Key="Brush.Notice.Surface" Color="#0AFFFFFF" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 

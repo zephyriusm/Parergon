@@ -427,8 +427,13 @@
   <data name="ImageData_BatchEditTooltip" xml:space="preserve"><value>批量修改已选照片 EXIF</value></data>
   <data name="ImageData_ResetTooltip" xml:space="preserve"><value>恢复原图 EXIF</value></data>
   <data name="ImageData_CompleteTooltip" xml:space="preserve"><value>确认修改</value></data>
-  <data name="ImageData_Editing" xml:space="preserve"><value>编辑模式</value></data>
-  <data name="ImageData_SessionOnly" xml:space="preserve"><value>不修改原文件</value></data>
+  <data name="ImageData_ExifHeader" xml:space="preserve"><value>EXIF 信息</value></data>
+  <data name="ImageData_Editing" xml:space="preserve"><value>编辑 EXIF</value></data>
+  <data name="ImageData_BatchEditTitle" xml:space="preserve"><value>批量修改</value></data>
+  <data name="ImageData_BatchSelectedBadgeFormat" xml:space="preserve"><value>已选 {0} 张</value></data>
+  <data name="ImageData_BatchSessionHintPrefix" xml:space="preserve"><value>留空保持原值，点</value></data>
+  <data name="ImageData_BatchSessionHintSuffix" xml:space="preserve"><value>清除</value></data>
+  <data name="ImageData_SessionOnly" xml:space="preserve"><value>仅作用于导出与画框，不修改原文件</value></data>
   <data name="ImageData_Done" xml:space="preserve"><value>完成</value></data>
   <data name="ImageData_ModifiedBadge" xml:space="preserve"><value>已修改</value></data>
   <data name="ImageData_BatchEditingTitleFormat" xml:space="preserve"><value>批量修改 · 已选 {0} 张</value></data>
@@ -441,13 +446,19 @@
   <data name="ImageData_GroupGeneral" xml:space="preserve"><value>通用</value></data>
   <data name="ImageData_GroupGear" xml:space="preserve"><value>器材</value></data>
   <data name="ImageData_GroupShooting" xml:space="preserve"><value>拍摄</value></data>
-  <data name="ImageData_ResetAction" xml:space="preserve"><value>恢复原图</value></data>
+  <data name="ImageData_ResetAction" xml:space="preserve"><value>还原原始值</value></data>
   <data name="ImageData_ResetSelectedAction" xml:space="preserve"><value>恢复已选原图</value></data>
+  <data name="ImageData_AddMake" xml:space="preserve"><value>+ 厂商</value></data>
+  <data name="ImageData_AffixMake" xml:space="preserve"><value>厂商</value></data>
+  <data name="ImageData_AffixFocal" xml:space="preserve"><value>焦距</value></data>
+  <data name="ImageData_AffixFocal35" xml:space="preserve"><value>等效</value></data>
+  <data name="ImageData_CameraMakeShortPlaceholder" xml:space="preserve"><value>厂商</value></data>
+  <data name="ImageData_CameraModelShortPlaceholder" xml:space="preserve"><value>相机型号</value></data>
   <data name="ImageData_LabelFocalLength" xml:space="preserve"><value>焦距 (mm)</value></data>
   <data name="ImageData_LabelAperture" xml:space="preserve"><value>光圈 (f/)</value></data>
   <data name="ImageData_LabelShutter" xml:space="preserve"><value>快门 (s)</value></data>
   <data name="ImageData_LabelIso" xml:space="preserve"><value>ISO</value></data>
-  <data name="ImageData_ArtistPlaceholder" xml:space="preserve"><value>补充作者 / 摄影师</value></data>
+  <data name="ImageData_ArtistPlaceholder" xml:space="preserve"><value>作者 / 摄影师</value></data>
   <data name="ImageData_GpsPlaceholder" xml:space="preserve"><value>30.5728, 104.0668</value></data>
   <data name="ImageData_CameraMakePlaceholder" xml:space="preserve"><value>如 SONY</value></data>
   <data name="ImageData_LensMakePlaceholder" xml:space="preserve"><value>如 SIGMA</value></data>

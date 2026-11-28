@@ -23,6 +23,7 @@ public sealed partial class StudioWorkspaceViewModel
     private          WriteableBitmap?         _previewBitmap;
     private          ContainerNativePlan?     _previewPlan;
     private          LoadedImage?             _previewSource;
+    private          ImageMetadata?           _previewOriginalMetadata;
     private          StudioRenderedFrame?     _renderedFrame;
     private          Avalonia.Size            _viewportLogicalSize;
     private          double                   _viewportRenderScaling = 1d;
@@ -137,8 +138,9 @@ public sealed partial class StudioWorkspaceViewModel
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        _previewPhotoPath = Path.GetFullPath(path);
-        _previewIsSample  = isSample;
+        _previewPhotoPath        = Path.GetFullPath(path);
+        _previewIsSample         = isSample;
+        _previewOriginalMetadata = null;
         OnPropertyChanged(nameof(IsPreviewSample));
         OnPropertyChanged(nameof(ShowsChoosePhotoHint));
         _previewMetadataOverride = metadataOverride is null ? null : metadataOverride with { };
@@ -179,7 +181,10 @@ public sealed partial class StudioWorkspaceViewModel
         var displayName = _previewIsSample
             ? Text("Studio_SamplePhotoName", "Sample photo · Sony ILCE-7M4")
             : Path.GetFileName(_previewPhotoPath);
-        ImageData.SetImage(_imageDataFormatter.Format(displayName, _previewSource), _previewSource.Metadata);
+        ImageData.SetImage(
+            _imageDataFormatter.Format(displayName, _previewSource),
+            _previewSource.Metadata,
+            _previewOriginalMetadata ?? _previewSource.Metadata);
         UpdateStudioImageDataLock();
     }
 
@@ -345,6 +350,11 @@ public sealed partial class StudioWorkspaceViewModel
 
             _previewPlan       = result.Plan;
             _previewSource     = result.Source;
+            if (metadataOverride is null || _previewOriginalMetadata is null)
+            {
+                _previewOriginalMetadata = result.Source.Metadata;
+            }
+
             _renderedDraftId   = draftId;
             _renderedPhotoPath = photoPath;
             SetPreviewError("");
@@ -596,8 +606,9 @@ public sealed partial class StudioWorkspaceViewModel
         _isFullRenderInFlight = false;
         _renderedDraftId      = null;
         _renderedPhotoPath    = null;
-        _previewPlan          = null;
-        _previewSource        = null;
+        _previewPlan             = null;
+        _previewSource           = null;
+        _previewOriginalMetadata = null;
         if (string.IsNullOrEmpty(_previewPhotoPath))
         {
             ImageData.Clear();

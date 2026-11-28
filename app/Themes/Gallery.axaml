@@ -317,16 +317,6 @@
     <Style Selector=".gallery-workspace Border.preview-workspace">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Workspace}" />
     </Style>
-    <Style Selector=".gallery-workspace Border.metadata">
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="0" />
-        <Setter Property="Padding" Value="0,0,0,12" />
-    </Style>
-    <!-- Long photo values (lens names) wrap to a second line before truncating. -->
-    <Style Selector=".gallery-workspace SelectableTextBlock.image-data-value">
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="MaxLines" Value="2" />
-    </Style>
     <Style Selector=".gallery-workspace Border.path-display">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />

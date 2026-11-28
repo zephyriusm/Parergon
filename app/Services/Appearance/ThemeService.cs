@@ -513,6 +513,19 @@ public sealed class ThemeService : IThemeService
         SetBrush("Brush.Border.Disabled", palette.BorderDisabled);
         SetBrush("Brush.Divider", palette.Divider);
 
+        // 紧凑表单与提示条语义画刷
+        var isBgLight        = PerceptualColor.FromArgb(palette.BackgroundSurface).L > 0.5d;
+        var inputSurface     = ShiftSurfaceLightness(palette.BackgroundSurface, isBgLight ? -0.030d : -0.045d);
+        var inputBorder      = new ArgbColor(isBgLight ? (byte)30 : (byte)20, palette.TextPrimary.Red, palette.TextPrimary.Green, palette.TextPrimary.Blue);
+        var inputBorderHover = new ArgbColor(isBgLight ? (byte)70 : (byte)51, palette.TextPrimary.Red, palette.TextPrimary.Green, palette.TextPrimary.Blue);
+        var inputAffix       = new ArgbColor(isBgLight ? (byte)110 : (byte)97, palette.TextPrimary.Red, palette.TextPrimary.Green, palette.TextPrimary.Blue);
+        var noticeSurface    = new ArgbColor(12, palette.TextPrimary.Red, palette.TextPrimary.Green, palette.TextPrimary.Blue);
+        SetBrush("Brush.Input.Surface", inputSurface);
+        SetBrush("Brush.Input.Border", inputBorder);
+        SetBrush("Brush.Input.BorderHover", inputBorderHover);
+        SetBrush("Brush.Input.Affix", inputAffix);
+        SetBrush("Brush.Notice.Surface", noticeSurface);
+
         // 双角色强调色与选中语义
         SetBrush("Brush.Accent.Default", palette.AccentDefault);
         SetBrush("Brush.Accent.Hover", palette.AccentHover);
