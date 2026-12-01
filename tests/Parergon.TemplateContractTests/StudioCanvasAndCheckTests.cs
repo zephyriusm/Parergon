@@ -154,14 +154,13 @@ public sealed class StudioCanvasAndCheckTests
         layout.TopEdge.SelectCommand.Execute(null);
         Assert.True(layout.IsBorder && layout.SameBorders && layout.HasSeveralBorders);
         layout.BorderThickness = "30";
-        layout.BorderColor     = "#000000";
         await workspace.LiveApplyWork;
         Assert.False(workspace.HasError, workspace.ErrorMessage);
         var frame = workspace.ActiveDraft!.WorkingDefinition.Frame;
         foreach (var edge in new[] { frame.Top, frame.Right, frame.Left })
         {
             var border = Assert.IsType<BorderFrameEdge>(edge);
-            Assert.Equal((30d, "#FF000000"), (((AbsoluteLength)border.Thickness).Value, border.Color));
+            Assert.Equal(30d, ((AbsoluteLength)border.Thickness).Value);
         }
 
         layout             = workspace.LayoutPanel!;
@@ -184,7 +183,7 @@ public sealed class StudioCanvasAndCheckTests
         Assert.IsType<NoFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Top);
         workspace.LayoutPanel!.SetBorderCommand.Execute(null);
         var top = Assert.IsType<BorderFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Top);
-        Assert.Equal("#FF000000", top.Color);
+        Assert.Equal(10d, ((AbsoluteLength)top.Thickness).Value);
         workspace.UndoCommand.Execute(null);
         Assert.IsType<NoFrameEdge>(workspace.ActiveDraft.WorkingDefinition.Frame.Top);
     });

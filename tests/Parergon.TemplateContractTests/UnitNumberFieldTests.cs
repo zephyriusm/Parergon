@@ -291,7 +291,7 @@ public sealed class UnitNumberFieldTests
                 Assert.Equal(UnitNumberNormalizationMode.WholeDu, photoRadius.NormalizationMode);
 
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeBorderThicknessInput"));
-                Assert.IsType<ColorField>(view.FindStudioControl<Control>("StudioEdgeBorderColorInput"));
+                Assert.Null(view.FindStudioControl<Control>("StudioEdgeBorderColorInput"));
                 Assert.IsType<SizeModeEditor>(view.FindStudioControl<Control>("StudioEdgeBarThicknessInput"));
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeBarMinInput"));
                 Assert.IsType<UnitNumberField>(view.FindStudioControl<Control>("StudioEdgeBarMaxInput"));

@@ -52,7 +52,8 @@ public sealed class V8TemplatePreviewIntegrationTests
                 Assert.False(text.SyntheticItalic);
                 Assert.False(text.SyntheticBold);
             });
-            Assert.Equal(9, document.CurrentRevision.Snapshot.Definition.FormatVersion);
+            Assert.Equal(TemplateDocumentSerializer.DefinitionFormatVersion,
+                document.CurrentRevision.Snapshot.Definition.FormatVersion);
             bitmap.Save(Path.Combine(fixture.Artifacts, Path.GetFileNameWithoutExtension(file) + "-v8-preview.png"),
                 PngBitmapEncoderOptions.Default);
         });
@@ -125,7 +126,6 @@ public sealed class V8TemplatePreviewIntegrationTests
             };
             var bar = document.Definition.InfoBars[0] with
             {
-                Background = new SolidBackground { Color = "#FFFFFFFF" },
                 Root = root with
                 {
                     Background = new SolidBackground { Color = "#FF000000" },

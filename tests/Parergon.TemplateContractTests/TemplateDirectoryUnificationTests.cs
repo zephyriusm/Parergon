@@ -47,7 +47,7 @@ public sealed class TemplateDirectoryUnificationTests
             var definition =
                 serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(directory, "template.json")));
             var capabilities = TemplateCapabilityCatalog.Derive(definition);
-            Assert.Equal(9, definition.FormatVersion);
+            Assert.Equal(10, definition.FormatVersion);
             var fontSizes = capabilities.Rules.Where(rule => rule.Property == "text.fontSize").ToArray();
             if (template.Directory == "minimal")
             {

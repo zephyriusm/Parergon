@@ -1152,9 +1152,8 @@ internal static class StudioPropertySchema
             {
                 Bar = new FrameInfoBar
                 {
-                    Id         = Guid.NewGuid().ToString("N"),
-                    Background = new SolidBackground { Color = "#FFFFFFFF" },
-                    Thickness  = new ContentAxisSize { Min   = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
+                    Id        = Guid.NewGuid().ToString("N"),
+                    Thickness = new ContentAxisSize { Min = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
                     Root = new ContainerNode
                     {
                         NodeId = Guid.NewGuid().ToString("N"),

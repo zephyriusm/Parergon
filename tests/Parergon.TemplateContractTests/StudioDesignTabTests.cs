@@ -733,25 +733,13 @@ public sealed class StudioDesignTabTests
     }
 
     [Fact]
-    public async Task An_info_bar_root_sets_the_bar_background_and_shows_its_size_from_the_whole_layout()
+    public void An_info_bar_root_is_transparent_and_shows_its_size_from_the_whole_layout()
     {
         using var workspace = Open();
         Select(workspace, "classic-root");
         var panel = workspace.ObjectPanel!;
         Assert.True(panel.IsInfoBarRoot && !panel.CanShowBoxStyle);
         Assert.Equal("厚度：随内容，最小 92，最大 180 · 留白 左右 24、上下 16", workspace.InfoBarSizeSummary);
-
-        panel.BarColor = "#101010";
-        await workspace.LiveApplyWork;
-        Assert.False(workspace.HasError, workspace.ErrorMessage);
-        var bar = workspace.ActiveDraft!.WorkingDefinition.FindBar("classic-info")!;
-        Assert.Equal("#FF101010", Assert.IsType<SolidBackground>(bar.Background).Color);
-
-        workspace.ObjectPanel!.BarBackground =
-            panel.BarBackgroundOptions.Single(option => option.Value == StudioObjectPanelViewModel.Blurred);
-        await workspace.LiveApplyWork;
-        Assert.IsType<BlurredPhotoBackground>(workspace.ActiveDraft.WorkingDefinition.FindBar("classic-info")!
-            .Background);
 
         // The size is changed in the whole layout, beside the frame.
         workspace.EditInWholeLayoutCommand.Execute(null);
@@ -933,8 +921,7 @@ public sealed class StudioDesignTabTests
             Assert.IsType<SolidBackground>(((ContainerNode)Node(workspace, "camera-brand")).Background).Color);
 
         Select(workspace, "classic-root");
-        var rootPanel = workspace.ObjectPanel!;
-        rootPanel.BarColor = "#101010";
+        workspace.NodeEditor!.DisplayName = "Footer bar";
         Assert.True(workspace.HasPendingInputs);
 
         workspace.EditInWholeLayoutCommand.Execute(null);
@@ -944,8 +931,7 @@ public sealed class StudioDesignTabTests
         Assert.Equal(FrameSide.Bottom, workspace.LayoutPanel!.SelectedSide);
         Assert.False(workspace.HasPendingInputs);
         Assert.False(workspace.HasError, workspace.ErrorMessage);
-        var bar = workspace.ActiveDraft!.WorkingDefinition.FindBar("classic-info")!;
-        Assert.Equal("#FF101010", Assert.IsType<SolidBackground>(bar.Background).Color);
+        Assert.Equal("Footer bar", Node(workspace, "classic-root").DisplayName);
     }
 
     [Fact]

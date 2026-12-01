@@ -58,15 +58,15 @@ flowchart TD
 | `TemplateSnapshot` | `contentHash`、完整 `definition`；不可变，可以来自发布内容或临时草稿。Gallery 开放项由 definition 推导，不保存 |
 | `TemplateRevision` | `templateId`、`contentRevision`、snapshot；为内容增加已发布身份，发布后不原位修改 |
 | `TemplateDefinition` | `formatVersion`、canvas、background、frame、overlays、rootTextStyle、textStyles、formatting；不包含条目名称、缩略图或照片值 |
-| `InfoBar` | `id`、inset、空策略、表面 background、可选 styleId/内联文字样式、唯一根容器。边上的 InfoBar 另有厚度 thickness 与沿边范围 span；叠加 InfoBar 另有宽高、定位参考、锚点、偏移和裁切 |
+| `InfoBar` | `id`、inset、空策略、可选 styleId/内联文字样式、唯一根容器。边上的 InfoBar 另有厚度 thickness 与沿边范围 span；叠加 InfoBar 另有宽高、定位参考、锚点、偏移和裁切 |
 | `GalleryWatermarkInstance` | `instanceId`、`photoId`、来源、固定 snapshot、完整稀疏 overrides、内存 editRevision |
 | `StudioDraft` | `draftId`、来源、保存目标/预期 entryVersion、保存基线、工作定义、条目元信息、输入缓冲、editRevision、预览上下文 |
 
-InfoBar 的 background 绘制它的整个表面，包含 inset 区；根容器及普通容器的背景只绘制各自盒。两者范围不同，不互相充当隐含默认值。
+InfoBar 与外框边框本身始终透明，不拥有独立背景；外框与信息栏区域由画布的整体 `background` 统一承载。普通非根容器的背景只绘制各自盒，供用户按需设计卡片/徽章底框。
 
 ### 2.2 四侧与叠加
 
-`frame.top/right/bottom/left` 每条边是三者之一：`none` 不分配厚度（文件中省略即为 none）；`border` 持有厚度与颜色；`infoBar` 直接持有这条边的 InfoBar，包括它的厚度和内容。
+`frame.top/right/bottom/left` 每条边是三者之一：`none` 不分配厚度（文件中省略即为 none）；`border` 仅持有厚度，区域透明并透出画布背景；`infoBar` 直接持有这条边的 InfoBar，包括它的厚度和内容。
 
 每条边至多一个 InfoBar，边由它所在的位置决定，不另存 side；要放两个内容组，在一个 InfoBar 内组合。把 InfoBar 换到另一条边是移动，不是改引用。
 
@@ -192,7 +192,7 @@ rootTextStyle 完整且不能向应用继承。级联层次固定为 `模板 roo
 
 文字 foreground 为 `solid { color } / autoContrast { reference }`，继承使用上节的声明状态。颜色使用 `#AARRGGBB`，透明 solid 合法。不再组合可空颜色、autoForeground、tintWithForeground 等可能冲突的开关。
 
-autoContrast 的 reference 为 photo 或 placementBackground，不依赖 UI 主题：photo 使用整张已应用方向的照片基底（不含边框和任何信息内容），同一实例的 photo 引用共用一组；placementBackground 使用该 Placement 外盒与画布的交集，按整体背景/照片/结构底图及该 InfoBar 表面合成，同一 placementId 的此类引用共用一组。
+autoContrast 的 reference 为 photo 或 placementBackground，不依赖 UI 主题：photo 使用整张已应用方向的照片基底（不含边框和任何信息内容），同一实例的 photo 引用共用一组；placementBackground 使用该 Placement 外盒与画布的交集，按整体画布背景与照片合成的真实底图采样（边框与 InfoBar 均透明），同一 placementId 的此类引用共用一组。
 
 placementBackground 不采样容器子树装饰、文字/图形或其它 Overlay 内容，避免自引用和绘制顺序反馈；复杂局部背景可显式选色，首版不承诺逐节点局部对比度。每个参考盒取 8×8 样本，按色彩配置转换后比较黑白候选的对比度 10% 分位值，较强者胜出、平局取深色；仍透明样本以白色评分底合成，仅用于选色，不填充输出。只复用[颜色规则](color.md)的颜色转换与评分思想，不沿用旧的“整张作品全部自动项目一组”或按项目裁切框取样规则。最终 RGBA 为派生结果。
 
@@ -470,8 +470,8 @@ SaveAs/SaveCopy 继承来源可选 previewSample；origin 只记来源（templat
 
 | 字段 | 职责 |
 | --- | --- |
-| 本文契约版本 9 | 讨论整合版本，不参与文件解析 |
-| definition.formatVersion=9 | 当前结构、样式、绑定格式；不读取 8 及更早版本 |
+| 本文契约版本 10 | 讨论整合版本，不参与文件解析 |
+| definition.formatVersion=10 | 当前结构、样式、绑定格式；不读取 9 及更早版本 |
 | 各文档 schemaVersion | 外部包装版本，分别校验 |
 | contentRevision | 用户模板库中由程序维护：同 templateId 从 1 起，内容实际变化时加 1，用于显示“第几版”。内置模板文件不写它，内部固定为 1，是否变化由 contentHash 判断 |
 | contentHash | SHA-256 内容校验及去重，不是计数器或并发锁 |
@@ -513,12 +513,12 @@ hash 输入仅 `{ definition }` 的规范 JSON，取库内保存的完整写法�
 
 ## 14. 模板文件示例
 
-下面是一个完整可读入的最小模板文件：底部一条信息栏，显示相机型号。省略的属性取格式固定的缺省值；完整的写法规则见[模板文件格式](template.md#模板文件格式版本-9)。
+下面是一个完整可读入的最小模板文件：底部一条信息栏，显示相机型号。省略的属性取格式固定的缺省值；完整的写法规则见[模板文件格式](template.md#模板文件格式版本-10)。
 
 ```json
 {
     "$schema": "../template.schema.json",
-    "formatVersion": 9,
+    "formatVersion": 10,
     "id": "builtin.sample",
     "name": "Sample",
     "background": "#FFFFFFFF",
@@ -536,7 +536,6 @@ hash 输入仅 `{ definition }` 的规范 JSON，取库内保存的完整写法�
             "kind": "infoBar",
             "id": "camera-info",
             "inset": { "x": 24, "y": 16 },
-            "background": "#FFFFFFFF",
             "thickness": { "kind": "content", "min": 92 },
             "root": {
                 "kind": "container",

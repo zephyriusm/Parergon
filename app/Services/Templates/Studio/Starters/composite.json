@@ -1,5 +1,5 @@
 {
-    "formatVersion": 9,
+    "formatVersion": 10,
     "canvas": { "photoCornerRadius": 4 },
     "background": "#FFFFFFFF",
     "textStyle": {
@@ -12,13 +12,12 @@
         "color": "#FF111111"
     },
     "frame": {
-        "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-        "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "top": { "kind": "border", "thickness": 20 },
+        "right": { "kind": "border", "thickness": 20 },
         "bottom": {
             "kind": "infoBar",
             "id": "bottom-info",
             "inset": { "x": 16, "y": 4 },
-            "background": "#FFFFFFFF",
             "thickness": 80,
             "root": {
                 "kind": "container",
@@ -105,12 +104,11 @@
                 ]
             }
         },
-        "left": { "kind": "border", "thickness": 32, "color": "#FFFFFFFF" }
+        "left": { "kind": "border", "thickness": 32 }
     },
     "overlays": [
         {
             "id": "corner-info",
-            "background": "#00000000",
             "textStyle": { "color": "#FFFFFFFF" },
             "reference": "photo",
             "clip": "reference",

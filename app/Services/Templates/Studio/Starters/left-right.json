@@ -1,5 +1,5 @@
 {
-    "formatVersion": 9,
+    "formatVersion": 10,
     "background": "#FFFFFFFF",
     "textStyle": {
         "font": "eb-garamond",
@@ -15,7 +15,6 @@
             "kind": "infoBar",
             "id": "side-info",
             "inset": { "x": 28, "y": 32 },
-            "background": "#FFFFFFFF",
             "thickness": 270,
             "root": {
                 "kind": "container",

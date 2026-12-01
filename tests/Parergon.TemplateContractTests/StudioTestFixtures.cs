@@ -9,9 +9,8 @@ internal static class StudioTestFixtures
     /// <summary>An empty overlay InfoBar on the photo, with node IDs derived from its own ID.</summary>
     public static OverlayInfoBar Overlay(string id = "overlay") => new()
     {
-        Id         = id,
-        Background = new SolidBackground { Color = "#FFFFFFFF" },
-        Reference  = new PhotoOverlayReference(),
+        Id        = id,
+        Reference = new PhotoOverlayReference(),
         Root = new ContainerNode
         {
             NodeId = id + "-root", Layout = new StackLayout { Direction = StackDirection.Horizontal }

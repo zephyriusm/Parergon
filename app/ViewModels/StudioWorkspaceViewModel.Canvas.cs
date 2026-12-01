@@ -210,11 +210,7 @@ public sealed partial class StudioWorkspaceViewModel
                 var match = new[] { FrameSide.Top, FrameSide.Right, FrameSide.Bottom, FrameSide.Left }
                     .Select(item => definition.Frame.Edge(item)).OfType<BorderFrameEdge>().FirstOrDefault();
                 FrameEdge edge = kind == StudioLayoutPanelViewModel.Border
-                    ? match ?? new BorderFrameEdge
-                    {
-                        Thickness = new AbsoluteLength(24),
-                        Color     = (definition.Background as SolidBackground)?.Color ?? "#FFFFFFFF"
-                    }
+                    ? match ?? new BorderFrameEdge { Thickness = new AbsoluteLength(24) }
                     : new NoFrameEdge();
                 definition = definition with { Frame = definition.Frame.WithEdge(side, edge) };
                 return new StudioCompositionEditResult(definition, null, null,

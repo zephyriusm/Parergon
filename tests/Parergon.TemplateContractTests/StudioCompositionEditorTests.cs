@@ -166,8 +166,8 @@ public sealed class StudioCompositionEditorTests
         var added  = Editor.AddInfoBar(source.Definition);
         var bar    = added.Definition.Overlays[0];
         var updated = Editor.UpdateInfoBar(added.Definition,
-            bar with { Background = new SolidBackground { Color = "#FF202020" }, });
-        Assert.Equal("#FF202020", Assert.IsType<SolidBackground>(updated.Definition.Overlays[0].Background).Color);
+            bar with { Inset = new Insets { Top = 8, Right = 8, Bottom = 8, Left = 8 }, });
+        Assert.Equal(8, updated.Definition.Overlays[0].Inset.Top);
         var removed = Editor.RemoveInfoBar(added.Definition, bar.Id);
         Assert.Equal(source.ContentHash, _serializer.ComputeContentHash(removed.Definition));
     }

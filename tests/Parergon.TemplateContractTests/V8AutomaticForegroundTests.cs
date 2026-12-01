@@ -44,11 +44,11 @@ public sealed class V8AutomaticForegroundTests
             : new AutoContrastForeground { Reference = ContrastReference.PlacementBackground };
         var definition = original.Definition with
         {
+            Background = new SolidBackground { Color = background },
             InfoBars =
             [
                 bar with
                 {
-                    Background = new SolidBackground { Color = background },
                     Root = root with
                     {
                         Children =
@@ -114,11 +114,11 @@ public sealed class V8AutomaticForegroundTests
             : new AutoContrastForeground { Reference = ContrastReference.PlacementBackground };
         var definition = original.Definition with
         {
+            Background = new SolidBackground { Color = background },
             InfoBars =
             [
                 bar with
                 {
-                    Background = new SolidBackground { Color = background },
                     Root = root with
                     {
                         Children =
@@ -193,11 +193,11 @@ public sealed class V8AutomaticForegroundTests
         // 自动边框 + 固定分隔符（同容器节点共享 ID 时，固定分隔符不能被边框的自动前景色覆盖）。
         var autoBorderDefinition = original.Definition with
         {
+            Background = new SolidBackground { Color = background },
             InfoBars =
             [
                 bar with
                 {
-                    Background = new SolidBackground { Color = background },
                     Root = root with
                     {
                         Border = new ContainerBorder
@@ -436,6 +436,84 @@ public sealed class V8AutomaticForegroundTests
         Assert.True(leftRegion.Right <= siblingRegion.X + 1e-6);
         Assert.Equal(stroke.Bounds.Width, leftRegion.Width * k, 4);
     }
+
+    [Theory]
+    [InlineData(250, 250, 250, "#FF18181B")]
+    [InlineData(12, 16, 24, "#FFF8FAFC")]
+    public Task Classic_camera_with_blurred_canvas_background_leaves_frame_and_infoBar_transparent_and_resolves_contrast(
+        byte red, byte green, byte blue, string expectedForeground) => AvaloniaTestRuntime.RunAsync(() =>
+    {
+        using var services = new ServiceCollection().AddWatermarkApplication().BuildServiceProvider();
+        var       folder   = Directory.CreateTempSubdirectory("ParergonBlurredTransparent-").FullName;
+        try
+        {
+            var photoPath = Path.Combine(folder, "solid.png");
+            using (var bitmap = new WriteableBitmap(new PixelSize(240, 160), new Vector(96, 96),
+                       Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul))
+            {
+                using var fb = bitmap.Lock();
+                var       row = new byte[240 * 4];
+                for (var x = 0; x < 240; x++)
+                {
+                    row[x * 4 + 0] = blue;
+                    row[x * 4 + 1] = green;
+                    row[x * 4 + 2] = red;
+                    row[x * 4 + 3] = 255;
+                }
+
+                for (var y = 0; y < 160; y++)
+                {
+                    Marshal.Copy(row, 0, fb.Address + y * fb.RowBytes, row.Length);
+                }
+
+                bitmap.Save(photoPath, PngBitmapEncoderOptions.Default);
+            }
+
+            var source = services.GetRequiredService<ImageService>().Open(photoPath).WithMetadata(new()
+            {
+                Orientation            = 1,
+                CameraMake             = "SONY",
+                CameraModel            = "ILCE-7M4",
+                LensModel              = "24-70mm F2.8 DG DN | Art 019",
+                FocalLengthMillimeters = 50,
+                Aperture               = 2.8,
+                ShutterSpeedSeconds    = 0.01m,
+                Iso                    = 100,
+            });
+            var serializer = new TemplateDocumentSerializer();
+            var classic = serializer.DeserializeDefinition(
+                File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "templates", "classic_camera", "template.json")));
+            var blurred = classic with { Background = new BlurredPhotoBackground { Blur = 50 } };
+            var plan    = V8PipelineTestFixtures.Plan(services, source, serializer.CreateSnapshot(blurred));
+
+            Assert.Equal(NativeBackgroundMode.Image, plan.Composition.Background.Mode);
+            Assert.Equal(FrameSideType.None, plan.Composition.Layout.Frame.Top.Type);
+            Assert.Equal(FrameSideType.None, plan.Composition.Layout.Frame.Right.Type);
+            Assert.Equal(FrameSideType.None, plan.Composition.Layout.Frame.Bottom.Type);
+            Assert.Equal(FrameSideType.None, plan.Composition.Layout.Frame.Left.Type);
+
+            var placement = Assert.Single(plan.Layout.Placements);
+            var items     = plan.Composition.InfoBarPlacements.SelectMany(p => p.Items).ToArray();
+            var k         = plan.OutputContext.PixelsPerDu;
+            // 信息栏自身不发射覆盖整条信息栏的纯色背景矩形。
+            Assert.DoesNotContain(items.OfType<NativeDividerInfoBarItem>(), item =>
+                Math.Abs(item.Bounds.Width - placement.Bounds.Width * k) < 1.0
+                && Math.Abs(item.Bounds.Height - placement.Bounds.Height * k) < 1.0);
+
+            var expectedColor = ArgbColor.Parse(expectedForeground);
+            var texts         = items.OfType<NativeTextInfoBarItem>().ToArray();
+            Assert.NotEmpty(texts);
+            Assert.All(texts, item => Assert.Equal(expectedColor, item.Color));
+
+            var       renderer = services.GetRequiredService<ContainerNativeRenderer>();
+            using var preview  = renderer.RenderPreview(plan, source, TestContext.Current.CancellationToken);
+            Assert.True(preview.PixelSize.Width > 0 && preview.PixelSize.Height > 0);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    });
 
     private static byte[] Pixels(Bitmap bitmap)
     {

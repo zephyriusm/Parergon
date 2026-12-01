@@ -1,5 +1,5 @@
 {
-    "formatVersion": 9,
+    "formatVersion": 10,
     "background": "#FFFFFFFF",
     "textStyle": {
         "font": "montserrat",
@@ -13,7 +13,6 @@
     "overlays": [
         {
             "id": "corner-info",
-            "background": "#00000000",
             "textStyle": { "color": "#FFFFFFFF" },
             "reference": "photo",
             "clip": "reference",

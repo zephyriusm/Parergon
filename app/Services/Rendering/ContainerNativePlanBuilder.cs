@@ -46,22 +46,13 @@ public sealed partial class ContainerNativePlanBuilder(
 
         var leaves      = new Dictionary<string, ContainerLeafPaint>(document.Leaves, StringComparer.Ordinal);
         var decorations = new Dictionary<string, ContainerDecoration>(document.Decorations, StringComparer.Ordinal);
-        var surfaces    = new Dictionary<string, ArgbColor>(document.SurfaceColors, StringComparer.Ordinal);
         var separators  = new Dictionary<string, ArgbColor>(document.SeparatorColors, StringComparer.Ordinal);
         var glyphs      = new Dictionary<string, ContainerTextPaint>(document.GlyphSeparators, StringComparer.Ordinal);
-        foreach (var side in document.FrameColors.Keys)
-        {
-            if (!Enum.IsDefined(side) || document.Layout.Frame.GetSide(side).Kind != FrameSideType.Border)
-            {
-                throw new ContainerLayoutException("paint.frameColors",
-                    "Frame colors require an existing border side.");
-            }
-        }
 
         var (layout, measurer) = FitsText
             ? ResolveFitting(document.Layout, output, leaves)
             : ResolveRaw(document.Layout, output, leaves);
-        ValidatePaintTargets(document.Layout, leaves.Keys, decorations.Keys, surfaces.Keys,
+        ValidatePaintTargets(document.Layout, leaves.Keys, decorations.Keys,
             separators.Keys.Concat(glyphs.Keys).Concat(document.SeparatorKinds.Keys));
         var commands = new List<NativeInfoBarItem>();
         var k        = output.PixelsPerDu;
@@ -79,16 +70,12 @@ public sealed partial class ContainerNativePlanBuilder(
                 continue;
             }
 
-            if (surfaces.TryGetValue(placement.Id, out var surface))
-            {
-                Rectangle(placement.Bounds, placement.Clip, surface, path + ".surface");
-            }
-
             Paint(placement.Root, path, placementClip);
         }
 
         // The legacy Native contract names its physical content layer an
-        // overlay. All semantic frame/overlay rules were resolved above.
+        // overlay. All semantic frame/overlay rules were resolved above; frame
+        // borders and info bars are transparent so the canvas background shows through.
         const string paintLayer = "container-paint";
         var          canvasRect = new PixelRect(0, 0, layout.CanvasPixelSize.Width, layout.CanvasPixelSize.Height);
         var          none       = new NativeResolvedFrameSide(FrameSideType.None, PixelRect.Empty, null, null);
@@ -96,8 +83,7 @@ public sealed partial class ContainerNativePlanBuilder(
             checked((int)Math.Floor(layout.Photo.Y * k)),
             output.TargetPhotoSize.Width, output.TargetPhotoSize.Height);
         var nativeLayout = new NativeResolvedLayout(layout.CanvasPixelSize, photoPixels,
-            new NativeResolvedFrame(FrameBorder(CanvasSide.Top), FrameBorder(CanvasSide.Right),
-                FrameBorder(CanvasSide.Bottom), FrameBorder(CanvasSide.Left)),
+            new NativeResolvedFrame(none, none, none, none),
             commands.Count == 0
                 ? []
                 : Array.AsReadOnly(new[] { new NativeResolvedOverlay(paintLayer, canvasRect, paintLayer) }));
@@ -259,34 +245,6 @@ public sealed partial class ContainerNativePlanBuilder(
             }
         }
 
-        NativeResolvedFrameSide FrameBorder(CanvasSide side)
-        {
-            if (document.Layout.Frame.GetSide(side).Kind != FrameSideType.Border
-                || !document.FrameColors.TryGetValue(side, out var color))
-            {
-                return none;
-            }
-
-            var topBottomLeft  = photoPixels.X;
-            var topBottomRight = photoPixels.X + photoPixels.Width;
-            var bounds = side switch
-            {
-                CanvasSide.Top => new PixelRect(topBottomLeft, 0, Math.Max(0, topBottomRight - topBottomLeft),
-                    photoPixels.Y),
-                CanvasSide.Bottom => new PixelRect(topBottomLeft, photoPixels.Y + photoPixels.Height,
-                    Math.Max(0, topBottomRight - topBottomLeft),
-                    Math.Max(0, layout.CanvasPixelSize.Height - photoPixels.Y - photoPixels.Height)),
-                CanvasSide.Left => new PixelRect(0, 0, photoPixels.X, layout.CanvasPixelSize.Height),
-                CanvasSide.Right => new PixelRect(photoPixels.X + photoPixels.Width, 0,
-                    Math.Max(0, layout.CanvasPixelSize.Width - photoPixels.X - photoPixels.Width),
-                    layout.CanvasPixelSize.Height),
-                _ => throw new ContainerLayoutException("frame", "Unsupported border side."),
-            };
-            return bounds.Width == 0 || bounds.Height == 0
-                ? none
-                : new NativeResolvedFrameSide(FrameSideType.Border, bounds, color, null);
-        }
-
         void DrawText(MeasuredText prepared, ContainerTextPaint text, DuRect bounds, DuRect clip)
         {
             var y = bounds.Y * k;
@@ -390,8 +348,7 @@ public sealed partial class ContainerNativePlanBuilder(
     };
 
     private static void ValidatePaintTargets(ContainerLayoutDocument layout,
-        IEnumerable<string> leaves, IEnumerable<string> decorations, IEnumerable<string> surfaces,
-        IEnumerable<string> separators)
+        IEnumerable<string> leaves, IEnumerable<string> decorations, IEnumerable<string> separators)
     {
         var leafIds      = new HashSet<string>(StringComparer.Ordinal);
         var containerIds = new HashSet<string>(StringComparer.Ordinal);
@@ -404,8 +361,6 @@ public sealed partial class ContainerNativePlanBuilder(
 
         Check(leaves, leafIds, "leaves");
         Check(decorations, containerIds, "decorations");
-        Check(surfaces, layout.Placements.Select(placement => placement.Id).ToHashSet(StringComparer.Ordinal),
-            "surfaces");
         Check(separators, separatorIds, "separators");
         return;
 

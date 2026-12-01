@@ -181,22 +181,10 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         set => SetBorder("borderThickness", value);
     }
 
-    public string BorderColor
-    {
-        get => _current[S("borderColor")];
-        set => SetBorder("borderColor", value);
-    }
-
-    public string BorderPickerColor
-    {
-        get => ColorPattern.IsMatch(BorderColor) ? BorderColor : "#FFFFFFFF";
-        set => BorderColor = value;
-    }
-
     public bool IsBorderThicknessCustom => _original[S("borderCustom")] == "true";
     public bool CanEditBorderThickness  => !IsBorderThicknessCustom;
 
-    /// <summary>The border edges share one thickness and colour; changing one changes them all.</summary>
+    /// <summary>The border edges share one thickness; changing one changes them all.</summary>
     public bool SameBorders
     {
         get => _sameBorders;
@@ -209,7 +197,6 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
 
             // Turning it on makes the other borders match the edge being edited.
             SetBorder("borderThickness", BorderThickness);
-            SetBorder("borderColor", BorderColor);
         }
     }
 
@@ -592,8 +579,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
     {
         var borders = Sides.Where(side => _original[S(side, "kind")] == Border).ToArray();
         return borders.Length > 1 && borders.All(side =>
-            _original[S(side, "borderThickness")] == _original[S(borders[0], "borderThickness")]
-            && _original[S(side, "borderColor")] == _original[S(borders[0], "borderColor")]);
+            _original[S(side, "borderThickness")] == _original[S(borders[0], "borderThickness")]);
     }
 
     private string S(string field) => S(_side, field);
@@ -643,7 +629,6 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
             F("borderThickness",
                 edge is BorderFrameEdge { Thickness: AbsoluteLength thickness } ? Number(thickness.Value) : "");
             F("borderCustom", edge is BorderFrameEdge { Thickness: not AbsoluteLength } ? "true" : "false");
-            F("borderColor", (edge as BorderFrameEdge)?.Color ?? "");
             var bar = (edge as InfoBarFrameEdge)?.Bar;
             var (mode, min, max, value) = ReadBarSize(bar?.Thickness);
             F("barMode", mode);
@@ -751,14 +736,13 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
             bool Moved(params string[] names) => Changed([.. names.Select(name => S(side, name))]);
             switch (frame.Edge(side))
             {
-                case BorderFrameEdge border when Moved("borderThickness", "borderColor"):
+                case BorderFrameEdge border when Moved("borderThickness"):
                     frame = frame.WithEdge(side, border with
                     {
                         Thickness = _original[S(side, "borderCustom")] == "true"
                             ? border.Thickness
                             : new AbsoluteLength(Du(C("borderThickness"), "Studio_InvalidFrameThickness",
                                 "Enter a border thickness of zero or more.")),
-                        Color = Colour(C("borderColor")),
                     });
                     break;
                 case InfoBarFrameEdge { Bar: { } bar } when Moved("barMode", "barMin", "barMax", "barValue", "insetX",

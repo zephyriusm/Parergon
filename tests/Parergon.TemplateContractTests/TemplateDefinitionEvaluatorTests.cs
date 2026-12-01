@@ -31,11 +31,10 @@ public sealed class TemplateDefinitionEvaluatorTests
         {
             Overlays = definition.Overlays.Add(new OverlayInfoBar
             {
-                Id         = "overlay/appearance",
-                Background = new SolidBackground { Color = "#FFFFFFFF" },
-                Width      = Fixed(300),
-                Height     = Fixed(100),
-                Reference  = new PhotoOverlayReference(),
+                Id        = "overlay/appearance",
+                Width     = Fixed(300),
+                Height    = Fixed(100),
+                Reference = new PhotoOverlayReference(),
                 Root = new ContainerNode
                 {
                     NodeId = "overlay-root",
@@ -410,7 +409,7 @@ public sealed class TemplateDefinitionEvaluatorTests
         {
             Frame = definition.Frame with
             {
-                Top = new BorderFrameEdge { Thickness = new AbsoluteLength(12), Color = "#FF123456" },
+                Top = new BorderFrameEdge { Thickness = new AbsoluteLength(12) },
             }
         };
         var result = Evaluate(definition, new ImageMetadata { CameraModel = "Camera" });
@@ -419,7 +418,8 @@ public sealed class TemplateDefinitionEvaluatorTests
         Assert.Equal(LayoutLengthReference.ParentHeight, mapped.Separator!.CrossLength!.Reference);
         Assert.Equal(0.5, mapped.Separator.CrossLength.Value);
         Assert.Equal(ContrastReference.PlacementBackground, result.AutomaticForegrounds[mapped.Id].Reference);
-        Assert.Equal(new Shared.ArgbColor(255, 18, 52, 86), result.Document.FrameColors[Shared.CanvasSide.Top]);
+        Assert.Equal(Shared.FrameSideType.Border, result.Document.Layout.Frame.Top.Kind);
+        Assert.Equal(12d, result.Document.Layout.Frame.Top.Thickness!.Value);
     }
 
     [Fact]
@@ -655,11 +655,7 @@ public sealed class TemplateDefinitionEvaluatorTests
     [Fact]
     public void Local_blur_reports_a_context_diagnostic()
     {
-        var definition = Source;
-        definition = definition with
-        {
-            InfoBars = [definition.InfoBars[0] with { Background = new BlurredPhotoBackground() }]
-        };
+        var definition = WithRoot(Source, Root(Source) with { Background = new BlurredPhotoBackground() });
         Assert.Contains("background",
             Assert.Throws<ContainerLayoutException>(() =>
                 Evaluate(definition, new ImageMetadata { CameraModel = "Camera" })).Path);

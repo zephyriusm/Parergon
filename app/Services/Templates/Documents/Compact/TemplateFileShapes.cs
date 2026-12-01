@@ -187,7 +187,6 @@ internal static class TemplateFileShapes
         .Add("id", Id, required: true)
         .Add("inset", Insets, fallback: InsetsShape.Full(0, 0, 0, 0))
         .Add("emptyBehavior", E<EmptyBehavior>(), fallback: "keep")
-        .Add("background", Background, required: true)
         .Add("styleId", Id)
         .Add("textStyle", TextStyle);
 
@@ -212,8 +211,7 @@ internal static class TemplateFileShapes
 
     private static readonly UnionShape Edge = new UnionShape("a frame side", "type")
         .Add("none")
-        .Add("border",
-            new ObjectShape("a border").Add("thickness", Length, required: true).Add("color", Color, required: true))
+        .Add("border", new ObjectShape("a border").Add("thickness", Length, required: true))
         .Add("infoBar", new ObjectShape("an info bar side").Add("bar", FrameBar, required: true, inline: true));
 
     private static readonly ObjectShape Frame = new ObjectShape("the frame")

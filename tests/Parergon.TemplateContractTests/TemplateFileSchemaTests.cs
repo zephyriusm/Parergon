@@ -18,6 +18,18 @@ public sealed class TemplateFileSchemaTests
     public void The_published_schema_is_exactly_what_the_table_generates()
     {
         var path = Path.Combine(Templates, "template.schema.json");
+        if (!File.Exists(path))
+        {
+            var directory = new DirectoryInfo(AppContext.BaseDirectory);
+            while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "templates", "template.schema.json")))
+            {
+                directory = directory.Parent;
+            }
+
+            Assert.NotNull(directory);
+            path = Path.Combine(directory.FullName, "templates", "template.schema.json");
+        }
+
         if (Environment.GetEnvironmentVariable("PARERGON_WRITE_SCHEMA") is { Length: > 0 } root)
         {
             File.WriteAllText(Path.Combine(root, "templates", "template.schema.json"), Generated);

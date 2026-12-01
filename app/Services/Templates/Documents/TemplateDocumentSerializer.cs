@@ -7,13 +7,13 @@ using Parergon.App.Models.Templates.Documents;
 namespace Parergon.App.Services.Templates.Documents;
 
 /// <summary>
-/// Strict, detached persistence boundary for library schema 2 and definition 9.
+/// Strict, detached persistence boundary for library schema 2 and definition 10.
 /// It validates design documents without loading fonts, photos or an output context.
 /// </summary>
 public sealed class TemplateDocumentSerializer
 {
     public const int LibrarySchemaVersion    = 2;
-    public const int DefinitionFormatVersion = 9;
+    public const int DefinitionFormatVersion = 10;
 
     internal static JsonSerializerOptions Options
     {

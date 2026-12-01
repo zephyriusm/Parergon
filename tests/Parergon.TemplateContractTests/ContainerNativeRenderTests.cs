@@ -519,7 +519,6 @@ public sealed class ContainerNativeRenderTests
                 ["date"]     = Text("2026.10.26", 12),
                 ["logo"]     = new ContainerGraphicPaint("brand.nikon", new DuSize(56, 56)),
             },
-            SurfaceColors = new Dictionary<string, ArgbColor>(StringComparer.Ordinal) { ["bottom"] = White },
         };
     }
 
@@ -581,8 +580,7 @@ public sealed class ContainerNativeRenderTests
                 ["iso-text"]       = Text("ISO", 14),
                 ["iso-value"]      = Text("100", 18),
             },
-            Decorations   = decorations,
-            SurfaceColors = new Dictionary<string, ArgbColor>(StringComparer.Ordinal) { ["left"] = White },
+            Decorations = decorations,
         };
     }
 

@@ -1,6 +1,6 @@
 {
     "$schema": "../template.schema.json",
-    "formatVersion": 9,
+    "formatVersion": 10,
     "id": "builtin.impression-frame",
     "name": "Impression Frame",
     "tags": ["impression", "portrait", "camera"],
@@ -16,13 +16,12 @@
         "color": { "kind": "autoContrast", "reference": "placementBackground" }
     },
     "frame": {
-        "top": { "kind": "border", "thickness": 58, "color": "#00000000" },
-        "right": { "kind": "border", "thickness": 70, "color": "#00000000" },
-        "bottom": { "kind": "border", "thickness": 58, "color": "#00000000" },
+        "top": { "kind": "border", "thickness": 58 },
+        "right": { "kind": "border", "thickness": 70 },
+        "bottom": { "kind": "border", "thickness": 58 },
         "left": {
             "kind": "infoBar",
             "id": "impression-info",
-            "background": "#00000000",
             "thickness": { "kind": "content", "min": 280 },
             "span": "canvas",
             "root": {

@@ -14,12 +14,12 @@ public sealed class TemplateFileFormatTests
 
     internal static readonly string Base = """
                                            {
-                                             "formatVersion": 9,
+                                             "formatVersion": 10,
                                              "background": "#FFFFFFFF",
                                              "textStyle": { "font": "montserrat", "weight": 400, "slant": "normal", "fallbackFonts": [], "fontSize": 16, "lineHeight": "natural", "color": "#FF111111" },
                                              "frame": {
                                                "bottom": {
-                                                 "kind": "infoBar", "id": "bar", "background": "#FFFFFFFF", "thickness": "content",
+                                                 "kind": "infoBar", "id": "bar", "thickness": "content",
                                                  "root": { "kind": "container", "id": "root", "layout": "horizontal", "children": [
                                                    { "kind": "text", "id": "model", "content": [{ "kind": "field", "field": "camera.model" }] }
                                                  ] }
@@ -96,8 +96,8 @@ public sealed class TemplateFileFormatTests
         "[\"A\", { \"kind\": \"field\", \"field\": \"camera.model\" }]", false)]
     [InlineData("[\"A\"]", "[{ \"kind\": \"literal\", \"value\": \"A\" }]", true,
         "[{ \"kind\": \"field\", \"field\": \"camera.model\" }]")]
-    [InlineData("\"formatVersion\": 9,",
-        "\"$schema\": \"./template.schema.json\", \"formatVersion\": 9, \"canvas\": { \"photoCornerRadius\": 0 }, \"overlays\": [], \"textStyles\": [],")]
+    [InlineData("\"formatVersion\": 10,",
+        "\"$schema\": \"./template.schema.json\", \"formatVersion\": 10, \"canvas\": { \"photoCornerRadius\": 0 }, \"overlays\": [], \"textStyles\": [],")]
     public void A_short_form_and_its_long_form_are_the_same_template(string shortForm, string longForm,
         bool same = true, string? replaces = null)
     {
@@ -128,12 +128,14 @@ public sealed class TemplateFileFormatTests
     [InlineData("\"id\": \"bar\"", "\"id\": \"bar\", \"emptyBehavior\": \"Keep\"", "\"Keep\" is not allowed here",
         "Did you mean \"keep\"")]
     [InlineData("\"id\": \"bar\"", "\"id\": \"bar\", \"styleId\": null", "null is not allowed", "")]
+    [InlineData("\"id\": \"bar\"", "\"id\": \"bar\", \"background\": \"#FFFFFFFF\"", "\"background\" is not a property", "")]
+    [InlineData("\"bottom\": {", "\"top\": { \"kind\": \"border\", \"thickness\": 20, \"color\": \"#FFFFFFFF\" },\n      \"bottom\": {", "\"color\" is not a property", "")]
     [InlineData("\"background\": \"#FFFFFFFF\",\n  \"textStyle\"", "\"background\": \"white\",\n  \"textStyle\"",
         "Expected a colour", "\"blurredPhoto\"")]
     [InlineData("\"kind\": \"text\", ", "", "\"kind\" is required", "\"container\"")]
     [InlineData("\"kind\": \"text\"", "\"kind\": \"icon\"", "\"icon\" is not a kind", "")]
     [InlineData("\"thickness\": \"content\"", "\"thickness\": \"80\"", "Expected", "\"content\"")]
-    [InlineData("\"formatVersion\": 9", "\"formatVersion\": 8", "only understands 9", "")]
+    [InlineData("\"formatVersion\": 10", "\"formatVersion\": 9", "only understands 10", "")]
     [InlineData("\"field\": \"camera.model\" }", "\"field\": \"camera.model\", \"formatter\": \"date\" }", "Expected",
         "\"text\"")]
     public void A_mistake_is_reported_with_its_line_and_what_was_expected(string valid, string broken, string problem,
@@ -156,14 +158,14 @@ public sealed class TemplateFileFormatTests
     public void The_library_header_is_all_or_nothing_and_strict()
     {
         Assert.Null(_serializer.DeserializeTemplateFile(Base).Header);
-        var named = Base.Replace("\"formatVersion\": 9,",
-            "\"formatVersion\": 9, \"id\": \"builtin.sample\", \"name\": \"Sample\", \"previewSample\": \"default\", \"category\": \"horizontal\",",
+        var named = Base.Replace("\"formatVersion\": 10,",
+            "\"formatVersion\": 10, \"id\": \"builtin.sample\", \"name\": \"Sample\", \"previewSample\": \"default\", \"category\": \"horizontal\",",
             StringComparison.Ordinal);
         var header = _serializer.DeserializeTemplateFile(named).Header!;
         Assert.Equal(("builtin.sample", "Sample", "", "default", TemplateCategory.Horizontal),
             (header.Id, header.Name, header.Description, header.PreviewSample, header.Category!.Value));
         Assert.Empty(header.Tags);
-        var partial = Base.Replace("\"formatVersion\": 9,", "\"formatVersion\": 9, \"name\": \"Sample\",",
+        var partial = Base.Replace("\"formatVersion\": 10,", "\"formatVersion\": 10, \"name\": \"Sample\",",
             StringComparison.Ordinal);
         Assert.Contains("\"id\" is required",
             Assert.Throws<TemplateFormatException>(() => _serializer.DeserializeTemplateFile(partial)).Problem,
@@ -199,7 +201,7 @@ public sealed class TemplateFileFormatTests
     public void Text_that_is_not_json_names_the_line()
     {
         var error = Assert.Throws<TemplateFormatException>(() =>
-            _serializer.DeserializeDefinition("{\n  \"formatVersion\": 9,\n  // note\n}", "sample.json"));
+            _serializer.DeserializeDefinition("{\n  \"formatVersion\": 10,\n  // note\n}", "sample.json"));
         Assert.Equal(3, error.Line);
         Assert.Contains("not valid JSON", error.Problem, StringComparison.Ordinal);
         Assert.Throws<TemplateFormatException>(() => _serializer.DeserializeDefinition("[]"));
@@ -455,7 +457,6 @@ public sealed class TemplateFileFormatTests
                 Thickness = Chance()
                     ? new AbsoluteLength(Du())
                     : new RelativeLength(0.05, LengthReference.PhotoWidth),
-                Color = Colour()
             },
             _ => new InfoBarFrameEdge
             {
@@ -469,7 +470,6 @@ public sealed class TemplateFileFormatTests
                     Span          = PlacementSpan.Photo,
                     Inset         = Inset(),
                     EmptyBehavior = Pick(Enum.GetValues<EmptyBehavior>()),
-                    Background    = Back(),
                     TextStyle     = Style(),
                     StyleId       = Chance(20) ? "shared" : null,
                     Root          = Container(0, true),
@@ -489,9 +489,8 @@ public sealed class TemplateFileFormatTests
             .Where(item => item.Item2 is InfoBarFrameEdge).Select(item => item.Item1).ToArray();
         var overlays = Enumerable.Range(0, random.Next(0, 3)).Select(index => new OverlayInfoBar
         {
-            Id         = "overlay" + index,
-            Background = Back(),
-            Root       = Container(0, true),
+            Id        = "overlay" + index,
+            Root      = Container(0, true),
             Inset      = Inset(),
             Width      = Axis(),
             Height     = Axis(),

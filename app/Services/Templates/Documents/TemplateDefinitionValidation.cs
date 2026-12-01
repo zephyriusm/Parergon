@@ -45,9 +45,10 @@ public sealed partial class TemplateDocumentValidator
                 return;
             }
 
-            if (definition.FormatVersion != 9)
+            if (definition.FormatVersion != TemplateDocumentSerializer.DefinitionFormatVersion)
             {
-                Error(path + ".formatVersion", "Only definition format version 9 is supported.");
+                Error(path + ".formatVersion",
+                    $"Only definition format version {TemplateDocumentSerializer.DefinitionFormatVersion} is supported.");
             }
 
             if (definition.Canvas is { } canvas)
@@ -122,7 +123,6 @@ public sealed partial class TemplateDocumentValidator
 
             Insets(bar.Inset, path + ".inset");
             EnumValue(bar.EmptyBehavior, path + ".emptyBehavior");
-            Background(bar.Background, path + ".background");
             StyleReference(bar.StyleId, path + ".styleId");
             if (bar.TextStyle is not null)
             {
@@ -156,7 +156,6 @@ public sealed partial class TemplateDocumentValidator
                         break;
                     case BorderFrameEdge border:
                         Length(border.Thickness, edgePath + ".thickness", photoOnly: true);
-                        Color(border.Color, edgePath + ".color");
                         break;
                     case InfoBarFrameEdge { Bar: { } bar }:
                         Bar(bar, edgePath + ".bar", ownedNodes);

@@ -49,14 +49,12 @@ public sealed partial class TemplateDefinitionEvaluator
         private readonly IReadOnlyDictionary<string, SharedTextStyle> _styles;
         private readonly Dictionary<string, ContainerLeafPaint> _leaves = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ContainerDecoration> _decorations = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, TemplateModels.ArgbColor> _surfaces = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateModels.ArgbColor> _separatorColors = new(StringComparer.Ordinal);
         private readonly Dictionary<string, LayoutSeparatorKind> _separatorKinds = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ContainerTextPaint> _glyphSeparators = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateAutomaticForeground> _automatic = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateAutomaticForeground> _automaticDecorations = new(StringComparer.Ordinal);
         private readonly Dictionary<string, TemplateOccurrence> _occurrences = new(StringComparer.Ordinal);
-        private readonly Dictionary<TemplateModels.CanvasSide, TemplateModels.ArgbColor> _frameColors = [];
 
         public Evaluation(TemplateDefinitionEvaluator owner, TemplateDefinition definition,
             ImageMetadata metadata, ContainerOutputContext output)
@@ -83,20 +81,15 @@ public sealed partial class TemplateDefinitionEvaluator
                 var evaluated       = Node(bar.Root, bar.Id, infoBarStyle, path + ".root", space: InitialSpace(bar));
                 var appearanceBarId = Key(bar.Id, bar.Id, 'b');
                 layoutBars.Add(new LayoutInfoBar(appearanceBarId, (LayoutContainer)evaluated.Node));
-                if (evaluated.Participates || bar.EmptyBehavior == EmptyBehavior.Keep)
-                {
-                    _surfaces.Add(bar.Id, Surface(bar.Background, path + ".background"));
-                }
-
                 placements.Add(Placement(bar, appearanceBarId));
             }
 
             var frame = new ContainerFrame
             {
-                Top    = Frame(_definition.Frame.Top, TemplateModels.CanvasSide.Top),
-                Right  = Frame(_definition.Frame.Right, TemplateModels.CanvasSide.Right),
-                Bottom = Frame(_definition.Frame.Bottom, TemplateModels.CanvasSide.Bottom),
-                Left   = Frame(_definition.Frame.Left, TemplateModels.CanvasSide.Left),
+                Top    = Frame(_definition.Frame.Top),
+                Right  = Frame(_definition.Frame.Right),
+                Bottom = Frame(_definition.Frame.Bottom),
+                Left   = Frame(_definition.Frame.Left),
             };
             var background = _definition.Background switch
             {
@@ -125,11 +118,9 @@ public sealed partial class TemplateDefinitionEvaluator
                 },
                 Leaves = ReadOnly(_leaves),
                 Decorations = ReadOnly(_decorations),
-                SurfaceColors = ReadOnly(_surfaces),
                 SeparatorColors = ReadOnly(_separatorColors),
                 SeparatorKinds = ReadOnly(_separatorKinds),
                 GlyphSeparators = ReadOnly(_glyphSeparators),
-                FrameColors = new ReadOnlyDictionary<TemplateModels.CanvasSide, TemplateModels.ArgbColor>(_frameColors),
                 CanvasColor = background.SolidColor ?? new TemplateModels.ArgbColor(0, 0, 0, 0),
                 Background = background,
                 PhotoCornerRadiusDu = _definition.Canvas.PhotoCornerRadius,
@@ -140,19 +131,13 @@ public sealed partial class TemplateDefinitionEvaluator
             };
         }
 
-        private ContainerFrameEdge Frame(FrameEdge edge, TemplateModels.CanvasSide side) => edge switch
+        private ContainerFrameEdge Frame(FrameEdge edge) => edge switch
         {
             NoFrameEdge => ContainerFrameEdge.None,
             InfoBarFrameEdge owner => ContainerFrameEdge.InfoBar(owner.Bar.Id),
-            BorderFrameEdge border => Border(border, side),
+            BorderFrameEdge border => ContainerFrameEdge.Border(Length(border.Thickness)),
             _ => throw Failure("$.definition.frame", "The frame edge kind is unsupported."),
         };
-
-        private ContainerFrameEdge Border(BorderFrameEdge border, TemplateModels.CanvasSide side)
-        {
-            _frameColors.Add(side, Color(border.Color));
-            return ContainerFrameEdge.Border(Length(border.Thickness));
-        }
 
         private static IReadOnlyDictionary<string, T> ReadOnly<T>(Dictionary<string, T> values) =>
             new ReadOnlyDictionary<string, T>(values);

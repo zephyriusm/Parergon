@@ -1,6 +1,6 @@
 {
     "$schema": "../template.schema.json",
-    "formatVersion": 9,
+    "formatVersion": 10,
     "id": "builtin.card-frame",
     "name": "Card Frame",
     "tags": ["card", "camera"],
@@ -16,13 +16,12 @@
         "color": { "kind": "autoContrast", "reference": "placementBackground" }
     },
     "frame": {
-        "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-        "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "top": { "kind": "border", "thickness": 20 },
+        "right": { "kind": "border", "thickness": 20 },
         "bottom": {
             "kind": "infoBar",
             "id": "card-info",
             "inset": 14,
-            "background": "#FFFFFFFF",
             "thickness": 80,
             "root": {
                 "kind": "container",
@@ -42,6 +41,6 @@
                 ]
             }
         },
-        "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
+        "left": { "kind": "border", "thickness": 20 }
     }
 }

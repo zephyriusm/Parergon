@@ -130,9 +130,8 @@ public sealed class LogoSizePolicyTests
                 {
                     Bar = new FrameInfoBar
                     {
-                        Id         = "bottom",
-                        Background = new SolidBackground { Color = "#FFFFFFFF" },
-                        Thickness  = new ContentAxisSize(),
+                        Id        = "bottom",
+                        Thickness = new ContentAxisSize(),
                         Root = new ContainerNode
                         {
                             NodeId   = "bottom-root",
@@ -165,9 +164,8 @@ public sealed class LogoSizePolicyTests
                 {
                     Bar = new FrameInfoBar
                     {
-                        Id         = "cramped",
-                        Background = new SolidBackground { Color = "#FFFFFFFF" },
-                        Thickness  = new FixedAxisSize { Value   = new AbsoluteLength(32) },
+                        Id        = "cramped",
+                        Thickness = new FixedAxisSize { Value = new AbsoluteLength(32) },
                         Root = new ContainerNode
                         {
                             NodeId   = "cramped-root",
@@ -199,9 +197,8 @@ public sealed class LogoSizePolicyTests
                 {
                     Bar = new FrameInfoBar
                     {
-                        Id         = "left",
-                        Background = new SolidBackground { Color = "#FFFFFFFF" },
-                        Thickness  = new FixedAxisSize { Value   = new AbsoluteLength(80) },
+                        Id        = "left",
+                        Thickness = new FixedAxisSize { Value = new AbsoluteLength(80) },
                         Root = new ContainerNode
                         {
                             NodeId   = "left-root",
@@ -228,9 +225,8 @@ public sealed class LogoSizePolicyTests
             [
                 new OverlayInfoBar
                 {
-                    Id         = "overlay",
-                    Background = new SolidBackground { Color = "#80000000" },
-                    Reference  = new PhotoOverlayReference(),
+                    Id        = "overlay",
+                    Reference = new PhotoOverlayReference(),
                     Root = new ContainerNode
                     {
                         NodeId = "overlay-root",
@@ -284,9 +280,8 @@ public sealed class LogoSizePolicyTests
                 {
                     Bar = new FrameInfoBar
                     {
-                        Id         = "bottom",
-                        Background = new SolidBackground { Color = "#FFFFFFFF" },
-                        Thickness  = new ContentAxisSize(),
+                        Id        = "bottom",
+                        Thickness = new ContentAxisSize(),
                         Root = new ContainerNode
                         {
                             NodeId = "bottom-root",

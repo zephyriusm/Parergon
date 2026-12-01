@@ -5,8 +5,8 @@ namespace Parergon.App.ViewModels;
 
 /// <summary>
 /// A container's own values: the separator drawn between its objects and, for non-root containers,
-/// on-demand box style (background, border line, corner radius and padding). An info bar root shows
-/// the bar's background; its thickness and inset belong to the whole layout, beside the frame.
+/// on-demand box style (background, border line, corner radius and padding). An info bar root has
+/// no background or size of its own; its thickness and inset belong to the whole layout, beside the frame.
 /// </summary>
 public sealed partial class StudioObjectPanelViewModel
 {
@@ -43,7 +43,7 @@ public sealed partial class StudioObjectPanelViewModel
     /// <summary>分段图标列数（无文字容器 4 列，含文字容器 5 列）。</summary>
     public int SeparatorModeColumns => CanUseGlyphSeparator ? 5 : 4;
 
-    /// <summary>The root of an info bar: it has the bar's background and no size of its own.</summary>
+    /// <summary>The root of an info bar: it is transparent and has no size of its own.</summary>
     public bool IsInfoBarRoot => _bar is not null;
 
     /// <summary>Only non-root containers offer an optional box style section in Studio.</summary>
@@ -77,12 +77,6 @@ public sealed partial class StudioObjectPanelViewModel
     } = [];
 
     public IReadOnlyList<StudioPropertyOption> BackgroundOptions
-    {
-        get;
-        private set;
-    } = [];
-
-    public IReadOnlyList<StudioPropertyOption> BarBackgroundOptions
     {
         get;
         private set;
@@ -239,26 +233,6 @@ public sealed partial class StudioObjectPanelViewModel
     /// <summary>Corners show only on a background or a border line; a radius already set stays editable.</summary>
     public bool ShowsRadius => _current["background"] != None || HasBorder || Radius is not ("0" or "");
 
-    public StudioPropertyOption? BarBackground
-    {
-        get => Option(BarBackgroundOptions, "barBackground");
-        set => Choose("barBackground", value);
-    }
-
-    public bool IsBarBackgroundSolid => _current["barBackground"] == Solid;
-
-    public string BarColor
-    {
-        get => _current["barColor"];
-        set => Set("barColor", value);
-    }
-
-    public string BarPickerColor
-    {
-        get => ColorPattern.IsMatch(BarColor) ? BarColor : "#FFFFFFFF";
-        set => BarColor = value;
-    }
-
     private void AddBoxStyle()
     {
         if (!CanShowBoxStyle || _boxStyleExpanded)
@@ -312,16 +286,11 @@ public sealed partial class StudioObjectPanelViewModel
             BackgroundOptions =
                 [.. BackgroundOptions, new(Blurred, T("Studio_SizeCustom", "Defined in the template file"))];
         }
-
-        BarBackgroundOptions =
-        [
-            new(Solid, T("Studio_BackgroundSolid", "Colour")),
-            new(Blurred, T("Studio_BackgroundBlurred", "Blurred photo"))
-        ];
     }
 
     private static void ReadContainer(Dictionary<string, string> fields, DesignNode node, InfoBar? bar)
     {
+        _ = bar;
         fields["separator"]           = None;
         fields["separatorText"]       = "|";
         fields["separatorThickness"]  = "1";
@@ -337,8 +306,6 @@ public sealed partial class StudioObjectPanelViewModel
         fields["borderWidth"]         = "";
         fields["borderColor"]         = "";
         fields["radius"]              = "0";
-        fields["barBackground"]       = Solid;
-        fields["barColor"]            = "";
         if (node is ContainerNode container)
         {
             static string SeparatorColorValue(ForegroundSpec foreground) =>
@@ -400,12 +367,6 @@ public sealed partial class StudioObjectPanelViewModel
             }
 
             fields["radius"] = Number(container.Radius);
-        }
-
-        if (bar is not null)
-        {
-            fields["barBackground"] = bar.Background is BlurredPhotoBackground ? Blurred : Solid;
-            fields["barColor"]      = (bar.Background as SolidBackground)?.Color ?? "";
         }
     }
 
@@ -523,22 +484,5 @@ public sealed partial class StudioObjectPanelViewModel
         }
 
         return container;
-    }
-
-    /// <summary>The info bar with the changed background written; null when nothing about the bar changed.</summary>
-    internal InfoBar? BuildBarCandidate(InfoBar bar)
-    {
-        if (!Changed("barBackground", "barColor"))
-        {
-            return null;
-        }
-
-        BackgroundSpec background = _current["barBackground"] == Blurred
-            ? bar.Background as BlurredPhotoBackground ?? new BlurredPhotoBackground()
-            : new SolidBackground
-            {
-                Color = Colour(_current["barColor"].Length == 0 ? "#FFFFFFFF" : _current["barColor"])
-            };
-        return bar with { Background = background };
     }
 }

@@ -55,7 +55,6 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
         var root = NewRoot(side is FrameSide.Left or FrameSide.Right
             ? StackDirection.Vertical
             : StackDirection.Horizontal);
-        var                background = new SolidBackground { Color = "#FFFFFFFF" };
         TemplateDefinition candidate;
         if (side is { } target)
         {
@@ -64,7 +63,6 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
                 Frame = PlaceOnSide(source.Definition.Frame, target, new FrameInfoBar
                 {
                     Id         = id,
-                    Background = background,
                     Root       = root,
                     Thickness  = new ContentAxisSize { Min = new AbsoluteLength(64), Max = new AbsoluteLength(160) },
                     Inset      = new Insets { Top          = 12, Right                   = 20, Bottom = 12, Left = 20 },
@@ -77,7 +75,7 @@ public sealed class StudioCompositionEditor(TemplateDocumentSerializer serialize
             {
                 Overlays = source.Definition.Overlays.Add(new OverlayInfoBar
                 {
-                    Id = id, Background = background, Root = root, Reference = new PhotoOverlayReference(),
+                    Id = id, Root = root, Reference = new PhotoOverlayReference(),
                 }),
             };
         }

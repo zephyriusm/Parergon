@@ -45,7 +45,7 @@ public sealed class TemplateCategoryClassifierTests
         {
             Frame = EmptyFrame() with
             {
-                Top = new BorderFrameEdge { Thickness = new AbsoluteLength(20), Color = "#FFFFFFFF" },
+                Top = new BorderFrameEdge { Thickness = new AbsoluteLength(20) },
             },
         };
         Assert.Empty(definition.InfoBars);

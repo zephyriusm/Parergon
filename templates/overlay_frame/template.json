@@ -1,6 +1,6 @@
 {
     "$schema": "../template.schema.json",
-    "formatVersion": 9,
+    "formatVersion": 10,
     "id": "builtin.overlay-frame",
     "name": "Overlay Frame",
     "tags": ["overlay", "camera"],
@@ -18,7 +18,6 @@
         {
             "id": "overlay-info",
             "emptyBehavior": "collapse",
-            "background": "#00000000",
             "width": { "kind": "content", "max": { "ratio": 0.94, "reference": "photo.width" } },
             "height": { "kind": "content", "max": { "ratio": 0.94, "reference": "photo.height" } },
             "reference": "photo",

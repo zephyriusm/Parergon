@@ -7,7 +7,7 @@
 `BundledTemplateLibraryRepository` 合并 `templates/` 与新版用户模板库。七套内置为 Minimal、Classic Camera、Card Frame、Blur Frame、Impression Frame、Overlay Frame 和 Travel Journal；每套包含三份 UTF-8 JSON：
 
 - `template.json` 开头的库信息头：稳定 `builtin.` 身份、显示元信息和受控缩略图引用。内置模板不写修订号。
-- `template.json` 的其余部分：`formatVersion=9` 的 `TemplateDefinition`，每条边直接持有自己的 InfoBar，叠加在 `overlays` 中。
+- `template.json` 的其余部分：`formatVersion=10` 的 `TemplateDefinition`，每条边直接持有自己的 InfoBar，叠加在 `overlays` 中。
 - Gallery 可编辑的字段不由模板声明，按对象类型推导（见[模型契约第 9 节](model-contract.md#9-gallery-开放项与实例覆盖)）。
 
 仓库联合校验定义与能力，计算 `contentHash`，包装为 `schemaVersion=2` 的只读库文档。内置与用户条目经过同一实例和渲染管线，不按模板 ID 选择旧布局算法。内置设计的稳定身份、重建取舍和打包规则见 [`templates/README.md`](../templates/README.md)。

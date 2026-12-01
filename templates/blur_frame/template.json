@@ -1,6 +1,6 @@
 {
     "$schema": "../template.schema.json",
-    "formatVersion": 9,
+    "formatVersion": 10,
     "id": "builtin.blur-frame",
     "name": "Blur Frame",
     "tags": ["blur", "camera"],
@@ -16,12 +16,11 @@
         "color": { "kind": "autoContrast", "reference": "placementBackground" }
     },
     "frame": {
-        "top": { "kind": "border", "thickness": 20, "color": "#00000000" },
-        "right": { "kind": "border", "thickness": 20, "color": "#00000000" },
+        "top": { "kind": "border", "thickness": 20 },
+        "right": { "kind": "border", "thickness": 20 },
         "bottom": {
             "kind": "infoBar",
             "id": "blur-info",
-            "background": "#00000000",
             "thickness": 80,
             "root": {
                 "kind": "container",
@@ -80,6 +79,6 @@
                 ]
             }
         },
-        "left": { "kind": "border", "thickness": 20, "color": "#00000000" }
+        "left": { "kind": "border", "thickness": 20 }
     }
 }

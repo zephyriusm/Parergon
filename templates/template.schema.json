@@ -5,7 +5,7 @@
     "type": "object",
     "properties": {
         "$schema": { "type": "string" },
-        "formatVersion": { "const": 9 },
+        "formatVersion": { "const": 10 },
         "id": { "type": "string" },
         "name": { "type": "string" },
         "description": { "type": "string" },
@@ -346,10 +346,9 @@
                     "type": "object",
                     "properties": {
                         "kind": { "const": "border" },
-                        "thickness": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
-                        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" }
+                        "thickness": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] }
                     },
-                    "required": ["kind", "thickness", "color"],
+                    "required": ["kind", "thickness"],
                     "additionalProperties": false
                 },
                 {
@@ -378,14 +377,13 @@
                             ]
                         },
                         "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "background": { "$ref": "#/definitions/background" },
                         "styleId": { "type": "string" },
                         "textStyle": { "$ref": "#/definitions/textStyle" },
                         "thickness": { "$ref": "#/definitions/size" },
                         "span": { "enum": ["photo", "canvas"] },
                         "root": { "$ref": "#/definitions/object" }
                     },
-                    "required": ["kind", "id", "background", "thickness", "root"],
+                    "required": ["kind", "id", "thickness", "root"],
                     "additionalProperties": false
                 }
             ]
@@ -668,7 +666,6 @@
                     ]
                 },
                 "emptyBehavior": { "enum": ["collapse", "keep"] },
-                "background": { "$ref": "#/definitions/background" },
                 "styleId": { "type": "string" },
                 "textStyle": { "$ref": "#/definitions/textStyle" },
                 "width": { "$ref": "#/definitions/size" },
@@ -691,7 +688,7 @@
                 "offset": { "$ref": "#/definitions/offset" },
                 "root": { "$ref": "#/definitions/object" }
             },
-            "required": ["id", "background", "reference", "root"],
+            "required": ["id", "reference", "root"],
             "additionalProperties": false
         },
         "overlayReference": {

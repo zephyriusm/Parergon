@@ -265,7 +265,7 @@ public sealed class StudioInteractionViewTests
                 Assert.True(colour.AllowsAutoContrast);
                 Assert.True(colour.ColorPicker.AllowsAutoContrast);
                 Assert.False(view.FindStudioControl<ColorField>("StudioCanvasBackgroundInput")!.AllowsAutoContrast);
-                Assert.False(view.FindStudioControl<ColorField>("StudioEdgeBorderColorInput")!.AllowsAutoContrast);
+                Assert.Null(view.FindStudioControl<Control>("StudioEdgeBorderColorInput"));
                 Assert.True(view.FindStudioControl<BlockColorPicker>("StudioBorderColor")!.AllowsAutoContrast);
                 Assert.Equal(ColorField.Shorten(studio.TextStyleEditor!.Color), colour.HexInput.Text);
                 // A typed value is taken when it is a colour and refused, with the old one back, when it is not.
@@ -417,33 +417,11 @@ public sealed class StudioInteractionViewTests
                 await DrainAsync(window, view);
                 Assert.True(Shown("StudioInfoBarGroup") && Shown("StudioInfoBarSizeSummary") &&
                             Shown("StudioEditInWholeLayoutButton"));
-                // 信息栏根不再重复展示底框样式与内边距。
+                // 信息栏根不再展示背景设置、底框样式与内边距（信息栏背景由整体画布统一管理）。
                 Assert.False(Shown("StudioCardSwitch") || Shown("StudioBoxStyleGroup") ||
                              Shown("StudioPaddingXInput") || Shown("StudioPaddingYInput"));
-                var barBg      = view.FindStudioControl<ColorModeEditor>("StudioBarBackgroundInput")!;
-                var barBgWidth = barBg.Bounds.Width;
-                Assert.True(barBg.HexInput.IsEffectivelyVisible);
-                studio.ObjectPanel!.BarColor = "#FFCCCCCC";
-                await DrainAsync(window, view);
-                var barBgTyped = barBg.HexInput.GetVisualDescendants()
-                    .OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
-                Assert.Equal("CCCCCC", barBg.HexInput.Text);
-                Assert.Equal(13, barBgTyped.FontSize, 0.1);
-                Assert.True(
-                    barBgTyped.Bounds.Width <= barBgTyped.GetVisualAncestors()
-                        .OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First().Bounds.Width,
-                    $"The info bar background hex value is {barBgTyped.Bounds.Width} wide.");
-                studio.ObjectPanel!.BarBackground = studio.ObjectPanel.BarBackgroundOptions
-                    .Single(option => option.Value == StudioObjectPanelViewModel.Blurred);
-                await DrainAsync(window, view);
-                Assert.Equal(barBgWidth, barBg.Bounds.Width, 1.0);
-                Assert.False(barBg.HexInput.IsEffectivelyVisible);
-                studio.ObjectPanel!.BarBackground = studio.ObjectPanel.BarBackgroundOptions
-                    .Single(option => option.Value == StudioObjectPanelViewModel.Solid);
-                await studio.LiveApplyWork;
-                await DrainAsync(window, view);
+                Assert.Null(view.FindStudioControl<Control>("StudioBarBackgroundInput"));
                 Assert.False(studio.HasError, studio.ErrorMessage);
-                Assert.Equal(barBgWidth, barBg.Bounds.Width, 1.0);
                 // 排列按钮包含两端分布，并且撑满与两端分布按钮随方向切换位置。
                 Assert.True(Shown("StudioAlignHorizontal") && Shown("StudioAlignVertical"));
                 Assert.True(Shown("StudioAlignSpaceBetweenHorizontal") && !Shown("StudioAlignSpaceBetweenVertical"));
@@ -1017,7 +995,8 @@ public sealed class StudioInteractionViewTests
                 var borderGroup = view.FindStudioControl<StackPanel>("StudioEdgeBorderGroup")!;
                 var borderGrid  = borderGroup.Children.OfType<Grid>().First();
                 Assert.Equal(new GridLength(72), borderGrid.ColumnDefinitions[0].Width);
-                Assert.Equal(bgRight, RightEdgeX(view.FindStudioControl<ColorField>("StudioEdgeBorderColorInput")!), 1.0);
+                Assert.Equal(bgRight, RightEdgeX(view.FindStudioControl<UnitNumberField>("StudioEdgeBorderThicknessInput")!), 1.0);
+                Assert.Null(view.FindStudioControl<Control>("StudioEdgeBorderColorInput"));
                 studio.UndoCommand.Execute(null);
                 await DrainAsync(window, view);
 
@@ -1036,8 +1015,7 @@ public sealed class StudioInteractionViewTests
                     enabledToggle.TranslatePoint(new Point(enabledToggle.Bounds.Width, 0), view)!.Value.X -
                     nodeNameInput.TranslatePoint(new Point(nodeNameInput.Bounds.Width, 0), view)!.Value.X,
                     1.0);
-                var infoBarGrid = view.FindStudioControl<StackPanel>("StudioInfoBarGroup")!.Children.OfType<Grid>().First();
-                Assert.Equal(new GridLength(72), infoBarGrid.ColumnDefinitions[0].Width);
+                Assert.Null(view.FindStudioControl<Control>("StudioBarBackgroundInput"));
 
                 studio.AddLogoCommand.Execute(null);
                 await DrainAsync(window, view);

@@ -65,7 +65,7 @@ public sealed class TemplateLibraryDocumentContractTests
         Assert.DoesNotContain("\"node\":", compactJson, StringComparison.Ordinal);
 
         var json = JsonNode.Parse(compactJson)!.AsObject();
-        Assert.Equal(9, json["formatVersion"]!.GetValue<int>());
+        Assert.Equal(10, json["formatVersion"]!.GetValue<int>());
         Assert.Equal(original.TemplateId, json["id"]!.GetValue<string>());
         json["textStyle"]!["fontSize"] = 32;
 
@@ -78,7 +78,7 @@ public sealed class TemplateLibraryDocumentContractTests
 
     [Theory]
     [InlineData("schemaVersion", "1")]
-    [InlineData("formatVersion", "8")]
+    [InlineData("formatVersion", "9")]
     [InlineData("entryVersion", "0")]
     [InlineData("contentRevision", "0")]
     [InlineData("source", "\"USER\"")]

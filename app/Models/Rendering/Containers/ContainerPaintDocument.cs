@@ -31,12 +31,6 @@ public sealed record ContainerPaintDocument
         init;
     } = new Dictionary<string, ContainerDecoration>();
 
-    public IReadOnlyDictionary<string, ArgbColor> SurfaceColors
-    {
-        get;
-        init;
-    } = new Dictionary<string, ArgbColor>();
-
     public IReadOnlyDictionary<string, ArgbColor> SeparatorColors
     {
         get;
@@ -54,12 +48,6 @@ public sealed record ContainerPaintDocument
         get;
         init;
     } = new Dictionary<string, ContainerTextPaint>();
-
-    public IReadOnlyDictionary<CanvasSide, ArgbColor> FrameColors
-    {
-        get;
-        init;
-    } = new Dictionary<CanvasSide, ArgbColor>();
 
     public ArgbColor CanvasColor
     {

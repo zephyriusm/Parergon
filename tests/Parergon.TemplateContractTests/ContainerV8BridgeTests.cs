@@ -308,8 +308,6 @@ public sealed class ContainerV8BridgeTests
     [Fact]
     public void Border_colors_are_part_of_the_background_composition()
     {
-        var red  = new ArgbColor(255, 255, 0, 0);
-        var blue = new ArgbColor(255, 0, 0, 255);
         var doc = new ContainerPaintDocument
         {
             Layout = new ContainerLayoutDocument
@@ -320,14 +318,12 @@ public sealed class ContainerV8BridgeTests
                     Left = ContainerFrameEdge.Border(new LayoutLength(10)),
                 }
             },
-            FrameColors =
-                new Dictionary<CanvasSide, ArgbColor> { [CanvasSide.Top] = red, [CanvasSide.Left] = blue },
         };
         var plan = Builder(new FixedTextMeasurer()).Build(doc, Output());
-        Assert.Equal(red, plan.Composition.Layout.Frame.Top.Color);
-        Assert.Equal(blue, plan.Composition.Layout.Frame.Left.Color);
-        Assert.Equal(new PixelRect(0, 0, 10, 620), plan.Composition.Layout.Frame.Left.Bounds);
-        Assert.Equal(new PixelRect(10, 0, 1000, 20), plan.Composition.Layout.Frame.Top.Bounds);
+        Assert.Equal(new RasterImageSize(1010, 620), plan.Composition.Layout.CanvasSize);
+        Assert.Equal(new PixelRect(10, 20, 1000, 600), plan.Composition.Layout.ImageBounds);
+        Assert.Equal(FrameSideType.None, plan.Composition.Layout.Frame.Top.Type);
+        Assert.Equal(FrameSideType.None, plan.Composition.Layout.Frame.Left.Type);
     }
 
     [Theory]

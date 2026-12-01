@@ -1,6 +1,6 @@
 {
     "$schema": "../template.schema.json",
-    "formatVersion": 9,
+    "formatVersion": 10,
     "id": "builtin.travel-journal",
     "name": "Travel Journal",
     "tags": ["travel", "journal", "composite"],
@@ -16,12 +16,11 @@
         "color": { "kind": "autoContrast", "reference": "placementBackground" }
     },
     "frame": {
-        "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-        "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
+        "top": { "kind": "border", "thickness": 20 },
+        "right": { "kind": "border", "thickness": 20 },
         "bottom": {
             "kind": "infoBar",
             "id": "journal-footer",
-            "background": "#FFFFFFFF",
             "thickness": 80,
             "root": {
                 "kind": "container",
@@ -53,13 +52,12 @@
                 ]
             }
         },
-        "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
+        "left": { "kind": "border", "thickness": 20 }
     },
     "overlays": [
         {
             "id": "journal-caption-info",
             "emptyBehavior": "collapse",
-            "background": "#00000000",
             "width": { "kind": "content", "max": { "ratio": 0.8, "reference": "photo.width" } },
             "height": { "kind": "content", "max": { "ratio": 0.5, "reference": "photo.height" } },
             "reference": "photo",
@@ -70,7 +68,6 @@
                 "id": "journal-caption-root",
                 "layout": "horizontal",
                 "gap": 8,
-                "background": "#00000000",
                 "children": [
                     {
                         "kind": "text",

@@ -2,16 +2,16 @@
 
 整理日期：`2026-11-11`。本稿说明模板文件的写法和当前唯一生产模板生命周期。资源注册见[资产管理](assets.md)，原生字段见[请求约束](render.md)，编辑控件见[界面开发](UI_Dev.md)。
 
-Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以[完整模型契约](model-contract.md)为准。当前实现只接受格式 9 的定义和 schema 2 的库文档；不读取格式 8 及更早的文件。
+Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以[完整模型契约](model-contract.md)为准。当前实现只接受格式 10 的定义和 schema 2 的库文档；不读取格式 9 及更早的文件。
 
-## 模板文件格式（版本 9）
+## 模板文件格式（版本 10）
 
 每个内置模板是 `templates/<目录>/template.json` 一个文件：开头是库信息头，后面是设计。文件可以手写，也可以由程序写出；程序写出的文本是唯一的，手写的文件读入再保存后会变成同一形式。
 
 ```json
 {
   "$schema": "../template.schema.json",
-  "formatVersion": 9,
+  "formatVersion": 10,
   "id": "builtin.classic-camera",
   "name": "Classic Camera",
   "description": "…",
@@ -20,12 +20,11 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
   "background": "#FFFFFFFF",
   "textStyle": { "font": "montserrat", "weight": "regular", "slant": "normal", "fallbackFonts": ["source-han-sans-sc"], "fontSize": 16, "lineHeight": "natural", "color": "#FF111111" },
   "frame": {
-    "top": { "kind": "border", "thickness": 24, "color": "#FFFFFFFF" },
+    "top": { "kind": "border", "thickness": 24 },
     "bottom": {
       "kind": "infoBar",
       "id": "classic-info",
       "inset": { "x": 24, "y": 16 },
-      "background": "#FFFFFFFF",
       "thickness": { "kind": "content", "min": 92, "max": 180 },
       "root": { "kind": "container", "id": "classic-root", "layout": "horizontal", "gap": 24, "children": [ … ] }
     }
@@ -49,7 +48,7 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
 | 属性 | 说明 |
 | --- | --- |
 | `$schema` | 可选。编辑器用它找到 JSON Schema，读写时原样保留，对程序没有意义 |
-| `formatVersion` | 必须是 `9` |
+| `formatVersion` | 必须是 `10` |
 | `id`、`name` | 库信息头。两者要么都写，要么都不写（不写就是一份纯设计）。内置模板的 `id` 以 `builtin.` 开头 |
 | `description`、`category`、`tags`、`previewSample` | 库信息头的可选部分。`category` 由结构自动派生（内置文件省略），`previewSample` 指定预览使用的共享样片 ID |
 | `canvas` | `photoCornerRadius`（缺省 0）、`minimumAspectRatio`、`widthExpansionSide`（`left` / `right`，缺省 left） |
@@ -64,14 +63,13 @@ Gallery / Studio 的数据结构、所有权、样式、布局与保存语义以
 
 ### 边与信息栏
 
-一条边是 `{ "kind": "border", "thickness", "color" }`，或 `{ "kind": "infoBar", … }`。信息栏的属性直接写在边上：
+一条边是 `{ "kind": "border", "thickness" }`，或 `{ "kind": "infoBar", … }`。边框与信息栏本身始终透明，由画布整体 `background` 统一管理背景。信息栏的属性直接写在边上：
 
 | 属性 | 说明 |
 | --- | --- |
 | `id` | 必需，定义内唯一 |
 | `inset` | 留白，缺省 0。见下文“留白” |
 | `emptyBehavior` | `keep`（缺省）或 `collapse` |
-| `background` | 必需 |
 | `styleId`、`textStyle` | 这条信息栏的文字缺省样式 |
 | `thickness` | 必需，尺寸。边上的信息栏只能用固定或 content |
 | `span` | `photo`（缺省）或 `canvas`，仅左右栏可用 canvas |
@@ -133,7 +131,7 @@ template.json(31,45): $.frame.bottom.root: "gapp" is not a property of a row. Di
 
 `Models/Templates/Documents` 保存不可变的新版设计声明，`Services/Templates/Documents` 提供 `TemplateDocumentSerializer` 与 `TemplateDocumentValidator`。它们独立于旧 `WatermarkTemplate`、应用配置和已求值的容器绘制输入。集合使用 `ImmutableArray`，完整 snapshot 只有 definition、capabilities 和 contentHash；不包含照片文字、资源路径、defaultsSnapshot 或保存覆盖链。
 
-库文档采用平铺包装：schemaVersion=2，templateId、name、description、tags、category、source、可选 previewSample、currentRevision、entryVersion、createdAt、updatedAt 及可选 origin。currentRevision 为 `{ templateId, contentRevision, snapshot }`；其 templateId 必须与外层相同。definition.formatVersion=9 与库文档 schemaVersion=2 分别校验，不能互相替代。版本计数的推进和并发提交由后续仓库事务负责。
+库文档采用平铺包装：schemaVersion=2，templateId、name、description、tags、category、source、可选 previewSample、currentRevision、entryVersion、createdAt、updatedAt 及可选 origin。currentRevision 为 `{ templateId, contentRevision, snapshot }`；其 templateId 必须与外层相同。definition.formatVersion=10 与库文档 schemaVersion=2 分别校验，不能互相替代。版本计数的推进和并发提交由后续仓库事务负责。
 
 `Deserialize` / `Serialize` 处理库文档，`DeserializeSnapshot` / `SerializeSnapshot` 处理完整快照，二者使用完整写法；`DeserializeTemplateFile` / `SerializeTemplateFile` 处理模板文件，使用上一节的精简写法；`DeserializeStoredDefinition` 读取完整写法的单个定义。候选定义必须通过 `CreateSnapshot` 校验后才能进入库、Gallery 或 Studio。
 

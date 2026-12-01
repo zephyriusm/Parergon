@@ -1,6 +1,6 @@
 {
     "definition": {
-        "formatVersion": 9,
+        "formatVersion": 10,
         "canvas": {
             "photoCornerRadius": 0
         },
@@ -53,10 +53,6 @@
                         "left": 20
                     },
                     "emptyBehavior": "keep",
-                    "background": {
-                        "mode": "solid",
-                        "color": "#FFFFFFFF"
-                    },
                     "root": {
                         "nodeId": "camera-root",
                         "kind": "container",

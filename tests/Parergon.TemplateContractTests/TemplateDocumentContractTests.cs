@@ -20,7 +20,7 @@ public sealed class TemplateDocumentContractTests
 
         Assert.Equal(snapshot.ContentHash, restored.ContentHash);
         Assert.Equal(json, _serializer.SerializeSnapshot(restored));
-        Assert.Equal(9, restored.Definition.FormatVersion);
+        Assert.Equal(10, restored.Definition.FormatVersion);
         Assert.DoesNotContain("defaultsSnapshot", json, StringComparison.Ordinal);
         Assert.DoesNotContain("savedOverrides", json, StringComparison.Ordinal);
         Assert.DoesNotContain("faceId", json, StringComparison.Ordinal);
@@ -49,7 +49,6 @@ public sealed class TemplateDocumentContractTests
                                                              {
                                                                  "id": "caption",
                                                                  "reference": { "kind": "frame", "side": "bottom" },
-                                                                 "background": { "mode": "solid", "color": "#FFFFFFFF" },
                                                                  "root": { "kind": "container", "nodeId": "caption-root", "layout": { "type": "stack", "direction": "horizontal" } }
                                                              }
                                                              """));

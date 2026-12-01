@@ -435,12 +435,6 @@ public sealed record BorderFrameEdge : FrameEdge
         get;
         init;
     }
-
-    public required string Color
-    {
-        get;
-        init;
-    }
 }
 
 /// <summary>A frame side that owns its InfoBar: where it sits and what it contains are one object.</summary>
@@ -454,8 +448,8 @@ public sealed record InfoBarFrameEdge : FrameEdge
 }
 
 /// <summary>
-/// One InfoBar with its own surface, text defaults and content. It is owned by exactly one frame side
-/// or by the overlay list; there are no shared or unplaced InfoBars.
+/// One InfoBar with its text defaults and content. Its background is always transparent and comes
+/// from the canvas; it is owned by exactly one frame side or by the overlay list.
 /// </summary>
 public abstract record InfoBar
 {
@@ -476,12 +470,6 @@ public abstract record InfoBar
         get;
         init;
     } = EmptyBehavior.Keep;
-
-    public required BackgroundSpec Background
-    {
-        get;
-        init;
-    }
 
     public string? StyleId
     {

@@ -22,7 +22,7 @@ public sealed class BundledV8TemplateTests : IDisposable
         var first   = await catalog.LoadAsync("builtin.classic-camera", TestContext.Current.CancellationToken);
         var second  = await catalog.LoadAsync(first.TemplateId, TestContext.Current.CancellationToken);
         Assert.Equal(TemplateSourceKind.BuiltIn, first.Source);
-        Assert.Equal(9, first.CurrentRevision.Snapshot.Definition.FormatVersion);
+        Assert.Equal(10, first.CurrentRevision.Snapshot.Definition.FormatVersion);
         Assert.Equal(1, first.CurrentRevision.ContentRevision);
         Assert.Null(first.PreviewSample);
         Assert.Equal(_serializer.Serialize(first), _serializer.Serialize(second));

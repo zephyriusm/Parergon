@@ -67,7 +67,7 @@ source 表枚举每通道全部 65536 个整数码值，保留 `float(code) / 65
 
 ## 自动前景色
 
-当前生产自动色由托管 TemplateAutomaticForegroundResolver 在布局完成后解析。typed AutoContrast 按 photo 或各 placementBackground 作用域分组，在不含容器装饰、文字和图形的基底上取 8×8 样本；以黑白对比度的 10% 分位值评分，平局取黑色。InfoBar 表面参与 placementBackground，嵌套容器背景不参与，透明样本按白色评分而不改变输出底色。结果写入最终物理计划，预览和导出共用，见[颜色与图形着色契约](model-contract.md#53-颜色与图形着色)。
+当前生产自动色由托管 TemplateAutomaticForegroundResolver 在布局完成后解析。typed AutoContrast 按 photo 或各 placementBackground 作用域分组，在不含容器装饰、文字和图形的基底（即画布整体背景与照片，边框与 InfoBar 均透明）上取 8×8 样本；以黑白对比度的 10% 分位值评分，平局取黑色。嵌套容器背景不参与，透明样本按白色评分而不改变输出底色。结果写入最终物理计划，预览和导出共用，见[颜色与图形着色契约](model-contract.md#53-颜色与图形着色)。
 
 显式文字色和显式图形 tint 优先；声明保持原色的厂商 Color 版本不被自动变色。单色素材保留覆盖率，按最终颜色选择对应黑/白版本或着色路径；源图形缓存保存未着色素材，不因自动色选择修改注册资源。
 

@@ -56,7 +56,7 @@ internal static class TemplateAutomaticForegroundResolver
                     }
                     else
                     {
-                        background ??= renderer.RenderPreviewCore(PlacementBase(document, plan), source,
+                        background ??= renderer.RenderPreviewCore(PlacementBase(plan), source,
                             ContrastSampleLongEdge, preferredProxyLevel, recordDiagnostics: false, cancellationToken);
                         var rect   = placement.Bounds.Intersect(plan.Layout.Canvas);
                         var scaleX = (double)background.PixelSize.Width / plan.Layout.CanvasPixelSize.Width;
@@ -132,43 +132,16 @@ internal static class TemplateAutomaticForegroundResolver
         };
     }
 
-    private static ContainerNativePlan PlacementBase(ContainerPaintDocument document, ContainerNativePlan plan)
+    private static ContainerNativePlan PlacementBase(ContainerNativePlan plan)
     {
         var original = plan.Composition;
-        var items    = new List<NativeInfoBarItem>();
-        var k        = plan.OutputContext.PixelsPerDu;
-        foreach (var placement in plan.Layout.Placements)
-        {
-            if (!document.SurfaceColors.TryGetValue(placement.Id, out var color)
-                || color.Alpha == 0 || !placement.Bounds.HasArea)
-            {
-                continue;
-            }
-
-            var rect = placement.Bounds;
-            var clip = rect.Intersect(plan.Layout.Canvas);
-            if (!clip.HasArea)
-            {
-                continue;
-            }
-
-            items.Add(new NativeDividerInfoBarItem("base-" + items.Count,
-                new ContentPixelRect(rect.X * k, rect.Y * k, rect.Width * k, rect.Height * k),
-                new ContentPixelRect(clip.X * k, clip.Y * k, clip.Width * k, clip.Height * k), color,
-                new NativeRectangleDecoration()));
-        }
-
-        const string baseId = "template-contrast-base";
-        var          bounds = new PixelRect(0, 0, original.Layout.CanvasSize.Width, original.Layout.CanvasSize.Height);
         var layout = original.Layout with
         {
-            Overlays = items.Count == 0 ? [] : [new NativeResolvedOverlay(baseId, bounds, baseId)],
+            Overlays = [],
         };
         return plan with
         {
-            Composition = new NativeCompositionPlan(layout,
-                items.Count == 0 ? [] : [new NativeInfoBarPlan(baseId, null, items)], original.Background,
-                original.Photo)
+            Composition = new NativeCompositionPlan(layout, [], original.Background, original.Photo)
         };
     }
 

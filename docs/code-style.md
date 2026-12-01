@@ -15,7 +15,7 @@
 | **CMake**（`CMakeLists.txt` / `.cmake`） | 根要求 **3.25+**（Presets v6）；`native/` 为 **3.20+** | 4 空格 / 100 列 / LF | 命令小写、关键词大写、显式作用域前缀 | [`.gersemirc`](../.gersemirc)、[`.editorconfig`](../.editorconfig) | `gersemi` |
 | **Python**（`.py`） | 兼容 **3.9+**（推荐 **3.10+**，CI 为 3.12） | 4 空格 / 100 列 / LF | 双引号、`from __future__ import annotations`、完整类型注解 | [`pyproject.toml`](../pyproject.toml)、[`.editorconfig`](../.editorconfig) | `ruff format`、`ruff check` |
 | **Inno Setup**（`.iss`） | **Inno Setup 6.3+** | 4 空格 / LF | 分节声明，路径与版本由 CMake 注入 | [`.editorconfig`](../.editorconfig) | 人工评审 |
-| **JSON / YAML / XML / Plist** | 标准格式；模板 JSON 遵循 `formatVersion: 9` | 4 空格 / LF | `templates/template.schema.json` 为脚本生成，禁止手改 | [`.editorconfig`](../.editorconfig)、[`.gitattributes`](../.gitattributes) | 编辑器自动格式化 |
+| **JSON / YAML / XML / Plist** | 标准格式；模板 JSON 遵循 `formatVersion: 10` | 4 空格 / LF | `templates/template.schema.json` 为脚本生成，禁止手改 | [`.editorconfig`](../.editorconfig)、[`.gitattributes`](../.gitattributes) | 编辑器自动格式化 |
 | **Markdown**（`.md`） | GitHub Flavored Markdown | 4 空格 / LF（保留行尾空格规则） | 按稳定主题归档，见[构建指南](building.md#阅读入口) | [`.editorconfig`](../.editorconfig) | 人工评审 |
 
 ## 二、跨语言通则

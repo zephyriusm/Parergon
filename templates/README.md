@@ -2,7 +2,7 @@
 
 此目录保存生产使用的内置模板。每个直接子目录保存各自自包含的模板定义与静态预览封面：
 
-- `template.json`：`formatVersion: 9` 的紧凑模板文件（含 `builtin.` 命名空间头部与设计体，可选 `previewSample`）。
+- `template.json`：`formatVersion: 10` 的紧凑模板文件（含 `builtin.` 命名空间头部与设计体，可选 `previewSample`）。
 - `preview.png`：长边 `768` px 的自包含静态预览图；若构建时缺失或无效会自动校验模板并生成。
 
 `BundledTemplateLibraryRepository` 严格读取每套 `template.json` 并计算 snapshot 内容 hash，再包装成 schema 2 的只读库文档。生产 Gallery 与 Studio 将其和新版用户库作为同一模板集合读取。内置修改通过 Studio 另存为用户条目；内置身份不可被用户文件冒名或覆盖。

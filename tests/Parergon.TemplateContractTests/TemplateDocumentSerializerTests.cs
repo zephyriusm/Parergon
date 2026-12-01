@@ -13,7 +13,7 @@ public sealed class TemplateDocumentSerializerTests
 
     private const string EmptyDefinitionJson = """
                                                {
-                                                 "formatVersion":9,
+                                                 "formatVersion":10,
                                                  "canvas":{"photoCornerRadius":0},
                                                  "background":{"mode":"solid","color":"#FFFFFFFF"},
                                                  "rootTextStyle":{
@@ -36,7 +36,7 @@ public sealed class TemplateDocumentSerializerTests
 
         // SHA-256 of an independently written canonical document. The expected
         // digest is fixed here rather than computed by the serializer under test.
-        Assert.Equal("2964863b83ec7ec06f2350fde014b5567976e851654b4fc96330a50c361cd69e",
+        Assert.Equal("e2912981ed6f9efd8111a46428377fc8e0329948b97b9b991a48bb38123b06dc",
             _serializer.ComputeContentHash(definition));
     }
 

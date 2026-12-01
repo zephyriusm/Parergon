@@ -53,28 +53,21 @@
                                  IsChecked="{Binding IsInfoBar, Mode=OneWay}" Command="{Binding SetInfoBarCommand}" />
                 </UniformGrid>
             </Border>
-            <!-- 边框配置：统一 72px 标签列与右侧控件撑满对齐，尾部联动开关同步四边。 -->
+            <!-- 边框配置：统一 72px 标签列与右侧控件撑满对齐，尾部联动开关同步四边厚度（边框背景由整体画布统一管理）。 -->
             <StackPanel x:Name="StudioEdgeBorderGroup" Margin="6,0" Spacing="8" IsVisible="{Binding IsBorder}">
-                <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
                     <TextBlock Text="{DynamicResource Studio_BarThickness}" VerticalAlignment="Center" />
-                    <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
                         <views:UnitNumberField x:Name="StudioEdgeBorderThicknessInput" HorizontalAlignment="Stretch"
                                                Text="{Binding BorderThickness, Mode=TwoWay}"
                                                Unit="du" NormalizationMode="WholeDu" AllowZero="True"
                                                IsEnabled="{Binding CanEditBorderThickness}"
                                                AutomationProperties.Name="{DynamicResource Studio_BarThickness}" />
-                        <ToggleButton x:Name="StudioSameBordersSwitch" Grid.Column="1" Classes="layout-toggle" IsChecked="{Binding SameBorders, Mode=TwoWay}"
+                        <ToggleButton x:Name="StudioSameBordersSwitch" Grid.Column="1" Margin="6,0,0,0" Classes="layout-toggle" IsChecked="{Binding SameBorders, Mode=TwoWay}"
                                       IsVisible="{Binding HasSeveralBorders}" ToolTip.Tip="{DynamicResource Studio_SameBorders}" AutomationProperties.Name="{DynamicResource Studio_SameBorders}">
                             <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Link}" />
                         </ToggleButton>
                     </Grid>
-                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
-                    <views:ColorField x:Name="StudioEdgeBorderColorInput" Grid.Row="1" Grid.Column="1" Classes="fill"
-                                      HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                                      ColorText="{Binding BorderPickerColor, Mode=TwoWay}"
-                                      EmptyColor="#FFFFFFFF"
-                                      ToolTip.Tip="{DynamicResource Studio_FieldColor}"
-                                      AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
                 </Grid>
                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_ValueInTemplateFile}" IsVisible="{Binding IsBorderThicknessCustom}" TextWrapping="Wrap" HorizontalAlignment="Left" />
             </StackPanel>

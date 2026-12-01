@@ -136,11 +136,10 @@ public sealed class GalleryObjectPositionTests
 
         var firstOverlay = new OverlayInfoBar
         {
-            Id         = "overlay-one",
-            Background = bottom.Bar.Background,
-            Root       = bottom.Bar.Root,
-            Reference  = new PhotoOverlayReference(),
-            Anchor     = OverlayAnchor.TopRight
+            Id        = "overlay-one",
+            Root      = bottom.Bar.Root,
+            Reference = new PhotoOverlayReference(),
+            Anchor    = OverlayAnchor.TopRight
         };
         var secondOverlay = firstOverlay with
         {

@@ -1,6 +1,6 @@
 {
     "$schema": "../template.schema.json",
-    "formatVersion": 9,
+    "formatVersion": 10,
     "id": "builtin.minimal",
     "name": "Minimal",
     "tags": ["minimal", "border"],
@@ -15,9 +15,9 @@
         "color": { "kind": "autoContrast", "reference": "placementBackground" }
     },
     "frame": {
-        "top": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-        "right": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-        "bottom": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" },
-        "left": { "kind": "border", "thickness": 20, "color": "#FFFFFFFF" }
+        "top": { "kind": "border", "thickness": 20 },
+        "right": { "kind": "border", "thickness": 20 },
+        "bottom": { "kind": "border", "thickness": 20 },
+        "left": { "kind": "border", "thickness": 20 }
     }
 }

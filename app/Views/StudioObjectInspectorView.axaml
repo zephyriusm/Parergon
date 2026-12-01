@@ -20,19 +20,10 @@
             <TextBlock x:Name="StudioCardSwitchHintText" Classes="panel-subtitle" Text="{Binding CardSwitchHint}"
                        TextWrapping="Wrap" HorizontalAlignment="Left" />
         </StackPanel>
-        <!-- 信息条根：背景设置与整体布局跳转摘要（标准 72px 标签列） -->
+        <!-- 信息条根：信息栏背景始终透明（由整体画布统一管理），此处仅展示整体布局跳转摘要 -->
         <StackPanel x:Name="StudioInfoBarGroup" Margin="6,0" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel" IsVisible="{Binding IsInfoBarRoot, FallbackValue=False}">
             <Border Classes="inspector-section-divider" />
             <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupInfoBar}" HorizontalAlignment="Left" />
-            <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
-                <TextBlock Text="{DynamicResource Studio_PanelBackground}" VerticalAlignment="Center" />
-                <views:ColorModeEditor x:Name="StudioBarBackgroundInput" Grid.Column="1"
-                                       Options="{Binding BarBackgroundOptions}"
-                                       SelectedOption="{Binding BarBackground, Mode=TwoWay}"
-                                       ColorText="{Binding BarPickerColor, Mode=TwoWay}"
-                                       EmptyColor="#FFFFFFFF"
-                                       ModeAutomationName="{DynamicResource Studio_PanelBackground}" />
-            </Grid>
             <Border Classes="studio-summary" Padding="8,6" CornerRadius="{DynamicResource Radius.Control}" Background="{DynamicResource Brush.Background.Muted}">
                 <StackPanel Spacing="6">
                     <TextBlock x:Name="StudioInfoBarSizeSummary" Text="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).InfoBarSizeSummary}"

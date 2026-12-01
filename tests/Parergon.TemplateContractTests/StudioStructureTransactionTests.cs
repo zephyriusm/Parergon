@@ -191,9 +191,8 @@ public sealed class StudioStructureTransactionTests
         {
             Overlays = source.Definition.Overlays.Add(new OverlayInfoBar
             {
-                Id         = "other-info",
-                Background = new SolidBackground { Color = "#FFFFFFFF" },
-                Reference  = new PhotoOverlayReference(),
+                Id        = "other-info",
+                Reference = new PhotoOverlayReference(),
                 Root = new ContainerNode
                 {
                     NodeId = "other-root", Layout = new StackLayout { Direction = StackDirection.Vertical }
