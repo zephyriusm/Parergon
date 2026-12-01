@@ -58,9 +58,13 @@ public partial class UnitNumberField : UserControl
         AvaloniaProperty.Register<UnitNumberField, UnitNumberNormalizationMode>(
             nameof(NormalizationMode), UnitNumberNormalizationMode.None);
 
-    private bool   _syncing;
-    private bool   _hasUncommittedEdit;
-    private string _lastValidText = "";
+    public static readonly StyledProperty<object?> TrailingContentProperty =
+        AvaloniaProperty.Register<UnitNumberField, object?>(nameof(TrailingContent));
+
+    private bool    _syncing;
+    private bool    _hasUncommittedEdit;
+    private string  _lastValidText = "";
+    private Visual? _observedTrailingVisual;
 
     public UnitNumberField()
     {
@@ -71,6 +75,7 @@ public partial class UnitNumberField : UserControl
 
         SyncPrefix();
         SyncUnit();
+        SyncTrailing();
         SyncPlaceholder();
         SyncAutomationName();
         SyncFromExternalText();
@@ -124,11 +129,19 @@ public partial class UnitNumberField : UserControl
         set => SetValue(NormalizationModeProperty, value);
     }
 
+    public object? TrailingContent
+    {
+        get => GetValue(TrailingContentProperty);
+        set => SetValue(TrailingContentProperty, value);
+    }
+
     public TextBox ValueInput => UnitNumberInput;
 
     public Border Shell => UnitNumberShell;
 
     public TextBlock UnitLabel => UnitNumberUnitLabel;
+
+    public Border TrailingDivider => UnitNumberTrailingDivider;
 
     public Panel PrefixHost => UnitNumberPrefixHost;
 
@@ -208,6 +221,10 @@ public partial class UnitNumberField : UserControl
         else if (change.Property == UnitProperty)
         {
             SyncUnit();
+        }
+        else if (change.Property == TrailingContentProperty)
+        {
+            SyncTrailing();
         }
         else if (change.Property == PlaceholderTextProperty)
         {
@@ -344,15 +361,63 @@ public partial class UnitNumberField : UserControl
         var hasUnit = !string.IsNullOrWhiteSpace(unit);
         UnitNumberUnitLabel.Text      = unit;
         UnitNumberUnitLabel.IsVisible = hasUnit;
+        SyncUnitMargin();
         SyncInputPadding();
         AutomationProperties.SetHelpText(this, hasUnit ? unit : null);
     }
 
+    private void SyncTrailing()
+    {
+        var content = TrailingContent;
+        var visual  = content as Visual;
+        if (!ReferenceEquals(_observedTrailingVisual, visual))
+        {
+            if (_observedTrailingVisual is not null)
+            {
+                _observedTrailingVisual.PropertyChanged -= OnTrailingVisualPropertyChanged;
+            }
+
+            _observedTrailingVisual = visual;
+            if (_observedTrailingVisual is not null)
+            {
+                _observedTrailingVisual.PropertyChanged += OnTrailingVisualPropertyChanged;
+            }
+        }
+
+        UnitNumberTrailingHost.Content = content;
+        SyncTrailingVisibility();
+    }
+
+    private void OnTrailingVisualPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == IsVisibleProperty)
+        {
+            SyncTrailingVisibility();
+        }
+    }
+
+    private void SyncTrailingVisibility()
+    {
+        var visible = TrailingContent is not null && (TrailingContent is not Visual visual || visual.IsVisible);
+        UnitNumberTrailingDivider.IsVisible = visible;
+        UnitNumberTrailingHost.IsVisible    = visible;
+        SyncUnitMargin();
+        SyncInputPadding();
+    }
+
+    private void SyncUnitMargin()
+    {
+        var hasTrailing = UnitNumberTrailingHost.IsVisible;
+        UnitNumberUnitLabel.Margin = new Thickness(2, 0, hasTrailing ? 6 : 8, 0);
+    }
+
     private void SyncInputPadding()
     {
-        var hasPrefix = PrefixIcon is not null || !string.IsNullOrWhiteSpace(PrefixText);
-        var hasUnit   = !string.IsNullOrWhiteSpace(Unit);
-        UnitNumberInput.Padding = new Thickness(hasPrefix ? 4 : 8, 0, hasUnit ? 2 : 8, 0);
+        var hasPrefix   = PrefixIcon is not null || !string.IsNullOrWhiteSpace(PrefixText);
+        var hasUnit     = !string.IsNullOrWhiteSpace(Unit);
+        var hasTrailing = UnitNumberTrailingHost.IsVisible;
+        var rightPad    = hasUnit ? 2 : hasTrailing ? 4 : 8;
+        UnitNumberInput.Padding = new Thickness(hasPrefix ? 4 : 8, 0, rightPad, 0);
     }
 
     private void SyncPlaceholder() => UnitNumberInput.PlaceholderText = PlaceholderText;

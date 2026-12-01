@@ -359,7 +359,13 @@ public sealed class UnitNumberFieldTests
                 Assert.Equal(UnitNumberNormalizationMode.Percentage, separatorScale.NormalizationMode);
                 Assert.False(separatorScale.AllowZero);
                 Assert.IsType<TextBox>(view.FindStudioControl<Control>("StudioStyleLineHeight"));
-                Assert.IsType<BlockColorPicker>(view.FindStudioControl<Control>("StudioBorderColor"));
+                var borderColor = Assert.IsType<BlockColorPicker>(view.FindStudioControl<Control>("StudioBorderColor"));
+                Assert.Same(borderColor, borderWidth.TrailingContent);
+                Assert.False(borderWidth.TrailingDivider.IsVisible);
+                studio.ObjectPanel!.BorderWidth = "2";
+                await StudioInteractionViewTests.DrainAsync(window, view);
+                Assert.True(borderColor.IsVisible);
+                Assert.True(borderWidth.TrailingDivider.IsVisible);
 
                 studio.AddLogoCommand.Execute(null);
                 await StudioInteractionViewTests.DrainAsync(window, view);

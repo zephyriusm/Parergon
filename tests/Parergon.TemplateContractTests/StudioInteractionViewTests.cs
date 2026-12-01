@@ -465,26 +465,41 @@ public sealed class StudioInteractionViewTests
                 var noTextHint = cardSwitchHint.Text!;
                 Assert.False(string.IsNullOrWhiteSpace(noTextHint));
 
-                // 点击底框样式 [+] 仅展开不产生脏草稿；展开后显示背景、边框、内边距，并在设定边框后显示颜色与圆角。
+                // 点击底框样式 [+] 仅展开不产生脏草稿；展开后按“内边距 → 背景/边框”排列，设定边框后色块内嵌壳体且圆角在底部自然展开不推挤上方。
                 view.FindStudioControl<Button>("StudioAddBoxStyleButton")!.Command!.Execute(null);
                 await DrainAsync(window, view);
                 Assert.False(studio.HasPendingInputs);
                 Assert.True(Shown("StudioBoxStyleContent") && Shown("StudioRemoveBoxStyleButton"));
                 Assert.False(Shown("StudioRadiusInput") || Shown("StudioBorderColor"));
                 var containerBg     = view.FindStudioControl<ColorModeEditor>("StudioBackgroundInput")!;
-                var containerBorder = view.FindStudioControl<Control>("StudioBorderWidthInput")!;
+                var containerBorder = view.FindStudioControl<UnitNumberField>("StudioBorderWidthInput")!;
                 var paddingXInput   = view.FindStudioControl<UnitNumberField>("StudioPaddingXInput")!;
                 var paddingYInput   = view.FindStudioControl<UnitNumberField>("StudioPaddingYInput")!;
+                var radiusInput     = view.FindStudioControl<UnitNumberField>("StudioRadiusInput")!;
                 Assert.Equal(containerBg.Bounds.Width, containerBorder.Bounds.Width, 1.0);
-                Assert.Equal(containerBg.Bounds.Width, paddingXInput.Bounds.Width, 1.0);
-                Assert.Equal(containerBg.Bounds.Width, paddingYInput.Bounds.Width, 1.0);
+                Assert.Equal(containerBg.Bounds.Width, paddingXInput.Bounds.Width, 0.5);
+                Assert.Equal(containerBorder.Bounds.Width, paddingYInput.Bounds.Width, 0.5);
+                Assert.False(containerBorder.TrailingDivider.IsVisible);
+                var paddingTopBefore = paddingXInput.TranslatePoint(default, view)!.Value.Y;
+                var bgTopBefore      = containerBg.TranslatePoint(default, view)!.Value.Y;
+                var borderWidthBefore = containerBorder.Bounds.Width;
+                Assert.True(paddingTopBefore < bgTopBefore);
                 var containerBgChevron = containerBg.FindControl<Button>("ColorModeButton")!.GetVisualDescendants().OfType<PathIcon>().Single();
                 AssertChevronCenter(containerBg, containerBgChevron);
 
                 studio.ObjectPanel!.BorderWidth = "1";
                 await DrainAsync(window, view);
                 Assert.True(Shown("StudioRadiusInput") && Shown("StudioBorderColor"));
-                Assert.True(view.FindStudioControl<BlockColorPicker>("StudioBorderColor")!.IsAutoContrast);
+                var borderColorPicker = view.FindStudioControl<BlockColorPicker>("StudioBorderColor")!;
+                Assert.Same(borderColorPicker, containerBorder.TrailingContent);
+                Assert.True(containerBorder.TrailingDivider.IsVisible);
+                Assert.True(borderColorPicker.IsAutoContrast);
+                // 颜色选择按钮合并进边框线输入壳体后，外宽不变且不推挤上方内边距与背景行。
+                Assert.Equal(borderWidthBefore, containerBorder.Bounds.Width, 0.1);
+                Assert.Equal(containerBg.Bounds.Width, containerBorder.Bounds.Width, 1.0);
+                Assert.Equal(paddingTopBefore, paddingXInput.TranslatePoint(default, view)!.Value.Y, 0.1);
+                Assert.Equal(bgTopBefore, containerBg.TranslatePoint(default, view)!.Value.Y, 0.1);
+                Assert.True(bgTopBefore < radiusInput.TranslatePoint(default, view)!.Value.Y);
                 Assert.Equal(("8", "4"), (studio.ObjectPanel.PaddingX, studio.ObjectPanel.PaddingY));
                 await studio.LiveApplyWork;
                 Assert.IsType<AutoContrastForeground>(
@@ -496,8 +511,7 @@ public sealed class StudioInteractionViewTests
                 studio.ObjectPanel!.Background = studio.ObjectPanel.BackgroundOptions
                     .Single(option => option.Value == StudioObjectPanelViewModel.Solid);
                 await DrainAsync(window, view);
-                var borderHost = Assert.IsType<Grid>(containerBorder.Parent);
-                Assert.Equal(borderHost.Bounds.Width, containerBg.Bounds.Width, 1.0);
+                Assert.Equal(containerBorder.Bounds.Width, containerBg.Bounds.Width, 1.0);
                 Assert.True(containerBg.HexInput.IsEffectivelyVisible);
                 Assert.Equal("FFFFFF", containerBg.HexInput.Text);
                 studio.ObjectPanel!.BackgroundColor = "#FFCCCCCC";

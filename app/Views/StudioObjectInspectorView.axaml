@@ -362,33 +362,11 @@
                     <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Minus}" />
                 </Button>
             </Grid>
-            <StackPanel x:Name="StudioBoxStyleContent" Margin="6,0" Spacing="8" IsVisible="{Binding IsBoxStyleExpanded}">
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBackground}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBorder}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <views:ColorModeEditor x:Name="StudioBackgroundInput" Grid.Row="1"
-                                           Options="{Binding BackgroundOptions}"
-                                           SelectedOption="{Binding Background, Mode=TwoWay}"
-                                           ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}"
-                                           EmptyColor="#FFFFFFFF"
-                                           ModeAutomationName="{DynamicResource Studio_PanelBackground}" />
-                    <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto">
-                        <views:UnitNumberField x:Name="StudioBorderWidthInput"
-                                               Text="{Binding BorderWidth, Mode=TwoWay}" Unit="du" NormalizationMode="StrokeDu" AllowZero="True" AllowEmpty="True"
-                                               PlaceholderText="{DynamicResource Studio_PanelBorderHint}"
-                                               AutomationProperties.Name="{DynamicResource Studio_PanelBorder}" />
-                        <views:BlockColorPicker x:Name="StudioBorderColor" Grid.Column="1" Margin="6,0,0,0" ColorText="{Binding BorderColor, Mode=TwoWay}" AllowsAutoContrast="True" IsVisible="{Binding HasBorder}" />
-                    </Grid>
-                </Grid>
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" IsVisible="{Binding ShowsRadius}">
-                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelRadius}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <views:UnitNumberField x:Name="StudioRadiusInput" Grid.Row="1"
-                                           Text="{Binding Radius, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
-                                           AutomationProperties.Name="{DynamicResource Studio_PanelRadius}" />
-                </Grid>
+            <StackPanel x:Name="StudioBoxStyleContent" Margin="6,0" Spacing="8" IsVisible="{Binding IsBoxStyleExpanded}"
+                        views:RevealIntoViewBehavior.IsEnabled="True">
                 <StackPanel Spacing="4">
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPadding}" HorizontalAlignment="Left" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                         <views:UnitNumberField x:Name="StudioPaddingXInput"
                                                Text="{Binding PaddingX, Mode=TwoWay}"
                                                PrefixIcon="{StaticResource Geometry.MoveHorizontal}"
@@ -405,6 +383,32 @@
                     <TextBlock Margin="0,4,0,0" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPaddingCustom}" TextWrapping="Wrap"
                                IsVisible="{Binding IsPaddingCustom}" HorizontalAlignment="Left" />
                 </StackPanel>
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBackground}" HorizontalAlignment="Left" Margin="0,0,0,4" />
+                    <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBorder}" HorizontalAlignment="Left" Margin="0,0,0,4" />
+                    <views:ColorModeEditor x:Name="StudioBackgroundInput" Grid.Row="1"
+                                           Options="{Binding BackgroundOptions}"
+                                           SelectedOption="{Binding Background, Mode=TwoWay}"
+                                           ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}"
+                                           EmptyColor="#FFFFFFFF"
+                                           ModeAutomationName="{DynamicResource Studio_PanelBackground}" />
+                    <views:UnitNumberField x:Name="StudioBorderWidthInput" Grid.Row="1" Grid.Column="1"
+                                           Text="{Binding BorderWidth, Mode=TwoWay}" Unit="du" NormalizationMode="StrokeDu" AllowZero="True" AllowEmpty="True"
+                                           PlaceholderText="{DynamicResource Studio_PanelBorderHint}"
+                                           AutomationProperties.Name="{DynamicResource Studio_PanelBorder}">
+                        <views:UnitNumberField.TrailingContent>
+                            <views:BlockColorPicker x:Name="StudioBorderColor" ColorText="{Binding BorderColor, Mode=TwoWay}" AllowsAutoContrast="True" IsVisible="{Binding HasBorder}" />
+                        </views:UnitNumberField.TrailingContent>
+                    </views:UnitNumberField>
+                </Grid>
+                <Grid x:Name="StudioRadiusGroup" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8"
+                      IsVisible="{Binding ShowsRadius}"
+                      views:RevealIntoViewBehavior.IsEnabled="True">
+                    <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelRadius}" HorizontalAlignment="Left" Margin="0,0,0,4" />
+                    <views:UnitNumberField x:Name="StudioRadiusInput" Grid.Row="1"
+                                           Text="{Binding Radius, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                           AutomationProperties.Name="{DynamicResource Studio_PanelRadius}" />
+                </Grid>
             </StackPanel>
         </StackPanel>
     </StackPanel>
