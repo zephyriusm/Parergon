@@ -263,6 +263,9 @@ public sealed partial class StudioWorkspaceViewModel
                     SetNotification(operation == StudioSaveOperation.SaveCopy
                         ? Text("Studio_CopySucceeded", "Template copy saved.")
                         : Text("Studio_SaveSucceeded", "Template saved."));
+                    _diagnostics.ReportInfo(
+                        "Studio.Persistence",
+                        $"Template saved ({operation}: Name='{result.Document.Name}', Id={result.Document.TemplateId}, Version={result.Document.EntryVersion}).");
                     _isNamingDialogOpen = false;
                     ModalStateChanged();
                     RefreshDraftState();

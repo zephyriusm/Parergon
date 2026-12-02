@@ -1,9 +1,10 @@
 using Parergon.App.Models.Diagnostics;
+using Parergon.App.Services.Configuration;
 
 namespace Parergon.App.Services.Diagnostics;
 
 /// <summary>
-/// 线程安全的内存诊断汇聚实现：过滤高频 Trace 输入抖动，维护固定容量环形缓冲并向日志订阅者分发事件。
+/// 线程安全的诊断汇聚实现：支持动态切换日志级别，过滤高频 Trace 输入抖动并向文件日志写入器分发事件。
 /// </summary>
 public sealed class AppDiagnosticReporter : IDiagnosticReporter
 {
@@ -12,6 +13,7 @@ public sealed class AppDiagnosticReporter : IDiagnosticReporter
     private readonly object                 _gate = new();
     private readonly Queue<DiagnosticEntry> _buffer;
     private readonly int                    _maxBufferedEntries;
+    private          uint                   _minimumLogSeverityRaw;
 
     public AppDiagnosticReporter(
         DiagnosticSeverity minimumLogSeverity = DiagnosticSeverity.Info,
@@ -22,15 +24,26 @@ public sealed class AppDiagnosticReporter : IDiagnosticReporter
             throw new ArgumentOutOfRangeException(nameof(maxBufferedEntries), "Buffered capacity must be positive.");
         }
 
-        MinimumLogSeverity  = minimumLogSeverity;
-        _maxBufferedEntries = maxBufferedEntries;
-        _buffer             = new Queue<DiagnosticEntry>(Math.Min(maxBufferedEntries, 32));
+        _minimumLogSeverityRaw = (uint)minimumLogSeverity;
+        _maxBufferedEntries    = maxBufferedEntries;
+        _buffer                = new Queue<DiagnosticEntry>(Math.Min(maxBufferedEntries, 32));
+    }
+
+    public AppDiagnosticReporter(ApplicationConfigurationService configuration)
+        : this(
+            configuration?.Configuration.Global.DeveloperMode == true
+                ? DiagnosticSeverity.Debug
+                : DiagnosticSeverity.Info)
+    {
     }
 
     /// <summary>供未显式传入 DI 容器的直接构造场景或测试回退使用的默认无状态兜底实例。</summary>
     public static AppDiagnosticReporter Shared { get; } = new();
 
-    public DiagnosticSeverity MinimumLogSeverity { get; }
+    public DiagnosticSeverity MinimumLogSeverity =>
+        (DiagnosticSeverity)Volatile.Read(ref _minimumLogSeverityRaw);
+
+    public bool IsDebugLoggingEnabled => MinimumLogSeverity <= DiagnosticSeverity.Debug;
 
     public IReadOnlyList<DiagnosticEntry> RecentEntries
     {
@@ -43,7 +56,33 @@ public sealed class AppDiagnosticReporter : IDiagnosticReporter
         }
     }
 
-    public event Action<DiagnosticEntry>? EntryReported;
+    public event Action<DiagnosticEntry>?    EntryReported;
+    public event Action<DiagnosticSeverity>? MinimumLogSeverityChanged;
+
+    public void SetMinimumLogSeverity(DiagnosticSeverity severity, bool logChange = true)
+    {
+        if (!Enum.IsDefined(severity))
+        {
+            throw new ArgumentOutOfRangeException(nameof(severity));
+        }
+
+        var previous = (DiagnosticSeverity)Interlocked.Exchange(ref _minimumLogSeverityRaw, (uint)severity);
+        if (previous == severity)
+        {
+            return;
+        }
+
+        MinimumLogSeverityChanged?.Invoke(severity);
+        if (logChange)
+        {
+            ReportInfo(
+                "App.Diagnostics",
+                $"Minimum log level changed: {DiagnosticLogFormatter.FormatLevelLabel(previous).Trim()} -> {DiagnosticLogFormatter.FormatLevelLabel(severity).Trim()}.");
+        }
+    }
+
+    public void SetDebugLoggingEnabled(bool enabled, bool logChange = true) =>
+        SetMinimumLogSeverity(enabled ? DiagnosticSeverity.Debug : DiagnosticSeverity.Info, logChange);
 
     public DiagnosticEntry Report(DiagnosticEntry entry)
     {
@@ -61,15 +100,45 @@ public sealed class AppDiagnosticReporter : IDiagnosticReporter
 
                 _buffer.Enqueue(entry);
             }
-        }
 
-        if (shouldPersist)
-        {
             EntryReported?.Invoke(entry);
         }
 
         return entry;
     }
+
+    public DiagnosticEntry? ReportDebug(
+        string source,
+        string message,
+        string? contextSummary = null,
+        IReadOnlyList<string>? details = null)
+    {
+        if (MinimumLogSeverity > DiagnosticSeverity.Debug)
+        {
+            return null;
+        }
+
+        return Report(new DiagnosticEntry(
+            DiagnosticSeverity.Debug,
+            DiagnosticCategory.RuntimeLog,
+            source,
+            message,
+            contextSummary: contextSummary,
+            details: details));
+    }
+
+    public DiagnosticEntry ReportInfo(
+        string source,
+        string message,
+        string? contextSummary = null,
+        IReadOnlyList<string>? details = null) =>
+        Report(new DiagnosticEntry(
+            DiagnosticSeverity.Info,
+            DiagnosticCategory.RuntimeLog,
+            source,
+            message,
+            contextSummary: contextSummary,
+            details: details));
 
     public DiagnosticEntry ReportInputValidation(
         string source,
@@ -120,6 +189,21 @@ public sealed class AppDiagnosticReporter : IDiagnosticReporter
             userSummary,
             targetPath: targetPath,
             controlName: controlName,
+            contextSummary: contextSummary,
+            details: details,
+            exception: exception));
+
+    public DiagnosticEntry ReportCritical(
+        string source,
+        string message,
+        Exception? exception = null,
+        string? contextSummary = null,
+        IReadOnlyList<string>? details = null) =>
+        Report(new DiagnosticEntry(
+            DiagnosticSeverity.Critical,
+            DiagnosticCategory.RuntimeLog,
+            source,
+            message,
             contextSummary: contextSummary,
             details: details,
             exception: exception));

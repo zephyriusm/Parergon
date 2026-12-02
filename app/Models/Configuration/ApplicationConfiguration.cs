@@ -56,6 +56,13 @@ public sealed record GlobalConfiguration
         get;
         init;
     } = AnnotationDensityLevel.Standard;
+
+    /// <summary>隐蔽开发者模式开关：启用时应用每次启动默认开启 DEBUG 级别日志，并在顶栏显示 DEV 徽标。</summary>
+    public bool DeveloperMode
+    {
+        get;
+        init;
+    }
 }
 
 public sealed record ExportConfiguration

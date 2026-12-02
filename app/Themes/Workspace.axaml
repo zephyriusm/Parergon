@@ -64,6 +64,22 @@
     <Style Selector="Grid.workspace-header Button.window-control">
         <Setter Property="Height" Value="32" />
     </Style>
+    <Style Selector="Button.window-dev-badge">
+        <Setter Property="Height" Value="20" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Button.window-dev-badge:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
     <Style Selector="Border.workspace-toolbar">
         <Setter Property="Height" Value="44" />
         <Setter Property="Padding" Value="20,0" />

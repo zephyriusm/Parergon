@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
@@ -31,6 +32,16 @@ internal static class Program
         if (NativeReviewRequestCommandOptions.IsCommand(args))
         {
             return RunNativeReviewRequestCommand(args);
+        }
+
+        try
+        {
+            _ = DeveloperModeCommandLineOptions.TryExtract(args, out _);
+        }
+        catch (ArgumentException exception)
+        {
+            Console.Error.WriteLine($"Startup argument error: {exception.Message}");
+            return 2;
         }
 
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

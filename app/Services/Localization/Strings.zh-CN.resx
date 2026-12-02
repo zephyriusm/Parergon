@@ -1443,4 +1443,11 @@
   <data name="Diagnostic_PathLabel" xml:space="preserve"><value>定位路径</value></data>
   <data name="Diagnostic_ContextLabel" xml:space="preserve"><value>上下文</value></data>
   <data name="Diagnostic_TechnicalLabel" xml:space="preserve"><value>异常与堆栈详情</value></data>
+  <data name="Settings_DiagnosticsGroup" xml:space="preserve"><value>诊断与日志</value></data>
+  <data name="Settings_EnableDebugLogging" xml:space="preserve"><value>启用调试日志</value></data>
+  <data name="Settings_EnableDebugLoggingDesc" xml:space="preserve"><value>记录预览分阶段耗时、代理档位与详细参数，仅建议在排查问题时开启。</value></data>
+  <data name="Settings_LogDirectoryTitle" xml:space="preserve"><value>运行日志目录</value></data>
+  <data name="Settings_LogDirectorySummary" xml:space="preserve"><value>{0} · 单文件 5 MB，保留最近 10 份</value></data>
+  <data name="Settings_OpenLogFolder" xml:space="preserve"><value>打开日志目录</value></data>
+  <data name="Window_DevModeBadgeTip" xml:space="preserve"><value>开发者模式已启用 · 默认开启 DEBUG 日志（点击打开日志设置）</value></data>
 </root>

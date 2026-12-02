@@ -188,6 +188,12 @@ public sealed partial class GalleryPhotoSessionViewModel
                 "Status_ImagesAdded",
                 "Added {0} image(s).",
                 results.Count);
+            if (results.Count > 0)
+            {
+                _diagnostics.ReportInfo(
+                    "Gallery.Import",
+                    $"Imported {results.Count} image(s) (SessionCount={Images.Count}).");
+            }
         }
         else
         {

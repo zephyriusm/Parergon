@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Appearance;
+using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
 
 namespace Parergon.App.ViewModels;
@@ -22,16 +24,25 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
     private          bool                    _discardChangesConfirmed;
     private          bool                    _disposed;
     private          bool                    _galleryLibraryDirty;
-    private readonly CancellationTokenSource _lifetime = new();
-    private readonly ILocalizationService    _localization;
-    private readonly IThemeService?          _theme;
+    private readonly CancellationTokenSource          _lifetime = new();
+    private readonly ILocalizationService             _localization;
+    private readonly IThemeService?                   _theme;
+    private readonly ApplicationConfigurationService? _configuration;
+    private readonly IDiagnosticReporter              _diagnostics;
+    private readonly ApplicationLogService?           _logService;
 
     public WorkspaceViewModel(GalleryWorkspaceViewModel gallery, StudioWorkspaceViewModel studio,
-        ILocalizationService? localization = null, IThemeService? theme = null)
+        ILocalizationService? localization = null, IThemeService? theme = null,
+        ApplicationConfigurationService? configuration = null,
+        IDiagnosticReporter? diagnostics = null,
+        ApplicationLogService? logService = null)
     {
         Gallery            = gallery ?? throw new ArgumentNullException(nameof(gallery));
         Studio             = studio ?? throw new ArgumentNullException(nameof(studio));
         _localization      = localization ?? LocalizationService.English;
+        _configuration     = configuration;
+        _diagnostics       = diagnostics ?? AppDiagnosticReporter.Shared;
+        _logService        = logService;
         ShowGalleryCommand = new RelayCommand(() => Activate(ApplicationWorkspace.Gallery), () => CanSwitchWorkspace);
         ShowStudioCommand  = new RelayCommand(() => Activate(ApplicationWorkspace.Studio), () => CanSwitchWorkspace);
         OpenSelectedTemplateInStudioCommand = new RelayCommand<StudioLibraryEntryViewModel?>(
@@ -65,6 +76,11 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         {
             _theme.ThemeChanged += OnThemeChanged;
         }
+
+        if (_configuration is not null)
+        {
+            _configuration.Changed += OnConfigurationChanged;
+        }
     }
 
     public event Action? CloseRequested;
@@ -82,6 +98,11 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
     public ApplicationWorkspace ActiveWorkspace => _activeWorkspace;
     public bool                 IsGalleryActive => _activeWorkspace == ApplicationWorkspace.Gallery;
     public bool                 IsStudioActive  => _activeWorkspace == ApplicationWorkspace.Studio;
+    public bool                 IsDeveloperMode => _configuration?.Configuration.Global.DeveloperMode == true;
+
+    internal ApplicationConfigurationService? ConfigurationService => _configuration;
+    internal IDiagnosticReporter              Diagnostics          => _diagnostics;
+    internal ApplicationLogService?           LogService           => _logService;
 
     public string CurrentDocumentTitle => IsGalleryActive
         ? Gallery.Session.SelectedImage?.DisplayName ?? ""
@@ -367,6 +388,11 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsLightTheme));
     }
 
+    private void OnConfigurationChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsDeveloperMode));
+    }
+
     private void OnStudioPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(StudioWorkspaceViewModel.HasUnsavedChanges))
@@ -521,6 +547,11 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         if (_theme is not null)
         {
             _theme.ThemeChanged -= OnThemeChanged;
+        }
+
+        if (_configuration is not null)
+        {
+            _configuration.Changed -= OnConfigurationChanged;
         }
 
         if (ReferenceEquals(Studio.ApplyToGalleryCommand, ApplyStudioDraftToGalleryCommand))

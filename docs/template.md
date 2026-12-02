@@ -282,7 +282,7 @@ Gallery 使用与 Studio 共用的 typed 属性编辑树，覆盖复杂文字片
 
 用户配置损坏、字段无效或版本不兼容时回退随包默认值；首次替换前先将原文件完整备份到同目录的 `settings.json.invalid-<guid>.bak`。备份失败保留原文件并报告保存失败，用户设置不写回随包文件。
 
-`global.cameraModelSymbols` 是应用偏好，默认 `false`。新模板由五种起始布局之一创建（`app/Services/Templates/Studio/Starters` 中的模板文件，内置于应用），`StudioDraftFactory` 为其中的信息栏与对象生成新标识，并只在新建时捕获型号符号化设置。打开既有定义、Gallery 应用、另存或复制均沿用捕获的设计，不把后来修改的全局偏好重新覆盖到 snapshot。
+`global.cameraModelSymbols` 是应用偏好，默认 `false`。`global.developerMode` 为稀疏隐藏开发者模式布尔开关（默认 `false`，关闭时不在 `settings.json` 中落盘）：可通过“设置 → 关于”页连续点击版本号 5 次、编辑 `settings.json` 或传入一次性启动参数 `--dev-mode on|off` 三种方式双向联动启停；启用时每次启动默认开启 `DEBUG` 级别日志并在主窗口顶栏显示 `DEV` 徽标，而“设置 → 通用”页中的“启用调试日志”开关仅控制当前运行会话级别。应用运行日志以对齐纯文本 `.log` 格式异步写入 `%LOCALAPPDATA%/Parergon/logs/parergon-yyyyMMdd.log`（单文件 `5 MB` 轮转、保留最近 `10` 份，用户目录前缀自动脱敏为 `%LOCALAPPDATA%` 与 `~`）。新模板由五种起始布局之一创建（`app/Services/Templates/Studio/Starters` 中的模板文件，内置于应用），`StudioDraftFactory` 为其中的信息栏与对象生成新标识，并只在新建时捕获型号符号化设置。打开既有定义、Gallery 应用、另存或复制均沿用捕获的设计，不把后来修改的全局偏好重新覆盖到 snapshot。
 
 原有的 `templateDefaults`（边框百分比、背景模式、信息栏默认值等）已删除，新模板的外观完全来自起始布局。旧用户设置文件中的这一段在读取时被忽略，不使整份设置失效，下次保存设置时自动去掉。旧用户模板文件不自动读取、迁移、改写或删除。
 

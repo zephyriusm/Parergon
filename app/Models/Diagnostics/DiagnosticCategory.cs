@@ -13,4 +13,7 @@ public enum DiagnosticCategory
 
     /// <summary>预览渲染、批量导出、文件读写或契约解析等真实执行失败。</summary>
     ExecutionError,
+
+    /// <summary>应用生命周期、配置变更、阶段性能与未捕获崩溃等后台运行日志（不上浮状态栏报错槽）。</summary>
+    RuntimeLog,
 }

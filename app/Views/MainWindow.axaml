@@ -38,34 +38,51 @@
                                 Classes="window-chrome"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top">
-                            <Grid HorizontalAlignment="Right"
-                                  ColumnDefinitions="46,46,46,46">
-                                <Button Grid.Column="0"
-                                        x:Name="SettingsButton"
-                                        Classes="window-control settings"
-                                        Click="OnSettingsClick"
-                                        ToolTip.Tip="{DynamicResource Window_Settings}">
-                                    <PathIcon Classes="ui-icon lucide" Data="{StaticResource Geometry.Settings}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
+                                <Button x:Name="DeveloperModeBadgeButton"
+                                        Classes="window-dev-badge"
+                                        IsVisible="{Binding IsDeveloperMode}"
+                                        Click="OnDeveloperBadgeClick"
+                                        ToolTip.Tip="{DynamicResource Window_DevModeBadgeTip}"
+                                        AutomationProperties.Name="{DynamicResource Window_DevModeBadgeTip}">
+                                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                        <Ellipse Width="5" Height="5" VerticalAlignment="Center"
+                                                 Fill="{DynamicResource Brush.Accent.Default}" />
+                                        <TextBlock Text="DEV"
+                                                   FontFamily="{DynamicResource Font.Monospace}"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Button>
-                                <Button Grid.Column="1"
-                                        Classes="window-control minimize"
-                                        Click="OnMinimizeClick"
-                                        ToolTip.Tip="{DynamicResource Window_Minimize}">
-                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Minimize}" />
-                                </Button>
-                                <Button Grid.Column="2"
-                                        Classes="window-control maximize"
-                                        Click="OnMaximizeClick"
-                                        ToolTip.Tip="{DynamicResource Window_MaximizeRestore}">
-                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Maximize}" />
-                                </Button>
-                                <Button Grid.Column="3"
-                                        Classes="window-control close"
-                                        Click="OnCloseClick"
-                                        ToolTip.Tip="{DynamicResource Window_Close}">
-                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Close}" />
-                                </Button>
-                            </Grid>
+                                <Grid ColumnDefinitions="46,46,46,46">
+                                    <Button Grid.Column="0"
+                                            x:Name="SettingsButton"
+                                            Classes="window-control settings"
+                                            Click="OnSettingsClick"
+                                            ToolTip.Tip="{DynamicResource Window_Settings}">
+                                        <PathIcon Classes="ui-icon lucide" Data="{StaticResource Geometry.Settings}" />
+                                    </Button>
+                                    <Button Grid.Column="1"
+                                            Classes="window-control minimize"
+                                            Click="OnMinimizeClick"
+                                            ToolTip.Tip="{DynamicResource Window_Minimize}">
+                                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Minimize}" />
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Classes="window-control maximize"
+                                            Click="OnMaximizeClick"
+                                            ToolTip.Tip="{DynamicResource Window_MaximizeRestore}">
+                                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Maximize}" />
+                                    </Button>
+                                    <Button Grid.Column="3"
+                                            Classes="window-control close"
+                                            Click="OnCloseClick"
+                                            ToolTip.Tip="{DynamicResource Window_Close}">
+                                        <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Close}" />
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
                         </Border>
                     </Grid>
                     <Border Grid.Row="1" x:Name="WorkspaceTabBar" Classes="workspace-tab-bar">

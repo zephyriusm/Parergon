@@ -65,6 +65,10 @@ public sealed class ApplicationConfigurationService
         UpdateGlobal(current => current with { AnnotationDensity = density });
     }
 
+    /// <summary>原子更新隐蔽开发者模式偏好至 settings.json global 节点（false 时自动稀疏移除）。</summary>
+    public void SetDeveloperMode(bool enabled) =>
+        UpdateGlobal(current => current with { DeveloperMode = enabled });
+
     private void UpdateGlobal(Func<GlobalConfiguration, GlobalConfiguration> transform)
     {
         lock (_sync)
@@ -106,6 +110,11 @@ public sealed class ApplicationConfigurationService
         if (next.AnnotationDensity != defaults.AnnotationDensity)
         {
             global["annotationDensity"] = JsonSerializer.SerializeToNode(next.AnnotationDensity, JsonOptions);
+        }
+
+        if (next.DeveloperMode != defaults.DeveloperMode)
+        {
+            global["developerMode"] = next.DeveloperMode;
         }
 
         return global;

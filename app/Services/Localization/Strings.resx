@@ -1443,4 +1443,11 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Diagnostic_PathLabel" xml:space="preserve"><value>Target path</value></data>
   <data name="Diagnostic_ContextLabel" xml:space="preserve"><value>Context</value></data>
   <data name="Diagnostic_TechnicalLabel" xml:space="preserve"><value>Exception and stack trace</value></data>
+  <data name="Settings_DiagnosticsGroup" xml:space="preserve"><value>Diagnostics &amp; Logs</value></data>
+  <data name="Settings_EnableDebugLogging" xml:space="preserve"><value>Enable debug logging</value></data>
+  <data name="Settings_EnableDebugLoggingDesc" xml:space="preserve"><value>Record stage timings, proxy tiers, and verbose parameters for troubleshooting.</value></data>
+  <data name="Settings_LogDirectoryTitle" xml:space="preserve"><value>Log directory</value></data>
+  <data name="Settings_LogDirectorySummary" xml:space="preserve"><value>{0} · 5 MB max per file, keeps latest 10</value></data>
+  <data name="Settings_OpenLogFolder" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="Window_DevModeBadgeTip" xml:space="preserve"><value>Developer mode enabled · Starts with DEBUG logging (click to open log settings)</value></data>
 </root>

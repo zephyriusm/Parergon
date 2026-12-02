@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
@@ -334,6 +335,7 @@ public sealed partial class StudioWorkspaceViewModel
         string photoPath, double? ppi, ImageMetadataOverride? metadataOverride, long generation,
         CancellationTokenSource cancellation)
     {
+        var started = Stopwatch.GetTimestamp();
         try
         {
             var snapshot = _serializer.CreateSnapshot(definition);
@@ -360,6 +362,12 @@ public sealed partial class StudioWorkspaceViewModel
             _renderedDraftId   = draftId;
             _renderedPhotoPath = photoPath;
             SetPreviewError("");
+            var elapsedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            var canvasPx  = result.Plan.Layout.CanvasPixelSize;
+            _diagnostics.ReportDebug(
+                "Studio.Preview",
+                string.Create(CultureInfo.InvariantCulture,
+                    $"Preview rendered (Draft={draftId}, Sample={_previewIsSample}, Canvas={canvasPx.Width}x{canvasPx.Height}px, Bitmap={result.Bitmap.PixelSize.Width}x{result.Bitmap.PixelSize.Height}px, Elapsed={elapsedMs:F1}ms)."));
             SyncStudioImageData();
             var renderedTarget = result.RenderedTarget as PreviewRenderTarget.Viewport;
             var requestedRegion = result.RenderedViewport is not null

@@ -2,7 +2,11 @@ using System.Collections.ObjectModel;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Appearance;
+using Parergon.App.Models.Diagnostics;
+using Parergon.App.Services;
 using Parergon.App.Services.Appearance;
+using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
 
 namespace Parergon.App.ViewModels;
@@ -60,20 +64,35 @@ public sealed class ThemePresetItemViewModel
 /// <summary>独立设置窗口视图模型：统一管理通用（语言）、主题（外观、三色预设与导入导出）以及关于信息。</summary>
 public sealed class SettingsViewModel : ViewModelBase, IDisposable
 {
-    private readonly ILocalizationService _localization;
-    private readonly IThemeService        _themeService;
-    private          SettingsSection      _activeSection;
-    private          string               _feedbackMessage = string.Empty;
-    private          bool                 _isFeedbackError;
-    private          bool                 _disposed;
+    public const int DeveloperModeTapThreshold = 5;
+
+    private static readonly TimeSpan TapWindow = TimeSpan.FromMilliseconds(1500);
+
+    private readonly ILocalizationService             _localization;
+    private readonly IThemeService                    _themeService;
+    private readonly ApplicationConfigurationService? _configuration;
+    private readonly IDiagnosticReporter              _diagnostics;
+    private readonly ApplicationLogService?           _logService;
+    private          SettingsSection                  _activeSection;
+    private          string                           _feedbackMessage = string.Empty;
+    private          bool                             _isFeedbackError;
+    private          int                              _versionTapCount;
+    private          DateTimeOffset                   _lastVersionTapAt = DateTimeOffset.MinValue;
+    private          bool                             _disposed;
 
     public SettingsViewModel(
         ILocalizationService? localization = null,
         IThemeService? themeService = null,
-        SettingsSection initialSection = SettingsSection.Theme)
+        SettingsSection initialSection = SettingsSection.Theme,
+        ApplicationConfigurationService? configuration = null,
+        IDiagnosticReporter? diagnostics = null,
+        ApplicationLogService? logService = null)
     {
         _localization  = localization ?? LocalizationService.English;
         _themeService  = themeService ?? ThemeService.CreateInMemory();
+        _configuration = configuration;
+        _diagnostics   = diagnostics ?? AppDiagnosticReporter.Shared;
+        _logService    = logService;
         _activeSection = initialSection;
 
         SelectSectionCommand  = new RelayCommand<SettingsSection>(SelectSection);
@@ -106,9 +125,16 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
             ClearFeedback();
             _themeService.ResetToDefault();
         });
+        TapVersionCommand = new RelayCommand(RegisterVersionTap);
 
-        _localization.CultureChanged += OnLocalizationChanged;
-        _themeService.ThemeChanged   += OnThemeChanged;
+        _localization.CultureChanged          += OnLocalizationChanged;
+        _themeService.ThemeChanged            += OnThemeChanged;
+        _diagnostics.MinimumLogSeverityChanged += OnMinimumLogSeverityChanged;
+        if (_configuration is not null)
+        {
+            _configuration.Changed += OnConfigurationChanged;
+        }
+
         RefreshPresets();
     }
 
@@ -189,6 +215,71 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
     public IRelayCommand<string>           SelectThemeCommand    { get; }
     public IRelayCommand<string>           DeleteThemeCommand    { get; }
     public IRelayCommand                   ResetThemeCommand     { get; }
+    public IRelayCommand                   TapVersionCommand     { get; }
+
+    /// <summary>当前会话是否已启用 DEBUG 详细日志（仅当前运行会话有效，除非开启了持久化开发者模式）。</summary>
+    public bool IsDebugLoggingEnabled
+    {
+        get => _diagnostics.IsDebugLoggingEnabled;
+        set
+        {
+            if (_diagnostics.IsDebugLoggingEnabled == value)
+            {
+                return;
+            }
+
+            _diagnostics.SetDebugLoggingEnabled(value);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ActiveLogLevelBadge));
+        }
+    }
+
+    public string ActiveLogLevelBadge => IsDebugLoggingEnabled ? "Level: DEBUG" : "Level: INFO";
+
+    public bool IsDeveloperMode => _configuration?.Configuration.Global.DeveloperMode == true;
+
+    public string LogDirectoryPath => _logService?.LogDirectory ?? new ApplicationDataPaths().LogsDirectory;
+
+    public string DisplayLogDirectorySummary =>
+        _localization.Format(
+            "Settings_LogDirectorySummary",
+            DiagnosticLogFormatter.SanitizePaths(LogDirectoryPath));
+
+    /// <summary>
+    /// 在“关于”页连续快速点击版本号满 5 次时翻转持久化 <c>global.developerMode</c>，并同步当前会话日志级别。
+    /// </summary>
+    public void RegisterVersionTap() => RegisterVersionTap(DateTimeOffset.UtcNow);
+
+    internal void RegisterVersionTap(DateTimeOffset nowUtc)
+    {
+        if (_configuration is null)
+        {
+            return;
+        }
+
+        if (nowUtc - _lastVersionTapAt > TapWindow)
+        {
+            _versionTapCount = 0;
+        }
+
+        _lastVersionTapAt = nowUtc;
+        _versionTapCount++;
+        if (_versionTapCount < DeveloperModeTapThreshold)
+        {
+            return;
+        }
+
+        _versionTapCount = 0;
+        var next = !IsDeveloperMode;
+        _configuration.SetDeveloperMode(next);
+        _diagnostics.SetDebugLoggingEnabled(next, logChange: false);
+        _diagnostics.ReportInfo(
+            "App.DeveloperMode",
+            $"Developer mode {(next ? "enabled" : "disabled")} via About version tap (MinLevel={_diagnostics.MinimumLogSeverity}).");
+        OnPropertyChanged(nameof(IsDeveloperMode));
+        OnPropertyChanged(nameof(IsDebugLoggingEnabled));
+        OnPropertyChanged(nameof(ActiveLogLevelBadge));
+    }
 
     public void SelectSection(SettingsSection section)
     {
@@ -256,9 +347,25 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        _disposed                    =  true;
-        _localization.CultureChanged -= OnLocalizationChanged;
-        _themeService.ThemeChanged   -= OnThemeChanged;
+        _disposed                              =  true;
+        _localization.CultureChanged          -= OnLocalizationChanged;
+        _themeService.ThemeChanged            -= OnThemeChanged;
+        _diagnostics.MinimumLogSeverityChanged -= OnMinimumLogSeverityChanged;
+        if (_configuration is not null)
+        {
+            _configuration.Changed -= OnConfigurationChanged;
+        }
+    }
+
+    private void OnMinimumLogSeverityChanged(DiagnosticSeverity severity)
+    {
+        OnPropertyChanged(nameof(IsDebugLoggingEnabled));
+        OnPropertyChanged(nameof(ActiveLogLevelBadge));
+    }
+
+    private void OnConfigurationChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsDeveloperMode));
     }
 
     private void OnLocalizationChanged(object? sender, EventArgs e)
@@ -269,6 +376,7 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ActiveThemeDescription));
         OnPropertyChanged(nameof(ActiveThemeModeName));
         OnPropertyChanged(nameof(ActiveThemeBadge));
+        OnPropertyChanged(nameof(DisplayLogDirectorySummary));
         RefreshPresets();
     }
 

@@ -1,8 +1,11 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Parergon.App.Services.Appearance;
+using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels;
 
@@ -18,15 +21,27 @@ public partial class SettingsWindow : Window
     public SettingsWindow(
         ILocalizationService? localizationService = null,
         IThemeService? themeService = null,
-        SettingsSection initialSection = SettingsSection.Theme)
+        SettingsSection initialSection = SettingsSection.Theme,
+        ApplicationConfigurationService? configuration = null,
+        IDiagnosticReporter? diagnostics = null,
+        ApplicationLogService? logService = null)
     {
         InitializeComponent();
-        var viewModel = new SettingsViewModel(localizationService, themeService, initialSection);
+        var viewModel = new SettingsViewModel(
+            localizationService,
+            themeService,
+            initialSection,
+            configuration,
+            diagnostics,
+            logService);
         DataContext = viewModel;
         Closed      += (_, _) => viewModel.Dispose();
     }
 
     public SettingsViewModel ViewModel => (SettingsViewModel)DataContext!;
+
+    /// <summary>供自动化测试拦截并断言“打开日志目录”请求的覆写委托。</summary>
+    internal Action<string>? OpenFolderOverride { get; set; }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -47,6 +62,46 @@ public partial class SettingsWindow : Window
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             BeginMoveDrag(e);
+        }
+    }
+
+    private void OnAboutVersionPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            ViewModel.RegisterVersionTap();
+            e.Handled = true;
+        }
+    }
+
+    private async void OnOpenLogFolderClick(object? sender, RoutedEventArgs e)
+    {
+        var folder = ViewModel.LogDirectoryPath;
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(folder);
+            if (OpenFolderOverride is { } overrideHandler)
+            {
+                overrideHandler(folder);
+                return;
+            }
+
+            if (Launcher is { } launcher
+                && await launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder)))
+            {
+                return;
+            }
+
+            Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
+        }
+        catch
+        {
+            // 外部文件管理器启动失败时静默降级，不影响设置界面交互。
         }
     }
 

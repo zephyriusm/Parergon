@@ -65,11 +65,19 @@ public sealed partial class GalleryPhotoSessionViewModel
                 SetExportResult("Status_ExportCancelledSummary", "Cancelled · {0} of {1} processed",
                     "Status_ExportCancelled", "Export cancelled after {0} of {1} image(s).",
                     result.Succeeded + result.Failed, result.Total);
+                _diagnostics.ReportInfo(
+                    "Gallery.Export",
+                    $"Export cancelled ({result.Succeeded + result.Failed}/{result.Total} processed, Format={format}).",
+                    contextSummary: folder);
             }
             else if (result.Failed == 0)
             {
                 SetExportResult("Status_ExportCompletedSummary", "Exported {0} image(s)",
                     "Status_ExportCompleted", "Exported {0} image(s) to {1}.", result.Succeeded, folder);
+                _diagnostics.ReportInfo(
+                    "Gallery.Export",
+                    $"Export completed ({result.Succeeded} image(s), Format={format}, Quality={quality}).",
+                    contextSummary: folder);
             }
             else
             {

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Avalonia.Threading;
 
 namespace Parergon.App.Models.Diagnostics;
 
@@ -19,7 +20,8 @@ public sealed record DiagnosticEntry
         string? contextSummary = null,
         IReadOnlyList<string>? details = null,
         Exception? exception = null,
-        DateTimeOffset? timestamp = null)
+        DateTimeOffset? timestamp = null,
+        string? threadTag = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         Source         = source.Trim();
@@ -30,6 +32,7 @@ public sealed record DiagnosticEntry
         ContextSummary = string.IsNullOrWhiteSpace(contextSummary) ? null : contextSummary.Trim();
         Exception      = exception;
         Timestamp      = timestamp ?? DateTimeOffset.Now;
+        ThreadTag      = string.IsNullOrWhiteSpace(threadTag) ? CaptureCurrentThreadTag() : threadTag.Trim();
         Details        = NormalizeDetails(details);
         TargetPath     = NormalizeTargetPath(targetPath)
                          ?? ExtractTargetPath(exception, UserSummary, Details);
@@ -41,6 +44,7 @@ public sealed record DiagnosticEntry
     }
 
     public DateTimeOffset       Timestamp         { get; }
+    public string               ThreadTag         { get; }
     public DiagnosticSeverity   Severity          { get; }
     public DiagnosticCategory   Category          { get; }
     public string               Source            { get; }
@@ -215,6 +219,23 @@ public sealed record DiagnosticEntry
 
     private static string? NormalizeTargetPath(string? targetPath) =>
         string.IsNullOrWhiteSpace(targetPath) ? null : targetPath.Trim();
+
+    private static string CaptureCurrentThreadTag()
+    {
+        try
+        {
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                return "UI";
+            }
+        }
+        catch
+        {
+            // 无 Avalonia 调度上下文的纯命令行或早期阶段直接采用托管线程编号。
+        }
+
+        return $"W#{Environment.CurrentManagedThreadId:0000}";
+    }
 
     /// <summary>
     /// 从 JsonException 或包含如 <c>$.definition.infoBars[...]: ...</c> 的异常消息中提取精确报错路径。

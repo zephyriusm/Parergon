@@ -25,8 +25,11 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<ILocalizationService, LocalizationService>();
-        services.AddSingleton<IDiagnosticReporter, AppDiagnosticReporter>();
         services.AddSingleton<ApplicationConfigurationService>();
+        services.AddSingleton<IDiagnosticReporter>(provider =>
+            new AppDiagnosticReporter(provider.GetRequiredService<ApplicationConfigurationService>()));
+        services.AddSingleton<ApplicationLogOptions>();
+        services.AddSingleton<ApplicationLogService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<TemplateDocumentSerializer>();
         services.AddSingleton(new TemplateLibraryStoreOptions

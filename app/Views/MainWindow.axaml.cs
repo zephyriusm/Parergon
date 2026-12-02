@@ -25,6 +25,9 @@ public partial class MainWindow : Window
     /// <summary>供自动化测试拦截并断言剪贴板写入内容的覆写委托。</summary>
     internal Func<string, Task>? ClipboardWriterOverride { get; set; }
 
+    /// <summary>当前打开的独立设置窗口实例（供测试检查导航状态）。</summary>
+    internal SettingsWindow? ActiveSettingsWindow => _settingsWindow;
+
     public MainWindow() : this(null)
     {
     }
@@ -187,15 +190,32 @@ public partial class MainWindow : Window
     private void OnMaximizeClick(object? sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
-    private void OnSettingsClick(object? sender, RoutedEventArgs e)
+    private void OnSettingsClick(object? sender, RoutedEventArgs e) =>
+        OpenSettingsWindow(initialSection: null);
+
+    private void OnDeveloperBadgeClick(object? sender, RoutedEventArgs e) =>
+        OpenSettingsWindow(SettingsSection.General);
+
+    private void OpenSettingsWindow(SettingsSection? initialSection)
     {
         if (_settingsWindow is not null)
         {
+            if (initialSection is { } section)
+            {
+                _settingsWindow.ViewModel.SelectSection(section);
+            }
+
             _settingsWindow.Activate();
             return;
         }
 
-        _settingsWindow = new SettingsWindow(_localizationService, _workspace?.ThemeService);
+        _settingsWindow = new SettingsWindow(
+            _localizationService,
+            _workspace?.ThemeService,
+            initialSection ?? SettingsSection.Theme,
+            _workspace?.ConfigurationService,
+            _workspace?.Diagnostics,
+            _workspace?.LogService);
         _settingsWindow.Closed += (_, _) =>
         {
             _settingsWindow = null;

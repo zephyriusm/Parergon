@@ -149,6 +149,7 @@ public sealed partial class StudioWorkspaceViewModel
                 LibraryEntries.Remove(entry);
                 SelectedLibraryEntry = LibraryBrowser.SelectedEntry;
                 SetNotification(Text("Library_Deleted", "Template deleted from the library."));
+                _diagnostics.ReportInfo("Studio.Library", $"Template deleted from library (Id={entry.TemplateId}, Name='{entry.Name}').");
             }
             else
             {
@@ -161,6 +162,7 @@ public sealed partial class StudioWorkspaceViewModel
 
                 UpsertEntry(document);
                 SetNotification(Text("Library_Renamed", "Template renamed."));
+                _diagnostics.ReportInfo("Studio.Library", $"Template renamed (Id={document.TemplateId}, Name='{document.Name}').");
             }
 
             _libraryOperationEntry = null;
@@ -225,6 +227,7 @@ public sealed partial class StudioWorkspaceViewModel
 
             // ReplaceDraft 会清空提示消息，因此必须在重置草稿之后再设置已删除通知。
             SetNotification(Text("Template_Deleted", "Template deleted."));
+            _diagnostics.ReportInfo("Studio.Library", $"Active template deleted (Id={activeTarget.TemplateId}).");
         }
         catch (OperationCanceledException) when (linked.IsCancellationRequested)
         {

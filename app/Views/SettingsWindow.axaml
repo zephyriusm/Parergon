@@ -327,34 +327,118 @@
                               HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <Grid Margin="24,20">
                         <!-- 1. 通用页 -->
-                        <StackPanel x:Name="SettingsGeneralPage" Spacing="16" IsVisible="{Binding IsGeneralSection}">
-                            <TextBlock Classes="inspector-group-title" Text="{DynamicResource Settings_Language}" />
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                <Button x:Name="LanguageChineseButton" Classes="settings-option-card"
-                                        Classes.selected="{Binding IsChineseLanguage}"
-                                        Command="{Binding ChangeLanguageCommand}" CommandParameter="zh-CN">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Classes="option-card-title"
-                                                   Text="{DynamicResource Language_Chinese}"
-                                                   VerticalAlignment="Center" />
-                                        <PathIcon Grid.Column="1" Classes="lucide option-card-check"
-                                                  IsVisible="{Binding IsChineseLanguage}"
-                                                  Data="{StaticResource Geometry.Check}" />
+                        <StackPanel x:Name="SettingsGeneralPage" Spacing="20" IsVisible="{Binding IsGeneralSection}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Settings_Language}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <Button x:Name="LanguageChineseButton" Classes="settings-option-card"
+                                            Classes.selected="{Binding IsChineseLanguage}"
+                                            Command="{Binding ChangeLanguageCommand}" CommandParameter="zh-CN">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="option-card-title"
+                                                       Text="{DynamicResource Language_Chinese}"
+                                                       VerticalAlignment="Center" />
+                                            <PathIcon Grid.Column="1" Classes="lucide option-card-check"
+                                                      IsVisible="{Binding IsChineseLanguage}"
+                                                      Data="{StaticResource Geometry.Check}" />
+                                        </Grid>
+                                    </Button>
+                                    <Button x:Name="LanguageEnglishButton" Grid.Column="1" Classes="settings-option-card"
+                                            Classes.selected="{Binding IsEnglishLanguage}"
+                                            Command="{Binding ChangeLanguageCommand}" CommandParameter="en-US">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="option-card-title"
+                                                       Text="{DynamicResource Language_English}"
+                                                       VerticalAlignment="Center" />
+                                            <PathIcon Grid.Column="1" Classes="lucide option-card-check"
+                                                      IsVisible="{Binding IsEnglishLanguage}"
+                                                      Data="{StaticResource Geometry.Check}" />
+                                        </Grid>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- 诊断与日志 -->
+                            <StackPanel x:Name="SettingsDiagnosticsSection" Spacing="8">
+                                <TextBlock Classes="inspector-group-title"
+                                           Text="{DynamicResource Settings_DiagnosticsGroup}" />
+                                <Border x:Name="SettingsDiagnosticsCard"
+                                        CornerRadius="8"
+                                        ClipToBounds="True"
+                                        Background="{DynamicResource Brush.Background.Panel}"
+                                        BorderBrush="{DynamicResource Brush.Border.Default}"
+                                        BorderThickness="1">
+                                    <Grid RowDefinitions="Auto,Auto,Auto">
+                                        <!-- 第一行：会话级调试日志开关 + 实时级别徽标 -->
+                                        <Grid Grid.Row="0" Margin="14,12" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <TextBlock FontSize="13"
+                                                               FontWeight="Medium"
+                                                               Foreground="{DynamicResource Brush.Text.Primary}"
+                                                               VerticalAlignment="Center"
+                                                               Text="{DynamicResource Settings_EnableDebugLogging}" />
+                                                    <Border x:Name="SettingsLogLevelBadge"
+                                                            Padding="6,1"
+                                                            CornerRadius="4"
+                                                            Background="{DynamicResource Brush.Background.Muted}"
+                                                            VerticalAlignment="Center">
+                                                        <TextBlock x:Name="SettingsLogLevelBadgeText"
+                                                                   FontFamily="{DynamicResource Font.Monospace}"
+                                                                   FontSize="11"
+                                                                   Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                                   Text="{Binding ActiveLogLevelBadge}" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Classes="inspector-help"
+                                                           TextWrapping="Wrap"
+                                                           Text="{DynamicResource Settings_EnableDebugLoggingDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch x:Name="DebugLoggingToggleSwitch"
+                                                          Grid.Column="1"
+                                                          VerticalAlignment="Center"
+                                                          IsChecked="{Binding IsDebugLoggingEnabled, Mode=TwoWay}"
+                                                          AutomationProperties.Name="{DynamicResource Settings_EnableDebugLogging}" />
+                                        </Grid>
+
+                                        <!-- 整像素分隔线 -->
+                                        <Border Grid.Row="1" Height="1" Background="{DynamicResource Brush.Divider}" />
+
+                                        <!-- 第二行：运行日志目录与一键打开文件夹按钮 -->
+                                        <Grid Grid.Row="2" Margin="14,10" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center"
+                                                        ToolTip.Tip="{Binding LogDirectoryPath}">
+                                                <TextBlock FontSize="13"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource Brush.Text.Primary}"
+                                                           Text="{DynamicResource Settings_LogDirectoryTitle}" />
+                                                <TextBlock x:Name="SettingsLogDirectorySummaryText"
+                                                           FontFamily="{DynamicResource Font.Monospace}"
+                                                           FontSize="11.5"
+                                                           Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Text="{Binding DisplayLogDirectorySummary}" />
+                                            </StackPanel>
+                                            <Button x:Name="OpenLogFolderButton"
+                                                    Grid.Column="1"
+                                                    Classes="secondary"
+                                                    Height="28"
+                                                    MinHeight="28"
+                                                    Padding="10,0"
+                                                    FontSize="12"
+                                                    VerticalAlignment="Center"
+                                                    Click="OnOpenLogFolderClick">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <PathIcon Classes="lucide" Width="14" Height="14"
+                                                              Data="{StaticResource Geometry.Folder}" />
+                                                    <TextBlock VerticalAlignment="Center"
+                                                               Text="{DynamicResource Settings_OpenLogFolder}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
                                     </Grid>
-                                </Button>
-                                <Button x:Name="LanguageEnglishButton" Grid.Column="1" Classes="settings-option-card"
-                                        Classes.selected="{Binding IsEnglishLanguage}"
-                                        Command="{Binding ChangeLanguageCommand}" CommandParameter="en-US">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Classes="option-card-title"
-                                                   Text="{DynamicResource Language_English}"
-                                                   VerticalAlignment="Center" />
-                                        <PathIcon Grid.Column="1" Classes="lucide option-card-check"
-                                                  IsVisible="{Binding IsEnglishLanguage}"
-                                                  Data="{StaticResource Geometry.Check}" />
-                                    </Grid>
-                                </Button>
-                            </Grid>
+                                </Border>
+                            </StackPanel>
                         </StackPanel>
 
                         <!-- 2. 主题页 -->
@@ -625,7 +709,31 @@
                                 <Image Width="52" Height="52" Source="/Assets/Branding/zephyrius_yuanjiao_logo.png" />
                                 <StackPanel Spacing="2" VerticalAlignment="Center">
                                     <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding ProductName}" />
-                                    <TextBlock Classes="panel-subtitle" Text="{Binding Version}" />
+                                    <StackPanel x:Name="AboutVersionTapTarget"
+                                                Orientation="Horizontal"
+                                                Spacing="8"
+                                                Background="Transparent"
+                                                VerticalAlignment="Center"
+                                                PointerPressed="OnAboutVersionPointerPressed">
+                                        <TextBlock x:Name="AboutVersionText"
+                                                   Classes="panel-subtitle"
+                                                   VerticalAlignment="Center"
+                                                   Text="{Binding Version}" />
+                                        <Border x:Name="AboutDeveloperBadge"
+                                                Padding="6,1"
+                                                CornerRadius="8"
+                                                Background="{DynamicResource Brush.Accent.Soft}"
+                                                BorderBrush="{DynamicResource Brush.Accent.SoftBorder}"
+                                                BorderThickness="1"
+                                                VerticalAlignment="Center"
+                                                IsVisible="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).IsDeveloperMode}">
+                                            <TextBlock Text="DEV"
+                                                       FontFamily="{DynamicResource Font.Monospace}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource Brush.Accent.Default}" />
+                                        </Border>
+                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
                             <TextBlock Text="{DynamicResource About_Description}" TextWrapping="Wrap" />

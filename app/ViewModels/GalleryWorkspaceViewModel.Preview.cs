@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering.Containers;
@@ -68,6 +70,7 @@ public sealed partial class GalleryWorkspaceViewModel
     private async Task RenderPreviewAsync(ImageItemViewModel photo, GalleryWatermarkInstance instance, int edge,
         long generation, CancellationTokenSource cancellation)
     {
+        var started = Stopwatch.GetTimestamp();
         try
         {
             var input  = PreviewInput(photo, _instances.Materialize(instance).Snapshot);
@@ -83,6 +86,12 @@ public sealed partial class GalleryWorkspaceViewModel
             _previewPlan = result.Plan;
             OnPropertyChanged(nameof(PreviewPlan));
             Session.CommitPreview(result, ActiveTemplateName);
+            var elapsedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            var canvasPx  = result.Plan.Layout.CanvasPixelSize;
+            _diagnostics.ReportDebug(
+                "Gallery.Preview",
+                string.Create(CultureInfo.InvariantCulture,
+                    $"Preview rendered (Template='{ActiveTemplateName}', Edge={edge}px, Canvas={canvasPx.Width}x{canvasPx.Height}px, Bitmap={result.Bitmap.PixelSize.Width}x{result.Bitmap.PixelSize.Height}px, Elapsed={elapsedMs:F1}ms)."));
             _ = RefreshFontFallbackHintsAsync(result.Plan);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
