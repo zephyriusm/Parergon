@@ -6,10 +6,12 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
@@ -28,6 +30,7 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     private readonly ThumbnailSettings               _thumbnailSettings;
     private readonly ILocalizationService            _localizationService;
     private readonly ApplicationConfigurationService _applicationConfiguration;
+    private readonly IDiagnosticReporter             _diagnostics;
     private readonly CancellationTokenSource         _lifetime      = new();
     private readonly HashSet<ImageItemViewModel>     _trackedImages = [];
 
@@ -59,6 +62,7 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     private int                       _exportProgressMaximum = 1;
     private string                    _exportProgressText    = string.Empty;
     private ExportResultPresentation? _exportResult;
+    private DiagnosticEntry?          _sessionDiagnostic;
     private string?                   _lastExportFolder;
     private string                    _statusResourceKey      = "Status_Ready";
     private string                    _statusFallback         = "Choose photos and a template to begin.";
@@ -67,8 +71,10 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     public GalleryPhotoSessionViewModel(ImageService imageService, ImageDataFormatter imageDataFormatter,
         ImageProbeService imageProbeService, PreviewResolutionEvaluator previewResolutionEvaluator,
         ThumbnailCache thumbnailCache, ThumbnailScheduler thumbnailScheduler, ThumbnailSettings thumbnailSettings,
-        ILocalizationService localizationService, ApplicationConfigurationService applicationConfiguration)
+        ILocalizationService localizationService, ApplicationConfigurationService applicationConfiguration,
+        IDiagnosticReporter? diagnostics = null)
     {
+        _diagnostics        = diagnostics ?? AppDiagnosticReporter.Shared;
         _imageService       = imageService ?? throw new ArgumentNullException(nameof(imageService));
         _imageDataFormatter = imageDataFormatter ?? throw new ArgumentNullException(nameof(imageDataFormatter));
         _imageProbeService  = imageProbeService ?? throw new ArgumentNullException(nameof(imageProbeService));
@@ -91,10 +97,16 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         OutputEditor = new OutputEditorViewModel(
             _localizationService,
             _applicationConfiguration,
-            reportConfigurationError: message => SetStatus(
-                "Status_ConfigurationSaveFailed",
-                "Unable to save application settings: {0}",
-                message));
+            reportConfigurationError: message =>
+            {
+                SetStatus(
+                    "Status_ConfigurationSaveFailed",
+                    "Unable to save application settings: {0}",
+                    message);
+                SetSessionDiagnostic(_diagnostics.ReportError(
+                    "Gallery.Configuration",
+                    StatusMessage));
+            });
         ChangeLanguageCommand               =  new RelayCommand<string?>(ChangeLanguage);
         OutputEditor.PropertyChanged        += OnOutputEditorPropertyChanged;
         Images.CollectionChanged            += OnImagesChanged;
@@ -188,6 +200,10 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
                 OnPropertyChanged();
                 SetStatus("Status_ConfigurationSaveFailed", "Unable to save application settings: {0}",
                     exception.GetBaseException().Message);
+                SetSessionDiagnostic(_diagnostics.ReportError(
+                    "Gallery.Configuration",
+                    StatusMessage,
+                    exception: exception));
             }
         }
     }
@@ -362,6 +378,8 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
             : OutputEditor.ExportSummary;
 
     public bool HasExportResult => _exportResult is not null;
+
+    public DiagnosticEntry? SessionDiagnostic => _sessionDiagnostic;
 
     public bool HasExportStatusCard => IsExporting || HasExportResult;
 

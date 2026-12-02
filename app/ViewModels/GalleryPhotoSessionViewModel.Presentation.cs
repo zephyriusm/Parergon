@@ -6,6 +6,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
@@ -137,6 +138,9 @@ public sealed partial class GalleryPhotoSessionViewModel
         OnPropertyChanged(nameof(CanOpenExportFolder));
     }
 
+    private void SetSessionDiagnostic(DiagnosticEntry? diagnostic) =>
+        SetProperty(ref _sessionDiagnostic, diagnostic, nameof(SessionDiagnostic));
+
     private void SetStatus(
         string resourceKey,
         string fallback,
@@ -153,6 +157,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         _statusResourceKey      = resourceKey;
         _statusFallback         = fallback;
         _statusArgumentsFactory = argumentsFactory;
+        SetSessionDiagnostic(null);
         RefreshStatusMessage();
     }
 

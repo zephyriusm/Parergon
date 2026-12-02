@@ -2,8 +2,10 @@ using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
@@ -25,6 +27,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private readonly UserTemplateThumbnailStore?  _thumbnails;
     private readonly SamplePhotoRegistry?         _samples;
     private readonly Services.Configuration.ApplicationConfigurationService? _configuration;
+    private readonly IDiagnosticReporter          _diagnostics;
     private readonly CancellationTokenSource      _lifetime = new();
     private          StudioDraft?                 _activeDraft;
     private          TemplateDefinition?          _displayedDefinition;
@@ -37,6 +40,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private          bool                         _isSaving;
     private          string                       _errorMessage        = "";
     private          string                       _notificationMessage = "";
+    private          DiagnosticEntry?             _errorDiagnostic;
+    private          DiagnosticEntry?             _previewDiagnostic;
     private          bool                         _isNamingDialogOpen;
     private          bool                         _isDraftChangeConfirmationOpen;
     private          string                       _saveName = "";
@@ -58,8 +63,10 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         Services.Logos.LogoRegistry? logos = null, Services.Fonts.IFontFallbackHintService? fontHints = null,
         Services.Configuration.ApplicationConfigurationService? configuration = null,
         SamplePhotoRegistry? samples = null,
-        Services.Images.ImageDataFormatter? imageDataFormatter = null)
+        Services.Images.ImageDataFormatter? imageDataFormatter = null,
+        IDiagnosticReporter? diagnostics = null)
     {
+        _diagnostics   = diagnostics ?? AppDiagnosticReporter.Shared;
         _configuration = configuration;
         var initialDensity = configuration?.Configuration.Global.AnnotationDensity
                              ?? Models.Configuration.AnnotationDensityLevel.Standard;
@@ -211,7 +218,14 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public bool HasError => ErrorMessage.Length != 0;
     public bool HasNotification => NotificationMessage.Length != 0;
     public bool HasValidationErrors => ValidationErrors.Count != 0;
-    public bool HasFooterNotice => IsBusy || IsSaving || HasError || HasNotification || HasValidationErrors;
+    public DiagnosticEntry? ErrorDiagnostic => _errorDiagnostic;
+    public DiagnosticEntry? PreviewDiagnostic => _previewDiagnostic;
+    public DiagnosticEntry? ActiveDiagnostic => _errorDiagnostic ?? _previewDiagnostic;
+    public bool HasStatusBarDiagnostic => ActiveDiagnostic is not null;
+    public string StatusBarDiagnosticText => ActiveDiagnostic?.SingleLineSummary ?? string.Empty;
+    public bool IsStatusBarError => ActiveDiagnostic is { IsErrorTone: true };
+    public bool IsStatusBarWarning => ActiveDiagnostic is { IsWarningTone: true };
+    public bool HasStatusBarNotification => !HasStatusBarDiagnostic && HasNotification;
 
     public string NamingDialogTitle => _namingOperation switch
     {
@@ -502,9 +516,10 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     }
 
     public void ReportCloseBlocked() =>
-        SetError(Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
+        SetWarningError("Studio.Lifecycle", Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
 
-    internal void ReportGalleryApplyFailure(string message) => SetError(message);
+    internal void ReportGalleryApplyFailure(string message, Exception? exception = null) =>
+        SetExecutionError("Studio.ApplyToGallery", message, exception);
 
     private void SetSelectedNode(StudioNodeViewModel? node)
     {
@@ -714,14 +729,12 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     private void SetBusy(bool value)
     {
         SetProperty(ref _isBusy, value, nameof(IsBusy));
-        OnPropertyChanged(nameof(HasFooterNotice));
         RefreshDraftState();
     }
 
     private void SetSaving(bool value)
     {
         SetProperty(ref _isSaving, value, nameof(IsSaving));
-        OnPropertyChanged(nameof(HasFooterNotice));
         RefreshDraftState();
         // Input typed while saving waited for the save; publish it now.
         if (!value)
@@ -732,25 +745,124 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
 
     private void SetError(string value)
     {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            ApplyErrorDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportWarning("Studio.Operation", value, contextSummary: BuildDiagnosticContext());
+        ApplyErrorDiagnostic(entry, value);
+    }
+
+    private void SetValidationError(
+        string source,
+        string message,
+        string? controlName = null,
+        Exception? exception = null)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            ApplyErrorDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportInputValidation(source, message, controlName: controlName, exception: exception);
+        ApplyErrorDiagnostic(entry, message);
+    }
+
+    private void SetWarningError(string source, string message, Exception? exception = null)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            ApplyErrorDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportWarning(source, message, contextSummary: BuildDiagnosticContext(), exception: exception);
+        ApplyErrorDiagnostic(entry, message);
+    }
+
+    private void SetExecutionError(
+        string source,
+        string message,
+        Exception? exception = null,
+        IReadOnlyList<string>? details = null)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            ApplyErrorDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportError(
+            source,
+            message,
+            exception: exception,
+            contextSummary: BuildDiagnosticContext(),
+            details: details);
+        ApplyErrorDiagnostic(entry, message);
+    }
+
+    private void ApplyErrorDiagnostic(DiagnosticEntry? diagnostic, string message)
+    {
         ClearErrorLocation();
-        SetProperty(ref _errorMessage, value, nameof(ErrorMessage));
+        _errorDiagnostic = diagnostic;
+        SetProperty(ref _errorMessage, message, nameof(ErrorMessage));
         OnPropertyChanged(nameof(HasError));
-        OnPropertyChanged(nameof(HasFooterNotice));
+        OnPropertyChanged(nameof(ErrorDiagnostic));
+        NotifyStatusBarDiagnosticChanged();
         OnPropertyChanged(nameof(DraftStateText));
         OnPropertyChanged(nameof(DraftStateHint));
+    }
+
+    private void NotifyStatusBarDiagnosticChanged()
+    {
+        OnPropertyChanged(nameof(ActiveDiagnostic));
+        OnPropertyChanged(nameof(HasStatusBarDiagnostic));
+        OnPropertyChanged(nameof(StatusBarDiagnosticText));
+        OnPropertyChanged(nameof(IsStatusBarError));
+        OnPropertyChanged(nameof(IsStatusBarWarning));
+        OnPropertyChanged(nameof(HasStatusBarNotification));
+    }
+
+    private string? BuildDiagnosticContext()
+    {
+        var parts = new List<string>(3);
+        if (HasDraft)
+        {
+            var templateLabel = _activeDraft!.SaveTarget?.TemplateId is { Length: > 0 } id
+                ? $"{DraftDisplayName} ({id})"
+                : DraftDisplayName;
+            if (!string.IsNullOrWhiteSpace(templateLabel))
+            {
+                parts.Add(templateLabel);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(PreviewPhotoName))
+        {
+            parts.Add(PreviewPhotoName);
+        }
+
+        if (!string.IsNullOrWhiteSpace(PreviewContextSummary))
+        {
+            parts.Add(PreviewContextSummary);
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     private void SetNotification(string value)
     {
         SetProperty(ref _notificationMessage, value, nameof(NotificationMessage));
         OnPropertyChanged(nameof(HasNotification));
-        OnPropertyChanged(nameof(HasFooterNotice));
+        OnPropertyChanged(nameof(HasStatusBarNotification));
     }
 
     private void OnValidationErrorsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         OnPropertyChanged(nameof(HasValidationErrors));
-        OnPropertyChanged(nameof(HasFooterNotice));
     }
 
     private string Text(string key, string fallback) => _localization.Get(key, fallback);

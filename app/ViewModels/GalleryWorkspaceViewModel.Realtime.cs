@@ -177,7 +177,7 @@ public sealed partial class GalleryWorkspaceViewModel
         {
             if (!_disposed && !cancellation.IsCancellationRequested)
             {
-                SetError(exception.Message);
+                SetExecutionError("Gallery.LiveEdit", exception.Message, exception);
             }
         }
         finally
@@ -313,14 +313,23 @@ public sealed partial class GalleryWorkspaceViewModel
                 field.SetValidationError(exception.Message);
             }
 
-            SetError(exception.Message);
+            SetValidationError("Gallery.Input", exception.Message, exception: exception);
             return false;
         }
     }
 
-    private void ReportInputErrors(IEnumerable<GalleryFieldEditorViewModel> fields) =>
-        SetError(string.Join(Environment.NewLine,
-            fields.Where(field => field.HasValidationError).Select(field => field.ValidationError).Distinct()));
+    private void ReportInputErrors(IEnumerable<GalleryFieldEditorViewModel> fields)
+    {
+        var distinct = fields
+            .Where(field => field.HasValidationError)
+            .Select(field => field.ValidationError)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        SetValidationError(
+            "Gallery.Input",
+            string.Join(Environment.NewLine, distinct),
+            details: distinct.Length > 1 ? distinct : null);
+    }
 
     public Task<bool> FlushPendingEditsAsync() =>
         FlushPendingEditsAsync(Session.SelectedImage is { } photo ? [photo] : []);

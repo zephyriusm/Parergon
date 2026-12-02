@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:diag="using:Parergon.App.Models.Diagnostics"
+             x:Class="Parergon.App.Views.DiagnosticDetailCardView"
+             x:DataType="diag:DiagnosticEntry"
+             Width="460"
+             MaxWidth="520">
+    <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+            <Ellipse Grid.Column="0"
+                     Classes="status-bar-dot"
+                     Classes.warning="{Binding IsWarningTone}"
+                     Classes.error="{Binding IsErrorTone}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock x:Name="DiagnosticFlyoutSource"
+                           Text="{Binding Source}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource Brush.Text.Primary}"
+                           VerticalAlignment="Center" />
+                <TextBlock x:Name="DiagnosticFlyoutTime"
+                           Text="{Binding FormattedTime}"
+                           FontSize="11"
+                           Foreground="{DynamicResource Brush.Text.Tertiary}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+            <Button x:Name="DiagnosticFlyoutCopyButton"
+                    Grid.Column="2"
+                    Classes="diagnostic-flyout-copy"
+                    Click="OnCopyClick"
+                    AutomationProperties.Name="{DynamicResource StatusBar_CopyDiagnostic}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <Panel Width="13" Height="13" VerticalAlignment="Center">
+                        <PathIcon Classes="lucide copy-icon" Width="13" Height="13" Data="{StaticResource Geometry.Copy}" />
+                        <PathIcon Classes="lucide copied-icon" Width="13" Height="13" Data="{StaticResource Geometry.Check}" />
+                    </Panel>
+                    <TextBlock Classes="copy-label" Text="{DynamicResource StatusBar_CopyDiagnostic}" VerticalAlignment="Center" />
+                    <TextBlock Classes="copied-label" Text="{DynamicResource StatusBar_Copied}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <SelectableTextBlock x:Name="DiagnosticFlyoutSummary"
+                             Text="{Binding UserSummary}"
+                             FontSize="13"
+                             Foreground="{DynamicResource Brush.Text.Primary}"
+                             TextWrapping="Wrap" />
+
+        <StackPanel Spacing="3" IsVisible="{Binding HasTargetPath}">
+            <TextBlock Text="{DynamicResource Diagnostic_PathLabel}"
+                       FontSize="11"
+                       Foreground="{DynamicResource Brush.Text.Tertiary}" />
+            <Border Classes="diagnostic-code-well" Padding="8,5">
+                <SelectableTextBlock x:Name="DiagnosticFlyoutPath"
+                                     Text="{Binding TargetPath}"
+                                     FontFamily="{DynamicResource Font.Monospace}"
+                                     FontSize="12"
+                                     Foreground="{DynamicResource Brush.Status.Error}"
+                                     TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+
+        <StackPanel Spacing="3" IsVisible="{Binding HasContextSummary}">
+            <TextBlock Text="{DynamicResource Diagnostic_ContextLabel}"
+                       FontSize="11"
+                       Foreground="{DynamicResource Brush.Text.Tertiary}" />
+            <SelectableTextBlock x:Name="DiagnosticFlyoutContext"
+                                 Text="{Binding ContextSummary}"
+                                 FontSize="12"
+                                 Foreground="{DynamicResource Brush.Text.Secondary}"
+                                 TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Spacing="3" IsVisible="{Binding HasTechnicalReport}">
+            <TextBlock Text="{DynamicResource Diagnostic_TechnicalLabel}"
+                       FontSize="11"
+                       Foreground="{DynamicResource Brush.Text.Tertiary}" />
+            <Border Classes="diagnostic-code-well" Padding="8,6">
+                <ScrollViewer MaxHeight="180"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <SelectableTextBlock x:Name="DiagnosticFlyoutTechnical"
+                                         Text="{Binding TechnicalReport}"
+                                         FontFamily="{DynamicResource Font.Monospace}"
+                                         FontSize="11.5"
+                                         Foreground="{DynamicResource Brush.Text.Secondary}"
+                                         TextWrapping="Wrap" />
+                </ScrollViewer>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

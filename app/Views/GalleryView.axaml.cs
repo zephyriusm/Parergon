@@ -87,7 +87,7 @@ public partial class GalleryView : UserControl
         }
         catch (Exception exception)
         {
-            session.ReportSourceImageLoadFailure(exception.Message);
+            session.ReportSourceImageLoadFailure(exception.Message, exception);
         }
     }
 
@@ -542,7 +542,7 @@ public partial class GalleryView : UserControl
         }
         catch (Exception exception)
         {
-            viewModel.ReportSourceImageLoadFailure(exception.Message);
+            viewModel.ReportSourceImageLoadFailure(exception.Message, exception);
         }
     }
 

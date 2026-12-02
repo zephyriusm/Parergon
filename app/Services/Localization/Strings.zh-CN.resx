@@ -1437,4 +1437,10 @@
   <data name="Studio_AnnotationDensityDetailedHint" xml:space="preserve"><value>展开信息栏完整链式分段尺寸标注</value></data>
   <data name="Studio_ResetSamplePhoto" xml:space="preserve"><value>恢复默认示例照片</value></data>
   <data name="Studio_SamplePhotoMenuHint" xml:space="preserve"><value>切换或刷新预览样片</value></data>
+  <data name="StatusBar_CopyDiagnostic" xml:space="preserve"><value>复制报错信息</value></data>
+  <data name="StatusBar_Copied" xml:space="preserve"><value>已复制</value></data>
+  <data name="StatusBar_DiagnosticHint" xml:space="preserve"><value>点击查看完整报错详情</value></data>
+  <data name="Diagnostic_PathLabel" xml:space="preserve"><value>定位路径</value></data>
+  <data name="Diagnostic_ContextLabel" xml:space="preserve"><value>上下文</value></data>
+  <data name="Diagnostic_TechnicalLabel" xml:space="preserve"><value>异常与堆栈详情</value></data>
 </root>

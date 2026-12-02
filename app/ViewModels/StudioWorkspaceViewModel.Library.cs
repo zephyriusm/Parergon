@@ -125,7 +125,10 @@ public sealed partial class StudioWorkspaceViewModel
         if (!_deleteLibraryEntry &&
             (string.IsNullOrWhiteSpace(LibraryEntryName) || LibraryEntryName.Any(char.IsControl)))
         {
-            SetError(Text("Studio_InvalidName", "Enter a nonempty template name without control characters."));
+            SetValidationError(
+                "Studio.Input",
+                Text("Studio_InvalidName", "Enter a nonempty template name without control characters."),
+                controlName: "StudioLibraryNameInput");
             return;
         }
 
@@ -168,13 +171,16 @@ public sealed partial class StudioWorkspaceViewModel
         catch (OperationCanceledException) when (linked.IsCancellationRequested)
         {
         }
-        catch (TemplateLibraryConflictException)
+        catch (TemplateLibraryConflictException conflict)
         {
             _libraryOperationEntry = null;
             _deleteLibraryEntry    = false;
             NotifyLibraryDialogChanged();
             ModalStateChanged();
-            SetError(Text("Library_Conflict", "This library entry changed. Refresh the library before trying again."));
+            SetWarningError(
+                "Studio.Library",
+                Text("Library_Conflict", "This library entry changed. Refresh the library before trying again."),
+                conflict);
         }
         catch (Exception exception) when (IsUserOperationFailure(exception))
         {
@@ -223,13 +229,16 @@ public sealed partial class StudioWorkspaceViewModel
         catch (OperationCanceledException) when (linked.IsCancellationRequested)
         {
         }
-        catch (TemplateLibraryConflictException)
+        catch (TemplateLibraryConflictException conflict)
         {
             _activeDeleteTarget = null;
             _deleteLibraryEntry = false;
             NotifyLibraryDialogChanged();
             ModalStateChanged();
-            SetError(Text("Library_Conflict", "This library entry changed. Refresh the library before trying again."));
+            SetWarningError(
+                "Studio.Library",
+                Text("Library_Conflict", "This library entry changed. Refresh the library before trying again."),
+                conflict);
         }
         catch (Exception exception) when (IsUserOperationFailure(exception))
         {

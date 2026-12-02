@@ -11,7 +11,7 @@
         </DataTemplate>
     </UserControl.DataTemplates>
     <Grid Background="{DynamicResource Brush.Background.Surface}">
-        <Grid RowDefinitions="Auto,*,Auto" IsEnabled="{Binding !IsModalOpen}">
+        <Grid RowDefinitions="Auto,*" IsEnabled="{Binding !IsModalOpen}">
             <Border Classes="workspace-toolbar">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -350,24 +350,6 @@
                     </Grid>
                 </Border>
             </Grid>
-
-            <Border Grid.Row="2" Padding="12,8" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0"
-                    IsVisible="{Binding HasFooterNotice}">
-                <StackPanel Spacing="4">
-                    <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsBusy}" />
-                    <TextBlock Text="{DynamicResource Studio_Saving}" IsVisible="{Binding IsSaving}" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasError}">
-                        <TextBlock x:Name="StudioErrorMessage" Text="{Binding ErrorMessage}" TextWrapping="Wrap" HorizontalAlignment="Left"
-                                   VerticalAlignment="Center" Foreground="{DynamicResource Brush.Status.Error}" />
-                        <Button x:Name="StudioLocateErrorButton" Grid.Column="1" Content="{DynamicResource Studio_LocateError}"
-                                Command="{Binding LocateErrorCommand}" IsVisible="{Binding CanLocateError}" VerticalAlignment="Center" />
-                    </Grid>
-                    <TextBlock Text="{Binding NotificationMessage}" IsVisible="{Binding HasNotification}" TextWrapping="Wrap" />
-                    <ItemsControl ItemsSource="{Binding ValidationErrors}" MaxHeight="96" IsVisible="{Binding HasValidationErrors}">
-                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
         </Grid>
 
         <Border Background="#99000000" IsVisible="{Binding IsModalOpen}">
@@ -388,7 +370,8 @@
                         <TextBlock TextWrapping="Wrap" Text="{Binding LibraryDialogMessage}" />
                         <TextBox x:Name="StudioLibraryNameInput" Text="{Binding LibraryEntryName, Mode=TwoWay}" IsVisible="{Binding IsLibraryRename}" />
                     </StackPanel>
-                    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                               Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                         <Button x:Name="StudioCancelDialogButton" Content="{DynamicResource Action_Cancel}" Command="{Binding CancelDialogCommand}" />
                         <Button x:Name="StudioConfirmNameButton" Classes="primary" Content="{DynamicResource Studio_Save}"

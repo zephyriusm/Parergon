@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Exporting;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Images;
@@ -24,6 +25,7 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<ILocalizationService, LocalizationService>();
+        services.AddSingleton<IDiagnosticReporter, AppDiagnosticReporter>();
         services.AddSingleton<ApplicationConfigurationService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<TemplateDocumentSerializer>();

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
@@ -251,8 +252,9 @@ public sealed partial class StudioWorkspaceViewModel
         }
 
         ClearPreview();
-        SetPreviewError(string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"),
-            message));
+        var formatted = string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"),
+            message);
+        SetPreviewError(formatted);
     }
 
     private Task RefreshPreviewAsync(CancellationToken cancellationToken) => QueuePreview(cancellationToken);
@@ -386,11 +388,7 @@ public sealed partial class StudioWorkspaceViewModel
         {
             if (IsCurrentPreview(draftId, generation))
             {
-                var message = exception is StudioInputException input
-                    ? Text(input.ResourceKey, input.Message)
-                    : string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"),
-                        exception.Message);
-                SetPreviewError(message);
+                ReportPreviewFailure(exception);
             }
         }
         finally
@@ -573,11 +571,7 @@ public sealed partial class StudioWorkspaceViewModel
         {
             if (IsCurrentPreview(draftId, generation))
             {
-                var message = exception is StudioInputException input
-                    ? Text(input.ResourceKey, input.Message)
-                    : string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"),
-                        exception.Message);
-                SetPreviewError(message);
+                ReportPreviewFailure(exception);
             }
         }
         finally
@@ -647,10 +641,52 @@ public sealed partial class StudioWorkspaceViewModel
 
     private void SetPreviewBusy(bool value) => SetProperty(ref _isPreviewBusy, value, nameof(IsPreviewBusy));
 
+    private void ReportPreviewFailure(Exception exception)
+    {
+        if (exception is StudioInputException input)
+        {
+            var message = Text(input.ResourceKey, input.Message);
+            var entry = _diagnostics.ReportInputValidation(
+                "Studio.Preview",
+                message,
+                controlName: ResolveErrorControlName(input),
+                exception: input);
+            ApplyPreviewDiagnostic(entry, message);
+            return;
+        }
+
+        var formatted = string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"),
+            exception.Message);
+        var diagnostic = _diagnostics.ReportError(
+            "Studio.Preview",
+            formatted,
+            exception: exception,
+            contextSummary: BuildDiagnosticContext());
+        ApplyPreviewDiagnostic(diagnostic, formatted);
+    }
+
     private void SetPreviewError(string value)
     {
-        SetProperty(ref _previewError, value, nameof(PreviewError));
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            ApplyPreviewDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportError(
+            "Studio.Preview",
+            value,
+            contextSummary: BuildDiagnosticContext());
+        ApplyPreviewDiagnostic(entry, value);
+    }
+
+    private void ApplyPreviewDiagnostic(DiagnosticEntry? diagnostic, string message)
+    {
+        _previewDiagnostic = diagnostic;
+        SetProperty(ref _previewError, message, nameof(PreviewError));
         OnPropertyChanged(nameof(HasPreviewError));
+        OnPropertyChanged(nameof(PreviewDiagnostic));
+        NotifyStatusBarDiagnosticChanged();
         RefreshErrorCommands();
     }
 }

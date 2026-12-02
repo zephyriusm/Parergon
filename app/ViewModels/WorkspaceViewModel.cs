@@ -191,7 +191,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
             }
             else if (Gallery.HasError && ReferenceEquals(Studio.ActiveDraft, draft) && !Studio.HasError)
             {
-                Studio.ReportGalleryApplyFailure(Gallery.Error);
+                Studio.ReportGalleryApplyFailure(Gallery.Error, Gallery.WorkspaceDiagnostic?.Exception);
             }
         }, cancellation.Token);
         return initiated && appliedToGallery;
@@ -226,7 +226,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         }
         else if (Gallery.HasError && ReferenceEquals(Studio.ActiveDraft, draft) && !Studio.HasError)
         {
-            Studio.ReportGalleryApplyFailure(Gallery.Error);
+            Studio.ReportGalleryApplyFailure(Gallery.Error, Gallery.WorkspaceDiagnostic?.Exception);
         }
 
         return applied;

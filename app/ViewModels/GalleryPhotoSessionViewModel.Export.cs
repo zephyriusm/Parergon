@@ -76,6 +76,15 @@ public sealed partial class GalleryPhotoSessionViewModel
                 SetExportResult("Status_ExportFailuresSummary", "Exported {0} · {1} failed",
                     "Status_ExportCompletedWithFailures", "Exported {0} image(s); {1} failed. First error: {2}",
                     result.Succeeded, result.Failed, result.Failures[0].Message);
+                var failureDetails = result.Failures
+                    .Select(failure => $"{Path.GetFileName(failure.SourcePath)}: {failure.Message}")
+                    .ToArray();
+                SetSessionDiagnostic(_diagnostics.ReportError(
+                    "Gallery.Export",
+                    StatusMessage,
+                    exception: result.Failures.FirstOrDefault(failure => failure.Exception is not null)?.Exception,
+                    contextSummary: folder,
+                    details: failureDetails));
             }
         }
         catch (Exception exception)
@@ -87,6 +96,11 @@ public sealed partial class GalleryPhotoSessionViewModel
 
             SetExportResult("Status_ExportFailedSummary", "Export failed", "Status_ExportFailed",
                 "Unable to export images: {0}", exception.GetBaseException().Message);
+            SetSessionDiagnostic(_diagnostics.ReportError(
+                "Gallery.Export",
+                StatusMessage,
+                exception: exception,
+                contextSummary: folder));
         }
         finally
         {

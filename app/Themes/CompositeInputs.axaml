@@ -207,4 +207,20 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
+
+    <!-- Studio 字段级输入错误原位高亮：覆盖标准 TextBox、复合输入壳体、颜色框及滑块数值框 -->
+    <Style x:CompileBindings="False"
+           Selector="TextBox.studio-invalid /template/ Border#PART_ContentPresenterBorder,
+                     :is(Control).studio-invalid TextBox.slider-value-input /template/ Border#PART_ContentPresenterBorder">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Control).studio-invalid Border.composite-input-shell,
+                     :is(Control).studio-invalid Border.gallery-color-field">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(Control).studio-invalid TextBlock.inspector-percentage-value">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
 </Styles>

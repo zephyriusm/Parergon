@@ -17,6 +17,9 @@ public partial class StudioView : UserControl
     private StudioWorkspaceViewModel? _workspace;
     private IInputElement?            _returnFocus;
     private TopLevel?                 _attachedTopLevel;
+    private Control?                  _highlightedErrorControl;
+    private object?                   _previousErrorControlToolTip;
+    private bool                      _hasSavedErrorToolTip;
     private long                      _focusRequest;
 
     public StudioView()
@@ -69,6 +72,7 @@ public partial class StudioView : UserControl
             _workspace.ErrorFocusRequested += OnErrorFocusRequested;
             _workspace.NameFocusRequested  += OnNameFocusRequested;
             ReportPreviewViewportMetrics();
+            ScheduleErrorHighlightSync();
         }
 
         BindOutline(_workspace);
@@ -129,6 +133,7 @@ public partial class StudioView : UserControl
     private void DetachWorkspace()
     {
         _focusRequest++;
+        ClearHighlightedErrorControl();
         if (_workspace is not null)
         {
             _workspace.PropertyChanged     -= OnWorkspacePropertyChanged;
@@ -178,6 +183,15 @@ public partial class StudioView : UserControl
             StudioTemplateDetails.IsExpanded = false;
         }
 
+        if (e.PropertyName is nameof(StudioWorkspaceViewModel.ErrorControlName)
+            or nameof(StudioWorkspaceViewModel.ErrorMessage)
+            or nameof(StudioWorkspaceViewModel.SelectedNode)
+            or nameof(StudioWorkspaceViewModel.IsCanvasSelected)
+            or nameof(StudioWorkspaceViewModel.ActiveDraft))
+        {
+            ScheduleErrorHighlightSync();
+        }
+
         if (e.PropertyName != nameof(StudioWorkspaceViewModel.IsModalOpen))
         {
             return;
@@ -213,6 +227,51 @@ public partial class StudioView : UserControl
         ?? StudioOutlinePane.FindControl<T>(name)
         ?? StudioCanvasInspector.FindControl<T>(name)
         ?? StudioObjectInspector.FindControl<T>(name);
+
+    private void ScheduleErrorHighlightSync() =>
+        Dispatcher.UIThread.Post(SyncErrorControlHighlight, DispatcherPriority.Loaded);
+
+    private void SyncErrorControlHighlight()
+    {
+        var targetName = _workspace?.ErrorControlName;
+        var errorTip   = _workspace?.ErrorMessage;
+        var target     = !string.IsNullOrWhiteSpace(targetName) ? FindStudioControl<Control>(targetName) : null;
+
+        if (!ReferenceEquals(_highlightedErrorControl, target))
+        {
+            ClearHighlightedErrorControl();
+            if (target is not null)
+            {
+                _previousErrorControlToolTip = ToolTip.GetTip(target);
+                _hasSavedErrorToolTip        = true;
+                target.Classes.Set("studio-invalid", true);
+                _highlightedErrorControl = target;
+            }
+        }
+
+        if (_highlightedErrorControl is not null && !string.IsNullOrWhiteSpace(errorTip))
+        {
+            ToolTip.SetTip(_highlightedErrorControl, errorTip);
+        }
+    }
+
+    private void ClearHighlightedErrorControl()
+    {
+        if (_highlightedErrorControl is not { } previous)
+        {
+            return;
+        }
+
+        previous.Classes.Set("studio-invalid", false);
+        if (_hasSavedErrorToolTip)
+        {
+            ToolTip.SetTip(previous, _previousErrorControlToolTip);
+        }
+
+        _highlightedErrorControl     = null;
+        _previousErrorControlToolTip = null;
+        _hasSavedErrorToolTip        = false;
+    }
 
     /// <summary>A new object's name box takes the focus, so its name can be typed straight away.</summary>
     private void OnNameFocusRequested()

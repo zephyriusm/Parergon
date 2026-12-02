@@ -1,3 +1,4 @@
+using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Gallery;
@@ -91,8 +92,8 @@ public sealed partial class GalleryWorkspaceViewModel
         {
             if (!_disposed && generation == _previewGeneration)
             {
-                SetPreviewError(exception.Message);
                 Session.ReportPreviewRenderFailure(ActiveTemplateName, exception.Message);
+                ReportPreviewFailure(exception, Session.StatusMessage);
             }
         }
         finally
@@ -125,10 +126,39 @@ public sealed partial class GalleryWorkspaceViewModel
         SetPreviewError("");
     }
 
+    private void ReportPreviewFailure(Exception exception, string statusSummary)
+    {
+        var summary = string.IsNullOrWhiteSpace(statusSummary) ? exception.Message : statusSummary;
+        var entry = _diagnostics.ReportError(
+            "Gallery.Preview",
+            summary,
+            exception: exception,
+            contextSummary: BuildDiagnosticContext());
+        ApplyPreviewDiagnostic(entry, exception.Message);
+    }
+
     private void SetPreviewError(string value)
     {
-        SetProperty(ref _previewError, value, nameof(PreviewError));
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            ApplyPreviewDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportError(
+            "Gallery.Preview",
+            value,
+            contextSummary: BuildDiagnosticContext());
+        ApplyPreviewDiagnostic(entry, value);
+    }
+
+    private void ApplyPreviewDiagnostic(DiagnosticEntry? diagnostic, string rawMessage)
+    {
+        _previewDiagnostic = diagnostic;
+        SetProperty(ref _previewError, rawMessage, nameof(PreviewError));
         OnPropertyChanged(nameof(HasPreviewError));
+        OnPropertyChanged(nameof(PreviewDiagnostic));
+        NotifyStatusBarDiagnosticChanged();
     }
 
     private Task ApplyFieldAsync(GalleryFieldEditorViewModel field) => ApplyBufferedFieldsAsync(field);

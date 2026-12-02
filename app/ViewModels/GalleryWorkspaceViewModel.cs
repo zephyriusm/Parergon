@@ -2,11 +2,13 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Logos;
@@ -24,6 +26,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private readonly GalleryInstanceService        _instances;
     private readonly IGalleryTemplateRenderService _renderer;
     private readonly ILocalizationService          _localization;
+    private readonly IDiagnosticReporter           _diagnostics;
     private readonly LogoRegistry?                 _logos;
     private readonly LibraryThumbnailService?      _thumbnailService;
     private readonly CancellationTokenSource       _lifetime = new();
@@ -32,6 +35,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private          bool                          _isBusy;
     private          bool                          _isExportDialogOpen;
     private          string                        _error = "";
+    private          DiagnosticEntry?              _workspaceDiagnostic;
+    private          DiagnosticEntry?              _previewDiagnostic;
     private          long                          _contextRevision;
     private          StudioLibraryEntryViewModel?  _selectedTemplate;
 
@@ -43,13 +48,15 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         ILocalizationService? localization = null, LogoRegistry? logos = null,
         LibraryThumbnailService? thumbnailService = null,
         FontRegistry? fonts = null, IFontFallbackHintService? fontHints = null,
-        UserTemplateThumbnailStore? thumbnails = null)
+        UserTemplateThumbnailStore? thumbnails = null,
+        IDiagnosticReporter? diagnostics = null)
     {
         Session                         =  session ?? throw new ArgumentNullException(nameof(session));
         _repository                     =  repository ?? throw new ArgumentNullException(nameof(repository));
         _instances                      =  instances ?? throw new ArgumentNullException(nameof(instances));
         _renderer                       =  renderer ?? throw new ArgumentNullException(nameof(renderer));
         _localization                   =  localization ?? LocalizationService.English;
+        _diagnostics                    =  diagnostics ?? AppDiagnosticReporter.Shared;
         _logos                          =  logos;
         _thumbnailService               =  thumbnailService ??
                                            (thumbnails is null
@@ -128,6 +135,13 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     public string Error            => _error;
     public bool   HasError         => Error.Length != 0;
+    public DiagnosticEntry? WorkspaceDiagnostic => _workspaceDiagnostic;
+    public DiagnosticEntry? PreviewDiagnostic   => _previewDiagnostic;
+    public DiagnosticEntry? ActiveDiagnostic    => _workspaceDiagnostic ?? _previewDiagnostic ?? Session.SessionDiagnostic;
+    public bool HasStatusBarDiagnostic          => ActiveDiagnostic is not null;
+    public string StatusBarDiagnosticText       => ActiveDiagnostic?.SingleLineSummary ?? string.Empty;
+    public bool IsStatusBarError                => ActiveDiagnostic is { IsErrorTone: true };
+    public bool IsStatusBarWarning              => ActiveDiagnostic is { IsWarningTone: true };
     public bool   HasPendingInputs => Fields.Any(editor => editor.IsDirty);
 
     public bool CanApplyDraft => !_disposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting
@@ -243,14 +257,26 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             // explicit selection or subsequent photo navigation adopts one.
             RefreshFields();
             RequestPreview(_currentSource);
-            SetError(string.Join(Environment.NewLine,
-                results.Where(result => result.Error is not null).Select(result => result.Error!.Message)));
+            var failedResults = results.Where(result => result.Error is not null).ToArray();
+            if (failedResults.Length == 0)
+            {
+                SetError("");
+            }
+            else
+            {
+                var messages = failedResults.Select(result => result.Error!.Message).ToArray();
+                SetExecutionError(
+                    "Gallery.Library",
+                    string.Join(Environment.NewLine, messages),
+                    exception: failedResults[0].Error,
+                    details: messages);
+            }
         }
         catch (Exception exception)
         {
             if (!_disposed)
             {
-                SetError(exception.Message);
+                SetExecutionError("Gallery.Library", exception.Message, exception);
             }
         }
         finally
@@ -305,7 +331,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         {
             if (!_disposed)
             {
-                SetError(exception.Message);
+                SetExecutionError("Gallery.ApplyDraft", exception.Message, exception);
             }
 
             return false;
@@ -360,7 +386,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         {
             if (!_disposed)
             {
-                SetError(exception.Message);
+                SetExecutionError("Gallery.ApplyDraft", exception.Message, exception);
             }
 
             return false;
@@ -435,7 +461,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         {
             if (!_disposed)
             {
-                SetError(exception.Message);
+                SetExecutionError("Gallery.ApplyDraft", exception.Message, exception);
             }
 
             return false;
@@ -506,7 +532,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         }
         catch (Exception exception)
         {
-            SetError(exception.Message);
+            SetExecutionError("Gallery.Operation", exception.Message, exception);
         }
     }
 
@@ -532,7 +558,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         }
         catch (Exception exception)
         {
-            SetError(exception.Message);
+            SetExecutionError("Gallery.Operation", exception.Message, exception);
         }
     }
 
@@ -655,6 +681,11 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         {
             OnBatchSelectionChanged();
         }
+
+        if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.SessionDiagnostic))
+        {
+            NotifyStatusBarDiagnosticChanged();
+        }
     }
 
     private void OnOutputEditorChanged(object? sender, PropertyChangedEventArgs e)
@@ -721,8 +752,106 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private void SetError(string value)
     {
-        SetProperty(ref _error, value, nameof(Error));
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            ApplyWorkspaceDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportWarning("Gallery.Operation", value, contextSummary: BuildDiagnosticContext());
+        ApplyWorkspaceDiagnostic(entry, value);
+    }
+
+    private void SetValidationError(
+        string source,
+        string message,
+        IReadOnlyList<string>? details = null,
+        Exception? exception = null)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            ApplyWorkspaceDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportInputValidation(source, message, details: details, exception: exception);
+        ApplyWorkspaceDiagnostic(entry, message);
+    }
+
+    private void SetWarningError(string source, string message, Exception? exception = null)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            ApplyWorkspaceDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportWarning(source, message, contextSummary: BuildDiagnosticContext(), exception: exception);
+        ApplyWorkspaceDiagnostic(entry, message);
+    }
+
+    private void SetExecutionError(
+        string source,
+        string message,
+        Exception? exception = null,
+        IReadOnlyList<string>? details = null)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            ApplyWorkspaceDiagnostic(null, "");
+            return;
+        }
+
+        var entry = _diagnostics.ReportError(
+            source,
+            message,
+            exception: exception,
+            contextSummary: BuildDiagnosticContext(),
+            details: details);
+        ApplyWorkspaceDiagnostic(entry, message);
+    }
+
+    private void ApplyWorkspaceDiagnostic(DiagnosticEntry? diagnostic, string message)
+    {
+        _workspaceDiagnostic = diagnostic;
+        SetProperty(ref _error, message, nameof(Error));
         OnPropertyChanged(nameof(HasError));
+        OnPropertyChanged(nameof(WorkspaceDiagnostic));
+        NotifyStatusBarDiagnosticChanged();
+    }
+
+    private void NotifyStatusBarDiagnosticChanged()
+    {
+        OnPropertyChanged(nameof(ActiveDiagnostic));
+        OnPropertyChanged(nameof(HasStatusBarDiagnostic));
+        OnPropertyChanged(nameof(StatusBarDiagnosticText));
+        OnPropertyChanged(nameof(IsStatusBarError));
+        OnPropertyChanged(nameof(IsStatusBarWarning));
+    }
+
+    private string? BuildDiagnosticContext()
+    {
+        var parts = new List<string>(3);
+        if (ActiveInstance is { } instance)
+        {
+            parts.Add($"{instance.Metadata.Name} ({instance.InstanceId})");
+        }
+        else if (!string.IsNullOrWhiteSpace(ActiveTemplateName))
+        {
+            parts.Add(ActiveTemplateName);
+        }
+
+        if (Session.SelectedImage is { } photo)
+        {
+            parts.Add(photo.DisplayName);
+        }
+
+        if (HasCurrentPhoto && !string.IsNullOrWhiteSpace(CurrentPhotoDimensions))
+        {
+            parts.Add(CurrentPhotoDimensions);
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     private string Text(string key, string fallback) => _localization.Get(key, fallback);

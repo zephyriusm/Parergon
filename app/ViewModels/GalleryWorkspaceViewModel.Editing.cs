@@ -40,7 +40,7 @@ public sealed partial class GalleryWorkspaceViewModel
         {
             if (!_disposed)
             {
-                SetError(exception.Message);
+                SetExecutionError("Gallery.Editing", exception.Message, exception);
             }
         }
     }
@@ -141,7 +141,7 @@ public sealed partial class GalleryWorkspaceViewModel
         {
             if (!_disposed)
             {
-                SetError(exception.Message);
+                SetExecutionError("Gallery.Editing", exception.Message, exception);
             }
         }
         finally

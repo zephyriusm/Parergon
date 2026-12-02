@@ -1,11 +1,14 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Parergon.App.Models.Diagnostics;
 using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels;
 
@@ -17,6 +20,10 @@ public partial class MainWindow : Window
     private          WorkspaceViewModel?  _workspace;
     private          SettingsWindow?      _settingsWindow;
     private          IInputElement?       _returnFocus;
+    private          long                 _copyFeedbackVersion;
+
+    /// <summary>供自动化测试拦截并断言剪贴板写入内容的覆写委托。</summary>
+    internal Func<string, Task>? ClipboardWriterOverride { get; set; }
 
     public MainWindow() : this(null)
     {
@@ -195,5 +202,72 @@ public partial class MainWindow : Window
             SettingsButton.Focus();
         };
         _settingsWindow.Show(this);
+    }
+
+    private async void OnCopyGalleryDiagnosticClick(object? sender, RoutedEventArgs e) =>
+        await CopyDiagnosticAsync(_workspace?.Gallery.ActiveDiagnostic, GalleryCopyDiagnosticButton);
+
+    private async void OnCopyStudioDiagnosticClick(object? sender, RoutedEventArgs e) =>
+        await CopyDiagnosticAsync(_workspace?.Studio.ActiveDiagnostic, StudioCopyDiagnosticButton);
+
+    private async void OnGalleryDiagnosticCardCopyRequested(object? sender, DiagnosticEntry entry) =>
+        await CopyDiagnosticAsync(entry, GalleryCopyDiagnosticButton, (sender as DiagnosticDetailCardView)?.CopyButton);
+
+    private async void OnStudioDiagnosticCardCopyRequested(object? sender, DiagnosticEntry entry) =>
+        await CopyDiagnosticAsync(entry, StudioCopyDiagnosticButton, (sender as DiagnosticDetailCardView)?.CopyButton);
+
+    private async Task CopyDiagnosticAsync(DiagnosticEntry? entry, params Control?[] feedbackButtons)
+    {
+        var text = entry?.ToClipboardText();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        try
+        {
+            if (ClipboardWriterOverride is { } writer)
+            {
+                await writer(text);
+            }
+            else if (Clipboard is { } clipboard)
+            {
+                await clipboard.SetValueAsync(DataFormat.Text, text);
+            }
+            else
+            {
+                return;
+            }
+        }
+        catch (Exception exception)
+        {
+            Trace.WriteLine($"Diagnostic clipboard copy failed: {exception}");
+            return;
+        }
+
+        var version = ++_copyFeedbackVersion;
+        foreach (var button in feedbackButtons)
+        {
+            button?.Classes.Set("copied", true);
+        }
+
+        try
+        {
+            await Task.Delay(1500);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        if (version != _copyFeedbackVersion)
+        {
+            return;
+        }
+
+        foreach (var button in feedbackButtons)
+        {
+            button?.Classes.Set("copied", false);
+        }
     }
 }

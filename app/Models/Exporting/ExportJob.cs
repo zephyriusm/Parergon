@@ -7,7 +7,7 @@ public sealed record ExportProgress(
     int Failed,
     string CurrentFileName);
 
-public sealed record ExportFailure(string SourcePath, string Message);
+public sealed record ExportFailure(string SourcePath, string Message, Exception? Exception = null);
 
 public sealed record ExportResult(
     int Total,

@@ -26,9 +26,11 @@ public sealed partial class GalleryWorkspaceViewModel
         _fieldEditors.TryGetValue(instance.InstanceId, out var cached) && cached.Revision == instance.EditRevision
                                                                        && cached.Fields.Any(editor => editor.IsDirty);
 
-    internal void ReportCloseBlocked() => SetError(Session.IsExporting
-        ? Text("Gallery_CloseExporting", "Wait for export to finish, or cancel it before closing.")
-        : Text("Gallery_CloseBusy", "Wait for the Gallery operation to finish before closing."));
+    internal void ReportCloseBlocked() => SetWarningError(
+        "Gallery.Lifecycle",
+        Session.IsExporting
+            ? Text("Gallery_CloseExporting", "Wait for export to finish, or cancel it before closing.")
+            : Text("Gallery_CloseBusy", "Wait for the Gallery operation to finish before closing."));
 
     // Called only after the window actually closes; other Closing guards may refuse.
     internal void CompleteClose()

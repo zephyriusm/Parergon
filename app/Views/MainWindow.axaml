@@ -109,10 +109,49 @@
                                 <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
                                     <Ellipse Grid.Column="0" Classes="status-bar-dot"
                                              Classes.busy="{Binding Session.IsExporting}"
-                                             Classes.error="{Binding HasPreviewError}" />
+                                             Classes.warning="{Binding IsStatusBarWarning}"
+                                             Classes.error="{Binding IsStatusBarError}" />
                                     <TextBlock Grid.Column="1" x:Name="GalleryStatusBarMessage" Classes="status-bar-text"
                                                Text="{Binding Session.StatusMessage}"
+                                               IsVisible="{Binding !HasStatusBarDiagnostic}"
                                                TextTrimming="CharacterEllipsis" />
+                                    <Grid Grid.Column="1"
+                                          ColumnDefinitions="*,Auto"
+                                          ColumnSpacing="4"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Center"
+                                          IsVisible="{Binding HasStatusBarDiagnostic}">
+                                        <Button x:Name="GalleryStatusBarDiagnosticTrigger"
+                                                Grid.Column="0"
+                                                Classes="status-bar-diagnostic-trigger"
+                                                ToolTip.Tip="{DynamicResource StatusBar_DiagnosticHint}"
+                                                AutomationProperties.Name="{DynamicResource StatusBar_DiagnosticHint}">
+                                            <TextBlock x:Name="GalleryStatusBarError"
+                                                       Classes="status-bar-text"
+                                                       Classes.warning="{Binding IsStatusBarWarning}"
+                                                       Classes.error="{Binding IsStatusBarError}"
+                                                       Text="{Binding StatusBarDiagnosticText}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <Button.Flyout>
+                                                <Flyout Placement="TopEdgeAlignedLeft" VerticalOffset="-4">
+                                                    <views:DiagnosticDetailCardView x:Name="GalleryDiagnosticCard"
+                                                                                    DataContext="{Binding ActiveDiagnostic}"
+                                                                                    CopyRequested="OnGalleryDiagnosticCardCopyRequested" />
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                        <Button x:Name="GalleryCopyDiagnosticButton"
+                                                Grid.Column="1"
+                                                Classes="status-bar-icon-action"
+                                                Click="OnCopyGalleryDiagnosticClick"
+                                                ToolTip.Tip="{DynamicResource StatusBar_CopyDiagnostic}"
+                                                AutomationProperties.Name="{DynamicResource StatusBar_CopyDiagnostic}">
+                                            <Panel Width="12" Height="12">
+                                                <PathIcon Classes="lucide copy-icon" Width="12" Height="12" Data="{StaticResource Geometry.Copy}" />
+                                                <PathIcon Classes="lucide copied-icon" Width="12" Height="12" Data="{StaticResource Geometry.Check}" />
+                                            </Panel>
+                                        </Button>
+                                    </Grid>
                                     <ProgressBar Grid.Column="2" Width="88" Height="4"
                                                  Minimum="0"
                                                  Maximum="{Binding Session.ExportProgressMaximum}"
@@ -142,15 +181,67 @@
                                   ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
                                     <Ellipse Grid.Column="0" Classes="status-bar-dot"
-                                             IsVisible="{Binding HasDraft}"
                                              Classes.unsaved="{Binding HasUnsavedChanges}"
-                                             Classes.error="{Binding HasPreviewError}" />
+                                             Classes.warning="{Binding IsStatusBarWarning}"
+                                             Classes.error="{Binding IsStatusBarError}">
+                                        <Ellipse.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                                <Binding Path="HasDraft" />
+                                                <Binding Path="HasStatusBarDiagnostic" />
+                                            </MultiBinding>
+                                        </Ellipse.IsVisible>
+                                    </Ellipse>
                                     <TextBlock Grid.Column="1" x:Name="StudioStatusBarState" Classes="status-bar-text"
                                                Text="{Binding DraftStateText}"
                                                ToolTip.Tip="{Binding DraftStateHint}" />
-                                    <TextBlock Grid.Column="2" x:Name="StudioStatusBarError" Classes="status-bar-text error"
-                                               Text="{Binding PreviewError}"
-                                               IsVisible="{Binding HasPreviewError}"
+                                    <Grid Grid.Column="2"
+                                          ColumnDefinitions="*,Auto,Auto"
+                                          ColumnSpacing="4"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Center"
+                                          IsVisible="{Binding HasStatusBarDiagnostic}">
+                                        <Button x:Name="StudioStatusBarDiagnosticTrigger"
+                                                Grid.Column="0"
+                                                Classes="status-bar-diagnostic-trigger"
+                                                ToolTip.Tip="{DynamicResource StatusBar_DiagnosticHint}"
+                                                AutomationProperties.Name="{DynamicResource StatusBar_DiagnosticHint}">
+                                            <TextBlock x:Name="StudioStatusBarError"
+                                                       Classes="status-bar-text"
+                                                       Classes.warning="{Binding IsStatusBarWarning}"
+                                                       Classes.error="{Binding IsStatusBarError}"
+                                                       Text="{Binding StatusBarDiagnosticText}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <Button.Flyout>
+                                                <Flyout Placement="TopEdgeAlignedLeft" VerticalOffset="-4">
+                                                    <views:DiagnosticDetailCardView x:Name="StudioDiagnosticCard"
+                                                                                    DataContext="{Binding ActiveDiagnostic}"
+                                                                                    CopyRequested="OnStudioDiagnosticCardCopyRequested" />
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                        <Button x:Name="StudioLocateErrorButton"
+                                                Grid.Column="1"
+                                                Classes="status-bar-action"
+                                                Content="{DynamicResource Studio_LocateError}"
+                                                Command="{Binding LocateErrorCommand}"
+                                                IsVisible="{Binding CanLocateError}" />
+                                        <Button x:Name="StudioCopyDiagnosticButton"
+                                                Grid.Column="2"
+                                                Classes="status-bar-icon-action"
+                                                Click="OnCopyStudioDiagnosticClick"
+                                                ToolTip.Tip="{DynamicResource StatusBar_CopyDiagnostic}"
+                                                AutomationProperties.Name="{DynamicResource StatusBar_CopyDiagnostic}">
+                                            <Panel Width="12" Height="12">
+                                                <PathIcon Classes="lucide copy-icon" Width="12" Height="12" Data="{StaticResource Geometry.Copy}" />
+                                                <PathIcon Classes="lucide copied-icon" Width="12" Height="12" Data="{StaticResource Geometry.Check}" />
+                                            </Panel>
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Grid.Column="2"
+                                               x:Name="StudioStatusBarNotification"
+                                               Classes="status-bar-text muted"
+                                               Text="{Binding NotificationMessage}"
+                                               IsVisible="{Binding HasStatusBarNotification}"
                                                TextTrimming="CharacterEllipsis" />
                                 </Grid>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">

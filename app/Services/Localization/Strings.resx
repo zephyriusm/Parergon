@@ -1437,4 +1437,10 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_AnnotationDensityDetailedHint" xml:space="preserve"><value>Show full chained segment dimensions across the info bar</value></data>
   <data name="Studio_ResetSamplePhoto" xml:space="preserve"><value>Use default sample photo</value></data>
   <data name="Studio_SamplePhotoMenuHint" xml:space="preserve"><value>Switch or refresh preview sample photo</value></data>
+  <data name="StatusBar_CopyDiagnostic" xml:space="preserve"><value>Copy error details</value></data>
+  <data name="StatusBar_Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="StatusBar_DiagnosticHint" xml:space="preserve"><value>Click to view full diagnostic details</value></data>
+  <data name="Diagnostic_PathLabel" xml:space="preserve"><value>Target path</value></data>
+  <data name="Diagnostic_ContextLabel" xml:space="preserve"><value>Context</value></data>
+  <data name="Diagnostic_TechnicalLabel" xml:space="preserve"><value>Exception and stack trace</value></data>
 </root>

@@ -53,9 +53,22 @@ public sealed partial class StudioWorkspaceViewModel
             SelectedLibraryEntry =
                 LibraryBrowser.VisibleEntries.FirstOrDefault(entry => entry.TemplateId == selectedId) ??
                 LibraryBrowser.VisibleEntries.FirstOrDefault();
-            var failures = results.Where(result => !result.IsSuccess)
-                .Select(result => Path.GetFileName(result.Path) + ": " + result.Error?.Message).ToArray();
-            SetError(failures.Length == 0 ? "" : FailureText(string.Join(Environment.NewLine, failures)));
+            var failedResults = results.Where(result => !result.IsSuccess).ToArray();
+            if (failedResults.Length == 0)
+            {
+                SetError("");
+            }
+            else
+            {
+                var failures = failedResults
+                    .Select(result => Path.GetFileName(result.Path) + ": " + result.Error?.Message)
+                    .ToArray();
+                SetExecutionError(
+                    "Studio.Library",
+                    FailureText(string.Join(Environment.NewLine, failures)),
+                    exception: failedResults.FirstOrDefault(result => result.Error is not null)?.Error,
+                    details: failures);
+            }
             _initialized = true;
         }
         catch (OperationCanceledException) when (linked.IsCancellationRequested)
@@ -200,7 +213,10 @@ public sealed partial class StudioWorkspaceViewModel
 
         if (string.IsNullOrWhiteSpace(SaveName) || SaveName.Any(char.IsControl))
         {
-            SetError(Text("Studio_InvalidName", "Enter a nonempty template name without control characters."));
+            SetValidationError(
+                "Studio.Input",
+                Text("Studio_InvalidName", "Enter a nonempty template name without control characters."),
+                controlName: "StudioSaveNameInput");
             return;
         }
 
@@ -258,11 +274,14 @@ public sealed partial class StudioWorkspaceViewModel
         {
             _afterSaveCallback = null;
         }
-        catch (TemplateLibraryConflictException)
+        catch (TemplateLibraryConflictException conflict)
         {
             _afterSaveCallback = null;
-            SetError(Text("Studio_Conflict",
-                "This template changed in the library. Your draft is preserved. Save as a new entry or reopen the latest version."));
+            SetWarningError(
+                "Studio.Persistence",
+                Text("Studio_Conflict",
+                    "This template changed in the library. Your draft is preserved. Save as a new entry or reopen the latest version."),
+                conflict);
         }
         catch (Exception exception) when (IsUserOperationFailure(exception))
         {
@@ -360,21 +379,35 @@ public sealed partial class StudioWorkspaceViewModel
     private string FailureText(string message) => string.Format(_localization.Culture,
         Text("Studio_OperationFailed", "Operation failed: {0}"), message);
 
-    private void ReportFailure(Exception exception, bool reveal = true)
+    private void ReportFailure(Exception exception, bool reveal = true, string source = "Studio.Editing")
     {
         if (_disposed)
         {
             return;
         }
 
-        SetError(exception is StudioInputException input
-            ? Text(input.ResourceKey, input.Message)
-            : FailureText(exception.Message));
-        CaptureErrorLocation(exception, reveal);
         ValidationErrors.Clear();
+        if (exception is StudioInputException input)
+        {
+            var controlName = ResolveErrorControlName(input);
+            SetValidationError(
+                "Studio.Input",
+                Text(input.ResourceKey, input.Message),
+                controlName: controlName,
+                exception: input);
+            CaptureErrorLocation(exception, reveal);
+            return;
+        }
+
+        string[]? details = null;
         if (exception is JsonException json)
         {
-            ValidationErrors.Add((json.Path is { Length: > 0 } path ? path + ": " : "") + json.Message);
+            var detail = (json.Path is { Length: > 0 } path ? path + ": " : "") + json.Message;
+            ValidationErrors.Add(detail);
+            details = [detail];
         }
+
+        SetExecutionError(source, FailureText(exception.Message), exception: exception, details: details);
+        CaptureErrorLocation(exception, reveal);
     }
 }

@@ -273,7 +273,7 @@ public sealed class GalleryTemplateRenderService(
             }
             catch (Exception exception)
             {
-                failures.Add(new ExportFailure(input.SourcePath, exception.GetBaseException().Message));
+                failures.Add(new ExportFailure(input.SourcePath, exception.GetBaseException().Message, exception));
             }
 
             progress?.Report(new ExportProgress(succeeded + failures.Count, inputs.Count, succeeded, failures.Count,

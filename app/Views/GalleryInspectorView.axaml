@@ -27,8 +27,6 @@
             </Grid>
         </Border>
         <TextBlock Margin="6,0" Text="{DynamicResource Gallery_InspectorNoInstance}" IsVisible="{Binding !HasInstance}" Classes="panel-subtitle" TextWrapping="Wrap" />
-        <TextBlock Margin="6,0" Text="{Binding PreviewError}" IsVisible="{Binding HasPreviewError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
-        <TextBlock Margin="6,0" Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
         <ItemsControl x:Name="GalleryObjectCards" Margin="6,0" ItemsSource="{Binding ObjectCardGroups}" IsEnabled="{Binding Session.IsNotExporting}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:GalleryObjectCardGroupViewModel">

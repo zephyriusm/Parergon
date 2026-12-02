@@ -101,7 +101,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         var results =
             new System.Collections.Concurrent.ConcurrentDictionary<string, ImageProbe>(StringComparer
                 .OrdinalIgnoreCase);
-        var failures = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var failures = new System.Collections.Concurrent.ConcurrentQueue<(string Detail, Exception Exception)>();
         try
         {
             await Parallel.ForEachAsync(
@@ -115,7 +115,7 @@ public sealed partial class GalleryPhotoSessionViewModel
                     }
                     catch (Exception exception)
                     {
-                        failures.Enqueue($"{Path.GetFileName(path)}: {exception.Message}");
+                        failures.Enqueue(($"{Path.GetFileName(path)}: {exception.Message}", exception));
                     }
 
                     return ValueTask.CompletedTask;
@@ -191,20 +191,31 @@ public sealed partial class GalleryPhotoSessionViewModel
         }
         else
         {
+            var failureItems = failures.ToArray();
             SetStatus(
                 "Status_ImagesAddedWithFailures",
                 "Added {0} image(s); {1} could not be read.",
                 results.Count,
-                failures.Count);
+                failureItems.Length);
+            SetSessionDiagnostic(_diagnostics.ReportWarning(
+                "Gallery.Import",
+                StatusMessage,
+                details: failureItems.Select(item => item.Detail).ToArray(),
+                exception: failureItems[0].Exception));
         }
     }
 
-    public void ReportSourceImageLoadFailure(string message)
+    public void ReportSourceImageLoadFailure(string message, Exception? exception = null)
     {
         SetStatus(
             "Status_SourceImageLoadFailed",
             "Unable to load source image: {0}",
             message);
+        SetSessionDiagnostic(_diagnostics.ReportError(
+            "Gallery.PhotoLoad",
+            StatusMessage,
+            exception: exception,
+            contextSummary: SelectedImage?.SourcePath));
     }
 
     [RelayCommand(CanExecute = nameof(CanCancelExport))]
@@ -829,7 +840,7 @@ public sealed partial class GalleryPhotoSessionViewModel
             if (!_isDisposed && ReferenceEquals(SelectedImage, image))
             {
                 ImageData.SetUnavailable(image.DisplayName);
-                ReportSourceImageLoadFailure(exception.Message);
+                ReportSourceImageLoadFailure(exception.Message, exception);
             }
         }
     }
