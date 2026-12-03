@@ -121,10 +121,11 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
     }
 
     public bool IsCloseConfirmationOpen => _isCloseConfirmationOpen;
-    public bool IsModalOverlayOpen      => IsCloseConfirmationOpen || Gallery.IsExportDialogOpen;
+    public bool IsModalOverlayOpen      => IsCloseConfirmationOpen || Gallery.IsExportDialogOpen || Gallery.IsImportErrorDialogOpen;
 
     public bool CanSwitchWorkspace =>
-        !_disposed && !IsCloseConfirmationOpen && !Studio.IsModalOpen && !Gallery.IsExportDialogOpen;
+        !_disposed && !IsCloseConfirmationOpen && !Studio.IsModalOpen && !Gallery.IsExportDialogOpen
+        && !Gallery.IsImportErrorDialogOpen;
 
     public string CloseConfirmationMessage => Gallery.HasClosePendingInputs
         ? Studio.HasUnsavedChanges
@@ -272,6 +273,11 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         {
             SetActiveWorkspace(ApplicationWorkspace.Gallery);
             return false;
+        }
+
+        if (Gallery.IsImportErrorDialogOpen)
+        {
+            Gallery.Session.DismissImportErrorDialog();
         }
 
         if (Gallery.IsBusy || Gallery.IsFlushingEdits || Gallery.Session.IsExporting)
@@ -431,7 +437,8 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
 
     private void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(GalleryWorkspaceViewModel.IsExportDialogOpen))
+        if (e.PropertyName is nameof(GalleryWorkspaceViewModel.IsExportDialogOpen)
+            or nameof(GalleryWorkspaceViewModel.IsImportErrorDialogOpen))
         {
             OnPropertyChanged(nameof(IsModalOverlayOpen));
             RefreshNavigation();

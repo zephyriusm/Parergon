@@ -362,6 +362,79 @@
                     </Grid>
                 </Border>
             </Border>
+            <Border x:Name="GalleryImportErrorDialogOverlay" Background="#99000000">
+                <Border.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="Gallery.IsImportErrorDialogOpen" />
+                        <Binding Path="!IsCloseConfirmationOpen" />
+                        <Binding Path="!Gallery.IsExportDialogOpen" />
+                    </MultiBinding>
+                </Border.IsVisible>
+                <Border x:Name="GalleryImportErrorDialogCard"
+                        MinWidth="380"
+                        MaxWidth="460"
+                        Margin="24"
+                        Padding="24"
+                        CornerRadius="8"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource Brush.Background.Surface}"
+                        BorderBrush="{DynamicResource Brush.Border.Default}"
+                        BorderThickness="1">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <PathIcon Grid.Column="0"
+                                      Classes="lucide import-error-dialog-icon"
+                                      Classes.severe="{Binding Gallery.Session.IsImportErrorSevere}"
+                                      Width="20"
+                                      Height="20"
+                                      VerticalAlignment="Center"
+                                      Data="{StaticResource Geometry.Warning}" />
+                            <TextBlock Grid.Column="1"
+                                       x:Name="GalleryImportErrorDialogTitle"
+                                       Classes="inspector-group-title"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding Gallery.Session.ImportErrorDialogTitle}" />
+                        </Grid>
+                        <TextBlock x:Name="GalleryImportErrorDialogMessage"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Brush.Text.Secondary}"
+                                   Text="{Binding Gallery.Session.ImportErrorDialogMessage}" />
+                        <Border x:Name="GalleryImportErrorDialogListBorder"
+                                Classes="diagnostic-code-well"
+                                Padding="10,8"
+                                MaxHeight="180"
+                                IsVisible="{Binding Gallery.Session.HasImportErrorDialogItems}">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                          VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="GalleryImportErrorDialogItems"
+                                              ItemsSource="{Binding Gallery.Session.ImportErrorDialogItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="4" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock FontSize="12"
+                                                       Text="{Binding}"
+                                                       TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Spacing="8">
+                            <Button x:Name="GalleryImportErrorDismissButton"
+                                    Classes="primary"
+                                    Content="{DynamicResource Action_Ok}"
+                                    Command="{Binding Gallery.Session.DismissImportErrorDialogCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Border>
         </Grid>
     </Border>
 </Window>

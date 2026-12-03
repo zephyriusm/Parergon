@@ -130,6 +130,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     public OutputEditorViewModel? ActiveExportDialogEditor => IsExportDialogOpen ? Session.OutputEditor : null;
 
+    public bool IsImportErrorDialogOpen => Session.IsImportErrorDialogOpen;
+
     public string ExportDialogSummary => string.Format(_localization.Culture,
         Text("Output_DialogSelectionSummary", "{0} photo(s) selected for export"), Session.SelectedImageCount);
 
@@ -685,6 +687,11 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.SessionDiagnostic))
         {
             NotifyStatusBarDiagnosticChanged();
+        }
+
+        if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.IsImportErrorDialogOpen))
+        {
+            OnPropertyChanged(nameof(IsImportErrorDialogOpen));
         }
     }
 

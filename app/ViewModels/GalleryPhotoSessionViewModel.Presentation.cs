@@ -91,6 +91,12 @@ public sealed partial class GalleryPhotoSessionViewModel
         }
 
         ImageData.RefreshLocalization();
+        if (_importErrorDialog is not null)
+        {
+            OnPropertyChanged(nameof(ImportErrorDialogTitle));
+            OnPropertyChanged(nameof(ImportErrorDialogMessage));
+            OnPropertyChanged(nameof(ImportErrorDialogItems));
+        }
     }
 
     private void SetExportResult(

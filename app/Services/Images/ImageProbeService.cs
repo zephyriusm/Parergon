@@ -10,6 +10,8 @@ namespace Parergon.App.Services.Images;
 /// </summary>
 public sealed class ImageProbeService
 {
+    internal const string UnsupportedFormatMessage = "Only JPEG and PNG source images are supported.";
+
     public ImageProbe Probe(string imagePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(imagePath);
@@ -64,7 +66,7 @@ public sealed class ImageProbeService
             return ImageFileFormat.Png;
         }
 
-        throw new InvalidDataException("Only JPEG and PNG source images are supported.");
+        throw new InvalidDataException(UnsupportedFormatMessage);
     }
 
     private static int ReadJpegOrientation(Stream stream)

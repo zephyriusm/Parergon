@@ -36,6 +36,7 @@ public sealed partial class GalleryWorkspaceViewModel
     internal void CompleteClose()
     {
         IsExportDialogOpen = false;
+        Session.DismissImportErrorDialog();
         CancelAutoEdits();
         if (!_disposed)
         {

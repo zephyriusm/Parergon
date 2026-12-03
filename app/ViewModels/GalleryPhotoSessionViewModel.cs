@@ -21,6 +21,8 @@ namespace Parergon.App.ViewModels;
 /// <summary>Owns photos, metadata, viewport and output state, independently of template editing.</summary>
 public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDisposable
 {
+    private const int MaxImportErrorDialogItems = 8;
+
     private readonly ImageService                    _imageService;
     private readonly ImageDataFormatter              _imageDataFormatter;
     private readonly ImageProbeService               _imageProbeService;
@@ -62,6 +64,7 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     private int                       _exportProgressMaximum = 1;
     private string                    _exportProgressText    = string.Empty;
     private ExportResultPresentation? _exportResult;
+    private ImportErrorPresentation?  _importErrorDialog;
     private DiagnosticEntry?          _sessionDiagnostic;
     private string?                   _lastExportFolder;
     private string                    _statusResourceKey      = "Status_Ready";
@@ -379,6 +382,18 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
 
     public bool HasExportResult => _exportResult is not null;
 
+    public bool IsImportErrorDialogOpen => _importErrorDialog is not null;
+
+    public bool IsImportErrorSevere => _importErrorDialog is { ImportedCount: 0 };
+
+    public string ImportErrorDialogTitle => FormatImportErrorTitle();
+
+    public string ImportErrorDialogMessage => FormatImportErrorMessage();
+
+    public IReadOnlyList<string> ImportErrorDialogItems => FormatImportErrorItems();
+
+    public bool HasImportErrorDialogItems => _importErrorDialog is { Entries.Count: > 0 };
+
     public DiagnosticEntry? SessionDiagnostic => _sessionDiagnostic;
 
     public bool HasExportStatusCard => IsExporting || HasExportResult;
@@ -460,11 +475,168 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         SetPreviewBitmap(null);
         _export              = null;
         _canExport           = null;
+        _importErrorDialog   = null;
         PhotoChanged         = null;
         PhotoMetadataChanged = null;
         PreviewRequested     = null;
         _lifetime.Dispose();
     }
+
+    [RelayCommand]
+    public void DismissImportErrorDialog() => SetImportErrorDialog(null);
+
+    private void SetImportErrorDialog(ImportErrorPresentation? presentation)
+    {
+        if (Equals(_importErrorDialog, presentation))
+        {
+            return;
+        }
+
+        _importErrorDialog = presentation;
+        OnPropertyChanged(nameof(IsImportErrorDialogOpen));
+        OnPropertyChanged(nameof(IsImportErrorSevere));
+        OnPropertyChanged(nameof(ImportErrorDialogTitle));
+        OnPropertyChanged(nameof(ImportErrorDialogMessage));
+        OnPropertyChanged(nameof(ImportErrorDialogItems));
+        OnPropertyChanged(nameof(HasImportErrorDialogItems));
+    }
+
+    private string FormatImportErrorTitle()
+    {
+        if (_importErrorDialog is not { } error)
+        {
+            return string.Empty;
+        }
+
+        if (error.ImportedCount > 0)
+        {
+            return _localizationService.Get(
+                "Gallery_ImportErrorTitle_Partial",
+                "Some files could not be imported");
+        }
+
+        if (error.Entries.All(static entry =>
+                entry.Kind is ImportErrorEntryKind.UnsupportedExtension or ImportErrorEntryKind.InvalidImageSignature))
+        {
+            return _localizationService.Get(
+                "Gallery_ImportErrorTitle_Unsupported",
+                "Unsupported image format");
+        }
+
+        return _localizationService.Get(
+            "Gallery_ImportErrorTitle_Failed",
+            "Unable to import photos");
+    }
+
+    private string FormatImportErrorMessage()
+    {
+        if (_importErrorDialog is not { } error)
+        {
+            return string.Empty;
+        }
+
+        var allUnsupportedExtensions = error.Entries.Count > 0
+                                       && error.Entries.All(static entry =>
+                                           entry.Kind == ImportErrorEntryKind.UnsupportedExtension);
+        if (error.ImportedCount == 0)
+        {
+            if (error.DroppedFoldersOnly)
+            {
+                return _localizationService.Get(
+                    "Gallery_ImportErrorMessage_UnsupportedFolders",
+                    "No JPEG or PNG photos were found in the dropped folder(s). Parergon only supports JPEG and PNG formats.");
+            }
+
+            if (error.Entries.Count == 0)
+            {
+                return _localizationService.Get(
+                    "Gallery_ImportErrorMessage_NoSupportedDrop",
+                    "Only JPEG and PNG photos can be imported.");
+            }
+
+            if (allUnsupportedExtensions)
+            {
+                return _localizationService.Get(
+                    "Gallery_ImportErrorMessage_UnsupportedFiles",
+                    "Parergon only supports JPEG and PNG photos. The following file(s) could not be imported:");
+            }
+
+            return _localizationService.Get(
+                "Gallery_ImportErrorMessage_ReadFailed",
+                "Could not import the selected file(s). Parergon only supports valid JPEG and PNG photos:");
+        }
+
+        var format = allUnsupportedExtensions
+            ? _localizationService.Get(
+                "Gallery_ImportErrorMessage_PartialUnsupported",
+                "Imported {0} photo(s), but {1} file(s) were skipped because only JPEG and PNG formats are supported:")
+            : _localizationService.Get(
+                "Gallery_ImportErrorMessage_PartialFailed",
+                "Imported {0} photo(s), but {1} file(s) could not be imported (only valid JPEG and PNG photos are supported):");
+        return string.Format(_localizationService.Culture, format, error.ImportedCount, error.Entries.Count);
+    }
+
+    private IReadOnlyList<string> FormatImportErrorItems()
+    {
+        if (_importErrorDialog is not { Entries.Count: > 0 } error)
+        {
+            return [];
+        }
+
+        var showReason = error.Entries.Any(static entry => entry.Kind != ImportErrorEntryKind.UnsupportedExtension);
+        var visibleCount = Math.Min(MaxImportErrorDialogItems, error.Entries.Count);
+        var items = new List<string>(visibleCount + (error.Entries.Count > MaxImportErrorDialogItems ? 1 : 0));
+        for (var index = 0; index < visibleCount; index++)
+        {
+            var entry = error.Entries[index];
+            if (!showReason)
+            {
+                items.Add(entry.FileName);
+                continue;
+            }
+
+            var reason = entry.Kind switch
+            {
+                ImportErrorEntryKind.UnsupportedExtension => _localizationService.Get(
+                    "Gallery_ImportErrorReason_UnsupportedFormat",
+                    "Unsupported format"),
+                ImportErrorEntryKind.InvalidImageSignature => _localizationService.Get(
+                    "Gallery_ImportErrorReason_InvalidSignature",
+                    "File content is not a valid JPEG or PNG"),
+                _ => string.IsNullOrWhiteSpace(entry.Detail)
+                    ? _localizationService.Get("Gallery_ImportErrorTitle_Failed", "Unable to import photos")
+                    : entry.Detail,
+            };
+            items.Add($"{entry.FileName} — {reason}");
+        }
+
+        if (error.Entries.Count > MaxImportErrorDialogItems)
+        {
+            items.Add(string.Format(
+                _localizationService.Culture,
+                _localizationService.Get("Gallery_ImportErrorMoreFiles", "…and {0} more file(s)"),
+                error.Entries.Count - MaxImportErrorDialogItems));
+        }
+
+        return items;
+    }
+
+    private enum ImportErrorEntryKind
+    {
+        UnsupportedExtension,
+        InvalidImageSignature,
+        ReadFailure,
+    }
+
+    private sealed record ImportErrorEntry(
+        string FileName,
+        ImportErrorEntryKind Kind,
+        string? Detail = null);
+
+    private sealed record ImportErrorPresentation(
+        int ImportedCount,
+        bool DroppedFoldersOnly,
+        IReadOnlyList<ImportErrorEntry> Entries);
 
     private readonly record struct PreviewViewportInput(
         PreviewZoomMode Mode,

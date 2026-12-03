@@ -98,26 +98,53 @@ public partial class MainWindow : Window
 
     private void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(GalleryWorkspaceViewModel.IsExportDialogOpen))
+        if (e.PropertyName == nameof(GalleryWorkspaceViewModel.IsExportDialogOpen))
+        {
+            if (_workspace?.Gallery.IsExportDialogOpen == true)
+            {
+                _returnFocus ??= FocusManager?.GetFocusedElement();
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_workspace?.Gallery.IsExportDialogOpen == true)
+                    {
+                        var target = ExportDialogStartButton.IsEffectivelyEnabled
+                            ? ExportDialogStartButton
+                            : ExportDialogCancelButton;
+                        target.Focus();
+                    }
+                }, DispatcherPriority.Input);
+            }
+            else if (_workspace?.IsModalOverlayOpen != true)
+            {
+                var returnFocus = _returnFocus;
+                _returnFocus = null;
+                Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
+            }
+
+            return;
+        }
+
+        if (e.PropertyName != nameof(GalleryWorkspaceViewModel.IsImportErrorDialogOpen))
         {
             return;
         }
 
-        if (_workspace?.Gallery.IsExportDialogOpen == true)
+        if (_workspace?.Gallery.IsImportErrorDialogOpen == true
+            && _workspace.IsCloseConfirmationOpen == false
+            && _workspace.Gallery.IsExportDialogOpen == false)
         {
             _returnFocus ??= FocusManager?.GetFocusedElement();
             Dispatcher.UIThread.Post(() =>
             {
-                if (_workspace?.Gallery.IsExportDialogOpen == true)
+                if (_workspace?.Gallery.IsImportErrorDialogOpen == true
+                    && _workspace.IsCloseConfirmationOpen == false
+                    && _workspace.Gallery.IsExportDialogOpen == false)
                 {
-                    var target = ExportDialogStartButton.IsEffectivelyEnabled
-                        ? ExportDialogStartButton
-                        : ExportDialogCancelButton;
-                    target.Focus();
+                    GalleryImportErrorDismissButton.Focus();
                 }
             }, DispatcherPriority.Input);
         }
-        else
+        else if (_workspace?.IsModalOverlayOpen != true)
         {
             var returnFocus = _returnFocus;
             _returnFocus = null;
@@ -157,6 +184,11 @@ public partial class MainWindow : Window
             else if (_workspace?.Gallery.IsExportDialogOpen == true)
             {
                 _workspace.Gallery.CancelExportDialogCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (_workspace?.Gallery.IsImportErrorDialogOpen == true)
+            {
+                _workspace.Gallery.Session.DismissImportErrorDialogCommand.Execute(null);
                 e.Handled = true;
             }
         }

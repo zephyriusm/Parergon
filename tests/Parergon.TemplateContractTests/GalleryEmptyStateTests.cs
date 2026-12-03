@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
@@ -71,6 +73,225 @@ public sealed class GalleryEmptyStateTests
 
                 await session.ImportDroppedPathsAsync([fixture.Sample.FilePath]);
                 Assert.Single(session.Images);
+                Assert.False(session.IsImportErrorDialogOpen);
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        });
+
+    [Fact]
+    public Task Dropping_unsupported_files_opens_modal_error_dialog_and_supports_language_switch_and_dismiss() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("parergon-drop-err-");
+            try
+            {
+                var webp = System.IO.Path.Combine(directory.FullName, "photo.webp");
+                var heic = System.IO.Path.Combine(directory.FullName, "shot.heic");
+                File.WriteAllText(webp, "not-supported");
+                File.WriteAllText(heic, "not-supported");
+
+                using var fixture = new GalleryWorkspaceLayoutTests.Fixture("en-US", 1280, 800);
+                var       session = fixture.Workspace.Gallery.Session;
+                await session.ImportDroppedPathsAsync([webp, heic]);
+                Dispatcher.UIThread.RunJobs();
+                fixture.Arrange();
+
+                Assert.Empty(session.Images);
+                Assert.True(session.IsImportErrorDialogOpen);
+                Assert.True(session.IsImportErrorSevere);
+                Assert.True(fixture.Workspace.Gallery.IsImportErrorDialogOpen);
+                Assert.True(fixture.Workspace.IsModalOverlayOpen);
+                Assert.False(fixture.Workspace.CanSwitchWorkspace);
+
+                var overlay = fixture.Window.FindControl<Border>("GalleryImportErrorDialogOverlay")!;
+                var title   = fixture.Window.FindControl<TextBlock>("GalleryImportErrorDialogTitle")!;
+                var message = fixture.Window.FindControl<TextBlock>("GalleryImportErrorDialogMessage")!;
+                var dismiss = fixture.Window.FindControl<Button>("GalleryImportErrorDismissButton")!;
+                Assert.True(overlay.IsVisible);
+                Assert.Equal("Unsupported image format", title.Text);
+                Assert.Contains("JPEG and PNG", message.Text);
+                Assert.Equal(["photo.webp", "shot.heic"], session.ImportErrorDialogItems);
+
+                session.ChangeLanguageCommand.Execute("zh-CN");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("无法导入不支持的文件", title.Text);
+                Assert.Contains("JPEG 和 PNG", message.Text);
+
+                fixture.Window.RaiseEvent(new KeyEventArgs
+                {
+                    RoutedEvent = InputElement.KeyDownEvent,
+                    Key         = Key.Escape,
+                });
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(session.IsImportErrorDialogOpen);
+                Assert.False(fixture.Workspace.IsModalOverlayOpen);
+                Assert.False(overlay.IsVisible);
+
+                await session.ImportDroppedPathsAsync([webp]);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(session.IsImportErrorDialogOpen);
+                dismiss.Command!.Execute(dismiss.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(session.IsImportErrorDialogOpen);
+                Assert.False(overlay.IsVisible);
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        });
+
+    [Fact]
+    public Task Dropping_mixed_supported_and_unsupported_files_imports_valid_photos_and_opens_warning_dialog() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("parergon-drop-mixed-");
+            try
+            {
+                var webp = System.IO.Path.Combine(directory.FullName, "ignored.webp");
+                File.WriteAllText(webp, "not-supported");
+
+                using (var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800))
+                {
+                    var session = fixture.Workspace.Gallery.Session;
+                    await session.ImportDroppedPathsAsync([fixture.Sample.FilePath, webp]);
+
+                    Assert.Single(session.Images);
+                    Assert.True(session.IsImportErrorDialogOpen);
+                    Assert.False(session.IsImportErrorSevere);
+                    Assert.Equal("部分文件无法导入", session.ImportErrorDialogTitle);
+                    Assert.Contains("已导入 1 张照片", session.ImportErrorDialogMessage);
+                    Assert.Equal(["ignored.webp"], session.ImportErrorDialogItems);
+                    Assert.Contains("已跳过 1 个不支持的文件", session.StatusMessage);
+
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(session.IsImportErrorDialogOpen);
+                }
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        });
+
+    [Fact]
+    public Task Dropping_fake_jpeg_extension_with_invalid_content_opens_error_dialog() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("parergon-drop-fake-");
+            try
+            {
+                var fakeJpg = System.IO.Path.Combine(directory.FullName, "disguised.jpg");
+                File.WriteAllText(fakeJpg, "RIFFxxxxWEBPVP8 ");
+
+                using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
+                var       session = fixture.Workspace.Gallery.Session;
+                await session.ImportDroppedPathsAsync([fakeJpg]);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Empty(session.Images);
+                Assert.True(session.IsImportErrorDialogOpen);
+                Assert.True(session.IsImportErrorSevere);
+                Assert.Equal("无法导入不支持的文件", session.ImportErrorDialogTitle);
+                var item = Assert.Single(session.ImportErrorDialogItems);
+                Assert.Contains("disguised.jpg", item);
+                Assert.Contains("文件内容不是有效的 JPEG 或 PNG", item);
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        });
+
+    [Fact]
+    public Task Dropping_folders_handles_empty_unsupported_and_mixed_folders_properly() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("parergon-drop-folder-");
+            try
+            {
+                var emptyFolder       = Directory.CreateDirectory(System.IO.Path.Combine(directory.FullName, "empty"));
+                var unsupportedFolder = Directory.CreateDirectory(System.IO.Path.Combine(directory.FullName, "raws"));
+                File.WriteAllText(System.IO.Path.Combine(unsupportedFolder.FullName, "a.dng"), "");
+                File.WriteAllText(System.IO.Path.Combine(unsupportedFolder.FullName, "b.webp"), "");
+
+                using (var fixture = new GalleryWorkspaceLayoutTests.Fixture("en-US", 1280, 800))
+                {
+                    var session = fixture.Workspace.Gallery.Session;
+
+                    var mixedFolder = Directory.CreateDirectory(System.IO.Path.Combine(directory.FullName, "mixed"));
+                    File.Copy(
+                        fixture.Sample.FilePath,
+                        System.IO.Path.Combine(mixedFolder.FullName,
+                            System.IO.Path.GetFileName(fixture.Sample.FilePath)));
+                    File.WriteAllText(System.IO.Path.Combine(mixedFolder.FullName, "notes.txt"), "ignore me");
+
+                    await session.ImportDroppedPathsAsync([emptyFolder.FullName]);
+                    Assert.True(session.IsImportErrorDialogOpen);
+                    Assert.False(session.HasImportErrorDialogItems);
+                    Assert.Contains("dropped folder", session.ImportErrorDialogMessage);
+
+                    await session.ImportDroppedPathsAsync([unsupportedFolder.FullName]);
+                    Assert.True(session.IsImportErrorDialogOpen);
+                    Assert.True(session.HasImportErrorDialogItems);
+                    Assert.Equal(["a.dng", "b.webp"], session.ImportErrorDialogItems);
+
+                    await session.ImportDroppedPathsAsync([mixedFolder.FullName]);
+                    Assert.Single(session.Images);
+                    Assert.False(session.IsImportErrorDialogOpen);
+
+                    var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+                    while (!session.HasSourceImage && DateTime.UtcNow < deadline)
+                    {
+                        await Task.Delay(20, TestContext.Current.CancellationToken);
+                    }
+                }
+            }
+            finally
+            {
+                for (var attempt = 0; attempt < 10; attempt++)
+                {
+                    try
+                    {
+                        directory.Delete(recursive: true);
+                        break;
+                    }
+                    catch (IOException) when (attempt < 9)
+                    {
+                        await Task.Delay(50, TestContext.Current.CancellationToken);
+                    }
+                }
+            }
+        });
+
+    [Fact]
+    public Task Dropping_more_than_eight_unsupported_files_truncates_dialog_list_with_summary() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("parergon-drop-many-");
+            try
+            {
+                var files = Enumerable.Range(1, 10)
+                    .Select(index =>
+                    {
+                        var file = System.IO.Path.Combine(directory.FullName, $"file-{index:D2}.webp");
+                        File.WriteAllText(file, "");
+                        return file;
+                    })
+                    .ToArray();
+
+                using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
+                var       session = fixture.Workspace.Gallery.Session;
+                await session.ImportDroppedPathsAsync(files);
+
+                Assert.True(session.IsImportErrorDialogOpen);
+                Assert.Equal(9, session.ImportErrorDialogItems.Count);
+                Assert.Equal("file-01.webp", session.ImportErrorDialogItems[0]);
+                Assert.Equal("file-08.webp", session.ImportErrorDialogItems[7]);
+                Assert.Equal("……以及另外 2 个文件", session.ImportErrorDialogItems[8]);
             }
             finally
             {

@@ -24,9 +24,15 @@ public sealed partial class GalleryPhotoSessionViewModel
     public bool CanAcceptDroppedImages => !_isDisposed && !IsExporting;
 
     /// <summary>Photos among dropped paths: supported files, plus the supported files directly inside dropped folders.</summary>
-    internal static IReadOnlyList<string> ExpandImportablePaths(IEnumerable<string> paths)
+    internal static IReadOnlyList<string> ExpandImportablePaths(IEnumerable<string> paths) =>
+        InspectDroppedPaths(paths).ImportablePaths;
+
+    private static DroppedPathInspection InspectDroppedPaths(IEnumerable<string> paths)
     {
-        var result = new List<string>();
+        var importable        = new List<string>();
+        var unsupportedFiles  = new List<string>();
+        var folderUnsupported = new List<string>();
+        var droppedFolders    = 0;
         foreach (var path in paths)
         {
             if (string.IsNullOrWhiteSpace(path))
@@ -36,10 +42,23 @@ public sealed partial class GalleryPhotoSessionViewModel
 
             if (Directory.Exists(path))
             {
+                droppedFolders++;
                 try
                 {
-                    result.AddRange(Directory.EnumerateFiles(path).Where(IsImportableImagePath)
-                        .Order(StringComparer.OrdinalIgnoreCase));
+                    var folderFiles = Directory.EnumerateFiles(path)
+                        .Order(StringComparer.OrdinalIgnoreCase)
+                        .ToArray();
+                    foreach (var file in folderFiles)
+                    {
+                        if (IsImportableImagePath(file))
+                        {
+                            importable.Add(file);
+                        }
+                        else
+                        {
+                            folderUnsupported.Add(file);
+                        }
+                    }
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
@@ -48,11 +67,15 @@ public sealed partial class GalleryPhotoSessionViewModel
             }
             else if (IsImportableImagePath(path))
             {
-                result.Add(path);
+                importable.Add(path);
+            }
+            else
+            {
+                unsupportedFiles.Add(path);
             }
         }
 
-        return result;
+        return new DroppedPathInspection(importable, unsupportedFiles, folderUnsupported, droppedFolders);
     }
 
     internal static bool IsImportableImagePath(string path) =>
@@ -66,17 +89,35 @@ public sealed partial class GalleryPhotoSessionViewModel
             return;
         }
 
-        var importable = ExpandImportablePaths(paths);
-        if (importable.Count == 0)
+        DismissImportErrorDialog();
+        var inspection = InspectDroppedPaths(paths);
+        if (inspection.ImportablePaths.Count == 0)
         {
             SetStatus("Gallery_DropUnsupported", "Only JPEG and PNG photos can be imported.");
+            var unsupportedSource = inspection.UnsupportedFilePaths.Count > 0
+                ? inspection.UnsupportedFilePaths
+                : inspection.FolderUnsupportedFilePaths;
+            var entries = BuildUnsupportedEntries(unsupportedSource);
+            SetSessionDiagnostic(_diagnostics.ReportWarning(
+                "Gallery.Import",
+                StatusMessage,
+                details: entries.Count > 0 ? entries.Select(entry => entry.FileName).ToArray() : null));
+            SetImportErrorDialog(new ImportErrorPresentation(
+                ImportedCount: 0,
+                DroppedFoldersOnly: inspection.DroppedFolderCount > 0 && inspection.UnsupportedFilePaths.Count == 0,
+                Entries: entries));
             return;
         }
 
-        await AddImagesAsync(importable);
+        await AddImagesCoreAsync(inspection.ImportablePaths, inspection.UnsupportedFilePaths);
     }
 
-    public async Task AddImagesAsync(IEnumerable<string> imagePaths)
+    public Task AddImagesAsync(IEnumerable<string> imagePaths) =>
+        AddImagesCoreAsync(imagePaths, unsupportedDroppedPaths: []);
+
+    private async Task AddImagesCoreAsync(
+        IEnumerable<string> imagePaths,
+        IReadOnlyList<string> unsupportedDroppedPaths)
     {
         ArgumentNullException.ThrowIfNull(imagePaths);
         if (_isDisposed || IsExporting)
@@ -84,6 +125,7 @@ public sealed partial class GalleryPhotoSessionViewModel
             return;
         }
 
+        DismissImportErrorDialog();
         var paths = imagePaths
             .Where(static path => !string.IsNullOrWhiteSpace(path))
             .Select(Path.GetFullPath)
@@ -101,7 +143,8 @@ public sealed partial class GalleryPhotoSessionViewModel
         var results =
             new System.Collections.Concurrent.ConcurrentDictionary<string, ImageProbe>(StringComparer
                 .OrdinalIgnoreCase);
-        var failures = new System.Collections.Concurrent.ConcurrentQueue<(string Detail, Exception Exception)>();
+        var failures =
+            new System.Collections.Concurrent.ConcurrentQueue<(string FileName, string Detail, Exception Exception)>();
         try
         {
             await Parallel.ForEachAsync(
@@ -115,7 +158,9 @@ public sealed partial class GalleryPhotoSessionViewModel
                     }
                     catch (Exception exception)
                     {
-                        failures.Enqueue(($"{Path.GetFileName(path)}: {exception.Message}", exception));
+                        var fileName = Path.GetFileName(path);
+                        var displayName = string.IsNullOrEmpty(fileName) ? path : fileName;
+                        failures.Enqueue((displayName, $"{displayName}: {exception.Message}", exception));
                     }
 
                     return ValueTask.CompletedTask;
@@ -182,7 +227,8 @@ public sealed partial class GalleryPhotoSessionViewModel
 
         UpdateFilmstripViewport(_visibleFilmstripStart, _visibleFilmstripCount);
         RefreshImageSelectionState();
-        if (failures.IsEmpty)
+        var unsupportedEntries = BuildUnsupportedEntries(unsupportedDroppedPaths);
+        if (failures.IsEmpty && unsupportedEntries.Count == 0)
         {
             SetStatus(
                 "Status_ImagesAdded",
@@ -195,21 +241,74 @@ public sealed partial class GalleryPhotoSessionViewModel
                     $"Imported {results.Count} image(s) (SessionCount={Images.Count}).");
             }
         }
+        else if (failures.IsEmpty)
+        {
+            SetStatus(
+                "Status_ImagesAddedWithUnsupported",
+                "Added {0} image(s); skipped {1} unsupported file(s).",
+                results.Count,
+                unsupportedEntries.Count);
+            SetSessionDiagnostic(_diagnostics.ReportWarning(
+                "Gallery.Import",
+                StatusMessage,
+                details: unsupportedEntries.Select(entry => entry.FileName).ToArray()));
+            SetImportErrorDialog(new ImportErrorPresentation(
+                results.Count,
+                DroppedFoldersOnly: false,
+                unsupportedEntries));
+        }
         else
         {
             var failureItems = failures.ToArray();
+            var combinedEntries = failureItems
+                .Select(item => new ImportErrorEntry(
+                    item.FileName,
+                    item.Exception is InvalidDataException
+                    && item.Exception.Message == ImageProbeService.UnsupportedFormatMessage
+                        ? ImportErrorEntryKind.InvalidImageSignature
+                        : ImportErrorEntryKind.ReadFailure,
+                    item.Exception.Message))
+                .Concat(unsupportedEntries)
+                .ToArray();
+            var details = failureItems
+                .Select(item => item.Detail)
+                .Concat(unsupportedEntries.Select(entry => entry.FileName))
+                .ToArray();
             SetStatus(
                 "Status_ImagesAddedWithFailures",
                 "Added {0} image(s); {1} could not be read.",
                 results.Count,
-                failureItems.Length);
+                combinedEntries.Length);
             SetSessionDiagnostic(_diagnostics.ReportWarning(
                 "Gallery.Import",
                 StatusMessage,
-                details: failureItems.Select(item => item.Detail).ToArray(),
+                details: details,
                 exception: failureItems[0].Exception));
+            SetImportErrorDialog(new ImportErrorPresentation(
+                results.Count,
+                DroppedFoldersOnly: false,
+                combinedEntries));
         }
     }
+
+    private static IReadOnlyList<ImportErrorEntry> BuildUnsupportedEntries(IEnumerable<string> paths) =>
+        paths
+            .Where(static path => !string.IsNullOrWhiteSpace(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(static path =>
+            {
+                var fileName = Path.GetFileName(path);
+                return new ImportErrorEntry(
+                    string.IsNullOrEmpty(fileName) ? path : fileName,
+                    ImportErrorEntryKind.UnsupportedExtension);
+            })
+            .ToArray();
+
+    private readonly record struct DroppedPathInspection(
+        IReadOnlyList<string> ImportablePaths,
+        IReadOnlyList<string> UnsupportedFilePaths,
+        IReadOnlyList<string> FolderUnsupportedFilePaths,
+        int DroppedFolderCount);
 
     public void ReportSourceImageLoadFailure(string message, Exception? exception = null)
     {

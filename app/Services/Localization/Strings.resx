@@ -1450,4 +1450,18 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Settings_LogDirectorySummary" xml:space="preserve"><value>{0} · 5 MB max per file, keeps latest 10</value></data>
   <data name="Settings_OpenLogFolder" xml:space="preserve"><value>Open log folder</value></data>
   <data name="Window_DevModeBadgeTip" xml:space="preserve"><value>Developer mode enabled · Starts with DEBUG logging (click to open log settings)</value></data>
+  <data name="Action_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Status_ImagesAddedWithUnsupported" xml:space="preserve"><value>Added {0} image(s); skipped {1} unsupported file(s).</value></data>
+  <data name="Gallery_ImportErrorTitle_Unsupported" xml:space="preserve"><value>Unsupported image format</value></data>
+  <data name="Gallery_ImportErrorTitle_Partial" xml:space="preserve"><value>Some files could not be imported</value></data>
+  <data name="Gallery_ImportErrorTitle_Failed" xml:space="preserve"><value>Unable to import photos</value></data>
+  <data name="Gallery_ImportErrorMessage_UnsupportedFiles" xml:space="preserve"><value>Parergon only supports JPEG and PNG photos. The following file(s) could not be imported:</value></data>
+  <data name="Gallery_ImportErrorMessage_UnsupportedFolders" xml:space="preserve"><value>No JPEG or PNG photos were found in the dropped folder(s). Parergon only supports JPEG and PNG formats.</value></data>
+  <data name="Gallery_ImportErrorMessage_NoSupportedDrop" xml:space="preserve"><value>Only JPEG and PNG photos can be imported.</value></data>
+  <data name="Gallery_ImportErrorMessage_PartialUnsupported" xml:space="preserve"><value>Imported {0} photo(s), but {1} file(s) were skipped because only JPEG and PNG formats are supported:</value></data>
+  <data name="Gallery_ImportErrorMessage_ReadFailed" xml:space="preserve"><value>Could not import the selected file(s). Parergon only supports valid JPEG and PNG photos:</value></data>
+  <data name="Gallery_ImportErrorMessage_PartialFailed" xml:space="preserve"><value>Imported {0} photo(s), but {1} file(s) could not be imported (only valid JPEG and PNG photos are supported):</value></data>
+  <data name="Gallery_ImportErrorReason_UnsupportedFormat" xml:space="preserve"><value>Unsupported format</value></data>
+  <data name="Gallery_ImportErrorReason_InvalidSignature" xml:space="preserve"><value>File content is not a valid JPEG or PNG</value></data>
+  <data name="Gallery_ImportErrorMoreFiles" xml:space="preserve"><value>…and {0} more file(s)</value></data>
 </root>

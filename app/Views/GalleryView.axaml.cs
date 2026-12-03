@@ -54,7 +54,8 @@ public partial class GalleryView : UserControl
     /// <summary>Files dragged over the workspace show the drop overlay; anything else is refused.</summary>
     private void OnPhotoDragOver(object? sender, DragEventArgs e)
     {
-        var accepts = DataContext is GalleryWorkspaceViewModel { Session.CanAcceptDroppedImages: true }
+        var accepts = GalleryDropTarget.IsEffectivelyEnabled
+                      && DataContext is GalleryWorkspaceViewModel { Session.CanAcceptDroppedImages: true }
                       && e.DataTransfer.Contains(DataFormat.File);
         e.DragEffects                = accepts ? DragDropEffects.Copy : DragDropEffects.None;
         GalleryDropOverlay.IsVisible = accepts;
@@ -72,7 +73,8 @@ public partial class GalleryView : UserControl
     {
         GalleryDropOverlay.IsVisible = false;
         e.Handled                    = true;
-        if (DataContext is not GalleryWorkspaceViewModel { Session: { CanAcceptDroppedImages: true } session })
+        if (!GalleryDropTarget.IsEffectivelyEnabled
+            || DataContext is not GalleryWorkspaceViewModel { Session: { CanAcceptDroppedImages: true } session })
         {
             return;
         }

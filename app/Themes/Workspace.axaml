@@ -265,4 +265,10 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Selection.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Selection.Border}" />
     </Style>
+    <Style Selector="PathIcon.import-error-dialog-icon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+    </Style>
+    <Style Selector="PathIcon.import-error-dialog-icon.severe">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
 </Styles>

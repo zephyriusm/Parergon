@@ -1450,4 +1450,18 @@
   <data name="Settings_LogDirectorySummary" xml:space="preserve"><value>{0} · 单文件 5 MB，保留最近 10 份</value></data>
   <data name="Settings_OpenLogFolder" xml:space="preserve"><value>打开日志目录</value></data>
   <data name="Window_DevModeBadgeTip" xml:space="preserve"><value>开发者模式已启用 · 默认开启 DEBUG 日志（点击打开日志设置）</value></data>
+  <data name="Action_Ok" xml:space="preserve"><value>确定</value></data>
+  <data name="Status_ImagesAddedWithUnsupported" xml:space="preserve"><value>已添加 {0} 个图像；已跳过 {1} 个不支持的文件。</value></data>
+  <data name="Gallery_ImportErrorTitle_Unsupported" xml:space="preserve"><value>无法导入不支持的文件</value></data>
+  <data name="Gallery_ImportErrorTitle_Partial" xml:space="preserve"><value>部分文件无法导入</value></data>
+  <data name="Gallery_ImportErrorTitle_Failed" xml:space="preserve"><value>无法导入照片</value></data>
+  <data name="Gallery_ImportErrorMessage_UnsupportedFiles" xml:space="preserve"><value>Parergon 仅支持导入 JPEG 和 PNG 格式的照片。以下文件无法导入：</value></data>
+  <data name="Gallery_ImportErrorMessage_UnsupportedFolders" xml:space="preserve"><value>拖入的文件夹中未找到可导入的 JPEG 或 PNG 照片。Parergon 仅支持 JPEG 和 PNG 格式。</value></data>
+  <data name="Gallery_ImportErrorMessage_NoSupportedDrop" xml:space="preserve"><value>只能导入 JPEG 和 PNG 照片。</value></data>
+  <data name="Gallery_ImportErrorMessage_PartialUnsupported" xml:space="preserve"><value>已导入 {0} 张照片，但以下 {1} 个文件不是 JPEG 或 PNG 格式，已跳过：</value></data>
+  <data name="Gallery_ImportErrorMessage_ReadFailed" xml:space="preserve"><value>未能导入所选文件。Parergon 仅支持有效的 JPEG 和 PNG 照片：</value></data>
+  <data name="Gallery_ImportErrorMessage_PartialFailed" xml:space="preserve"><value>已导入 {0} 张照片，另有 {1} 个文件无法导入（仅支持有效的 JPEG 和 PNG 照片）：</value></data>
+  <data name="Gallery_ImportErrorReason_UnsupportedFormat" xml:space="preserve"><value>不支持的格式</value></data>
+  <data name="Gallery_ImportErrorReason_InvalidSignature" xml:space="preserve"><value>文件内容不是有效的 JPEG 或 PNG</value></data>
+  <data name="Gallery_ImportErrorMoreFiles" xml:space="preserve"><value>……以及另外 {0} 个文件</value></data>
 </root>
