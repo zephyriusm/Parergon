@@ -28,6 +28,8 @@ class ReleaseTests(unittest.TestCase):
             "Parergon-1.2.3-win-x64-setup.exe",
             "Parergon-1.2.3-osx-arm64.dmg",
             "Parergon-1.2.3-osx-x64.dmg",
+            "Parergon-1.2.3-linux-x64.deb",
+            "Parergon-1.2.3-linux-arm64.deb",
         ]
         for name in self.names:
             path = self.directory / name
@@ -48,7 +50,8 @@ class ReleaseTests(unittest.TestCase):
 
     def test_prepare_resolves_the_tag_commit_and_emits_the_version(self):
         workflows = {"workflowPresets": [{"name": name} for name in (
-            "package-win-x64", "package-osx-arm64", "package-osx-x64"
+            "package-win-x64", "package-osx-arm64", "package-osx-x64",
+            "package-linux-x64", "package-linux-arm64",
         )]}
         responses = [self.result(COMMIT), self.result("project(Parergon VERSION 1.2.3 LANGUAGES C CXX)"),
                      self.result(json.dumps(workflows)), self.result("release script")]
@@ -60,7 +63,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertTrue(all(call.args[0] == "git" for call in command.call_args_list))
 
     def test_complete_platform_assets_are_accepted(self):
-        self.assertEqual(6, len(release.validate_assets(self.directory, "1.2.3")))
+        self.assertEqual(10, len(release.validate_assets(self.directory, "1.2.3")))
 
     def test_missing_platform_is_rejected(self):
         partial = self.directory / "windows-only"

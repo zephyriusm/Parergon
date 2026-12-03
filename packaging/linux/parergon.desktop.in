@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Parergon
+Comment=Photo watermark and frame studio
+Exec=/usr/bin/parergon %F
+Icon=parergon
+Terminal=false
+Categories=Graphics;Photography;
+StartupWMClass=Parergon

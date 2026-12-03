@@ -1,0 +1,12 @@
+Package: parergon
+Version: @CMAKE_PROJECT_VERSION@
+Section: graphics
+Priority: optional
+Architecture: @_parergon_linux_deb_arch@
+Maintainer: zephyriusm <https://github.com/zephyriusm/Parergon>
+Homepage: https://github.com/zephyriusm/Parergon
+Depends: perl, libc6, libstdc++6, libgcc-s1, libfontconfig1, libx11-6, libice6, libsm6
+Recommends: fonts-noto-cjk
+Description: Photo watermark and frame studio
+ Parergon is a desktop photo watermark and frame layout studio
+ powered by a native C++ rendering engine and Avalonia UI.

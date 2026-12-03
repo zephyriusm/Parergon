@@ -15,6 +15,16 @@ class ReleaseError(ValueError):
     pass
 
 
+# 统一声明受支持的发布平台、CMake 打包预设和安装包命名模板。
+RELEASE_PLATFORMS: tuple[tuple[str, str, str], ...] = (
+    ("win-x64", "package-win-x64", "Parergon-{version}-{rid}-setup.exe"),
+    ("osx-arm64", "package-osx-arm64", "Parergon-{version}-{rid}.dmg"),
+    ("osx-x64", "package-osx-x64", "Parergon-{version}-{rid}.dmg"),
+    ("linux-x64", "package-linux-x64", "Parergon-{version}-{rid}.deb"),
+    ("linux-arm64", "package-linux-arm64", "Parergon-{version}-{rid}.deb"),
+)
+
+
 def tag_version(tag: str) -> str:
     if not re.fullmatch(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", tag):
         raise ReleaseError("Use an existing version tag in the form vMAJOR.MINOR.PATCH.")
@@ -47,9 +57,9 @@ def prepare(tag: str, output: Path) -> None:
     version = validate_version(tag, cmake_source)
     presets = json.loads(command("git", "show", f"{commit}:CMakePresets.json").stdout)
     available = {preset["name"] for preset in presets.get("workflowPresets", [])}
-    required = {"package-win-x64", "package-osx-arm64", "package-osx-x64"}
+    required = {preset for _, preset, _ in RELEASE_PLATFORMS}
     if not required.issubset(available):
-        raise ReleaseError("The selected tag must include all three packaging workflows.")
+        raise ReleaseError("The selected tag must include all platform packaging workflows.")
     command("git", "show", f"{commit}:.github/scripts/release.py")
     with output.open("a", encoding="utf-8", newline="\n") as stream:
         stream.write(f"tag={tag}\ncommit={commit}\nversion={version}\n")
@@ -58,14 +68,8 @@ def prepare(tag: str, output: Path) -> None:
 
 def validate_assets(directory: Path, version: str) -> list[Path]:
     assets = []
-    for rid in ("win-x64", "osx-arm64", "osx-x64"):
-        if rid == "win-x64":
-            stem = f"Parergon-{version}-{rid}-setup"
-            extension = ".exe"
-        else:
-            stem = f"Parergon-{version}-{rid}"
-            extension = ".dmg"
-        installer = directory / f"{stem}{extension}"
+    for rid, _, pattern in RELEASE_PLATFORMS:
+        installer = directory / pattern.format(version=version, rid=rid)
         if not installer.is_file():
             raise ReleaseError(f"Missing {rid} installer for version {version}: {installer.name}.")
         checksum = installer.with_name(installer.name + ".sha256")
@@ -109,7 +113,7 @@ def create_draft(tag: str, commit: str, directory: Path, repository: str) -> str
         notes.write_text(
             f"{marker}\n"
             f"从版本标签 `{tag}`、提交 `{commit}` 自动构建。\n\n"
-            "附件包含 Windows x64、Apple Silicon Mac 和 Intel Mac 安装包及 SHA-256 校验文件。\n\n"
+            "附件包含 Windows x64、Apple Silicon Mac、Intel Mac 及 Linux x64/arm64（.deb）安装包和 SHA-256 校验文件。\n\n"
             "完整功能与安装流程需验收。\n\n"
             "验收后可在 GitHub 手动公开此草稿，并按实际状态选择是否标记为预发布版本。\n"
             "对应源码可从本 Release 的 Source code 附件获取。\n",

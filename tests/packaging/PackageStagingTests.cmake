@@ -245,6 +245,86 @@ function(check_macos_exiftool_stage)
 endfunction()
 check_macos_exiftool_stage()
 
+function(check_linux_deb_stage)
+    include("${PARERGON_TEST_SOURCE_DIR}/cmake/LinuxDebLayout.cmake")
+    file(READ "${config}" linux_config)
+    set(config "${test_root}/linux-package.cmake")
+    string(REPLACE "win-x64" "linux-x64" linux_config "${linux_config}")
+    string(REPLACE "publish.files" "linux-publish.files" linux_config "${linux_config}")
+    file(WRITE "${config}" "${linux_config}")
+
+    set(linux_files ${published_files} Parergon.runtimeconfig.json Parergon)
+    list(FILTER linux_files EXCLUDE REGEX "(Parergon\\.exe|tools/exiftool-13.59/win_x64/)")
+    set(exiftool_files
+        tools/exiftool-13.59/perl/exiftool.pl
+        tools/exiftool-13.59/perl/lib/Image/ExifTool.pm
+        tools/exiftool-13.59/perl/lib/File/RandomAccess.pm
+        tools/exiftool-13.59/perl/LICENSE)
+    list(APPEND linux_files ${exiftool_files})
+    string(REPLACE ";" "\n" linux_manifest "${linux_files}")
+    file(WRITE "${test_root}/linux-publish.files" "${linux_manifest}\n")
+
+    # Missing .so libraries must be rejected before staging completes.
+    run_stage("libwatermark_renderer\\.so")
+
+    foreach(path IN ITEMS libwatermark_renderer.so libwatermark_text_measurement.so)
+        file(WRITE "${input}/${path}" "Linux packaging fixture\n")
+    endforeach()
+
+    foreach(runtime IN ITEMS linux-x64 linux-arm64)
+        string(REPLACE "linux-x64" "${runtime}" runtime_config "${linux_config}")
+        file(WRITE "${config}" "${runtime_config}")
+        run_stage("")
+        file(READ "${work}/last-stage.txt" linux_stage)
+        foreach(path IN LISTS exiftool_files ITEMS Parergon libwatermark_renderer.so libwatermark_text_measurement.so)
+            if(NOT EXISTS "${linux_stage}/${path}")
+                message(FATAL_ERROR "Linux staged file is missing from ${runtime}: ${path}.")
+            endif()
+        endforeach()
+        if(EXISTS "${linux_stage}/tools/exiftool-13.59/win_x64"
+                OR EXISTS "${linux_stage}/libwatermark_renderer.dylib")
+            message(FATAL_ERROR "Foreign platform artifact entered the ${runtime} installer.")
+        endif()
+
+        if(runtime STREQUAL "linux-x64")
+            set(_parergon_linux_deb_arch "amd64")
+        else()
+            set(_parergon_linux_deb_arch "arm64")
+        endif()
+        set(CMAKE_PROJECT_VERSION "0.1.0")
+        set(control_path "${test_root}/control-${runtime}")
+        set(desktop_path "${test_root}/parergon-${runtime}.desktop")
+        configure_file("${PARERGON_TEST_SOURCE_DIR}/packaging/linux/control.in"
+            "${control_path}" @ONLY NEWLINE_STYLE LF)
+        configure_file("${PARERGON_TEST_SOURCE_DIR}/packaging/linux/parergon.desktop.in"
+            "${desktop_path}" @ONLY NEWLINE_STYLE LF)
+
+        set(deb_root "${test_root}/deb-root-${runtime}")
+        parergon_linux_stage_deb_root("${linux_stage}" "${deb_root}"
+            "${control_path}" "${desktop_path}" "${PARERGON_TEST_SOURCE_DIR}")
+        foreach(deb_path IN ITEMS
+                DEBIAN/control
+                opt/parergon/Parergon
+                opt/parergon/libwatermark_renderer.so
+                opt/parergon/tools/exiftool-13.59/perl/exiftool.pl
+                usr/share/applications/parergon.desktop
+                usr/share/icons/hicolor/512x512/apps/parergon.png
+                usr/share/icons/hicolor/scalable/apps/parergon.svg)
+            if(NOT EXISTS "${deb_root}/${deb_path}")
+                message(FATAL_ERROR "Linux Debian package layout is missing ${deb_path} for ${runtime}.")
+            endif()
+        endforeach()
+        if(CMAKE_HOST_UNIX AND NOT IS_SYMLINK "${deb_root}/usr/bin/parergon")
+            message(FATAL_ERROR "Linux Debian package layout is missing /usr/bin/parergon symlink.")
+        endif()
+    endforeach()
+
+    string(REPLACE "linux-x64" "freebsd-x64" unsupported_config "${linux_config}")
+    file(WRITE "${config}" "${unsupported_config}")
+    run_stage("Unsupported packaging runtime identifier")
+endfunction()
+check_linux_deb_stage()
+
 execute_process(COMMAND "${CMAKE_COMMAND}"
     "-DPARERGON_TEST_SOURCE_DIR=${PARERGON_TEST_SOURCE_DIR}"
     "-DPARERGON_TEST_BINARY_DIR=${test_root}"

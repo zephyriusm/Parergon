@@ -73,7 +73,7 @@ public sealed class LayeredPreviewPerformanceTests
             MeasurementBoundary = "v8 physical-plan preview with a captured source, not the retired UI scheduler",
             SourceWidth = source.PixelSize.Width, SourceHeight = source.PixelSize.Height, Results = results,
             AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
-            RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")) });
+            RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, NativeRendererFileName())) });
 #endif
     }
 
@@ -128,7 +128,7 @@ public sealed class LayeredPreviewPerformanceTests
                 Milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds, Completed = completed, Cancelled =
  cancelled,
                 AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
-                RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")) });
+                RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, NativeRendererFileName())) });
         } finally {
             foreach (var request in pending) {
                 request.Cancellation.Cancel();
@@ -226,11 +226,16 @@ public sealed class LayeredPreviewPerformanceTests
             ProxyLongEdge = Math.Max(source.PixelSize.Width, source.PixelSize.Height),
             SourceWidth = source.PixelSize.Width, SourceHeight = source.PixelSize.Height,
             AssemblyHash = Hash(Path.Combine(AppContext.BaseDirectory, "Parergon.dll")),
-            RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, "watermark_renderer.dll")),
+            RendererHash = Hash(Path.Combine(AppContext.BaseDirectory, NativeRendererFileName())),
             Results = results,
         });
 #endif
     }
+
+    private static string NativeRendererFileName() =>
+        OperatingSystem.IsWindows() ? "watermark_renderer.dll" :
+        OperatingSystem.IsMacOS()   ? "libwatermark_renderer.dylib" :
+                                      "libwatermark_renderer.so";
 
     private static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
 

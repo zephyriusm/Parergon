@@ -43,8 +43,25 @@ elseif(APPLE AND PARERGON_RUNTIME_IDENTIFIER MATCHES "^osx-(arm64|x64)$")
     configure_file("${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in"
         "${CMAKE_BINARY_DIR}/packaging/Info.plist" @ONLY)
     set(_parergon_package_script "PackageMacOS.cmake")
+elseif(UNIX AND NOT APPLE AND PARERGON_RUNTIME_IDENTIFIER MATCHES "^linux-(x64|arm64)$")
+    find_program(PARERGON_DPKG_DEB_EXECUTABLE NAMES dpkg-deb)
+    if(NOT PARERGON_DPKG_DEB_EXECUTABLE)
+        message(WARNING
+            "dpkg-deb was not found. Publishing is available, but parergon_package "
+            "requires dpkg-deb on PATH or -DPARERGON_DPKG_DEB_EXECUTABLE=<path>.")
+    endif()
+    if(PARERGON_RUNTIME_IDENTIFIER STREQUAL "linux-x64")
+        set(_parergon_linux_deb_arch "amd64")
+    else()
+        set(_parergon_linux_deb_arch "arm64")
+    endif()
+    configure_file("${CMAKE_SOURCE_DIR}/packaging/linux/control.in"
+        "${CMAKE_BINARY_DIR}/packaging/control" @ONLY NEWLINE_STYLE LF)
+    configure_file("${CMAKE_SOURCE_DIR}/packaging/linux/parergon.desktop.in"
+        "${CMAKE_BINARY_DIR}/packaging/parergon.desktop" @ONLY NEWLINE_STYLE LF)
+    set(_parergon_package_script "PackageLinux.cmake")
 else()
-    message(FATAL_ERROR "Installer targets support win-x64, osx-arm64 and osx-x64.")
+    message(FATAL_ERROR "Installer targets support win-x64, osx-arm64, osx-x64, linux-x64 and linux-arm64.")
 endif()
 
 set(_parergon_package_config "${CMAKE_BINARY_DIR}/packaging/$<CONFIG>.cmake")
@@ -59,6 +76,9 @@ set(PARERGON_PACKAGE_RUNTIME [==[${PARERGON_RUNTIME_IDENTIFIER}]==])
 set(PARERGON_PACKAGE_RUNTIME_LIBRARIES [==[${PARERGON_PACKAGE_RUNTIME_LIBRARIES}]==])
 set(PARERGON_PACKAGE_ISCC [==[${PARERGON_ISCC_EXECUTABLE}]==])
 set(PARERGON_PACKAGE_INFO_PLIST [==[${CMAKE_BINARY_DIR}/packaging/Info.plist]==])
+set(PARERGON_PACKAGE_DPKG_DEB [==[${PARERGON_DPKG_DEB_EXECUTABLE}]==])
+set(PARERGON_PACKAGE_LINUX_CONTROL [==[${CMAKE_BINARY_DIR}/packaging/control]==])
+set(PARERGON_PACKAGE_LINUX_DESKTOP [==[${CMAKE_BINARY_DIR}/packaging/parergon.desktop]==])
 ")
 
 add_custom_target(parergon_package

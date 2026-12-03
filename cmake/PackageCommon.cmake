@@ -67,6 +67,37 @@ function(parergon_validate_samples_inventory samples_dir result_files)
     set(${result_files} "${files}" PARENT_SCOPE)
 endfunction()
 
+function(parergon_package_runtime_spec runtime out_executable out_native_files out_exiftool_files)
+    if(runtime STREQUAL "win-x64")
+        set(executable Parergon.exe)
+        set(native_files watermark_renderer.dll watermark_text_measurement.dll)
+        set(exiftool_files
+            tools/exiftool-13.59/win_x64/exiftool.exe
+            tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
+    elseif(runtime MATCHES "^osx-(arm64|x64)$")
+        set(executable Parergon)
+        set(native_files libwatermark_renderer.dylib libwatermark_text_measurement.dylib)
+        set(exiftool_files
+            tools/exiftool-13.59/perl/exiftool.pl
+            tools/exiftool-13.59/perl/lib/Image/ExifTool.pm
+            tools/exiftool-13.59/perl/lib/File/RandomAccess.pm
+            tools/exiftool-13.59/perl/LICENSE)
+    elseif(runtime MATCHES "^linux-(x64|arm64)$")
+        set(executable Parergon)
+        set(native_files libwatermark_renderer.so libwatermark_text_measurement.so)
+        set(exiftool_files
+            tools/exiftool-13.59/perl/exiftool.pl
+            tools/exiftool-13.59/perl/lib/Image/ExifTool.pm
+            tools/exiftool-13.59/perl/lib/File/RandomAccess.pm
+            tools/exiftool-13.59/perl/LICENSE)
+    else()
+        message(FATAL_ERROR "Unsupported packaging runtime identifier: ${runtime}.")
+    endif()
+    set(${out_executable} "${executable}" PARENT_SCOPE)
+    set(${out_native_files} "${native_files}" PARENT_SCOPE)
+    set(${out_exiftool_files} "${exiftool_files}" PARENT_SCOPE)
+endfunction()
+
 function(parergon_package_stage output_variable)
     foreach(variable IN ITEMS SOURCE INPUT MANIFEST WORK_ROOT OUTPUT VERSION RUNTIME)
         if(NOT PARERGON_PACKAGE_${variable})
@@ -92,19 +123,8 @@ function(parergon_package_stage output_variable)
         list(APPEND required_files "${entry}")
         list(APPEND bundled_preview_files "${template_dir}/preview.png")
     endforeach()
-    if(PARERGON_PACKAGE_RUNTIME STREQUAL "win-x64")
-        set(native_files watermark_renderer.dll watermark_text_measurement.dll)
-        list(APPEND required_files Parergon.exe ${native_files}
-            tools/exiftool-13.59/win_x64/exiftool.exe
-            tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
-    else()
-        set(native_files libwatermark_renderer.dylib libwatermark_text_measurement.dylib)
-        list(APPEND required_files Parergon ${native_files}
-            tools/exiftool-13.59/perl/exiftool.pl
-            tools/exiftool-13.59/perl/lib/Image/ExifTool.pm
-            tools/exiftool-13.59/perl/lib/File/RandomAccess.pm
-            tools/exiftool-13.59/perl/LICENSE)
-    endif()
+    parergon_package_runtime_spec("${PARERGON_PACKAGE_RUNTIME}" executable_file native_files exiftool_files)
+    list(APPEND required_files "${executable_file}" ${native_files} ${exiftool_files})
     foreach(path IN LISTS required_files)
         if(NOT EXISTS "${PARERGON_PACKAGE_INPUT}/${path}")
             message(FATAL_ERROR "Published application is incomplete: ${path}. Build parergon_publish first.")

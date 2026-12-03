@@ -44,6 +44,11 @@
             }
         },
         {
+            "name": "package",
+            "displayName": "Parergon Host Platform Installer",
+            "inherits": "package-release"
+        },
+        {
             "name": "package-win-x64",
             "displayName": "Parergon Windows x64 installer",
             "inherits": "package-release",
@@ -85,6 +90,32 @@
                 "PARERGON_RUNTIME_IDENTIFIER": "osx-x64",
                 "CMAKE_OSX_ARCHITECTURES": "x86_64"
             }
+        },
+        {
+            "name": "package-linux-x64",
+            "displayName": "Parergon Linux x64 Debian package",
+            "inherits": "package-release",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Linux"
+            },
+            "cacheVariables": {
+                "PARERGON_RUNTIME_IDENTIFIER": "linux-x64"
+            }
+        },
+        {
+            "name": "package-linux-arm64",
+            "displayName": "Parergon Linux arm64 Debian package",
+            "inherits": "package-release",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Linux"
+            },
+            "cacheVariables": {
+                "PARERGON_RUNTIME_IDENTIFIER": "linux-arm64"
+            }
         }
     ],
     "buildPresets": [
@@ -113,6 +144,12 @@
             "targets": ["parergon_publish"]
         },
         {
+            "name": "package",
+            "configurePreset": "package",
+            "configuration": "Release",
+            "targets": ["parergon_package"]
+        },
+        {
             "name": "package-win-x64",
             "configurePreset": "package-win-x64",
             "configuration": "Release",
@@ -127,6 +164,18 @@
         {
             "name": "package-osx-x64",
             "configurePreset": "package-osx-x64",
+            "configuration": "Release",
+            "targets": ["parergon_package"]
+        },
+        {
+            "name": "package-linux-x64",
+            "configurePreset": "package-linux-x64",
+            "configuration": "Release",
+            "targets": ["parergon_package"]
+        },
+        {
+            "name": "package-linux-arm64",
+            "configurePreset": "package-linux-arm64",
             "configuration": "Release",
             "targets": ["parergon_package"]
         }
@@ -161,6 +210,13 @@
             ]
         },
         {
+            "name": "package",
+            "steps": [
+                {"type": "configure", "name": "package"},
+                {"type": "build", "name": "package"}
+            ]
+        },
+        {
             "name": "package-win-x64",
             "steps": [
                 {"type": "configure", "name": "package-win-x64"},
@@ -179,6 +235,20 @@
             "steps": [
                 {"type": "configure", "name": "package-osx-x64"},
                 {"type": "build", "name": "package-osx-x64"}
+            ]
+        },
+        {
+            "name": "package-linux-x64",
+            "steps": [
+                {"type": "configure", "name": "package-linux-x64"},
+                {"type": "build", "name": "package-linux-x64"}
+            ]
+        },
+        {
+            "name": "package-linux-arm64",
+            "steps": [
+                {"type": "configure", "name": "package-linux-arm64"},
+                {"type": "build", "name": "package-linux-arm64"}
             ]
         }
     ]

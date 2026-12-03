@@ -42,6 +42,10 @@ jobs:
             fail-fast: false
             matrix:
                 include:
+                    - runner: windows-2022
+                      rid: win-x64
+                      architecture: x64
+                      preset: package-win-x64
                     - runner: macos-15
                       rid: osx-arm64
                       architecture: arm64
@@ -50,6 +54,14 @@ jobs:
                       rid: osx-x64
                       architecture: x64
                       preset: package-osx-x64
+                    - runner: ubuntu-24.04
+                      rid: linux-x64
+                      architecture: x64
+                      preset: package-linux-x64
+                    - runner: ubuntu-24.04-arm
+                      rid: linux-arm64
+                      architecture: arm64
+                      preset: package-linux-arm64
         env:
             CMAKE_BUILD_PARALLEL_LEVEL: '2'
             MSBUILDDISABLENODEREUSE: '1'

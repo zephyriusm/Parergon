@@ -5,6 +5,7 @@
         <_ParergonExifToolRuntime Condition="'$(_ParergonExifToolRuntime)' == ''">$(DefaultAppHostRuntimeIdentifier)</_ParergonExifToolRuntime>
         <_ParergonExifToolRuntime Condition="'$(_ParergonExifToolRuntime)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">win-x64</_ParergonExifToolRuntime>
         <_ParergonExifToolRuntime Condition="'$(_ParergonExifToolRuntime)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx</_ParergonExifToolRuntime>
+        <_ParergonExifToolRuntime Condition="'$(_ParergonExifToolRuntime)' == '' And $([MSBuild]::IsOSPlatform('Linux'))">linux</_ParergonExifToolRuntime>
         <_ParergonExifToolSource>$(MSBuildThisFileDirectory)..\third_party\exiftool-13.59\win_x64\</_ParergonExifToolSource>
     </PropertyGroup>
 
@@ -16,7 +17,7 @@
     </ItemGroup>
 
     <!-- Reuse ExifTool's portable Perl sources without Windows Perl/XS modules. -->
-    <ItemGroup Condition="$([System.String]::Copy('$(_ParergonExifToolRuntime)').StartsWith('osx'))">
+    <ItemGroup Condition="$([System.String]::Copy('$(_ParergonExifToolRuntime)').StartsWith('osx')) Or $([System.String]::Copy('$(_ParergonExifToolRuntime)').StartsWith('linux'))">
         <None Include="$(_ParergonExifToolSource)exiftool_files\exiftool.pl;$(_ParergonExifToolSource)exiftool_files\LICENSE"
               Link="tools\exiftool-13.59\perl\%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
