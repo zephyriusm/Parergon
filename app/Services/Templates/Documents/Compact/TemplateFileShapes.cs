@@ -148,7 +148,7 @@ internal static class TemplateFileShapes
         .Add("alignSelf", E<CrossAlignment>()).Add("horizontalAlign", E<CrossAlignment>())
         .Add("verticalAlign", E<CrossAlignment>());
 
-    private static readonly Shape NodeRef = new LazyShape(() => Node);
+    private static readonly Shape NodeRef = new LazyShape(() => Node!);
 
     private static readonly ObjectShape Slot = new ObjectShape("a child")
         .Add("node", NodeRef, required: true, inline: true)

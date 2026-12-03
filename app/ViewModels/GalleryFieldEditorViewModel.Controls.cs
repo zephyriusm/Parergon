@@ -9,7 +9,6 @@ namespace Parergon.App.ViewModels;
 public sealed partial class GalleryFieldEditorViewModel
 {
     private string _validationError = "";
-    private bool   _hasAcceptedCommit;
     private string _effectiveStyleSummary  = "";
     private bool   _isCardSeparatorVisible = true;
 
@@ -49,7 +48,6 @@ public sealed partial class GalleryFieldEditorViewModel
 
     public void AcceptCommittedValue(GalleryOverrideValue value)
     {
-        _hasAcceptedCommit = true;
         _original          = value;
         _originalSignature = Signature(value);
         _textContent       = (value as GalleryValue<DesignTextContent>)?.Value;
