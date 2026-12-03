@@ -383,6 +383,7 @@ add_library(watermark_core STATIC
     src/source_curve_transform.cpp
     src/color_management.cpp
     src/decoded_image.cpp
+    src/diagnostics.cpp
     src/jpeg_decode_bridge.c
     src/jpeg_decoder.cpp
     src/jpeg_encode_bridge.c
@@ -480,6 +481,7 @@ add_dependencies(watermark_text_measurement watermark_third_party_dependencies)
 # PreviewFrame and PreviewProxy C ABI while sharing the existing render core.
 add_library(watermark_renderer SHARED
     src/preview_frame_api.cpp
+    src/renderer_diagnostics_api.cpp
     src/thumbnail_api.cpp
     src/logo_measurement_api.cpp
 )
@@ -528,6 +530,40 @@ if(BUILD_TESTING)
     add_test(
         NAME watermark_renderer_preview_frame_api_tests
         COMMAND watermark_renderer_preview_frame_api_tests
+    )
+
+    add_executable(watermark_renderer_diagnostics_api_tests
+        tests/diagnostics_api_tests.cpp
+    )
+    target_link_libraries(
+        watermark_renderer_diagnostics_api_tests
+        PRIVATE
+            watermark_core
+            watermark_renderer
+            watermark_text_measurement
+    )
+    target_compile_features(watermark_renderer_diagnostics_api_tests PRIVATE cxx_std_20)
+    if(MSVC)
+        target_compile_options(
+            watermark_renderer_diagnostics_api_tests
+            PRIVATE
+                /W4
+                /permissive-
+                /utf-8
+                /Zc:__cplusplus
+        )
+    else()
+        target_compile_options(
+            watermark_renderer_diagnostics_api_tests
+            PRIVATE
+                -Wall
+                -Wextra
+                -Wpedantic
+        )
+    endif()
+    add_test(
+        NAME watermark_renderer_diagnostics_api_tests
+        COMMAND watermark_renderer_diagnostics_api_tests
     )
 
     add_executable(watermark_renderer_thumbnail_api_tests

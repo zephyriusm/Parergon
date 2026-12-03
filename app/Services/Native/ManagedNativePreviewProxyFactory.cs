@@ -28,8 +28,11 @@ public static class ManagedNativePreviewProxyFactory
         {
             if (creationStatus != NativePreviewFrameStatus.Success)
             {
+                var nativeDetail = NativeDiagnosticsInterop.GetLastRendererError();
                 throw new InvalidOperationException(
-                    $"Native preview proxy creation failed with status '{creationStatus}'.");
+                    string.IsNullOrWhiteSpace(nativeDetail)
+                        ? $"Native preview proxy creation failed with status '{creationStatus}'."
+                        : $"Native preview proxy creation failed with status '{creationStatus}': {nativeDetail}");
             }
 
             if (!NativePreviewProxyValidator.TryValidate(raw, out var error))

@@ -15,9 +15,10 @@ namespace Parergon.App;
 
 public partial class App : Application
 {
-    private ServiceProvider?       _serviceProvider;
-    private IDiagnosticReporter?   _diagnostics;
-    private ApplicationLogService? _logService;
+    private ServiceProvider?        _serviceProvider;
+    private IDiagnosticReporter?    _diagnostics;
+    private ApplicationLogService?  _logService;
+    private NativeDiagnosticBridge? _nativeDiagnosticBridge;
 
     public override void Initialize()
     {
@@ -40,6 +41,8 @@ public partial class App : Application
 
             _logService = _serviceProvider.GetRequiredService<ApplicationLogService>();
             _logService.StartSession();
+            _nativeDiagnosticBridge = _serviceProvider.GetRequiredService<NativeDiagnosticBridge>();
+            _nativeDiagnosticBridge.Start();
             AttachGlobalExceptionHandlers();
 
             if (cliDevMode is { } explicitDevMode)
@@ -109,8 +112,9 @@ public partial class App : Application
     {
         _diagnostics?.ReportInfo("App.Lifecycle", $"Application exiting normally (ExitCode={e.ApplicationExitCode}).");
         DetachGlobalExceptionHandlers();
-        _logService      = null;
-        _diagnostics     = null;
+        _nativeDiagnosticBridge = null;
+        _logService             = null;
+        _diagnostics            = null;
         _serviceProvider?.Dispose();
         _serviceProvider = null;
     }

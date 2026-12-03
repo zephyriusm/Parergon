@@ -82,6 +82,8 @@ $env:PARERGON_PREVIEW_TIMINGS = '0'
 
 `TotalMilliseconds` 从切换处理入口计至位图提交完成，不等同于屏幕实际呈现时间。文字测量是布局/构图阶段的子项，不能将所有阶段直接相加；`font_hint.*` 属于异步字体提示。取消、过期、失败和未进入绘制的操作有各自结果，应先筛选 `Outcome=committed` 再比较正常切换耗时。基线、配对结果和 Native 累计 worker 计时语义见[性能测量](performance.md)。
 
+运行期应用日志默认写入平台 `LocalApplicationData` 下的 `Parergon/logs/parergon-YYYYMMDD.log`（单文件 `5 MB` 轮转、最多保留 `10` 份，用户目录前缀脱敏为 `%LOCALAPPDATA%` 与 `~`）。默认最低级别为 `Info`（过滤高频输入校验 `Trace` 与常规帧 `Debug`），可通过设置页“启用调试日志”实时切换当前会话级别，或通过命令行 `--dev-mode on|off`、`settings.json` 的 `global.developerMode`、关于页版本号 5 连击三端联动持久化开启开发者模式（顶栏设置按钮左侧显示 `DEV` 徽标，启动即默认启用 `Debug` 日志）。`watermark_renderer` 与 `watermark_text_measurement` 两个原生动态库不直接打开日志文件，而是通过固定生命周期的 C ABI 回调与原子最低级别阈值将原生错误、降级警告与 `Debug` 耗时统一汇入托管侧 `IDiagnosticReporter`（线程标记为 `N#xxxx`），并经线程局部缓冲向托管异常透传底层编解码与契约错误详情。
+
 ```sh
 cmake --workflow --preset debug
 cmake --workflow --preset release

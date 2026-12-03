@@ -3,6 +3,7 @@
 #include <cmath>
 #include <exception>
 
+#include "watermark_core/diagnostics.h"
 #include "watermark_core/info_bar_logo_renderer.h"
 
 extern "C" int32_t measure_logo_content_bounds_utf8(const char *resource_path_utf8,
@@ -12,6 +13,9 @@ extern "C" int32_t measure_logo_content_bounds_utf8(const char *resource_path_ut
                                                     double     *top,
                                                     double     *bottom) noexcept
 {
+    namespace diag = watermark::core::diag;
+    diag::clear_last_error();
+
     if (top != nullptr) {
         *top = 0.0;
     }
@@ -23,6 +27,7 @@ extern "C" int32_t measure_logo_content_bounds_utf8(const char *resource_path_ut
         || !std::isfinite(intrinsic_width) || intrinsic_width <= 0.0
         || !std::isfinite(intrinsic_height) || intrinsic_height <= 0.0 || top == nullptr
         || bottom == nullptr) {
+        diag::report_error("Native.Logo", "Invalid logo content bounds measurement arguments.");
         return 1;
     }
 
@@ -35,14 +40,17 @@ extern "C" int32_t measure_logo_content_bounds_utf8(const char *resource_path_ut
         const auto result =
             watermark::core::InfoBarLogoRenderer::measure_vertical_content_bounds(logo);
         if (!result.succeeded()) {
+            diag::report_error("Native.Logo", result.error().message);
             return 2;
         }
         *top    = result.value().top;
         *bottom = result.value().bottom;
         return 0;
-    } catch (const std::exception &) {
+    } catch (const std::exception &exception) {
+        diag::report_error("Native.Logo", exception.what());
         return 2;
     } catch (...) {
+        diag::report_error("Native.Logo", "Logo content bounds measurement failed.");
         return 2;
     }
 }

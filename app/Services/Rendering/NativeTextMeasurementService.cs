@@ -53,6 +53,10 @@ public sealed class NativeTextMeasurementService : ITextMeasurementService, IFon
                 status = (NativeTextMeasurementStatus)MeasureUtf8(
                     fontPath, fontFaceIndex, syntheticItalic ? 1 : 0, syntheticBold ? 1 : 0,
                     text, fontSizePx, out measurement);
+                if (status != NativeTextMeasurementStatus.Success)
+                {
+                    errorMessage = Native.NativeDiagnosticsInterop.GetLastTextError();
+                }
             }
             else
             {

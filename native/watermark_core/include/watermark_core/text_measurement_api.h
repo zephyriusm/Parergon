@@ -103,4 +103,21 @@ watermark_measure_text_fallback_v5_utf8(const char                             *
                                         std::uint64_t diagnostics_capacity,
                                         char         *error_message,
                                         std::uint64_t error_message_capacity) noexcept;
+
+/// Borrowed UTF-8 log sink callback; pointers remain valid only for the synchronous call.
+using WatermarkTextLogSinkCallback = void (*)(std::uint32_t level,
+                                              const char   *category_utf8,
+                                              std::uint32_t category_size,
+                                              const char   *message_utf8,
+                                              std::uint32_t message_size,
+                                              std::uint32_t native_thread_id);
+
+WATERMARK_TEXT_MEASUREMENT_EXPORT void
+watermark_set_text_log_sink(WatermarkTextLogSinkCallback callback) noexcept;
+
+WATERMARK_TEXT_MEASUREMENT_EXPORT void
+watermark_set_text_minimum_log_level(std::uint32_t minimum_level) noexcept;
+
+WATERMARK_TEXT_MEASUREMENT_EXPORT std::uint32_t
+watermark_get_last_text_error_utf8(char *buffer, std::uint32_t capacity) noexcept;
 }

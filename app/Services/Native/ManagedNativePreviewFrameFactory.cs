@@ -152,8 +152,11 @@ public static class ManagedNativePreviewFrameFactory
         {
             if (creationStatus != NativePreviewFrameStatus.Success)
             {
+                var nativeDetail = NativeDiagnosticsInterop.GetLastRendererError();
                 throw new InvalidOperationException(
-                    $"Native preview frame creation failed with status '{creationStatus}'.");
+                    string.IsNullOrWhiteSpace(nativeDetail)
+                        ? $"Native preview frame creation failed with status '{creationStatus}'."
+                        : $"Native preview frame creation failed with status '{creationStatus}': {nativeDetail}");
             }
 
             if (!NativePreviewFrameValidator.TryValidate(raw, out var error))

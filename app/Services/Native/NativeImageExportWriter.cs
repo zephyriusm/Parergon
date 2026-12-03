@@ -29,7 +29,8 @@ public sealed class NativeImageExportWriter
             var status = NativeExportFileInterop.ExportRenderedFile(in rawRequest);
             if (status != NativeExportFileStatus.Success)
             {
-                throw new NativeImageExportException(status, request.Output.Path);
+                var nativeDetail = NativeDiagnosticsInterop.GetLastRendererError();
+                throw new NativeImageExportException(status, request.Output.Path, nativeDetail);
             }
         }
         finally
@@ -41,11 +42,15 @@ public sealed class NativeImageExportWriter
 
 public sealed class NativeImageExportException : Exception
 {
-    public NativeImageExportException(NativeExportFileStatus status, string outputPath)
-        : base(CreateMessage(status, outputPath))
+    public NativeImageExportException(
+        NativeExportFileStatus status,
+        string outputPath,
+        string? nativeDetail = null)
+        : base(CreateMessage(status, outputPath, nativeDetail))
     {
-        Status     = status;
-        OutputPath = outputPath;
+        Status       = status;
+        OutputPath   = outputPath;
+        NativeDetail = string.IsNullOrWhiteSpace(nativeDetail) ? null : nativeDetail.Trim();
     }
 
     public string OutputPath
@@ -58,9 +63,17 @@ public sealed class NativeImageExportException : Exception
         get;
     }
 
-    private static string CreateMessage(NativeExportFileStatus status, string outputPath)
+    public string? NativeDetail
     {
-        return status switch
+        get;
+    }
+
+    private static string CreateMessage(
+        NativeExportFileStatus status,
+        string outputPath,
+        string? nativeDetail)
+    {
+        var baseMessage = status switch
         {
             NativeExportFileStatus.InvalidContract => "The native export request is invalid.",
             NativeExportFileStatus.InputFailed => "The source image could not be decoded.",
@@ -72,5 +85,16 @@ public sealed class NativeImageExportException : Exception
             NativeExportFileStatus.AllocationFailed => "There is not enough memory to export the image.",
             _ => $"Native export failed with status {status}.",
         };
+
+        if (string.IsNullOrWhiteSpace(nativeDetail)
+            || status == NativeExportFileStatus.OutputExists)
+        {
+            return baseMessage;
+        }
+
+        var trimmed = nativeDetail.Trim();
+        return baseMessage.Contains(trimmed, StringComparison.Ordinal)
+            ? baseMessage
+            : $"{baseMessage} ({trimmed})";
     }
 }

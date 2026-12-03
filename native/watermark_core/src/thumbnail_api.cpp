@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -20,10 +21,13 @@
 #include "preview_frame_owner.h"
 #include "preview_image_operations.h"
 #include "watermark_core/color_management.h"
+#include "watermark_core/diagnostics.h"
 #include "watermark_core/jpeg_decoder.h"
 #include "watermark_core/png_decoder.h"
 
 namespace {
+
+namespace diag = watermark::core::diag;
 
 using watermark::renderer::detail::pack_bgra8_premultiplied;
 using watermark::renderer::detail::PreviewFrameOwner;
@@ -439,6 +443,10 @@ try_extract_primary_jpeg_color_profile(const std::filesystem::path &path)
 
     const auto validated = watermark::core::RgbColorProfile::from_icc_bytes(profile_bytes);
     if (!validated.succeeded()) {
+        diag::report_warning(
+            "Native.Color",
+            "Primary JPEG ICC profile is invalid for thumbnail; falling back to sRGB: "
+                + validated.error().message);
         return std::nullopt;
     }
 
@@ -456,8 +464,12 @@ decode_source(const NativeThumbnailRequest &request, const std::filesystem::path
             embedded.has_value()) {
             auto decoded = decoder.decode_bytes(
                 std::as_bytes(std::span<const std::uint8_t>(*embedded)), decode_options);
-            if (decoded.succeeded()
-                && std::max(decoded.value().pixels().width(), decoded.value().pixels().height())
+            if (!decoded.succeeded()) {
+                diag::report_warning(
+                    "Native.Thumbnail",
+                    "Embedded EXIF thumbnail decode failed; falling back to primary JPEG: "
+                        + decoded.error().message);
+            } else if (std::max(decoded.value().pixels().width(), decoded.value().pixels().height())
                        >= request.target_long_edge) {
                 auto embedded_image = std::move(decoded).take_value();
                 if (!embedded_image.color_profile().has_value()) {
@@ -492,6 +504,7 @@ decode_source(const NativeThumbnailRequest &request, const std::filesystem::path
     const auto &source_pixels = image.pixels();
     const auto  format        = source_pixels.format();
     if (source_pixels.is_empty() || source_pixels.width() == 0U || source_pixels.height() == 0U) {
+        diag::report_error("Native.Thumbnail", "Thumbnail decoded image has empty pixel storage.");
         return false;
     }
 
@@ -499,8 +512,13 @@ decode_source(const NativeThumbnailRequest &request, const std::filesystem::path
     std::optional<watermark::core::PixelBuffer> converted_pixels;
     if (image.color_profile().has_value()) {
         const auto source_profile = watermark::core::resolve_image_color_profile(image);
+        if (!source_profile.succeeded()) {
+            diag::report_error("Native.Color", source_profile.error().message);
+            return false;
+        }
         const auto target_profile = watermark::core::RgbColorProfile::create_srgb();
-        if (!source_profile.succeeded() || !target_profile.succeeded()) {
+        if (!target_profile.succeeded()) {
+            diag::report_error("Native.Color", target_profile.error().message);
             return false;
         }
 
@@ -508,11 +526,14 @@ decode_source(const NativeThumbnailRequest &request, const std::filesystem::path
             const auto transform = watermark::core::ColorTransform::create(
                 source_profile.value(), target_profile.value(), format);
             if (!transform.succeeded()) {
+                diag::report_error("Native.Color", transform.error().message);
                 return false;
             }
 
             converted_pixels.emplace(source_pixels.width(), source_pixels.height(), format);
-            if (!transform.value().apply(source_pixels, *converted_pixels).succeeded()) {
+            const auto applied = transform.value().apply(source_pixels, *converted_pixels);
+            if (!applied.succeeded()) {
+                diag::report_error("Native.Color", applied.error().message);
                 return false;
             }
             srgb_pixels = &*converted_pixels;
@@ -524,6 +545,8 @@ decode_source(const NativeThumbnailRequest &request, const std::filesystem::path
     if (!try_multiply(srgb_pixels->width(), 4U, &row_stride)
         || !try_multiply(row_stride, srgb_pixels->height(), &data_size)
         || !fits_size_t(data_size)) {
+        diag::report_error("Native.Thumbnail",
+                           "Thumbnail output BGRA buffer size overflows native address limits.");
         return false;
     }
 
@@ -536,7 +559,9 @@ decode_source(const NativeThumbnailRequest &request, const std::filesystem::path
 extern "C" int32_t create_thumbnail_frame_from_file(const NativeThumbnailRequest *request,
                                                     NativePreviewFrame           *output) noexcept
 {
+    diag::clear_last_error();
     if (request == nullptr || output == nullptr) {
+        diag::report_error("Native.Thumbnail", "Thumbnail request or output pointer is null.");
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
     *output = {};
@@ -545,8 +570,13 @@ extern "C" int32_t create_thumbnail_frame_from_file(const NativeThumbnailRequest
         || !is_valid_color_configuration(request->color_configuration)
         || request->target_long_edge == 0U || request->source_path_utf8 == nullptr
         || request->source_path_size == 0U || !fits_size_t(request->source_path_size)) {
+        diag::report_error("Native.Thumbnail", "Thumbnail request violates the C ABI contract.");
         return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
     }
+
+    const auto debug_enabled = diag::is_enabled(diag::LogLevel::Debug);
+    const auto started =
+        debug_enabled ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 
     try {
         const auto path_utf8 =
@@ -554,6 +584,7 @@ extern "C" int32_t create_thumbnail_frame_from_file(const NativeThumbnailRequest
                           static_cast<std::size_t>(request->source_path_size));
         auto decoded = decode_source(*request, std::filesystem::path(path_utf8));
         if (!decoded.succeeded()) {
+            diag::report_error("Native.Thumbnail", decoded.error().message);
             return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
         }
 
@@ -566,6 +597,10 @@ extern "C" int32_t create_thumbnail_frame_from_file(const NativeThumbnailRequest
 
         std::vector<std::uint8_t> pixels;
         if (!convert_to_srgb_bgra_premultiplied(oriented, &pixels)) {
+            if (diag::last_error().empty()) {
+                diag::report_error("Native.Thumbnail",
+                                   "Failed to convert thumbnail pixels to premultiplied sRGB BGRA8.");
+            }
             return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
         }
 
@@ -574,6 +609,7 @@ extern "C" int32_t create_thumbnail_frame_from_file(const NativeThumbnailRequest
         std::uint64_t data_size  = 0;
         if (!try_multiply(width, 4U, &row_stride)
             || !try_multiply(row_stride, height, &data_size)) {
+            diag::report_error("Native.Thumbnail", "Thumbnail BGRA row stride overflows.");
             return PREVIEW_FRAME_STATUS_OVERFLOW;
         }
 
@@ -588,12 +624,25 @@ extern "C" int32_t create_thumbnail_frame_from_file(const NativeThumbnailRequest
             .frame_handle = owner.get(),
         };
         static_cast<void>(owner.release());
+        if (debug_enabled) {
+            const auto elapsed_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                                        std::chrono::steady_clock::now() - started)
+                                        .count();
+            diag::emit(diag::LogLevel::Debug,
+                       "Native.Thumbnail",
+                       "Thumbnail rendered: " + std::to_string(width) + "x" + std::to_string(height)
+                           + " (targetLongEdge=" + std::to_string(request->target_long_edge)
+                           + ", elapsed=" + std::to_string(elapsed_us) + "us).");
+        }
         return PREVIEW_FRAME_STATUS_SUCCESS;
     } catch (const std::bad_alloc &) {
+        diag::report_error("Native.Thumbnail", "Not enough memory to allocate thumbnail pixels.");
         return PREVIEW_FRAME_STATUS_ALLOCATION_FAILED;
-    } catch (const std::overflow_error &) {
+    } catch (const std::overflow_error &exception) {
+        diag::report_error("Native.Thumbnail", exception.what());
         return PREVIEW_FRAME_STATUS_OVERFLOW;
-    } catch (const std::exception &) {
+    } catch (const std::exception &exception) {
+        diag::report_error("Native.Thumbnail", exception.what());
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
 }

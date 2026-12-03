@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
             new AppDiagnosticReporter(provider.GetRequiredService<ApplicationConfigurationService>()));
         services.AddSingleton<ApplicationLogOptions>();
         services.AddSingleton<ApplicationLogService>();
+        services.AddSingleton<NativeDiagnosticBridge>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<TemplateDocumentSerializer>();
         services.AddSingleton(new TemplateLibraryStoreOptions

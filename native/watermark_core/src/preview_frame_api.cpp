@@ -33,6 +33,7 @@
 #include "preview_image_operations.h"
 #include "watermark_core/color_management.h"
 #include "watermark_core/decoded_image.h"
+#include "watermark_core/diagnostics.h"
 #include "watermark_core/jpeg_decoder.h"
 #include "watermark_core/jpeg_encoder.h"
 #include "watermark_core/layered_frame_renderer.h"
@@ -43,6 +44,17 @@
 #include "watermark_core/render_contract.h"
 
 namespace {
+
+namespace diag = watermark::core::diag;
+
+[[nodiscard]] std::string
+format_parse_error(const watermark::core::NativeRenderRequestParseError &error)
+{
+    if (error.path.empty()) {
+        return error.message.empty() ? "Invalid native render contract JSON." : error.message;
+    }
+    return error.path + ": " + error.message;
+}
 
 using watermark::renderer::detail::pack_bgra8_premultiplied;
 using watermark::renderer::detail::PreviewFrameOwner;
@@ -590,20 +602,27 @@ convert_to_srgb_bgra_premultiplied(const watermark::core::DecodedImage &rendered
         const auto icc_started =
             statistics != nullptr ? DiagnosticClock::now() : DiagnosticClock::time_point{};
         const auto source_profile = watermark::core::resolve_image_color_profile(rendered);
+        if (!source_profile.succeeded()) {
+            diag::report_error("Native.Color", source_profile.error().message);
+            return false;
+        }
         const auto target_profile = watermark::core::RgbColorProfile::create_srgb();
-        if (!source_profile.succeeded() || !target_profile.succeeded()) {
+        if (!target_profile.succeeded()) {
+            diag::report_error("Native.Color", target_profile.error().message);
             return false;
         }
 
         const auto transform = watermark::core::ColorTransform::create(
             source_profile.value(), target_profile.value(), format);
         if (!transform.succeeded()) {
+            diag::report_error("Native.Color", transform.error().message);
             return false;
         }
 
         converted_pixels.emplace(rendered_pixels.width(), rendered_pixels.height(), format);
         const auto conversion = transform.value().apply(rendered_pixels, *converted_pixels);
         if (!conversion.succeeded()) {
+            diag::report_error("Native.Color", conversion.error().message);
             return false;
         }
 
@@ -660,11 +679,17 @@ publish_decoded_frame(const watermark::core::DecodedImage &rendered_image,
     const auto height = rendered_image.pixels().height();
     if (width > std::numeric_limits<std::uint32_t>::max()
         || height > std::numeric_limits<std::uint32_t>::max()) {
+        diag::report_error("Native.Preview",
+                           "Rendered preview frame dimensions exceed uint32 limits.");
         return PREVIEW_FRAME_STATUS_OVERFLOW;
     }
 
     std::vector<std::uint8_t> output_pixels;
     if (!convert_to_srgb_bgra_premultiplied(rendered_image, &output_pixels, statistics)) {
+        if (diag::last_error().empty()) {
+            diag::report_error("Native.Preview",
+                               "Failed to convert rendered preview pixels to premultiplied sRGB BGRA8.");
+        }
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
 
@@ -683,6 +708,7 @@ publish_decoded_frame(const watermark::core::DecodedImage &rendered_image,
         .frame_handle = owner.get(),
     };
     if (validate(frame) != PREVIEW_FRAME_STATUS_SUCCESS) {
+        diag::report_error("Native.Preview", "Published preview frame failed ABI self-validation.");
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
 
@@ -701,8 +727,12 @@ render_decoded_source(const watermark::core::DecodedImage          &source,
 {
     const watermark::core::RasterFrameRenderer renderer;
     const auto                                 rendered = renderer.render(source, composition);
-    return rendered.succeeded() ? publish_decoded_frame(rendered.value(), output)
-                                : PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
+    if (!rendered.succeeded()) {
+        diag::report_error("Native.Render", rendered.error().message);
+        return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
+    }
+
+    return publish_decoded_frame(rendered.value(), output);
 }
 
 enum class ExclusiveWriteResult {
@@ -723,11 +753,15 @@ enum class ExclusiveWriteResult {
 }
 
 [[nodiscard]] ExclusiveWriteResult write_new_binary_file(const std::filesystem::path  &path,
-                                                         const std::vector<std::byte> &data)
+                                                         const std::vector<std::byte> &data,
+                                                         std::string                  *failure_detail)
 {
     std::error_code error;
     const auto      parent = path.parent_path();
     if (parent.empty() || !std::filesystem::is_directory(parent, error) || error) {
+        if (failure_detail != nullptr) {
+            *failure_detail = "Output directory does not exist or is inaccessible.";
+        }
         return ExclusiveWriteResult::Failed;
     }
 
@@ -735,13 +769,20 @@ enum class ExclusiveWriteResult {
     const auto handle = CreateFileW(
         path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
-        return GetLastError() == ERROR_FILE_EXISTS || GetLastError() == ERROR_ALREADY_EXISTS
-                   ? ExclusiveWriteResult::Exists
-                   : ExclusiveWriteResult::Failed;
+        const auto win_error = GetLastError();
+        if (win_error == ERROR_FILE_EXISTS || win_error == ERROR_ALREADY_EXISTS) {
+            return ExclusiveWriteResult::Exists;
+        }
+        if (failure_detail != nullptr) {
+            *failure_detail =
+                "CreateFileW failed with Win32 error code " + std::to_string(win_error) + ".";
+        }
+        return ExclusiveWriteResult::Failed;
     }
 
-    bool        succeeded = true;
-    std::size_t offset    = 0;
+    bool        succeeded  = true;
+    DWORD       write_err  = 0;
+    std::size_t offset     = 0;
     while (offset < data.size()) {
         const auto remaining  = data.size() - offset;
         const auto chunk_size = static_cast<DWORD>(std::min<std::size_t>(remaining, MAXDWORD));
@@ -753,6 +794,7 @@ enum class ExclusiveWriteResult {
                       nullptr)
                 == 0
             || written != chunk_size) {
+            write_err = GetLastError();
             succeeded = false;
             break;
         }
@@ -760,25 +802,41 @@ enum class ExclusiveWriteResult {
     }
 
     if (CloseHandle(handle) == 0) {
+        if (write_err == 0) {
+            write_err = GetLastError();
+        }
         succeeded = false;
     }
     if (!succeeded) {
         DeleteFileW(path.c_str());
+        if (failure_detail != nullptr) {
+            *failure_detail =
+                "WriteFile failed with Win32 error code " + std::to_string(write_err) + ".";
+        }
         return ExclusiveWriteResult::Failed;
     }
 #else
     const auto descriptor = open(path.c_str(), O_CREAT | O_EXCL | O_WRONLY, 0666);
     if (descriptor < 0) {
-        return errno == EEXIST ? ExclusiveWriteResult::Exists : ExclusiveWriteResult::Failed;
+        const auto open_err = errno;
+        if (open_err == EEXIST) {
+            return ExclusiveWriteResult::Exists;
+        }
+        if (failure_detail != nullptr) {
+            *failure_detail = "open() failed with errno " + std::to_string(open_err) + ".";
+        }
+        return ExclusiveWriteResult::Failed;
     }
 
     bool        succeeded = true;
+    int         io_err    = 0;
     std::size_t offset    = 0;
     while (offset < data.size()) {
         const auto written = write(descriptor,
                                    reinterpret_cast<const std::uint8_t *>(data.data()) + offset,
                                    data.size() - offset);
         if (written <= 0) {
+            io_err    = errno;
             succeeded = false;
             break;
         }
@@ -786,10 +844,16 @@ enum class ExclusiveWriteResult {
     }
 
     if (close(descriptor) != 0) {
+        if (io_err == 0) {
+            io_err = errno;
+        }
         succeeded = false;
     }
     if (!succeeded) {
         unlink(path.c_str());
+        if (failure_detail != nullptr) {
+            *failure_detail = "write() failed with errno " + std::to_string(io_err) + ".";
+        }
         return ExclusiveWriteResult::Failed;
     }
 #endif
@@ -801,31 +865,42 @@ enum class ExclusiveWriteResult {
 write_encoded_output(const watermark::core::EncodedImage      &encoded,
                      const watermark::core::NativeOutputImage &output)
 {
-    switch (write_new_binary_file(path_from_utf8(output.path), encoded.data)) {
+    std::string failure_detail;
+    switch (write_new_binary_file(path_from_utf8(output.path), encoded.data, &failure_detail)) {
         case ExclusiveWriteResult::Success:
             return NATIVE_EXPORT_FILE_STATUS_SUCCESS;
         case ExclusiveWriteResult::Exists:
+            diag::report_warning(
+                "Native.Export", "Output file already exists: " + output.path, true);
             return NATIVE_EXPORT_FILE_STATUS_OUTPUT_EXISTS;
         case ExclusiveWriteResult::Failed:
         default:
+            diag::report_error(
+                "Native.Export",
+                failure_detail.empty() ? ("Failed to write output file: " + output.path)
+                                       : (failure_detail + " (" + output.path + ")"));
             return NATIVE_EXPORT_FILE_STATUS_OUTPUT_WRITE_FAILED;
     }
 }
 
 [[nodiscard]] NativeExportFileStatus
 encode_and_write_output(const watermark::core::DecodedImage      &rendered,
-                        const watermark::core::NativeOutputImage &output)
+                        const watermark::core::NativeOutputImage &output,
+                        std::size_t                              *encoded_byte_count = nullptr)
 {
     using watermark::core::NativeImageFormat;
 
     switch (output.format) {
         case NativeImageFormat::Jpeg: {
             if (!output.jpeg_quality.has_value()) {
+                diag::report_error("Native.Contract",
+                                   "JPEG export requires an explicit jpegQuality value.");
                 return NATIVE_EXPORT_FILE_STATUS_INVALID_CONTRACT;
             }
 
             const auto prepared = watermark::core::prepare_for_jpeg(rendered);
             if (!prepared.succeeded()) {
+                diag::report_error("Native.Encode", prepared.error().message);
                 return NATIVE_EXPORT_FILE_STATUS_ENCODE_FAILED;
             }
 
@@ -833,11 +908,19 @@ encode_and_write_output(const watermark::core::DecodedImage      &rendered,
             const auto                         encoded =
                 encoder.encode(prepared.value(),
                                watermark::core::JpegEncodeOptions{.quality = *output.jpeg_quality});
-            return encoded.succeeded() ? write_encoded_output(encoded.value(), output)
-                                       : NATIVE_EXPORT_FILE_STATUS_ENCODE_FAILED;
+            if (!encoded.succeeded()) {
+                diag::report_error("Native.Encode", encoded.error().message);
+                return NATIVE_EXPORT_FILE_STATUS_ENCODE_FAILED;
+            }
+            if (encoded_byte_count != nullptr) {
+                *encoded_byte_count = encoded.value().data.size();
+            }
+            return write_encoded_output(encoded.value(), output);
         }
         case NativeImageFormat::Png: {
             if (output.jpeg_quality.has_value()) {
+                diag::report_error("Native.Contract",
+                                   "PNG export must not specify a jpegQuality value.");
                 return NATIVE_EXPORT_FILE_STATUS_INVALID_CONTRACT;
             }
 
@@ -850,10 +933,17 @@ encode_and_write_output(const watermark::core::DecodedImage      &rendered,
                                    .dither_16bit_to_8bit = true,
                                    .filter_strategy = watermark::core::PngFilterStrategy::Average,
                                });
-            return encoded.succeeded() ? write_encoded_output(encoded.value(), output)
-                                       : NATIVE_EXPORT_FILE_STATUS_ENCODE_FAILED;
+            if (!encoded.succeeded()) {
+                diag::report_error("Native.Encode", encoded.error().message);
+                return NATIVE_EXPORT_FILE_STATUS_ENCODE_FAILED;
+            }
+            if (encoded_byte_count != nullptr) {
+                *encoded_byte_count = encoded.value().data.size();
+            }
+            return write_encoded_output(encoded.value(), output);
         }
         default:
+            diag::report_error("Native.Contract", "Unsupported export output image format.");
             return NATIVE_EXPORT_FILE_STATUS_INVALID_CONTRACT;
     }
 }
@@ -865,7 +955,9 @@ extern "C" int32_t create_test_frame(uint32_t            width,
                                      uint32_t            row_padding_bytes,
                                      NativePreviewFrame *output) noexcept
 {
+    diag::clear_last_error();
     if (output == nullptr || width == 0 || height == 0) {
+        diag::report_error("Native.Preview", "Test frame arguments are invalid.");
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
 
@@ -878,6 +970,7 @@ extern "C" int32_t create_test_frame(uint32_t            width,
         || !try_add(tight_row_stride, row_padding_bytes, &row_stride)
         || !try_multiply(row_stride, height, &data_size) || !fits_size_t(row_stride)
         || !fits_size_t(data_size)) {
+        diag::report_error("Native.Preview", "Test frame dimensions overflow native buffer size.");
         return PREVIEW_FRAME_STATUS_OVERFLOW;
     }
 
@@ -896,6 +989,7 @@ extern "C" int32_t create_test_frame(uint32_t            width,
             .frame_handle = owner.get(),
         };
         if (validate(frame) != PREVIEW_FRAME_STATUS_SUCCESS) {
+            diag::report_error("Native.Preview", "Test frame failed ABI self-validation.");
             return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
         }
 
@@ -903,8 +997,13 @@ extern "C" int32_t create_test_frame(uint32_t            width,
         static_cast<void>(owner.release());
         return PREVIEW_FRAME_STATUS_SUCCESS;
     } catch (const std::bad_alloc &) {
+        diag::report_error("Native.Preview", "Not enough memory to allocate test frame.");
         return PREVIEW_FRAME_STATUS_ALLOCATION_FAILED;
+    } catch (const std::exception &exception) {
+        diag::report_error("Native.Preview", exception.what());
+        return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     } catch (...) {
+        diag::report_error("Native.Preview", "Unexpected error while creating test frame.");
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
 }
@@ -912,7 +1011,9 @@ extern "C" int32_t create_test_frame(uint32_t            width,
 extern "C" int32_t create_preview_frame(const NativePreviewRenderRequest *request,
                                         NativePreviewFrame               *output) noexcept
 {
+    diag::clear_last_error();
     if (request == nullptr || output == nullptr) {
+        diag::report_error("Native.Preview", "Preview render request or output pointer is null.");
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
 
@@ -920,6 +1021,8 @@ extern "C" int32_t create_preview_frame(const NativePreviewRenderRequest *reques
 
     PreparedPixelInput input{};
     if (validate_render_request(*request, &input) != PREVIEW_FRAME_STATUS_SUCCESS) {
+        diag::report_error("Native.Contract",
+                           "Prepared-pixel preview request violates the C ABI contract.");
         return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
     }
 
@@ -932,18 +1035,26 @@ extern "C" int32_t create_preview_frame(const NativePreviewRenderRequest *reques
                 .height = static_cast<std::int32_t>(request->height),
             });
         if (!composition.succeeded()) {
+            diag::report_error("Native.Contract", format_parse_error(composition.error));
             return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
         }
 
         const auto source = copy_prepared_source(*request, input);
         return render_decoded_source(source, *composition.composition, output);
     } catch (const std::bad_alloc &) {
+        diag::report_error("Native.Preview", "Not enough memory to render preview frame.");
         return PREVIEW_FRAME_STATUS_ALLOCATION_FAILED;
-    } catch (const std::overflow_error &) {
+    } catch (const std::overflow_error &exception) {
+        diag::report_error("Native.Preview", exception.what());
         return PREVIEW_FRAME_STATUS_OVERFLOW;
-    } catch (const std::invalid_argument &) {
+    } catch (const std::invalid_argument &exception) {
+        diag::report_error("Native.Contract", exception.what());
         return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
+    } catch (const std::exception &exception) {
+        diag::report_error("Native.Preview", exception.what());
+        return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     } catch (...) {
+        diag::report_error("Native.Preview", "Unexpected native error during preview rendering.");
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
 }
@@ -956,7 +1067,10 @@ extern "C" uint32_t get_native_render_contract_version(void) noexcept
 extern "C" int32_t create_preview_frame_from_file(const NativePreviewFileRenderRequest *request,
                                                   NativePreviewFrame *output) noexcept
 {
+    diag::clear_last_error();
     if (request == nullptr || output == nullptr) {
+        diag::report_error("Native.Preview",
+                           "File preview render request or output pointer is null.");
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
 
@@ -964,6 +1078,8 @@ extern "C" int32_t create_preview_frame_from_file(const NativePreviewFileRenderR
 
     PreviewFileInput input{};
     if (validate_file_render_request(*request, &input) != PREVIEW_FRAME_STATUS_SUCCESS) {
+        diag::report_error("Native.Contract",
+                           "File preview render request violates the C ABI contract.");
         return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
     }
 
@@ -971,6 +1087,7 @@ extern "C" int32_t create_preview_frame_from_file(const NativePreviewFileRenderR
         const auto decoded = decode_source_file(
             input.source_image_format, input.source_path_size, request->source_path_utf8);
         if (!decoded.succeeded()) {
+            diag::report_error("Native.Decode", decoded.error().message);
             return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
         }
 
@@ -979,6 +1096,8 @@ extern "C" int32_t create_preview_frame_from_file(const NativePreviewFileRenderR
                 > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())
             || source.pixels().height()
                    > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
+            diag::report_error("Native.Preview",
+                               "Decoded source image dimensions exceed int32 contract limits.");
             return PREVIEW_FRAME_STATUS_OVERFLOW;
         }
 
@@ -990,17 +1109,26 @@ extern "C" int32_t create_preview_frame_from_file(const NativePreviewFileRenderR
                 .height = static_cast<std::int32_t>(source.pixels().height()),
             });
         if (!composition.succeeded()) {
+            diag::report_error("Native.Contract", format_parse_error(composition.error));
             return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
         }
 
         return render_decoded_source(source, *composition.composition, output);
     } catch (const std::bad_alloc &) {
+        diag::report_error("Native.Preview", "Not enough memory to render preview frame from file.");
         return PREVIEW_FRAME_STATUS_ALLOCATION_FAILED;
-    } catch (const std::overflow_error &) {
+    } catch (const std::overflow_error &exception) {
+        diag::report_error("Native.Preview", exception.what());
         return PREVIEW_FRAME_STATUS_OVERFLOW;
-    } catch (const std::invalid_argument &) {
+    } catch (const std::invalid_argument &exception) {
+        diag::report_error("Native.Contract", exception.what());
         return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
+    } catch (const std::exception &exception) {
+        diag::report_error("Native.Preview", exception.what());
+        return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     } catch (...) {
+        diag::report_error("Native.Preview",
+                           "Unexpected native error during file preview rendering.");
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
 }
@@ -1008,7 +1136,9 @@ extern "C" int32_t create_preview_frame_from_file(const NativePreviewFileRenderR
 extern "C" int32_t create_preview_proxy(const NativePreviewProxyRequest *request,
                                         NativePreviewProxy              *output) noexcept
 {
+    diag::clear_last_error();
     if (request == nullptr || output == nullptr) {
+        diag::report_error("Native.Proxy", "Preview proxy request or output pointer is null.");
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
 
@@ -1016,8 +1146,12 @@ extern "C" int32_t create_preview_proxy(const NativePreviewProxyRequest *request
 
     PreviewProxyInput input{};
     if (validate_proxy_request(*request, &input) != PREVIEW_FRAME_STATUS_SUCCESS) {
+        diag::report_error("Native.Contract", "Preview proxy request violates the C ABI contract.");
         return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
     }
+
+    const auto debug_enabled = diag::is_enabled(diag::LogLevel::Debug);
+    const auto started       = debug_enabled ? DiagnosticClock::now() : DiagnosticClock::time_point{};
 
     try {
         auto decoded = decode_source_file(input.source_image_format,
@@ -1025,6 +1159,7 @@ extern "C" int32_t create_preview_proxy(const NativePreviewProxyRequest *request
                                           request->source_path_utf8,
                                           input.target_long_edge);
         if (!decoded.succeeded()) {
+            diag::report_error("Native.Decode", decoded.error().message);
             return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
         }
 
@@ -1034,6 +1169,8 @@ extern "C" int32_t create_preview_proxy(const NativePreviewProxyRequest *request
         if (proxy_pixels.width() == 0 || proxy_pixels.height() == 0
             || proxy_pixels.width() > std::numeric_limits<std::uint32_t>::max()
             || proxy_pixels.height() > std::numeric_limits<std::uint32_t>::max()) {
+            diag::report_error("Native.Proxy",
+                               "Prepared preview proxy dimensions are empty or overflow uint32.");
             return PREVIEW_FRAME_STATUS_OVERFLOW;
         }
 
@@ -1050,14 +1187,29 @@ extern "C" int32_t create_preview_proxy(const NativePreviewProxyRequest *request
             .proxy_handle        = owner.get(),
         };
         static_cast<void>(owner.release());
+        if (debug_enabled) {
+            diag::emit(diag::LogLevel::Debug,
+                       "Native.Proxy",
+                       "Preview proxy created: " + std::to_string(proxy_width) + "x"
+                           + std::to_string(proxy_height)
+                           + " (targetLongEdge=" + std::to_string(input.target_long_edge)
+                           + ", elapsed=" + std::to_string(elapsed_microseconds(started)) + "us).");
+        }
         return PREVIEW_FRAME_STATUS_SUCCESS;
     } catch (const std::bad_alloc &) {
+        diag::report_error("Native.Proxy", "Not enough memory to create preview proxy.");
         return PREVIEW_FRAME_STATUS_ALLOCATION_FAILED;
-    } catch (const std::overflow_error &) {
+    } catch (const std::overflow_error &exception) {
+        diag::report_error("Native.Proxy", exception.what());
         return PREVIEW_FRAME_STATUS_OVERFLOW;
-    } catch (const std::invalid_argument &) {
+    } catch (const std::invalid_argument &exception) {
+        diag::report_error("Native.Contract", exception.what());
         return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
+    } catch (const std::exception &exception) {
+        diag::report_error("Native.Proxy", exception.what());
+        return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     } catch (...) {
+        diag::report_error("Native.Proxy", "Unexpected native error while creating preview proxy.");
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
 }
@@ -1071,6 +1223,8 @@ create_proxy_frame(const NativePreviewProxyRenderRequest *request,
                    NativePreviewPhotoCompositeStatistics *photo_statistics = nullptr) noexcept
 {
     if (request == nullptr || output == nullptr) {
+        diag::report_error("Native.Preview",
+                           "Proxy preview render request or output pointer is null.");
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
 
@@ -1078,8 +1232,14 @@ create_proxy_frame(const NativePreviewProxyRenderRequest *request,
 
     PreviewProxyRenderInput input{};
     if (validate_proxy_render_request(*request, &input) != PREVIEW_FRAME_STATUS_SUCCESS) {
+        diag::report_error("Native.Contract",
+                           "Proxy preview render request violates the C ABI contract.");
         return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
     }
+
+    const auto debug_enabled = diag::is_enabled(diag::LogLevel::Debug);
+    const auto debug_started =
+        debug_enabled ? DiagnosticClock::now() : DiagnosticClock::time_point{};
 
     try {
         const auto &source = input.proxy_owner->source();
@@ -1087,6 +1247,8 @@ create_proxy_frame(const NativePreviewProxyRenderRequest *request,
                 > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())
             || source.pixels().height()
                    > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
+            diag::report_error("Native.Preview",
+                               "Preview proxy source dimensions exceed int32 contract limits.");
             return PREVIEW_FRAME_STATUS_OVERFLOW;
         }
 
@@ -1103,11 +1265,20 @@ create_proxy_frame(const NativePreviewProxyRenderRequest *request,
             diagnostics->composition_parse_microseconds = elapsed_microseconds(parse_started);
         }
         if (!composition.succeeded()) {
+            diag::report_error("Native.Contract", format_parse_error(composition.error));
             return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
         }
 
         if (statistics == nullptr && diagnostics == nullptr) {
-            return render_decoded_source(source, *composition.composition, output);
+            const auto status = render_decoded_source(source, *composition.composition, output);
+            if (status == PREVIEW_FRAME_STATUS_SUCCESS && debug_enabled) {
+                diag::emit(diag::LogLevel::Debug,
+                           "Native.Preview",
+                           "Proxy frame rendered: " + std::to_string(output->width) + "x"
+                               + std::to_string(output->height) + " (layered=0, elapsed="
+                               + std::to_string(elapsed_microseconds(debug_started)) + "us).");
+            }
+            return status;
         }
         watermark::core::LayeredFrameStatistics  measured;
         watermark::core::RasterFrameRenderTiming timing;
@@ -1128,6 +1299,7 @@ create_proxy_frame(const NativePreviewProxyRenderRequest *request,
             }
         }
         if (!rendered.succeeded()) {
+            diag::report_error("Native.Render", rendered.error().message);
             return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
         }
         const auto layers = NativePreviewLayerStatistics{
@@ -1143,14 +1315,31 @@ create_proxy_frame(const NativePreviewProxyRenderRequest *request,
         if (diagnostics != nullptr) {
             diagnostics->layers = layers;
         }
-        return publish_decoded_frame(rendered.value(), output, diagnostics);
+        const auto publish_status = publish_decoded_frame(rendered.value(), output, diagnostics);
+        if (publish_status == PREVIEW_FRAME_STATUS_SUCCESS && debug_enabled) {
+            diag::emit(diag::LogLevel::Debug,
+                       "Native.Preview",
+                       "Proxy frame rendered: " + std::to_string(output->width) + "x"
+                           + std::to_string(output->height) + " (baseReused="
+                           + std::to_string(layers.base_reused) + ", elapsed="
+                           + std::to_string(elapsed_microseconds(debug_started)) + "us).");
+        }
+        return publish_status;
     } catch (const std::bad_alloc &) {
+        diag::report_error("Native.Preview", "Not enough memory to render preview proxy frame.");
         return PREVIEW_FRAME_STATUS_ALLOCATION_FAILED;
-    } catch (const std::overflow_error &) {
+    } catch (const std::overflow_error &exception) {
+        diag::report_error("Native.Preview", exception.what());
         return PREVIEW_FRAME_STATUS_OVERFLOW;
-    } catch (const std::invalid_argument &) {
+    } catch (const std::invalid_argument &exception) {
+        diag::report_error("Native.Contract", exception.what());
         return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
+    } catch (const std::exception &exception) {
+        diag::report_error("Native.Preview", exception.what());
+        return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     } catch (...) {
+        diag::report_error("Native.Preview",
+                           "Unexpected native error while rendering preview proxy frame.");
         return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
     }
 }
@@ -1158,6 +1347,7 @@ create_proxy_frame(const NativePreviewProxyRenderRequest *request,
 extern "C" int32_t create_preview_frame_from_proxy(const NativePreviewProxyRenderRequest *request,
                                                    NativePreviewFrame *output) noexcept
 {
+    diag::clear_last_error();
     return create_proxy_frame(request, output, nullptr);
 }
 
@@ -1168,10 +1358,13 @@ create_layered_preview_frame_from_proxy(const NativePreviewProxyRenderRequest *r
 {
     static_assert(sizeof(NativePreviewLayerStatistics) == 32);
     static_assert(offsetof(NativePreviewLayerStatistics, base_reused) == 28);
+    diag::clear_last_error();
     if (statistics == nullptr) {
         if (output != nullptr) {
             *output = {};
         }
+        diag::report_error("Native.Preview",
+                           "Layered preview frame statistics output pointer is null.");
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
     *statistics = {};
@@ -1189,12 +1382,15 @@ create_diagnostic_preview_frame_from_proxy(const NativePreviewProxyRenderRequest
     static_assert(offsetof(NativePreviewDiagnostics, layers) == 8);
     static_assert(offsetof(NativePreviewDiagnostics, total_microseconds) == 40);
     static_assert(offsetof(NativePreviewDiagnostics, frame_publish_microseconds) == 280);
+    diag::clear_last_error();
     if (output != nullptr) {
         *output = {};
     }
     // Never dereference an undersized statistics buffer, including its header.
     if (statistics == nullptr || statistics_size < sizeof(NativePreviewDiagnostics)
         || use_layers > 1U) {
+        diag::report_error("Native.Preview",
+                           "Diagnostic V1 preview frame arguments or buffer size are invalid.");
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
     *statistics             = {};
@@ -1216,11 +1412,14 @@ create_diagnostic_preview_frame_v2_from_proxy(const NativePreviewProxyRenderRequ
     static_assert(sizeof(NativePreviewDiagnosticsV2) == 376);
     static_assert(offsetof(NativePreviewDiagnosticsV2, photo_composite) == 288);
     static_assert(offsetof(NativePreviewPhotoCompositeStatistics, mixed_rows) == 80);
+    diag::clear_last_error();
     if (output != nullptr) {
         *output = {};
     }
     if (statistics == nullptr || statistics_size < sizeof(NativePreviewDiagnosticsV2)
         || use_layers > 1U) {
+        diag::report_error("Native.Preview",
+                           "Diagnostic V2 preview frame arguments or buffer size are invalid.");
         return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
     }
     *statistics                     = {};
@@ -1389,32 +1588,45 @@ extern "C" int32_t get_native_preview_proxy_render_request_abi_layout(
 
 extern "C" int32_t export_rendered_file(const NativeExportFileRequest *request) noexcept
 {
+    diag::clear_last_error();
     if (request == nullptr) {
+        diag::report_error("Native.Export", "Native export request pointer is null.");
         return NATIVE_EXPORT_FILE_STATUS_INVALID_ARGUMENT;
     }
     if (!is_valid_orientation(request->orientation) || request->render_request_json_utf8 == nullptr
         || request->render_request_json_size == 0
         || !fits_size_t(request->render_request_json_size)) {
+        diag::report_error("Native.Contract",
+                           "Native export request envelope violates the C ABI contract.");
         return NATIVE_EXPORT_FILE_STATUS_INVALID_CONTRACT;
     }
+
+    const auto debug_enabled = diag::is_enabled(diag::LogLevel::Debug);
+    const auto export_started =
+        debug_enabled ? DiagnosticClock::now() : DiagnosticClock::time_point{};
 
     try {
         const auto parsed = watermark::core::parse_native_render_request(
             std::string_view(reinterpret_cast<const char *>(request->render_request_json_utf8),
                              static_cast<std::size_t>(request->render_request_json_size)));
         if (!parsed.succeeded()) {
+            diag::report_error("Native.Contract", format_parse_error(parsed.error));
             return NATIVE_EXPORT_FILE_STATUS_INVALID_CONTRACT;
         }
 
         const auto &render_request = *parsed.request;
         const auto &input_path     = render_request.input.path;
-        auto        decoded =
+        const auto  decode_started =
+            debug_enabled ? DiagnosticClock::now() : DiagnosticClock::time_point{};
+        auto decoded =
             decode_source_file(render_request.input.format,
                                input_path.size(),
                                reinterpret_cast<const std::uint8_t *>(input_path.data()));
         if (!decoded.succeeded()) {
+            diag::report_error("Native.Decode", decoded.error().message);
             return NATIVE_EXPORT_FILE_STATUS_INPUT_FAILED;
         }
+        const auto decode_us = debug_enabled ? elapsed_microseconds(decode_started) : 0U;
 
         auto       source = orient_source(std::move(decoded).take_value(), request->orientation);
         const auto expected_format = render_request.input.format;
@@ -1423,23 +1635,58 @@ extern "C" int32_t export_rendered_file(const NativeExportFileRequest *request) 
                    != static_cast<std::size_t>(render_request.input.pixel_size.width)
             || source.pixels().height()
                    != static_cast<std::size_t>(render_request.input.pixel_size.height)) {
+            diag::report_error(
+                "Native.Contract",
+                "Decoded source dimensions (" + std::to_string(source.pixels().width()) + "x"
+                    + std::to_string(source.pixels().height())
+                    + ") do not match contract input.pixelSize ("
+                    + std::to_string(render_request.input.pixel_size.width) + "x"
+                    + std::to_string(render_request.input.pixel_size.height) + ").");
             return NATIVE_EXPORT_FILE_STATUS_INVALID_CONTRACT;
         }
 
+        const auto render_started =
+            debug_enabled ? DiagnosticClock::now() : DiagnosticClock::time_point{};
         const watermark::core::RasterFrameRenderer renderer;
         const auto rendered = renderer.render(source, render_request.composition);
         if (!rendered.succeeded()) {
+            diag::report_error("Native.Render", rendered.error().message);
             return NATIVE_EXPORT_FILE_STATUS_RENDER_FAILED;
         }
+        const auto render_us = debug_enabled ? elapsed_microseconds(render_started) : 0U;
 
-        return encode_and_write_output(rendered.value(), render_request.output);
+        const auto encode_started =
+            debug_enabled ? DiagnosticClock::now() : DiagnosticClock::time_point{};
+        std::size_t encoded_bytes = 0U;
+        const auto  export_status =
+            encode_and_write_output(rendered.value(), render_request.output, &encoded_bytes);
+        if (export_status == NATIVE_EXPORT_FILE_STATUS_SUCCESS && debug_enabled) {
+            const auto encode_us = elapsed_microseconds(encode_started);
+            const auto total_us  = elapsed_microseconds(export_started);
+            diag::emit(diag::LogLevel::Debug,
+                       "Native.Export",
+                       "Export completed: " + std::to_string(rendered.value().pixels().width())
+                           + "x" + std::to_string(rendered.value().pixels().height()) + ", bytes="
+                           + std::to_string(encoded_bytes) + " (decode=" + std::to_string(decode_us)
+                           + "us, render=" + std::to_string(render_us)
+                           + "us, encodeWrite=" + std::to_string(encode_us)
+                           + "us, total=" + std::to_string(total_us) + "us).");
+        }
+        return export_status;
     } catch (const std::bad_alloc &) {
+        diag::report_error("Native.Export", "Not enough memory to export rendered image.");
         return NATIVE_EXPORT_FILE_STATUS_ALLOCATION_FAILED;
-    } catch (const std::overflow_error &) {
+    } catch (const std::overflow_error &exception) {
+        diag::report_error("Native.Export", exception.what());
         return NATIVE_EXPORT_FILE_STATUS_OVERFLOW;
-    } catch (const std::invalid_argument &) {
+    } catch (const std::invalid_argument &exception) {
+        diag::report_error("Native.Contract", exception.what());
         return NATIVE_EXPORT_FILE_STATUS_INVALID_CONTRACT;
+    } catch (const std::exception &exception) {
+        diag::report_error("Native.Export", exception.what());
+        return NATIVE_EXPORT_FILE_STATUS_INTERNAL_ERROR;
     } catch (...) {
+        diag::report_error("Native.Export", "Unexpected native error during image export.");
         return NATIVE_EXPORT_FILE_STATUS_INTERNAL_ERROR;
     }
 }
