@@ -187,7 +187,7 @@ public sealed class TemplateFileFormatTests
 
         Assert.NotNull(directory);
         var document = File.ReadAllText(Path.Combine(directory.FullName, "docs", "model-contract.md"));
-        var section  = document[document.IndexOf("## 14.", StringComparison.Ordinal)..];
+        var section  = document[document.IndexOf("## 9.", StringComparison.Ordinal)..];
         var start    = section.IndexOf("```json", StringComparison.Ordinal) + "```json".Length;
         var example = section[start..section.IndexOf("```", start, StringComparison.Ordinal)].ReplaceLineEndings("\n")
             .Trim() + "\n";

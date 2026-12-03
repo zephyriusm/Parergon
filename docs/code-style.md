@@ -1,6 +1,6 @@
 # 代码与格式规范
 
-整理日期：`2026-11-22`。本文汇总 `Parergon` 仓库中各类编程语言与数据文件的版本基线、风格约定、自动化配置及校验命令。构建与环境配置见[构建指南](building.md)，整体分层与互操作边界见[图像核心](image.md)，UI 设计与组件规范见[界面开发](UI_Dev.md)。
+整理日期：`2026-12-03`。本文汇总 `Parergon` 仓库中各类编程语言与数据文件的版本基线、风格约定、自动化配置及校验命令。构建与环境配置见[构建指南](building.md)，整体分层与互操作边界见[图像核心](image.md)，UI 设计与组件规范见[界面开发](UI_Dev.md)。
 
 规范落地的核心原则是**“机器管格式、文档管意图，配置即单一真源（SSOT）”**：所有缩进、换行、括号、空格与基础命名由根目录配置文件与工具强制约束，本文档重点说明设计边界、跨语言通则与工具无法覆盖的语义规范。
 
@@ -286,14 +286,9 @@ dotnet xstyler -d app -r -c Settings.XamlStyler
 gersemi --check CMakeLists.txt app/CMakeLists.txt native/CMakeLists.txt native/watermark_core/CMakeLists.txt cmake/ tests/packaging/
 ```
 
-### 2. 存量代码统一格式化与历史追溯保护
+### 2. 历史格式化提交与追溯过滤
 
-切换为本规范后，存量代码中的风格与换行符统一**必须通过独立的纯格式化提交完成**，不得与功能修改混在同一提交中：
-
-1. 在干净工作区执行全仓换行符归一化（`git add --renormalize .`）以及各语言自动格式化工具（`dotnet format`、`clang-format` 等）。
-2. 运行完整构建与测试（`cmake --workflow --preset debug-tests` 与 `python -m unittest discover -s tests/release -v`），确认行为零回归。
-3. 单独提交为纯格式化 commit（例如 `style: unify C# Allman, C++ K&R formatting and LF line endings`）。
-4. 在仓库根目录创建 `.git-blame-ignore-revs` 并将该格式化提交的完整 40 位 SHA 写入其中，提交入库；开发者本地执行一次以下配置即可在 `git blame` 时自动穿透该格式化提交：
+仓库根目录已维护 `.git-blame-ignore-revs` 用于过滤纯代码格式化提交；在本地执行以下配置后，`git blame` 将自动穿透其中记录的提交：
 
 ```sh
 git config blame.ignoreRevsFile .git-blame-ignore-revs
