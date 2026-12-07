@@ -63,6 +63,17 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
             new("auto", T("Studio_LogoAuto", "Automatic (by camera make)")), new("none", T("Studio_LogoNone", "None")),
             .. logos
         ];
+        AutoPreferOptions =
+        [
+            new("symbol", T("Studio_LogoPreferSymbol", "Symbol first")),
+            new("wordmark", T("Studio_LogoPreferWordmark", "Wordmark first"))
+        ];
+        AutoFallbackOptions =
+        [
+            new("otherKind", T("Studio_LogoFallbackOtherKind", "Other brand form")),
+            new("text", T("Studio_LogoFallbackText", "Camera make text")),
+            new("hide", T("Studio_LogoFallbackHide", "Hide"))
+        ];
         TintOptions =
         [
             new("none", T("Studio_TintNone", "Original colours")),
@@ -98,6 +109,16 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
         get;
     }
 
+    public IReadOnlyList<StudioPropertyOption> AutoPreferOptions
+    {
+        get;
+    }
+
+    public IReadOnlyList<StudioPropertyOption> AutoFallbackOptions
+    {
+        get;
+    }
+
     public IReadOnlyList<StudioPropertyOption> TintOptions
     {
         get;
@@ -109,10 +130,24 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     }
 
     // Logo
+    public bool IsAutoLogoSource => IsLogo && _current["source"] == "auto";
+
     public StudioPropertyOption? Source
     {
         get => Option(SourceOptions, "source");
-        set => Choose("source", value);
+        set => Choose("source", value, nameof(IsAutoLogoSource));
+    }
+
+    public StudioPropertyOption? AutoPrefer
+    {
+        get => Option(AutoPreferOptions, "autoPrefer");
+        set => Choose("autoPrefer", value);
+    }
+
+    public StudioPropertyOption? AutoFallback
+    {
+        get => Option(AutoFallbackOptions, "autoFallback");
+        set => Choose("autoFallback", value);
     }
 
     public StudioPropertyOption? Tint
@@ -213,13 +248,15 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
     {
         var fields = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["source"]    = "",
-            ["tint"]      = "none",
-            ["tintColor"] = "",
-            ["opacity"]   = "100",
-            ["logoSize"]  = "",
-            ["label"]     = "none",
-            ["labelText"] = "",
+            ["source"]       = "",
+            ["autoPrefer"]   = "symbol",
+            ["autoFallback"] = "otherKind",
+            ["tint"]         = "none",
+            ["tintColor"]    = "",
+            ["opacity"]      = "100",
+            ["logoSize"]     = "",
+            ["label"]        = "none",
+            ["labelText"]    = "",
         };
         switch (node)
         {
@@ -230,6 +267,16 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
                     RegisteredLogoSource registered => registered.AssetId,
                     _ => "none"
                 };
+                if (logo.Source is AutoLogoSource auto)
+                {
+                    fields["autoPrefer"] = auto.Prefer == LogoPreference.Wordmark ? "wordmark" : "symbol";
+                    fields["autoFallback"] = auto.Fallback switch
+                    {
+                        AutoLogoFallback.Text => "text",
+                        AutoLogoFallback.Hide => "hide",
+                        _ => "otherKind",
+                    };
+                }
                 fields["tint"] = logo.Tint switch
                 {
                     ForegroundGraphicTint => "foreground",
@@ -326,13 +373,24 @@ public sealed partial class StudioObjectPanelViewModel : ViewModelBase
         switch (node)
         {
             case LogoNode logo:
-                if (Changed("source"))
+                if (Changed("source", "autoPrefer", "autoFallback"))
                 {
                     logo = logo with
                     {
                         Source = _current["source"] switch
                         {
-                            "auto" => new AutoLogoSource(),
+                            "auto" => new AutoLogoSource
+                            {
+                                Prefer = _current["autoPrefer"] == "wordmark"
+                                    ? LogoPreference.Wordmark
+                                    : LogoPreference.Symbol,
+                                Fallback = _current["autoFallback"] switch
+                                {
+                                    "text" => AutoLogoFallback.Text,
+                                    "hide" => AutoLogoFallback.Hide,
+                                    _ => AutoLogoFallback.OtherKind,
+                                },
+                            },
                             "none" => new NoLogoSource(),
                             var asset => new RegisteredLogoSource { AssetId = asset },
                         }

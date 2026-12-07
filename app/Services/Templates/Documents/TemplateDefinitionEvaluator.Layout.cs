@@ -2,6 +2,8 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Logos;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Appearance;
+using Parergon.App.Services.Images;
 using Parergon.App.Services.Rendering;
 using DesignAutoLogoSource = Parergon.App.Models.Templates.Documents.AutoLogoSource;
 using DesignRegisteredLogoSource = Parergon.App.Models.Templates.Documents.RegisteredLogoSource;
@@ -17,7 +19,8 @@ public sealed partial class TemplateDefinitionEvaluator
             LayoutNode Node,
             bool Participates,
             bool HasSemanticContent,
-            double? GraphicAspectRatio = null);
+            double? GraphicAspectRatio = null,
+            LogoKind? GraphicKind = null);
 
         private readonly record struct KnownSpace(double? KnownWidth, double? AvailableWidth, double? AvailableHeight);
 
@@ -98,24 +101,44 @@ public sealed partial class TemplateDefinitionEvaluator
                     return new(new LayoutLeaf(id) { EmptyBehavior = empty }, true,
                         !string.IsNullOrWhiteSpace(content.Value));
                 case LogoNode logo:
-                    var assetId = logo.Source switch
+                    string? assetId = null;
+                    string? cameraMake = null;
+                    if (logo.Source is DesignRegisteredLogoSource registered)
                     {
-                        DesignRegisteredLogoSource registered => registered.AssetId,
-                        DesignAutoLogoSource => _owner._logos.TryResolveAssetIdByMake(
-                                                    (string?)ReadField(MetadataFieldNames.CameraMake,
-                                                        path + ".source.camera.make")) ??
-                                                _owner._logos.TryGetFallbackAssetId(),
-                        _ => null,
-                    };
-                    if (assetId is null)
+                        assetId = registered.AssetId;
+                    }
+                    else if (logo.Source is DesignAutoLogoSource auto)
                     {
-                        throw Failure(path + ".source",
-                            "No registered Logo is available for this photo's camera make.");
+                        cameraMake = (string?)ReadField(MetadataFieldNames.CameraMake, path + ".source.camera.make");
+                        assetId = _owner._logos.TryResolveAssetIdByMake(
+                            cameraMake,
+                            auto.Prefer,
+                            allowOtherKind: auto.Fallback == AutoLogoFallback.OtherKind);
                     }
 
-                    return Graphic(source, id, infoBarId, style,
-                        ResolveGraphic(() => _owner._logos.ResolveRequired(assetId), path + ".source"),
-                        logo.Tint, logo.Opacity, path);
+                    if (assetId is not null)
+                    {
+                        return Graphic(source, id, infoBarId, style,
+                            ResolveGraphic(() => _owner._logos.ResolveRequired(assetId), path + ".source"),
+                            logo.Tint, logo.Opacity, path);
+                    }
+
+                    if (logo.Source is DesignAutoLogoSource { Fallback: AutoLogoFallback.Text })
+                    {
+                        var fallbackText = CameraMakeFormatter.FormatUppercase(cameraMake);
+                        if (!string.IsNullOrWhiteSpace(fallbackText))
+                        {
+                            _leaves.Add(id, TextPaint(fallbackText, style, id, infoBarId, path));
+                            return new(new LayoutLeaf(id) { EmptyBehavior = empty }, true, true);
+                        }
+                    }
+
+                    if (source.EmptyBehavior == EmptyBehavior.Collapse)
+                    {
+                        return Inactive(source, id);
+                    }
+
+                    return new(new LayoutLeaf(id) { EmptyBehavior = empty }, true, false);
                 default:
                     throw Failure(path, "Unsupported node kind.");
             }
@@ -297,26 +320,96 @@ public sealed partial class TemplateDefinitionEvaluator
         private EvaluatedNode Graphic(DesignNode source, string id, string infoBarId, ResolvedStyle style,
             ResolvedLogo resource, GraphicTint tint, double opacity, string path)
         {
-            var ratio = (double)resource.IntrinsicSize.WidthPx / (double)resource.IntrinsicSize.HeightPx;
+            var activeResource        = resource;
+            TemplateModels.ArgbColor? color = null;
+            var preserveColor         = false;
+            var useNativeAutoFg       = false;
+            var switchOnDarkByBg      = false;
+
+            switch (tint)
+            {
+                case NoGraphicTint:
+                    if (!resource.IsMonochromeOnly)
+                    {
+                        preserveColor = true;
+                        if (resource.OnDarkVariant is { IsAvailable: true, IntrinsicSize: not null } onDark)
+                        {
+                            if (style.Foreground is AutoContrastForeground)
+                            {
+                                _ = Foreground(style.Foreground, id, infoBarId);
+                                switchOnDarkByBg = true;
+                            }
+                            else if (style.Foreground is SolidForeground solidFg
+                                     && PerceptualColor.ComputeApcaLuminance(Color(solidFg.Color)) > 0.5)
+                            {
+                                activeResource = resource with
+                                {
+                                    AbsolutePath  = onDark.AbsolutePath,
+                                    Format        = onDark.Format,
+                                    IntrinsicSize = onDark.IntrinsicSize,
+                                };
+                            }
+                        }
+                    }
+                    else
+                    {
+                        // 纯单色 Logo 默认跟随文字前景色（含 autoContrast），避免在深/浅背景上消失。
+                        color = Foreground(style.Foreground, id, infoBarId);
+                    }
+
+                    break;
+                case ForegroundGraphicTint:
+                    if (resource.MonoVariant is { IsAvailable: true, IntrinsicSize: not null } monoForFg)
+                    {
+                        activeResource = resource with
+                        {
+                            AbsolutePath  = monoForFg.AbsolutePath,
+                            Format        = monoForFg.Format,
+                            IntrinsicSize = monoForFg.IntrinsicSize,
+                        };
+                    }
+                    else
+                    {
+                        useNativeAutoFg = true;
+                    }
+
+                    color = Foreground(style.Foreground, id, infoBarId);
+                    break;
+                case SolidGraphicTint solid:
+                    if (resource.MonoVariant is { IsAvailable: true, IntrinsicSize: not null } monoForSolid)
+                    {
+                        activeResource = resource with
+                        {
+                            AbsolutePath  = monoForSolid.AbsolutePath,
+                            Format        = monoForSolid.Format,
+                            IntrinsicSize = monoForSolid.IntrinsicSize,
+                        };
+                    }
+
+                    color = Color(solid.Color);
+                    break;
+                default:
+                    throw Failure(path + ".tint", "Unsupported graphic tint.");
+            }
+
+            var ratio = (double)activeResource.IntrinsicSize.WidthPx / (double)activeResource.IntrinsicSize.HeightPx;
             if (!double.IsFinite(ratio) || ratio <= 0)
             {
                 throw Failure(path, "The registered graphic has an invalid intrinsic ratio.");
             }
 
-            TemplateModels.ArgbColor? color = tint switch
-            {
-                NoGraphicTint => null,
-                SolidGraphicTint solid => Color(solid.Color),
-                ForegroundGraphicTint => Foreground(style.Foreground, id, infoBarId),
-                _ => throw Failure(path + ".tint", "Unsupported graphic tint."),
-            };
             _leaves.Add(id,
-                new ContainerGraphicPaint(resource.AssetId, DuSize.Zero)
+                new ContainerGraphicPaint(activeResource.AssetId, DuSize.Zero)
                 {
-                    ResolvedResource = resource, TintColor = color, Opacity = opacity,
+                    ResolvedResource         = activeResource,
+                    TintColor                = color,
+                    PreserveColor            = preserveColor,
+                    UseNativeAutoForeground  = useNativeAutoFg,
+                    SwitchOnDarkByBackground = switchOnDarkByBg,
+                    Opacity                  = opacity,
                 });
             return new(new LayoutLeaf(id) { IntrinsicAspectRatio = ratio, EmptyBehavior = Empty(source.EmptyBehavior) },
-                true, true, ratio);
+                true, true, ratio, activeResource.Kind);
         }
 
         private static ResolvedLogo ResolveGraphic(Func<ResolvedLogo> resolve, string path)
@@ -351,22 +444,35 @@ public sealed partial class TemplateDefinitionEvaluator
                 var size       = slot.Node.Size ?? new NodeSize();
                 var widthAxis  = Axis(size.Width);
                 var heightAxis = Axis(size.Height);
-                if (slot.Node is LogoNode logo && child.Participates && child.GraphicAspectRatio is { } ratio)
+                if (slot.Node is LogoNode logo && child.Participates)
                 {
-                    if (LogoSizePolicy.IsAutomatic(logo.Size))
+                    if (child.GraphicAspectRatio is { } ratio)
                     {
-                        var targetHeight = LogoSizePolicy.ResolveAutoHeight(_output.PhotoSizeDu.Width,
-                            childSpace.KnownWidth, childSpace.AvailableHeight);
-                        var balanced =
-                            LogoSizePolicy.ResolveOpticallyBalancedSize(targetHeight, ratio, childSpace.AvailableWidth);
-                        widthAxis  = LayoutAxisSize.Fixed(balanced.Width);
-                        heightAxis = LayoutAxisSize.Fixed(balanced.Height);
+                        var maxWidthFactor = child.GraphicKind == LogoKind.Wordmark
+                            ? LogoSizePolicy.WordmarkMaxSoftCompressedWidthFactor
+                            : LogoSizePolicy.MaxSoftCompressedWidthFactor;
+                        if (LogoSizePolicy.IsAutomatic(logo.Size))
+                        {
+                            var targetHeight = LogoSizePolicy.ResolveAutoHeight(_output.PhotoSizeDu.Width,
+                                childSpace.KnownWidth, childSpace.AvailableHeight);
+                            var balanced = LogoSizePolicy.ResolveOpticallyBalancedSize(targetHeight, ratio,
+                                childSpace.AvailableWidth, maxWidthFactor);
+                            widthAxis  = LayoutAxisSize.Fixed(balanced.Width);
+                            heightAxis = LayoutAxisSize.Fixed(balanced.Height);
+                        }
+                        else if (LogoSizePolicy.IsSingleHeightSize(logo.Size, out var targetHeight))
+                        {
+                            var balanced = LogoSizePolicy.ResolveOpticallyBalancedSize(targetHeight, ratio,
+                                maxWidthFactor: maxWidthFactor);
+                            widthAxis  = LayoutAxisSize.Fixed(balanced.Width);
+                            heightAxis = LayoutAxisSize.Fixed(balanced.Height);
+                        }
                     }
-                    else if (LogoSizePolicy.IsSingleHeightSize(logo.Size, out var targetHeight))
+                    else
                     {
-                        var balanced = LogoSizePolicy.ResolveOpticallyBalancedSize(targetHeight, ratio);
-                        widthAxis  = LayoutAxisSize.Fixed(balanced.Width);
-                        heightAxis = LayoutAxisSize.Fixed(balanced.Height);
+                        // 命中文本兜底（fallback: text）或空占位时按自然文本内容排布，避免沿用 Logo 固定尺寸盒导致文字裁切。
+                        widthAxis  = LayoutAxisSize.Content();
+                        heightAxis = LayoutAxisSize.Content();
                     }
                 }
 

@@ -1,21 +1,11 @@
 {
-  "version": 3,
+  "version": 4,
   "brands": [
     {
-      "id": "brand.fixture",
       "name": "Fixture",
-      "makePatterns": ["FIXTURE"],
-      "logos": [
-        { "id": "fixture.svg", "name": "Vector", "variants": { "color": "logo-registry.svg" } },
-        { "id": "missing.fixture", "name": "Missing", "variants": { "color": "missing.svg" } }
-      ]
-    },
-    {
-      "id": "brand.fallback",
-      "name": "Fallback",
-      "fallback": true,
-      "logos": [
-        { "id": "fixture.fallback", "name": "Vector", "variants": { "color": "logo-registry.svg" } }
+      "symbol": "logo-registry.svg",
+      "extras": [
+        { "name": "Missing", "symbol": "missing.svg" }
       ]
     }
   ]

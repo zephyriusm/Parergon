@@ -49,9 +49,13 @@ public sealed class TemplateDirectoryUnificationTests
             var capabilities = TemplateCapabilityCatalog.Derive(definition);
             Assert.Equal(10, definition.FormatVersion);
             var fontSizes = capabilities.Rules.Where(rule => rule.Property == "text.fontSize").ToArray();
-            if (template.Directory == "minimal")
+            if (template.Directory is "minimal" or "card_frame")
             {
                 Assert.Empty(fontSizes);
+                if (template.Directory == "card_frame")
+                {
+                    Assert.Contains(capabilities.Rules, rule => rule.Property == "graphic.source");
+                }
             }
             else
             {

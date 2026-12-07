@@ -98,6 +98,9 @@ public sealed class TemplateFileFormatTests
         "[{ \"kind\": \"field\", \"field\": \"camera.model\" }]")]
     [InlineData("\"formatVersion\": 10,",
         "\"$schema\": \"./template.schema.json\", \"formatVersion\": 10, \"canvas\": { \"photoCornerRadius\": 0 }, \"overlays\": [], \"textStyles\": [],")]
+    [InlineData("\"id\": \"root\", \"layout\": \"horizontal\", \"children\": [ { \"kind\": \"logo\", \"id\": \"l\", \"source\": \"auto\" },",
+        "\"id\": \"root\", \"layout\": \"horizontal\", \"children\": [ { \"kind\": \"logo\", \"id\": \"l\", \"source\": { \"kind\": \"auto\", \"prefer\": \"symbol\", \"fallback\": \"otherKind\" } },",
+        true, "\"id\": \"root\", \"layout\": \"horizontal\", \"children\": [")]
     public void A_short_form_and_its_long_form_are_the_same_template(string shortForm, string longForm,
         bool same = true, string? replaces = null)
     {
@@ -364,8 +367,13 @@ public sealed class TemplateFileFormatTests
                     Size   = Box(64, 40),
                     Source = random.Next(3) switch
                     {
-                        0 => new AutoLogoSource(), 1 => new NoLogoSource(),
-                        _ => new RegisteredLogoSource { AssetId = Pick("brand.nikon", "auto", "none") }
+                        0 => new AutoLogoSource
+                        {
+                            Prefer   = Pick(LogoPreference.Symbol, LogoPreference.Wordmark),
+                            Fallback = Pick(AutoLogoFallback.OtherKind, AutoLogoFallback.Text, AutoLogoFallback.Hide),
+                        },
+                        1 => new NoLogoSource(),
+                        _ => new RegisteredLogoSource { AssetId = Pick("brand.nikon.symbol", "auto", "none") }
                     },
                     Tint = random.Next(3) switch
                     {

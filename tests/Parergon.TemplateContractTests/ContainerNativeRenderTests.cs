@@ -182,7 +182,7 @@ public sealed class ContainerNativeRenderTests
             },
             new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
             {
-                ["logo"] = new ContainerGraphicPaint("brand.nikon", design),
+                ["logo"] = new ContainerGraphicPaint("brand.nikon.symbol", design),
             });
         var plan = CreateBuilder().Build(document, Context(1000, 600));
         var box  = Find(Assert.Single(plan.Layout.Placements).Root, "logo").Bounds;
@@ -517,7 +517,7 @@ public sealed class ContainerNativeRenderTests
                 ["camera"]   = Text("NIKKOR Z 24-70mm f/2.8 S", 14),
                 ["settings"] = Text("f/2.8   1/250s   ISO 100", 14),
                 ["date"]     = Text("2026.10.26", 12),
-                ["logo"]     = new ContainerGraphicPaint("brand.nikon", new DuSize(56, 56)),
+                ["logo"]     = new ContainerGraphicPaint("brand.nikon.symbol", new DuSize(56, 56)),
             },
         };
     }
@@ -571,7 +571,7 @@ public sealed class ContainerNativeRenderTests
             },
             Leaves = new Dictionary<string, ContainerLeafPaint>(StringComparer.Ordinal)
             {
-                ["logo"]           = new ContainerGraphicPaint("brand.nikon", new DuSize(110, 55)),
+                ["logo"]           = new ContainerGraphicPaint("brand.nikon.symbol", new DuSize(110, 55)),
                 ["title"]          = Text("ACROSS THE MOUNTAINS", 17),
                 ["aperture-text"]  = Text("F", 14),
                 ["aperture-value"] = Text("2.8", 18),

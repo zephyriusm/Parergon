@@ -65,7 +65,7 @@ public sealed class ContainerPreviewPlanProjectorTests
         var smallLogo = new NativeLogoInfoBarItem("ov-logo",
             smallLogoBounds,
             new ContentPixelRect(380 * k, 480 * k, 200 * k, 50 * k),
-            new NativeResolvedLogo("brand.sony", "C:/logo.svg", NativeLogoFormat.Svg, new NativeLogoIntrinsicSize(100, 100)));
+            new NativeResolvedLogo("brand.sony.symbol", "C:/logo.svg", NativeLogoFormat.Svg, new NativeLogoIntrinsicSize(100, 100)));
         var topBarText = new NativeTextInfoBarItem("top-text",
             new ContentPixelRect(20 * k, 20 * k, 100 * k, 20 * k),
             new ContentPixelRect(0, 0, 1000 * k, 100 * k),

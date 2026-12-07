@@ -40,7 +40,8 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
     private          string               _assetId      = "";
     private          bool                 _booleanValue;
     private          string               _numberText  = "0";
-    private          string               _stringValue = "";
+    private          string               _stringValue      = "";
+    private readonly AutoLogoSource       _templateAutoLogo = new();
 
     public GalleryFieldEditorViewModel(GalleryEditableField field, GalleryOverrideValue current,
         Func<GalleryFieldEditorViewModel, Task> apply, Func<GalleryFieldEditorViewModel, Task> reset,
@@ -106,6 +107,13 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         if (current is GalleryValue<LogoSourceSpec> { Value: RegisteredLogoSource registered })
         {
             _assetId = registered.AssetId;
+        }
+
+        if (IsGraphicSource)
+        {
+            _templateAutoLogo = ResolveTemplateAutoLogo(definition, field.Target)
+                                ?? (current as GalleryValue<LogoSourceSpec>)?.Value as AutoLogoSource
+                                ?? new AutoLogoSource();
         }
 
         if (current is GalleryValue<bool> boolean)
@@ -349,7 +357,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
 
     public GalleryFieldOption? SelectedAsset
     {
-        get => AssetOptions.FirstOrDefault(option => option.Value == AssetId);
+        get => AssetOptions.FirstOrDefault(option => string.Equals(option.Value, AssetId, StringComparison.OrdinalIgnoreCase));
         set
         {
             if (value is not null)
@@ -421,7 +429,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
 
         CheckAllowed(value);
         if (value is GalleryValue<LogoSourceSpec> { Value: RegisteredLogoSource registered }
-            && _logos is not null && !AssetOptions.Any(option => option.Value == registered.AssetId))
+            && _logos is not null && !AssetOptions.Any(option => string.Equals(option.Value, registered.AssetId, StringComparison.OrdinalIgnoreCase)))
         {
             throw new InvalidOperationException(Text("Gallery_InvalidLogo", "Choose an available logo."));
         }
@@ -477,7 +485,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         {
             return new GalleryValue<LogoSourceSpec>(SelectedMode.Value switch
             {
-                "auto" => new AutoLogoSource(),
+                "auto" => _templateAutoLogo,
                 "none" => new NoLogoSource(),
                 _ => RegisteredSource(),
             });

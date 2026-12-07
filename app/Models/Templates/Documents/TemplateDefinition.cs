@@ -1219,13 +1219,39 @@ public sealed record SolidGraphicTint : GraphicTint
 
 public sealed record ForegroundGraphicTint : GraphicTint;
 
+public enum LogoPreference
+{
+    Symbol,
+    Wordmark,
+}
+
+public enum AutoLogoFallback
+{
+    OtherKind,
+    Text,
+    Hide,
+}
+
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
 [JsonDerivedType(typeof(AutoLogoSource), "auto")]
 [JsonDerivedType(typeof(NoLogoSource), "none")]
 [JsonDerivedType(typeof(RegisteredLogoSource), "registered")]
 public abstract record LogoSourceSpec;
 
-public sealed record AutoLogoSource : LogoSourceSpec;
+public sealed record AutoLogoSource : LogoSourceSpec
+{
+    public LogoPreference Prefer
+    {
+        get;
+        init;
+    } = LogoPreference.Symbol;
+
+    public AutoLogoFallback Fallback
+    {
+        get;
+        init;
+    } = AutoLogoFallback.OtherKind;
+}
 
 public sealed record NoLogoSource : LogoSourceSpec;
 

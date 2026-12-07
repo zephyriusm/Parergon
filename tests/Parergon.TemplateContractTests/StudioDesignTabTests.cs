@@ -812,6 +812,37 @@ public sealed class StudioDesignTabTests
     }
 
     [Fact]
+    public async Task A_logo_panel_roundtrips_auto_preference_and_fallback()
+    {
+        using var workspace = Open();
+        Select(workspace, "camera-logo");
+        var panel = workspace.ObjectPanel!;
+
+        Assert.True(panel.IsAutoLogoSource);
+        panel.AutoPrefer   = panel.AutoPreferOptions.Single(option => option.Value == "wordmark");
+        panel.AutoFallback = panel.AutoFallbackOptions.Single(option => option.Value == "text");
+        await workspace.LiveApplyWork;
+        Assert.False(workspace.HasError, workspace.ErrorMessage);
+
+        var updated = Assert.IsType<AutoLogoSource>(((LogoNode)Node(workspace, "camera-logo")).Source);
+        Assert.Equal(LogoPreference.Wordmark, updated.Prefer);
+        Assert.Equal(AutoLogoFallback.Text, updated.Fallback);
+
+        // 切换为 none 后隐藏自动偏好控件并写入 NoLogoSource；再切回 auto 后恢复默认配置并可继续编辑
+        panel.Source = panel.SourceOptions.Single(option => option.Value == "none");
+        Assert.False(panel.IsAutoLogoSource);
+        await workspace.LiveApplyWork;
+        Assert.IsType<NoLogoSource>(((LogoNode)Node(workspace, "camera-logo")).Source);
+
+        panel.Source = panel.SourceOptions.Single(option => option.Value == "auto");
+        Assert.True(panel.IsAutoLogoSource);
+        await workspace.LiveApplyWork;
+        var restored = Assert.IsType<AutoLogoSource>(((LogoNode)Node(workspace, "camera-logo")).Source);
+        Assert.Equal(LogoPreference.Symbol, restored.Prefer);
+        Assert.Equal(AutoLogoFallback.OtherKind, restored.Fallback);
+    }
+
+    [Fact]
     public async Task Flipping_stack_direction_keeps_line_separator_cross_axis_reference_consistent()
     {
         using var workspace = Open();

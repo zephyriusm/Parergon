@@ -1250,6 +1250,13 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Studio_GalleryViewEmpty" xml:space="preserve"><value>This template opens nothing to Gallery yet.</value></data>
   <data name="Studio_LogoAuto" xml:space="preserve"><value>Automatic (by camera make)</value></data>
   <data name="Studio_LogoNone" xml:space="preserve"><value>None</value></data>
+  <data name="Studio_PanelLogoPrefer" xml:space="preserve"><value>Form</value></data>
+  <data name="Studio_LogoPreferSymbol" xml:space="preserve"><value>Symbol first</value></data>
+  <data name="Studio_LogoPreferWordmark" xml:space="preserve"><value>Wordmark first</value></data>
+  <data name="Studio_PanelLogoFallback" xml:space="preserve"><value>If missing</value></data>
+  <data name="Studio_LogoFallbackOtherKind" xml:space="preserve"><value>Other brand form</value></data>
+  <data name="Studio_LogoFallbackText" xml:space="preserve"><value>Camera make text</value></data>
+  <data name="Studio_LogoFallbackHide" xml:space="preserve"><value>Hide</value></data>
   <data name="Studio_TintNone" xml:space="preserve"><value>Original colours</value></data>
   <data name="Studio_TintForeground" xml:space="preserve"><value>Follow the text colour</value></data>
   <data name="Studio_TintSolid" xml:space="preserve"><value>One colour</value></data>

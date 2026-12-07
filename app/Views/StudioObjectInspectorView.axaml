@@ -64,24 +64,36 @@
             </StackPanel>
             <StackPanel Spacing="8" IsVisible="{Binding IsLogo}">
                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupLogo}" HorizontalAlignment="Left" />
-                <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
                     <TextBlock Text="{DynamicResource Studio_PanelSource}" VerticalAlignment="Center" />
                     <ComboBox x:Name="StudioLogoSourceInput" Grid.Column="1" ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding Source, Mode=TwoWay}" HorizontalAlignment="Stretch">
                         <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
-                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelTint}" VerticalAlignment="Center" />
-                    <views:ColorModeEditor x:Name="StudioLogoTintInput" Grid.Row="1" Grid.Column="1"
+                </Grid>
+                <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8" IsVisible="{Binding IsAutoLogoSource}">
+                    <TextBlock Text="{DynamicResource Studio_PanelLogoPrefer}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="StudioLogoAutoPreferInput" Grid.Column="1" ItemsSource="{Binding AutoPreferOptions}" SelectedItem="{Binding AutoPrefer, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelLogoFallback}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="StudioLogoAutoFallbackInput" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding AutoFallbackOptions}" SelectedItem="{Binding AutoFallback, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+                <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                    <TextBlock Grid.Row="0" Text="{DynamicResource Studio_PanelTint}" VerticalAlignment="Center" />
+                    <views:ColorModeEditor x:Name="StudioLogoTintInput" Grid.Row="0" Grid.Column="1"
                                            Options="{Binding TintOptions}"
                                            SelectedOption="{Binding Tint, Mode=TwoWay}"
                                            ColorText="{Binding TintPickerColor, Mode=TwoWay}"
                                            EmptyColor="#FF000000"
                                            ModeAutomationName="{DynamicResource Studio_PanelTint}" />
-                    <TextBlock Grid.Row="2" Text="{DynamicResource Studio_PanelOpacity}" VerticalAlignment="Center" />
-                    <views:UnitNumberField x:Name="StudioLogoOpacityInput" Grid.Row="2" Grid.Column="1"
+                    <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelOpacity}" VerticalAlignment="Center" />
+                    <views:UnitNumberField x:Name="StudioLogoOpacityInput" Grid.Row="1" Grid.Column="1"
                                            Text="{Binding Opacity, Mode=TwoWay}" Unit="%" NormalizationMode="Percentage"
                                            AutomationProperties.Name="{DynamicResource Studio_PanelOpacity}" />
-                    <TextBlock Grid.Row="3" Text="{DynamicResource Studio_PanelSize}" VerticalAlignment="Center" />
-                    <views:LogoSizeEditor x:Name="StudioLogoSizeInput" Grid.Row="3" Grid.Column="1"
+                    <TextBlock Grid.Row="2" Text="{DynamicResource Studio_PanelSize}" VerticalAlignment="Center" />
+                    <views:LogoSizeEditor x:Name="StudioLogoSizeInput" Grid.Row="2" Grid.Column="1"
                                           Text="{Binding LogoSize, Mode=TwoWay}"
                                           AutoLabel="{DynamicResource Studio_LogoSizeAuto}" />
                 </Grid>

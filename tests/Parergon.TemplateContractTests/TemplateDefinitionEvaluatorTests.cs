@@ -348,7 +348,7 @@ public sealed class TemplateDefinitionEvaluatorTests
                     Node = new LogoNode
                     {
                         NodeId  = "mark",
-                        Source  = new RegisteredLogoSource { AssetId = "brand.zeiss" },
+                        Source  = new RegisteredLogoSource { AssetId = "brand.zeiss.symbol" },
                         Size    = new NodeSize { Width               = Fixed(40) },
                         Opacity = 0.5,
                         Tint    = new SolidGraphicTint { Color = "#FF112233" }
@@ -358,7 +358,7 @@ public sealed class TemplateDefinitionEvaluatorTests
         });
         var result  = Evaluate(definition, new ImageMetadata { GpsLatitude = double.NaN });
         var graphic = Assert.IsType<ContainerGraphicPaint>(Assert.Single(result.Document.Leaves).Value);
-        Assert.Equal("brand.zeiss", graphic.ResolvedResource!.AssetId);
+        Assert.Equal("brand.zeiss.symbol", graphic.ResolvedResource!.AssetId);
         Assert.Equal(0.5, graphic.Opacity);
         Assert.Equal(new Shared.ArgbColor(255, 17, 34, 51), graphic.TintColor);
         var evaluated = result.Document.Layout.InfoBars[0].Root;
@@ -472,13 +472,13 @@ public sealed class TemplateDefinitionEvaluatorTests
         }), metadata, Output);
         Assert.DoesNotContain(Ids(noLogo, "capture-group"), noLogo.Document.SeparatorColors.ContainsKey);
 
-        var pair  = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" });
+        var pair  = Run(new RegisteredLogoSource { AssetId = "brand.zeiss.symbol" });
         var group = Assert.Single(Ids(pair, "camera-brand"));
         Assert.Equal(LayoutSeparatorKind.Line, pair.Document.SeparatorKinds[group]);
         Assert.True(pair.Document.SeparatorColors.ContainsKey(group));
         Assert.Contains(Ids(pair, "camera-logo-secondary"), pair.Document.Leaves.ContainsKey);
 
-        var crossed = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" },
+        var crossed = Run(new RegisteredLogoSource { AssetId = "brand.zeiss.symbol" },
             new CrossSeparator { Foreground = new SolidForeground { Color = "#FF888888" } });
         group = Assert.Single(Ids(crossed, "camera-brand"));
         Assert.Equal(LayoutSeparatorKind.Cross, crossed.Document.SeparatorKinds[group]);
@@ -497,7 +497,7 @@ public sealed class TemplateDefinitionEvaluatorTests
         Assert.Equal(LayoutLengthReference.ParentWidth, captureGroup.Separator!.CrossLength!.Reference);
 
         // Plain space is a zero-width line: the gap stays, nothing is drawn in it.
-        var spaced = Run(new RegisteredLogoSource { AssetId = "brand.zeiss" },
+        var spaced = Run(new RegisteredLogoSource { AssetId = "brand.zeiss.symbol" },
             new LineSeparator
             {
                 Width = 0, Length = new AbsoluteLength(0), Foreground = new SolidForeground { Color = "#00000000" },
@@ -679,15 +679,55 @@ public sealed class TemplateDefinitionEvaluatorTests
     }
 
     [Fact]
-    public void Card_frame_evaluates_studio_sample_camera_make_as_SONY()
+    public void Card_frame_evaluates_studio_sample_camera_make_as_sony_wordmark()
     {
         var cardFrame = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "templates", "card_frame", "template.json")));
         var sampleMetadata = new StudioSamplePhoto().Metadata.ApplyTo(new ImageMetadata());
         var result         = Evaluate(cardFrame, sampleMetadata);
-        var occurrenceId   = Assert.Single(result.Occurrences, pair => pair.Value.NodeId == "card-camera").Key;
-        var text           = Assert.IsType<ContainerTextPaint>(result.Document.Leaves[occurrenceId]);
-        Assert.Equal("SONY", text.Text);
+        var occurrenceId   = Assert.Single(result.Occurrences, pair => pair.Value.NodeId == "card-brand").Key;
+        var graphic        = Assert.IsType<ContainerGraphicPaint>(result.Document.Leaves[occurrenceId]);
+        Assert.Equal("brand.sony.wordmark", graphic.AssetId);
+    }
+
+    [Theory]
+    [InlineData("card_frame", "card-brand", "SONY", "brand.sony.wordmark")]
+    [InlineData("card_frame", "card-brand", "FUJIFILM", "brand.fujifilm.wordmark")]
+    [InlineData("card_frame", "card-brand", "Canon", "brand.canon.wordmark")]
+    [InlineData("card_frame", "card-brand", "OPPO", "brand.oppo.wordmark")]
+    [InlineData("card_frame", "card-brand", "Apple", "brand.apple.symbol")]
+    [InlineData("blur_frame", "blur-brand", "SONY", "brand.sony.wordmark")]
+    [InlineData("blur_frame", "blur-brand", "Canon", "brand.canon.wordmark")]
+    [InlineData("classic_camera", "camera-logo", "SONY", "brand.sony.symbol")]
+    [InlineData("classic_camera", "camera-logo", "FUJIFILM", "brand.fujifilm.wordmark")]
+    [InlineData("impression_frame", "impression-logo", "SONY", "brand.sony.symbol")]
+    public void Builtin_templates_resolve_auto_logo_according_to_template_preference(
+        string templateId, string nodeId, string cameraMake, string expectedAssetId)
+    {
+        var definition = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
+            AppContext.BaseDirectory, "templates", templateId, "template.json")));
+        var result = Evaluate(definition, new ImageMetadata { CameraMake = cameraMake });
+        var occurrenceId = Assert.Single(result.Occurrences, pair => pair.Value.NodeId == nodeId).Key;
+        var graphic      = Assert.IsType<ContainerGraphicPaint>(result.Document.Leaves[occurrenceId]);
+        Assert.Equal(expectedAssetId, graphic.AssetId);
+    }
+
+    [Theory]
+    [InlineData("card_frame", "card-brand")]
+    [InlineData("blur_frame", "blur-brand")]
+    public void Wordmark_text_fallback_renders_uppercase_make_or_hides_when_empty(string templateId, string nodeId)
+    {
+        var definition = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
+            AppContext.BaseDirectory, "templates", templateId, "template.json")));
+
+        var mamiyaResult = Evaluate(definition, new ImageMetadata { CameraMake = "Mamiya" });
+        var mamiyaOcc    = Assert.Single(mamiyaResult.Occurrences, pair => pair.Value.NodeId == nodeId).Key;
+        var text         = Assert.IsType<ContainerTextPaint>(mamiyaResult.Document.Leaves[mamiyaOcc]);
+        Assert.Equal("MAMIYA", text.Text);
+
+        var emptyResult = Evaluate(definition, new ImageMetadata { CameraMake = " " });
+        var emptyOcc    = Assert.Single(emptyResult.Occurrences, pair => pair.Value.NodeId == nodeId).Key;
+        Assert.DoesNotContain(emptyOcc, emptyResult.Document.Leaves.Keys);
     }
 
     private TemplateDefinitionEvaluator Evaluator() =>

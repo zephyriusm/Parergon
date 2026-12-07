@@ -1,5 +1,11 @@
 {
-    "version": 3,
+    "$schema": "./logos.schema.json",
+    // Parergon 品牌 Logo 注册表（v4）
+    // - 每个品牌只需书写自然大小写 "name"，系统自动派生全小写稳定 ID 与默认 EXIF 大写匹配词；
+    // - 槽位分为 symbol（图形标）与 wordmark（文字标），支持 "@symbol" / "@wordmark" 复用指向；
+    // - 变体支持字符串简写（等价于 { "color": "..." }）或 { "color", "onDark", "mono" } 对象；
+    // - 用户自定义 Logo 请放到 %LOCALAPPDATA%\Parergon\logos\logos.json（与此处格式完全一致，软件更新不会被覆盖）。
+    "version": 4,
     "sizingRules": [
         {
             "id": "compact",
@@ -16,402 +22,153 @@
     ],
     "brands": [
         {
-            "id": "brand.apple",
             "name": "Apple",
-            "makePatterns": [
-                "APPLE"
-            ],
-            "logos": [
-                {
-                    "id": "brand.apple",
-                    "name": "Apple",
-                    "variants": {
-                        "black": "Apple_Black.svg",
-                        "white": "Apple_White.svg"
-                    }
-                }
-            ]
+            "dir": "apple",
+            "symbol": { "mono": "symbol.svg" },
+            "wordmark": "@symbol"
         },
         {
-            "id": "brand.canon",
             "name": "Canon",
-            "makePatterns": [
-                "CANON"
-            ],
-            "logos": [
-                {
-                    "id": "brand.canon",
-                    "name": "Canon",
-                    "variants": {
-                        "color": "Canon_Color.svg"
-                    }
-                }
-            ]
+            "dir": "canon",
+            "wordmark": "wordmark_color.svg"
         },
         {
-            "id": "brand.dji",
             "name": "DJI",
-            "makePatterns": [
-                "DJI"
-            ],
-            "logos": [
-                {
-                    "id": "brand.dji",
-                    "name": "DJI",
-                    "variants": {
-                        "black": "DJI_Black.svg",
-                        "white": "DJI_White.svg"
-                    }
-                }
-            ]
+            "dir": "dji",
+            "wordmark": { "mono": "wordmark.svg" }
         },
         {
-            "id": "brand.fujifilm",
             "name": "Fujifilm",
-            "makePatterns": [
-                "FUJIFILM"
-            ],
-            "logos": [
-                {
-                    "id": "brand.fujifilm",
-                    "name": "Fujifilm",
-                    "variants": {
-                        "color": "Fujifilm_Color.svg",
-                        "white": "Fujifilm_White.svg"
-                    }
-                }
-            ]
+            "dir": "fujifilm",
+            "wordmark": {
+                "color": "wordmark_color.svg",
+                "onDark": "wordmark_on_dark.svg"
+            }
         },
         {
-            "id": "brand.hasselblad",
             "name": "Hasselblad",
-            "makePatterns": [
-                "HASSELBLAD"
-            ],
-            "logos": [
-                {
-                    "id": "brand.hasselblad",
-                    "name": "Symbol",
-                    "variants": {
-                        "black": "Hasselblad_Black.svg",
-                        "white": "Hasselblad_White.svg"
-                    }
-                },
-                {
-                    "id": "brand.hasselblad.text",
-                    "name": "Text",
-                    "variants": {
-                        "black": "Hasselblad_text_Black.svg",
-                        "white": "Hasselblad_text_White.svg"
-                    }
-                }
-            ]
+            "dir": "hasselblad",
+            "symbol": { "mono": "symbol.svg" },
+            "wordmark": { "mono": "wordmark.svg" }
         },
         {
-            "id": "brand.honor",
             "name": "Honor",
-            "makePatterns": [
-                "HONOR"
-            ],
-            "logos": [
-                {
-                    "id": "brand.honor",
-                    "name": "Honor",
-                    "variants": {
-                        "black": "Honor_Black.svg",
-                        "white": "Honor_White.svg"
-                    }
-                }
-            ]
+            "dir": "honor",
+            "wordmark": { "mono": "wordmark.svg" }
         },
         {
-            "id": "brand.leica",
-            "name": "Leica",
-            "makePatterns": [
-                "LEICA"
-            ],
-            "logos": [
-                {
-                    "id": "brand.leica",
-                    "name": "Leica",
-                    "variants": {
-                        "color": "Leica_Color.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.lumix",
-            "name": "Lumix",
-            "makePatterns": [
-                "LUMIX"
-            ],
-            "logos": [
-                {
-                    "id": "brand.lumix",
-                    "name": "Lumix",
-                    "variants": {
-                        "black": "Lumix_Black.svg",
-                        "white": "Lumix_White.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.nikon",
-            "name": "Nikon",
-            "fallback": true,
-            "makePatterns": [
-                "NIKON"
-            ],
-            "logos": [
-                {
-                    "id": "brand.nikon",
-                    "name": "Nikon",
-                    "variants": {
-                        "color": "Nikon-color.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.olympus",
-            "name": "Olympus",
-            "makePatterns": [
-                "OLYMPUS"
-            ],
-            "logos": [
-                {
-                    "id": "brand.olympus",
-                    "name": "Olympus",
-                    "variants": {
-                        "color": "Olympus_Color.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.oneplus",
-            "name": "OnePlus",
-            "makePatterns": [
-                "ONEPLUS"
-            ],
-            "logos": [
-                {
-                    "id": "brand.oneplus",
-                    "name": "OnePlus",
-                    "variants": {
-                        "color": "Oneplus_Color.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.oppo",
-            "name": "OPPO",
-            "makePatterns": [
-                "OPPO"
-            ],
-            "logos": [
-                {
-                    "id": "brand.oppo",
-                    "name": "OPPO",
-                    "variants": {
-                        "color": "OPPO_Color.svg",
-                        "black": "OPPO_Black.svg",
-                        "white": "OPPO_White.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.panasonic",
-            "name": "Panasonic",
-            "makePatterns": [
-                "PANASONIC"
-            ],
-            "logos": [
-                {
-                    "id": "brand.panasonic",
-                    "name": "Color",
-                    "variants": {
-                        "color": "Panasonic_Color.svg"
-                    }
-                },
-                {
-                    "id": "brand.panasonic.wordmark",
-                    "name": "Wordmark",
-                    "variants": {
-                        "black": "Panasonic-1_Black.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.pentax",
-            "name": "Pentax",
-            "makePatterns": [
-                "PENTAX"
-            ],
-            "logos": [
-                {
-                    "id": "brand.pentax",
-                    "name": "Pentax",
-                    "variants": {
-                        "color": "Pentax.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.ricoh",
-            "name": "Ricoh",
-            "makePatterns": [
-                "RICOH"
-            ],
-            "logos": [
-                {
-                    "id": "brand.ricoh",
-                    "name": "Ricoh",
-                    "variants": {
-                        "color": "Ricoh.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.samsung",
-            "name": "Samsung",
-            "makePatterns": [
-                "SAMSUNG"
-            ],
-            "logos": [
-                {
-                    "id": "brand.samsung",
-                    "name": "Samsung",
-                    "variants": {
-                        "black": "Samsung_black.svg",
-                        "white": "Samsung_White.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.sigma",
-            "name": "Sigma",
-            "makePatterns": [
-                "SIGMA"
-            ],
-            "logos": [
-                {
-                    "id": "brand.sigma",
-                    "name": "Sigma",
-                    "variants": {
-                        "black": "SIGMA_Icon_Black.svg",
-                        "white": "SIGMA_Icon_White.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.sony",
-            "name": "Sony",
-            "makePatterns": [
-                "SONY"
-            ],
-            "logos": [
-                {
-                    "id": "brand.sony.s",
-                    "name": "S",
-                    "variants": {
-                        "color": "Sony_S_Color.svg"
-                    }
-                },
-                {
-                    "id": "brand.sony.g",
-                    "name": "G",
-                    "variants": {
-                        "color": "Sony_G_Color.svg"
-                    }
-                },
-                {
-                    "id": "brand.sony.g-master",
-                    "name": "G Master",
-                    "variants": {
-                        "color": "Sony_G_Master_Color.svg"
-                    }
-                },
-                {
-                    "id": "brand.sony.alpha",
-                    "name": "Alpha",
-                    "variants": {
-                        "black": "Sony_Alpha_Black.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.vivo",
-            "name": "Vivo",
-            "makePatterns": [
-                "VIVO"
-            ],
-            "logos": [
-                {
-                    "id": "brand.vivo",
-                    "name": "Vivo",
-                    "variants": {
-                        "black": "VIVO_Black.svg",
-                        "white": "VIVO_White.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.xiaomi",
-            "name": "Xiaomi",
-            "makePatterns": [
-                "XIAOMI"
-            ],
-            "logos": [
-                {
-                    "id": "brand.xiaomi",
-                    "name": "Xiaomi",
-                    "variants": {
-                        "color": "Xiaomi_Color.svg"
-                    }
-                }
-            ]
-        },
-        {
-            "id": "brand.huawei",
             "name": "Huawei",
-            "makePatterns": [
-                "HUAWEI"
-            ],
-            "logos": [
+            "dir": "huawei",
+            "wordmark": "wordmark_color.svg",
+            "symbol": "@wordmark"
+        },
+        {
+            "name": "Leica",
+            "dir": "leica",
+            "symbol": "symbol_color.svg",
+            "wordmark": {
+                "color": "wordmark_color.svg",
+                "mono": "wordmark.svg"
+            }
+        },
+        {
+            "name": "Lumix",
+            "dir": "lumix",
+            "wordmark": { "mono": "wordmark.svg" }
+        },
+        {
+            "name": "Nikon",
+            "dir": "nikon",
+            "symbol": "symbol_color.svg",
+            "wordmark": { "mono": "wordmark.svg" }
+        },
+        {
+            "name": "Olympus",
+            "dir": "olympus",
+            "wordmark": "wordmark_color.svg"
+        },
+        {
+            "name": "OnePlus",
+            "dir": "oneplus",
+            "wordmark": "wordmark_color.svg"
+        },
+        {
+            "name": "OPPO",
+            "dir": "oppo",
+            "wordmark": {
+                "color": "wordmark_color.svg",
+                "mono": "wordmark.svg"
+            }
+        },
+        {
+            "name": "Panasonic",
+            "dir": "panasonic",
+            "wordmark": "wordmark_color.svg",
+            "extras": [
                 {
-                    "id": "brand.huawei",
-                    "name": "XMAGE",
-                    "variants": {
-                        "color": "Xmage_Color.svg"
-                    }
+                    "name": "Mono",
+                    "wordmark": { "mono": "wordmark_mono.svg" }
                 }
             ]
         },
         {
-            "id": "brand.zeiss",
-            "name": "Zeiss",
-            "makePatterns": [],
-            "logos": [
+            "name": "Pentax",
+            "dir": "pentax",
+            "wordmark": "wordmark_color.svg"
+        },
+        {
+            "name": "Ricoh",
+            "dir": "ricoh",
+            "wordmark": "wordmark_color.svg"
+        },
+        {
+            "name": "Samsung",
+            "dir": "samsung",
+            "wordmark": { "mono": "wordmark.svg" }
+        },
+        {
+            "name": "Sigma",
+            "dir": "sigma",
+            "symbol": { "mono": "symbol.svg" },
+            "wordmark": { "mono": "wordmark.svg" }
+        },
+        {
+            "name": "Sony",
+            "dir": "sony",
+            "symbol": "symbol_color.svg",
+            "wordmark": { "mono": "wordmark.svg" },
+            "extras": [
                 {
-                    "id": "brand.zeiss",
-                    "name": "Zeiss",
-                    "variants": {
-                        "color": "Zeiss_Color.svg"
-                    }
+                    "name": "Alpha",
+                    "symbol": { "mono": "alpha.svg" }
+                },
+                {
+                    "name": "G",
+                    "symbol": "g_color.svg"
+                },
+                {
+                    "name": "G Master",
+                    "wordmark": "g-master_color.svg"
                 }
             ]
+        },
+        {
+            "name": "Vivo",
+            "dir": "vivo",
+            "wordmark": { "mono": "wordmark.svg" }
+        },
+        {
+            "name": "Xiaomi",
+            "dir": "xiaomi",
+            "symbol": "symbol_color.svg",
+            "wordmark": "@symbol"
+        },
+        {
+            "name": "Zeiss",
+            "dir": "zeiss",
+            "match": [],
+            "symbol": "symbol_color.svg",
+            "wordmark": "@symbol"
         }
     ]
 }

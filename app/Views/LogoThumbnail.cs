@@ -122,7 +122,7 @@ public sealed class LogoThumbnail : Control
         var source = Source;
         var dark   = source?.DarkPath is not null && ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
         var path   = dark ? source!.DarkPath : source?.Path;
-        _monochrome = dark || source?.IsMonochrome == true;
+        _monochrome = !dark && source?.IsMonochrome == true;
         if (path == _loadedPath)
         {
             return _image;

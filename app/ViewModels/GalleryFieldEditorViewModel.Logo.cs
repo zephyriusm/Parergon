@@ -1,4 +1,5 @@
 using Parergon.App.Models.Logos;
+using Parergon.App.Models.Templates.Documents;
 
 namespace Parergon.App.ViewModels;
 
@@ -162,7 +163,7 @@ public sealed partial class GalleryFieldEditorViewModel
     public GalleryLogoOption? SelectedLogo
     {
         get => LogoOptions.FirstOrDefault(option => option.Mode == SelectedMode.Value
-                                                    && (option.Mode != "registered" || option.AssetId == AssetId));
+                                                    && (option.Mode != "registered" || string.Equals(option.AssetId, AssetId, StringComparison.OrdinalIgnoreCase)));
         set
         {
             if (!IsEditable || value is null || ReferenceEquals(value, SelectedLogo))
@@ -222,11 +223,20 @@ public sealed partial class GalleryFieldEditorViewModel
         }
 
         var available   = _logos.Resources.Where(resource => resource.IsAvailable).ToArray();
-        var automaticId = _logos.TryResolveAssetIdByMake(CameraMake) ?? _logos.TryGetFallbackAssetId();
-        var automatic   = available.FirstOrDefault(resource => resource.Id == automaticId);
+        var automaticId = _logos.TryResolveAssetIdByMake(
+            CameraMake,
+            _templateAutoLogo.Prefer,
+            allowOtherKind: _templateAutoLogo.Fallback == AutoLogoFallback.OtherKind);
+        var automatic = automaticId is null
+            ? null
+            : available.FirstOrDefault(resource => string.Equals(resource.Id, automaticId, StringComparison.OrdinalIgnoreCase));
+        var automaticDetail = automatic?.BrandName
+            ?? (_templateAutoLogo.Fallback == AutoLogoFallback.Text
+                ? Services.Images.CameraMakeFormatter.FormatUppercase(CameraMake)
+                : null);
         var options = new List<GalleryLogoOption>
         {
-            new("auto", "", Text("Gallery_FieldAutomatic", "Automatic"), automatic?.BrandName,
+            new("auto", "", Text("Gallery_FieldAutomatic", "Automatic"), automaticDetail,
                 automatic is null ? null : Thumbnail(automatic)),
             new("none", "", Text("Gallery_FieldNone", "None"), null, null),
         };
@@ -235,7 +245,8 @@ public sealed partial class GalleryFieldEditorViewModel
                 Thumbnail(resource),
                 resource.HasMultipleBrandLogos ? resource.Name : null, resource.BrandId)));
         var selected = options.FirstOrDefault(option =>
-            option.Mode == SelectedMode.Value && (option.Mode != "registered" || option.AssetId == AssetId));
+            option.Mode == SelectedMode.Value
+            && (option.Mode != "registered" || string.Equals(option.AssetId, AssetId, StringComparison.OrdinalIgnoreCase)));
         if (selected is not null)
         {
             selected.IsSelected = true;
@@ -261,17 +272,66 @@ public sealed partial class GalleryFieldEditorViewModel
         // Brands keep the name order of the flat list; inside a brand the registry order holds,
         // so its tile shows the brand's lead design (Sony "S", not "Alpha").
         foreach (var brand in options.Skip(2)
-                     .GroupBy(option => option.BrandId ?? option.AssetId, StringComparer.Ordinal))
+                     .GroupBy(option => option.BrandId ?? option.AssetId, StringComparer.OrdinalIgnoreCase))
         {
-            var logos = brand.OrderBy(option => order.GetValueOrDefault(option.AssetId, int.MaxValue)).ToArray();
-            var name  = brandNames.GetValueOrDefault(brand.Key) ?? logos[0].Label;
+            var logos      = brand.OrderBy(option => order.GetValueOrDefault(option.AssetId, int.MaxValue)).ToArray();
+            var name       = brandNames.GetValueOrDefault(brand.Key) ?? logos[0].Label;
+            var cover      = _logos.GetBrandCover(brand.Key, _templateAutoLogo.Prefer);
+            var coverThumb = (cover is null
+                ? null
+                : logos.FirstOrDefault(option => string.Equals(option.AssetId, cover.Id, StringComparison.OrdinalIgnoreCase))?.Thumbnail)
+                ?? logos[0].Thumbnail;
             tiles.Add(logos.Length == 1
                 ? logos[0]
-                : new GalleryLogoOption("brand", "", name, null, logos[0].Thumbnail, name, brand.Key, logos));
+                : new GalleryLogoOption("brand", "", name, null, coverThumb, name, brand.Key, logos));
         }
 
         SyncBrandTiles(tiles);
         return tiles;
+    }
+
+    private static AutoLogoSource? ResolveTemplateAutoLogo(
+        Models.Templates.Documents.TemplateDefinition? definition,
+        Models.Templates.Documents.CapabilityTarget target)
+    {
+        if (definition is null || target is not Models.Templates.Documents.NodeCapabilityTarget nodeTarget)
+        {
+            return null;
+        }
+
+        static Models.Templates.Documents.DesignNode? Find(Models.Templates.Documents.DesignNode node, string nodeId)
+        {
+            if (node.NodeId == nodeId)
+            {
+                return node;
+            }
+
+            if (node is Models.Templates.Documents.ContainerNode container)
+            {
+                foreach (var child in container.Children)
+                {
+                    if (Find(child.Node, nodeId) is { } match)
+                    {
+                        return match;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        foreach (var bar in definition.InfoBars)
+        {
+            if (Find(bar.Root, nodeTarget.NodeId) is Models.Templates.Documents.LogoNode
+                {
+                    Source: AutoLogoSource auto
+                })
+            {
+                return auto;
+            }
+        }
+
+        return null;
     }
 
     private static void SyncBrandTiles(IEnumerable<GalleryLogoOption> tiles)
@@ -282,24 +342,23 @@ public sealed partial class GalleryFieldEditorViewModel
         }
     }
 
-    /// <summary>Color designs keep their colors; otherwise the black (or white) design is drawn in the theme text color.</summary>
+    /// <summary>Color designs keep their colors; otherwise the mono design is drawn in the theme text color.</summary>
     internal static GalleryLogoThumbnailSource? Thumbnail(LogoResource resource)
     {
-        // A color logo that also ships a white design (Fujifilm, OPPO) draws it in the theme text color on dark backgrounds.
-        var dark = resource.WhiteVariant is { IsAvailable: true } whiteVariant ? whiteVariant : null;
+        var dark = resource.OnDarkVariant is { IsAvailable: true } onDarkVariant ? onDarkVariant : null;
         if (resource.ColorVariant is { IsAvailable: true } color)
         {
             return new(color.AbsolutePath, color.Format, false, dark?.AbsolutePath, dark?.Format ?? LogoFormat.Svg);
         }
 
-        if (resource.BlackVariant is { IsAvailable: true } black)
+        if (resource.MonoVariant is { IsAvailable: true } mono)
         {
-            return new(black.AbsolutePath, black.Format, true);
+            return new(mono.AbsolutePath, mono.Format, true);
         }
 
-        if (resource.WhiteVariant is { IsAvailable: true } white)
+        if (dark is not null)
         {
-            return new(white.AbsolutePath, white.Format, true);
+            return new(dark.AbsolutePath, dark.Format, false);
         }
 
         return resource.IsAvailable ? new(resource.AbsolutePath, resource.Format, true) : null;

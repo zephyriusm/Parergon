@@ -56,7 +56,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<LibraryThumbnailService>();
         services.AddSingleton<TemplatePreviewGenerationService>();
         services.AddSingleton<FontRegistry>();
-        services.AddSingleton<LogoRegistry>();
+        services.AddSingleton(_ => new LogoRegistry(new Models.Logos.LogoRegistryOptions(
+            Path.Combine(AppContext.BaseDirectory, "assets", "logos"),
+            UserLogoDirectory: new ApplicationDataPaths().UserLogosDirectory)));
         services.AddSingleton<LogoContentBoundsReader>();
         services.AddSingleton<LogoBrandResolver>();
         services.AddSingleton<NativeRenderContractSerializer>();

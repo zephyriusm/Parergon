@@ -109,10 +109,33 @@ internal static class TemplateAutomaticForegroundResolver
     private static ContainerLeafPaint Recolor(ContainerLeafPaint paint, ArgbColor color) => paint switch
     {
         ContainerTextPaint text => text with { Color = color },
+        ContainerGraphicPaint { SwitchOnDarkByBackground: true } graphic => SwitchOnDarkVariant(graphic, color),
         ContainerGraphicPaint graphic => graphic with { TintColor = color },
         ContainerRectanglePaint rectangle => rectangle with { Color = color },
         _ => paint,
     };
+
+    private static ContainerGraphicPaint SwitchOnDarkVariant(ContainerGraphicPaint graphic, ArgbColor resolvedForeground)
+    {
+        var isDarkBackground = PerceptualColor.ComputeApcaLuminance(resolvedForeground) > 0.5;
+        if (isDarkBackground
+            && graphic.ResolvedResource?.OnDarkVariant is { IsAvailable: true, IntrinsicSize: not null } onDark)
+        {
+            return graphic with
+            {
+                PreserveColor = true,
+                TintColor     = null,
+                ResolvedResource = graphic.ResolvedResource with
+                {
+                    AbsolutePath  = onDark.AbsolutePath,
+                    Format        = onDark.Format,
+                    IntrinsicSize = onDark.IntrinsicSize,
+                },
+            };
+        }
+
+        return graphic with { PreserveColor = true, TintColor = null };
+    }
 
     private static ContainerNativePlan PhotoBase(ContainerNativePlan plan)
     {

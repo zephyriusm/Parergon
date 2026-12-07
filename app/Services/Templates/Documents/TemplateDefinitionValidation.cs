@@ -739,7 +739,19 @@ public sealed partial class TemplateDocumentValidator
         {
             switch (source)
             {
-                case AutoLogoSource or NoLogoSource:
+                case AutoLogoSource auto:
+                    if (!Enum.IsDefined(auto.Prefer))
+                    {
+                        Error(path + ".prefer", "A supported Logo preference is required.");
+                    }
+
+                    if (!Enum.IsDefined(auto.Fallback))
+                    {
+                        Error(path + ".fallback", "A supported automatic Logo fallback is required.");
+                    }
+
+                    break;
+                case NoLogoSource:
                     break;
                 case RegisteredLogoSource registered:
                     ResourceId(registered.AssetId, path + ".assetId");

@@ -100,10 +100,26 @@ public sealed class LogoSizePolicyTests
     }
 
     [Fact]
+    public void Wordmark_width_limit_allows_wider_wordmarks_than_symbols_before_soft_compression()
+    {
+        var symbolWide = LogoSizePolicy.ResolveOpticallyBalancedSize(40, 10.0,
+            maxWidthFactor: LogoSizePolicy.MaxSoftCompressedWidthFactor);
+        var wordmarkWide = LogoSizePolicy.ResolveOpticallyBalancedSize(40, 10.0,
+            maxWidthFactor: LogoSizePolicy.WordmarkMaxSoftCompressedWidthFactor);
+
+        // Symbol/默认 宽限 4.5x：10^0.7 ≈ 5.01 > 4.5 触发封顶，180 / 10 = 18
+        Assert.Equal(180d, symbolWide.Width, 4);
+        Assert.Equal(18d, symbolWide.Height, 4);
+        // Wordmark 宽限 6.5x：10^0.7 ≈ 5.01 < 6.5 未触及封顶，保持视觉均衡比例
+        Assert.Equal(40d * Math.Pow(10.0, 0.7), wordmarkWide.Width, 4);
+        Assert.Equal(40d / Math.Pow(10.0, 0.3), wordmarkWide.Height, 4);
+    }
+
+    [Fact]
     public void Evaluator_and_plan_builder_apply_auto_known_space_without_dead_whitespace_or_cycles()
     {
         var logos      = new LogoRegistry();
-        var lumix      = logos.ResolveRequired("brand.lumix");
+        var lumix      = logos.ResolveRequired("brand.lumix.wordmark");
         var lumixRatio = (double)lumix.IntrinsicSize.WidthPx / (double)lumix.IntrinsicSize.HeightPx;
         var builder = new ContainerNativePlanBuilder(new ContainerPlacementResolver(new ContainerLayoutEngine()),
             new FontRegistry(), logos, new NativeTextMeasurementService());
@@ -120,7 +136,7 @@ public sealed class LogoSizePolicyTests
         // 1. 底部横栏：自动尺寸在 3:2 横图与 9:16 窄竖图下自适应且紧贴比例
         var autoLogo = new LogoNode
         {
-            NodeId = "auto-logo", Source = new RegisteredLogoSource { AssetId = "brand.lumix" }, Size = null
+            NodeId = "auto-logo", Source = new RegisteredLogoSource { AssetId = "brand.lumix.wordmark" }, Size = null
         };
         var bottomDef = baseDef with
         {
@@ -265,7 +281,7 @@ public sealed class LogoSizePolicyTests
         var legacyFixedLogo = new LogoNode
         {
             NodeId = "legacy-logo",
-            Source = new RegisteredLogoSource { AssetId = "brand.nikon" },
+            Source = new RegisteredLogoSource { AssetId = "brand.nikon.symbol" },
             Size = new NodeSize
             {
                 Width  = new FixedAxisSize { Value = new AbsoluteLength(120) },

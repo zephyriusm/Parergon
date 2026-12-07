@@ -137,19 +137,19 @@ public sealed class GalleryObjectCardLayoutTests
             Assert.True(editor.SelectedLogo!.IsAutomatic);
             tiles = Tiles();
             Assert.True(back.IsVisible);
-            Assert.Equal(["brand.sony.s", "brand.sony.g", "brand.sony.g-master", "brand.sony.alpha"],
+            Assert.Equal(["brand.sony.symbol", "brand.sony.wordmark", "brand.sony.alpha", "brand.sony.g", "brand.sony.g-master"],
                 tiles.Select(tile => ((GalleryLogoOption)tile.DataContext!).AssetId));
-            Assert.Equal(["S", "G", "G Master", "Alpha"],
+            Assert.Equal(["Symbol", "Wordmark", "Alpha", "G", "G Master"],
                 tiles.Select(tile => ((GalleryLogoOption)tile.DataContext!).TileCaption));
             fixture.CaptureControl(panel, "cards-logo-picker-brand");
             back.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             tiles = Tiles();
             Assert.Equal(editor.LogoTiles.Count, tiles.Length);
 
-            tiles.Single(tile => tile.DataContext is GalleryLogoOption { AssetId: "brand.canon" })
+            tiles.Single(tile => tile.DataContext is GalleryLogoOption { AssetId: "brand.canon.wordmark" })
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Assert.False(flyout.IsOpen);
-            Assert.Equal("brand.canon", editor.SelectedLogo?.AssetId);
+            Assert.Equal("brand.canon.wordmark", editor.SelectedLogo?.AssetId);
             await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             card = gallery.ObjectCards.First(item => item.Target == card.Target);
@@ -211,7 +211,7 @@ public sealed class GalleryObjectCardLayoutTests
                 pickers.Select(button => button.DataContext));
             fixture.Capture("cards-logo-pair");
 
-            var zeiss = card.SecondaryLogoField.LogoOptions.Single(option => option.AssetId == "brand.zeiss");
+            var zeiss = card.SecondaryLogoField.LogoOptions.Single(option => option.AssetId == "brand.zeiss.symbol");
             card.SecondaryLogoField.SelectedLogo = zeiss;
             await Settle();
             card = gallery.ObjectCards.Single(item => item.HasLogoPair);
@@ -228,7 +228,7 @@ public sealed class GalleryObjectCardLayoutTests
             card.SwapLogosCommand.Execute(null);
             await Settle();
             card = gallery.ObjectCards.Single(item => item.HasLogoPair);
-            Assert.Equal("brand.zeiss", card.PrimaryLogoField!.SelectedLogo!.AssetId);
+            Assert.Equal("brand.zeiss.symbol", card.PrimaryLogoField!.SelectedLogo!.AssetId);
             Assert.True(card.SecondaryLogoField!.SelectedLogo!.IsAutomatic);
             Assert.StartsWith(zeiss.Label + " × 自动 · " + brand, card.Summary, StringComparison.Ordinal);
             Assert.True(card.IsModified);
@@ -251,8 +251,7 @@ public sealed class GalleryObjectCardLayoutTests
             var logos = new Parergon.App.Services.Logos.LogoRegistry();
             var expected = logos.Resources
                 .Single(resource => resource.Id == logos.TryResolveAssetIdByMake(photo.Metadata.CameraMake)).BrandName;
-            // The sample is not of the fallback brand, so a card built before the photo was read would name another one.
-            Assert.NotEqual(logos.TryGetFallbackAssetId(), logos.TryResolveAssetIdByMake(photo.Metadata.CameraMake));
+            Assert.NotNull(logos.TryResolveAssetIdByMake(photo.Metadata.CameraMake));
 
             string? Shown() =>
                 gallery.ObjectCards.Single(item => item.HasLogoPair).PrimaryLogoField!.SelectedLogo!.Detail;

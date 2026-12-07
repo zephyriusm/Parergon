@@ -6,7 +6,6 @@ public enum LogoRegistryWarningCode
     ManifestInvalid,
     InvalidLogoEntry,
     DuplicateLogoId,
-    MultipleFallbackLogos,
     LogoFileUnavailable,
 }
 

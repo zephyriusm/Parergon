@@ -165,13 +165,13 @@ public sealed class GalleryFieldEditorTests
         Assert.IsType<NoLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value).Value);
         editor.SelectedMode = editor.ModeOptions.Single(option => option.Value == "registered");
         Assert.Throws<InvalidOperationException>(() => editor.Capture());
-        var nikon = editor.AssetOptions.Single(option => option.Value == "brand.nikon");
+        var nikon = editor.AssetOptions.Single(option => option.Value == "brand.nikon.symbol");
         Assert.DoesNotContain("brand.", nikon.Label, StringComparison.Ordinal);
         editor.SelectedAsset = nikon;
         var registered =
             Assert.IsType<RegisteredLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value)
                 .Value);
-        Assert.Equal("brand.nikon", registered.AssetId);
+        Assert.Equal("brand.nikon.symbol", registered.AssetId);
         editor.AssetId = "missing.logo";
         Assert.True(editor.IsDirty);
         Assert.Throws<InvalidOperationException>(() => editor.Capture());
@@ -208,10 +208,10 @@ public sealed class GalleryFieldEditorTests
         var sony = tiles.Single(tile => tile.BrandId == "brand.sony");
         Assert.True(sony.HasChildren);
         Assert.Equal("Sony", sony.Label);
-        Assert.Equal("4", sony.ChildCount);
+        Assert.Equal("5", sony.ChildCount);
         Assert.Same(sony.Children[0].Thumbnail, sony.Thumbnail);
         Assert.All(sony.Children, child => Assert.Contains(child, options));
-        Assert.Same(options.Single(option => option.AssetId == "brand.canon"),
+        Assert.Same(options.Single(option => option.AssetId == "brand.canon.wordmark"),
             tiles.Single(tile => tile.BrandId == "brand.canon"));
         editor.BrowsedBrand = sony;
         Assert.Same(sony.Children, editor.VisibleLogoTiles);
@@ -224,20 +224,20 @@ public sealed class GalleryFieldEditorTests
         Assert.Same(tiles, editor.VisibleLogoTiles);
         editor.SelectedLogo = options[0];
         Assert.False(sony.IsSelected);
-        Assert.Equal("Text", options.Single(option => option.AssetId == "brand.hasselblad.text").TileCaption);
-        Assert.Equal("Canon", options.Single(option => option.AssetId == "brand.canon").TileCaption);
-        Assert.NotNull(options.Single(option => option.AssetId == "brand.fujifilm").Thumbnail!.DarkPath);
-        Assert.Null(options.Single(option => option.AssetId == "brand.canon").Thumbnail!.DarkPath);
+        Assert.Equal("Wordmark", options.Single(option => option.AssetId == "brand.hasselblad.wordmark").TileCaption);
+        Assert.Equal("Canon", options.Single(option => option.AssetId == "brand.canon.wordmark").TileCaption);
+        Assert.NotNull(options.Single(option => option.AssetId == "brand.fujifilm.wordmark").Thumbnail!.DarkPath);
+        Assert.Null(options.Single(option => option.AssetId == "brand.canon.wordmark").Thumbnail!.DarkPath);
 
         // A registered tile sets mode and asset together, so the value is complete immediately.
         var revision = editor.InputRevision;
-        editor.SelectedLogo = options.Single(option => option.AssetId == "brand.canon");
+        editor.SelectedLogo = options.Single(option => option.AssetId == "brand.canon.wordmark");
         Assert.Equal(revision + 1, editor.InputRevision);
-        Assert.Equal("brand.canon",
+        Assert.Equal("brand.canon.wordmark",
             Assert.IsType<RegisteredLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value)
                 .Value).AssetId);
-        Assert.Equal("brand.canon", editor.SelectedLogo!.AssetId);
-        Assert.Equal(["brand.canon"], options.Where(option => option.IsSelected).Select(option => option.AssetId));
+        Assert.Equal("brand.canon.wordmark", editor.SelectedLogo!.AssetId);
+        Assert.Equal(["brand.canon.wordmark"], options.Where(option => option.IsSelected).Select(option => option.AssetId));
         editor.SelectedLogo = options[1];
         Assert.IsType<NoLogoSource>(Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value).Value);
         editor.SelectedLogo = options[0];
@@ -247,8 +247,7 @@ public sealed class GalleryFieldEditorTests
         editor.CameraMake = "Canon";
         Assert.Equal("Canon", editor.LogoOptions[0].Detail);
         editor.CameraMake = "Unknown maker";
-        Assert.Equal(logos.Resources.Single(resource => resource.Id == logos.TryGetFallbackAssetId()).BrandName,
-            editor.LogoOptions[0].Detail);
+        Assert.Null(logos.TryResolveAssetIdByMake("Unknown maker"));
     }
 
     [Fact]
@@ -346,6 +345,42 @@ public sealed class GalleryFieldEditorTests
         Property = property,
         Mode     = CapabilityMode.Editable,
     };
+
+    [Fact]
+    public void Logo_field_respects_auto_preference_text_fallback_and_preserves_template_auto_settings()
+    {
+        var logos = new LogoRegistry();
+        var autoSpec = new AutoLogoSource
+        {
+            Prefer   = LogoPreference.Wordmark,
+            Fallback = AutoLogoFallback.Text,
+        };
+        var editor = new GalleryFieldEditorViewModel(
+            new GalleryEditableField(new NodeCapabilityTarget { NodeId = "card-brand" }, Rule("graphic.source")),
+            new GalleryValue<LogoSourceSpec>(autoSpec), _ => Task.CompletedTask, _ => Task.CompletedTask,
+            Localization(), logos: logos);
+
+        // 未知厂商且 Fallback=Text 时预览显示 "Auto · MAMIYA"（大写）
+        editor.CameraMake = "Mamiya";
+        Assert.True(editor.LogoOptions[0].IsSelected);
+        Assert.Equal("MAMIYA", editor.LogoOptions[0].Detail);
+
+        // 已知品牌且有文字版时，Auto 选择文字版；且在图库切换手动后重新选中 Auto，仍保留原 template 的 Prefer/Fallback
+        editor.CameraMake = "SONY";
+        Assert.Contains("Sony", editor.LogoOptions[0].Detail);
+        Assert.Same(logos.GetBrandCover("brand.sony", LogoPreference.Wordmark),
+            logos.TryGet("brand.sony.wordmark"));
+
+        var manualCanon = editor.LogoOptions.Single(option => option.AssetId == "brand.canon.wordmark");
+        editor.SelectedLogo = manualCanon;
+        Assert.False(editor.LogoOptions[0].IsSelected);
+
+        editor.SelectedLogo = editor.LogoOptions[0];
+        var captured = Assert.IsType<AutoLogoSource>(
+            Assert.IsType<GalleryValue<LogoSourceSpec>>(editor.Capture().Value).Value);
+        Assert.Equal(LogoPreference.Wordmark, captured.Prefer);
+        Assert.Equal(AutoLogoFallback.Text, captured.Fallback);
+    }
 
     private static ILocalizationService Localization() => new LocalizationService("en-US", preferencePath: null);
 }

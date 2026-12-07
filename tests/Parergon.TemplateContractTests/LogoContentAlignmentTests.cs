@@ -25,7 +25,7 @@ public sealed class LogoContentAlignmentTests
         bool transparent, bool whiteArtwork, bool jpeg)
     {
         var fixture  = CreateRaster(20, 40, transparent, whiteArtwork, jpeg);
-        var logo     = fixture.ResolveRequired("fixture.logo");
+        var logo     = fixture.ResolveRequired("brand.fixture.symbol");
         var original = File.ReadAllBytes(logo.AbsolutePath);
 
         var status = Measure(logo, out var top, out var bottom);
@@ -41,7 +41,7 @@ public sealed class LogoContentAlignmentTests
     [InlineData(true)]
     public void Empty_sources_retain_the_complete_canvas(bool transparent)
     {
-        var logo = CreateRaster(0, 0, transparent).ResolveRequired("fixture.logo");
+        var logo = CreateRaster(0, 0, transparent).ResolveRequired("brand.fixture.symbol");
 
         Assert.Equal(0, Measure(logo, out var top, out var bottom));
         Assert.Equal(0d, top);
@@ -51,7 +51,7 @@ public sealed class LogoContentAlignmentTests
     [Fact]
     public void Colored_opaque_background_is_part_of_the_artwork()
     {
-        var logo = CreateRaster(20, 40, background: SKColors.Gold).ResolveRequired("fixture.logo");
+        var logo = CreateRaster(20, 40, background: SKColors.Gold).ResolveRequired("brand.fixture.symbol");
 
         Assert.Equal(0, Measure(logo, out var top, out var bottom));
         Assert.Equal(0d, top);
@@ -64,7 +64,7 @@ public sealed class LogoContentAlignmentTests
         var directory = Directory.CreateTempSubdirectory("ParergonLogoSvg-").FullName;
         File.WriteAllText(Path.Combine(directory, "图形.svg"),
             """<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect x="20" y="20" width="60" height="20" fill="white"/></svg>""");
-        var logo = CreateRegistry(directory, LogoFormat.Svg).ResolveRequired("fixture.logo");
+        var logo = CreateRegistry(directory, LogoFormat.Svg).ResolveRequired("brand.fixture.symbol");
 
         Assert.Equal(0, Measure(logo, out var top, out var bottom));
         Assert.InRange(top, 0.198d, 0.201d);
@@ -74,7 +74,7 @@ public sealed class LogoContentAlignmentTests
     [Fact]
     public void Content_cache_ignores_tint_and_refreshes_when_the_source_changes()
     {
-        var logo   = CreateRaster(20, 40).ResolveRequired("fixture.logo");
+        var logo   = CreateRaster(20, 40).ResolveRequired("brand.fixture.symbol");
         var reader = new LogoContentBoundsReader();
         var first  = reader.Read(logo);
         Assert.Equal(new LogoVerticalContentBounds(0.2d, 0.4d), first);
@@ -91,7 +91,7 @@ public sealed class LogoContentAlignmentTests
     [Fact]
     public void Unreadable_or_mismatched_sources_fall_back_to_canvas_center()
     {
-        var logo   = CreateRaster(20, 40).ResolveRequired("fixture.logo");
+        var logo   = CreateRaster(20, 40).ResolveRequired("brand.fixture.symbol");
         var reader = new LogoContentBoundsReader();
 
         Assert.Equal(LogoVerticalContentBounds.Full,
@@ -159,17 +159,15 @@ public sealed class LogoContentAlignmentTests
 
     private static LogoRegistry CreateRegistry(string directory, LogoFormat format, bool includeSecond = false)
     {
-        var file    = format == LogoFormat.Svg ? "图形.svg" : format == LogoFormat.Jpeg ? "图形.jpg" : "图形.png";
-        var entries = new List<object> { new { id = "fixture.logo", name = "Logo", variants = new { color = file } }, };
-        if (includeSecond)
-        {
-            entries.Add(new { id = "fixture.second", name = "Second", variants = new { color = "second.png" } });
-        }
+        var file = format == LogoFormat.Svg ? "图形.svg" : format == LogoFormat.Jpeg ? "图形.jpg" : "图形.png";
+        object brand = includeSecond
+            ? new { name = "Fixture", symbol = new { color = file }, wordmark = new { color = "second.png" } }
+            : new { name = "Fixture", symbol = new { color = file } };
 
         File.WriteAllText(Path.Combine(directory, "logos.json"),
             JsonSerializer.Serialize(new
             {
-                version = 3, brands = new[] { new { id = "brand.fixture", name = "Fixture", logos = entries } },
+                version = 4, brands = new[] { brand },
             }));
         return new LogoRegistry(new LogoRegistryOptions(directory));
     }

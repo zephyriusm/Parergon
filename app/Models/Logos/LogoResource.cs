@@ -3,6 +3,15 @@ using Parergon.App.Models.Templates;
 namespace Parergon.App.Models.Logos;
 
 /// <summary>
+/// Registered logo visual form.
+/// </summary>
+public enum LogoKind
+{
+    Symbol,
+    Wordmark,
+}
+
+/// <summary>
 /// One selectable logo design from assets/logos/logos.json. Its brand and
 /// color variants are registry-owned rather than embedded in a template.
 /// </summary>
@@ -13,8 +22,7 @@ public sealed record LogoResource(
     LogoFormat Format,
     LogoIntrinsicSize? IntrinsicSize,
     bool IsAvailable,
-    IReadOnlyList<string> MakePatterns,
-    bool IsFallback)
+    IReadOnlyList<string> MakePatterns)
 {
     public string BrandId
     {
@@ -40,6 +48,18 @@ public sealed record LogoResource(
         init;
     }
 
+    public LogoKind Kind
+    {
+        get;
+        init;
+    } = LogoKind.Symbol;
+
+    public bool IsExtra
+    {
+        get;
+        init;
+    }
+
     public LogoSizingRule? SizingRule
     {
         get;
@@ -52,17 +72,21 @@ public sealed record LogoResource(
         init;
     }
 
-    public LogoVariantResource? BlackVariant
+    public LogoVariantResource? OnDarkVariant
     {
         get;
         init;
     }
 
-    public LogoVariantResource? WhiteVariant
+    public LogoVariantResource? MonoVariant
     {
         get;
         init;
     }
+
+    public bool HasColor => ColorVariant?.IsAvailable == true;
+
+    public bool IsMonochromeOnly => !HasColor && MonoVariant?.IsAvailable == true;
 
     /// <summary>
     /// Manifest-owned picker label, qualified by design for multi-logo brands.
@@ -106,6 +130,12 @@ public sealed record ResolvedLogo(
     LogoFormat Format,
     LogoIntrinsicSize IntrinsicSize)
 {
+    public LogoKind Kind
+    {
+        get;
+        init;
+    } = LogoKind.Symbol;
+
     public ArgbColor? TintColor
     {
         get;
@@ -124,19 +154,31 @@ public sealed record ResolvedLogo(
         init;
     }
 
+    public bool HasColor
+    {
+        get;
+        init;
+    }
+
+    public bool IsMonochromeOnly
+    {
+        get;
+        init;
+    }
+
     public LogoSizingRule? SizingRule
     {
         get;
         init;
     }
 
-    public LogoVariantResource? BlackVariant
+    public LogoVariantResource? OnDarkVariant
     {
         get;
         init;
     }
 
-    public LogoVariantResource? WhiteVariant
+    public LogoVariantResource? MonoVariant
     {
         get;
         init;

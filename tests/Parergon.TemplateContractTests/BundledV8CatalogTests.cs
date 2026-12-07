@@ -103,9 +103,11 @@ public sealed class BundledV8CatalogTests
                         TestContext.Current.CancellationToken);
                     if (scenario != "missing" && key is "card_frame" or "blur_frame")
                     {
-                        var texts = plan.Composition.InfoBarPlacements.SelectMany(placement => placement.Items)
-                            .OfType<NativeTextInfoBarItem>().Select(text => text.Text).ToArray();
-                        Assert.Contains("SONY", texts);
+                        var placements = plan.Composition.InfoBarPlacements.SelectMany(placement => placement.Items)
+                            .ToArray();
+                        var texts = placements.OfType<NativeTextInfoBarItem>().Select(text => text.Text).ToArray();
+                        var logos = placements.OfType<NativeLogoInfoBarItem>().Select(logo => logo.Logo.AssetId).ToArray();
+                        Assert.Contains("brand.sony.wordmark", logos);
                         Assert.DoesNotContain(texts, text => text.Contains("ILCE", StringComparison.Ordinal));
                     }
 

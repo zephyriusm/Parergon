@@ -100,7 +100,7 @@ public sealed class TemplateDocumentContractTests
                     Node = new LogoNode
                     {
                         NodeId = "brand-logo",
-                        Source = new RegisteredLogoSource { AssetId = "brand.nikon" },
+                        Source = new RegisteredLogoSource { AssetId = "brand.nikon.symbol" },
                         Size   = graphicSize
                     },
                 },

@@ -126,6 +126,24 @@ public sealed record ContainerGraphicPaint(string AssetId, DuSize DesignSize) : 
         init;
     }
 
+    public bool PreserveColor
+    {
+        get;
+        init;
+    } = false;
+
+    public bool UseNativeAutoForeground
+    {
+        get;
+        init;
+    }
+
+    public bool SwitchOnDarkByBackground
+    {
+        get;
+        init;
+    }
+
     public double Opacity
     {
         get;

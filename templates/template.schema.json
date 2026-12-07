@@ -404,7 +404,11 @@
                 { "type": "string" },
                 {
                     "type": "object",
-                    "properties": { "kind": { "const": "auto" } },
+                    "properties": {
+                        "kind": { "const": "auto" },
+                        "prefer": { "enum": ["symbol", "wordmark"] },
+                        "fallback": { "enum": ["otherKind", "text", "hide"] }
+                    },
                     "required": ["kind"],
                     "additionalProperties": false
                 },

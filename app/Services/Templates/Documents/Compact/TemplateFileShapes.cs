@@ -55,7 +55,10 @@ internal static class TemplateFileShapes
             shorthand: true);
 
     private static readonly UnionShape LogoSource = new UnionShape("a logo source", "mode")
-        .Add("auto").Add("none")
+        .Add("auto", new ObjectShape("an automatic logo")
+            .Add("prefer", E<LogoPreference>(), fallback: "symbol")
+            .Add("fallback", E<AutoLogoFallback>(), fallback: "otherKind"))
+        .Add("none")
         .Add("registered",
             new ObjectShape("a registered logo").WithPrimary("assetId").Add("assetId", Id, required: true),
             shorthand: true);

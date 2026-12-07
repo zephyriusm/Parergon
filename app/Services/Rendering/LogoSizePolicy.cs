@@ -18,6 +18,7 @@ public static class LogoSizePolicy
     public const double AutoMaxHeightOccupancy       = 0.75;
     public const double OpticalBalanceExponent       = 0.30;
     public const double MaxSoftCompressedWidthFactor = 4.5;
+    public const double WordmarkMaxSoftCompressedWidthFactor = 6.5;
 
     public static IReadOnlyList<int> Presets
     {
@@ -138,7 +139,7 @@ public static class LogoSizePolicy
     /// 根据目标高度与真实宽高比计算视觉面积平衡尺寸，并按最大宽比及可用宽度上界封顶。
     /// </summary>
     public static DuSize ResolveOpticallyBalancedSize(double targetHeightDu, double aspectRatio,
-        double? availableWidthDu = null)
+        double? availableWidthDu = null, double maxWidthFactor = MaxSoftCompressedWidthFactor)
     {
         if (targetHeightDu <= 0 || !double.IsFinite(aspectRatio) || aspectRatio <= 0 || availableWidthDu is <= 0)
         {
@@ -158,7 +159,7 @@ public static class LogoSizePolicy
             opticalWidth  = targetHeightDu * aspectRatio;
         }
 
-        var widthCap = targetHeightDu * MaxSoftCompressedWidthFactor;
+        var widthCap = targetHeightDu * maxWidthFactor;
         if (availableWidthDu is { } widthLimit)
         {
             widthCap = Math.Min(widthCap, widthLimit);

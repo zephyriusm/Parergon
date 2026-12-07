@@ -1,11 +1,12 @@
+using Parergon.App.Models.Templates.Documents;
+
 namespace Parergon.App.Services.Logos;
 
 /// <summary>
 /// Resolves the final Logo assetId for a Logo InfoBar item with the priority:
 ///   1. UI runtime selection (highest),
-///   2. EXIF camera Make brand match,
-///   3. the registry fallback entry,
-///   4. the template default assetId.
+///   2. EXIF camera Make brand match (with slot preference),
+///   3. the template default assetId.
 /// </summary>
 public sealed class LogoBrandResolver
 {
@@ -16,33 +17,22 @@ public sealed class LogoBrandResolver
         _logoRegistry = logoRegistry ?? throw new ArgumentNullException(nameof(logoRegistry));
     }
 
-    /// <param name="uiAssetId">
-    /// Reserved for the upcoming UI. A non-blank UI selection always wins over
-    /// every automatic source. The CLI pipeline currently passes null; the UI
-    /// integration must pass its selection here once available.
-    /// </param>
-    /// <param name="cameraMake">EXIF Make value; may be null or blank.</param>
-    /// <param name="templateDefaultAssetId">The template Logo item's default assetId.</param>
     public string? ResolveAssetId(
         string? uiAssetId,
         string? cameraMake,
-        string? templateDefaultAssetId)
+        string? templateDefaultAssetId,
+        LogoPreference prefer = LogoPreference.Symbol,
+        bool allowOtherKind = true)
     {
         if (!string.IsNullOrWhiteSpace(uiAssetId))
         {
             return uiAssetId;
         }
 
-        var matched = _logoRegistry.TryResolveAssetIdByMake(cameraMake);
+        var matched = _logoRegistry.TryResolveAssetIdByMake(cameraMake, prefer, allowOtherKind);
         if (matched is not null)
         {
             return matched;
-        }
-
-        var fallback = _logoRegistry.TryGetFallbackAssetId();
-        if (fallback is not null)
-        {
-            return fallback;
         }
 
         return string.IsNullOrWhiteSpace(templateDefaultAssetId)

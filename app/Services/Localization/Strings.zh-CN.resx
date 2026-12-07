@@ -1250,6 +1250,13 @@
   <data name="Studio_GalleryViewEmpty" xml:space="preserve"><value>此模板尚未向 Gallery 开放任何项。</value></data>
   <data name="Studio_LogoAuto" xml:space="preserve"><value>自动（按相机品牌）</value></data>
   <data name="Studio_LogoNone" xml:space="preserve"><value>无</value></data>
+  <data name="Studio_PanelLogoPrefer" xml:space="preserve"><value>形态偏好</value></data>
+  <data name="Studio_LogoPreferSymbol" xml:space="preserve"><value>优先图形标</value></data>
+  <data name="Studio_LogoPreferWordmark" xml:space="preserve"><value>优先文字标</value></data>
+  <data name="Studio_PanelLogoFallback" xml:space="preserve"><value>缺失回退</value></data>
+  <data name="Studio_LogoFallbackOtherKind" xml:space="preserve"><value>使用其他形态</value></data>
+  <data name="Studio_LogoFallbackText" xml:space="preserve"><value>显示厂商文字</value></data>
+  <data name="Studio_LogoFallbackHide" xml:space="preserve"><value>隐藏</value></data>
   <data name="Studio_TintNone" xml:space="preserve"><value>原色</value></data>
   <data name="Studio_TintForeground" xml:space="preserve"><value>跟随文字颜色</value></data>
   <data name="Studio_TintSolid" xml:space="preserve"><value>单色</value></data>

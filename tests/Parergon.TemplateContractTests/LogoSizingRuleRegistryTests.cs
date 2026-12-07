@@ -25,7 +25,7 @@ public sealed class LogoSizingRuleRegistryTests
         var registry = CreateRegistry(null, 500, 100);
 
         var resource = Assert.Single(registry.Resources);
-        var resolved = registry.ResolveRequired("shape.test");
+        var resolved = registry.ResolveRequired("brand.test.symbol");
 
         Assert.Empty(registry.Warnings);
         Assert.Equal(new LogoSizingRule("wide", 1.9m, 160m, 40m), resource.SizingRule);
@@ -47,7 +47,7 @@ public sealed class LogoSizingRuleRegistryTests
                                       ]
                                       """, width, 100);
 
-        var resolved = registry.ResolveRequired("shape.test");
+        var resolved = registry.ResolveRequired("brand.test.symbol");
 
         Assert.Empty(registry.Warnings);
         Assert.Equal(expectedRuleId, resolved.SizingRule!.Id);
@@ -68,11 +68,11 @@ public sealed class LogoSizingRuleRegistryTests
                                       ]
                                       """, 190, 100);
 
-        var resolved = registry.ResolveRequired("shape.test");
+        var resolved = registry.ResolveRequired("brand.test.symbol");
 
         Assert.Empty(registry.Warnings);
         Assert.Equal(new LogoIntrinsicSize(190m, 100m), resolved.IntrinsicSize);
-        Assert.Equal(new LogoIntrinsicSize(380m, 200m), resolved.WhiteVariant!.IntrinsicSize);
+        Assert.Equal(new LogoIntrinsicSize(380m, 200m), resolved.OnDarkVariant!.IntrinsicSize);
         Assert.Equal(new LogoSizingRule("wide", 1.9m, 180m, 35m), resolved.SizingRule);
         Assert.Same(Assert.Single(registry.Resources).SizingRule, resolved.SizingRule);
     }
@@ -123,12 +123,10 @@ public sealed class LogoSizingRuleRegistryTests
         var sizingProperty = sizingRules is null ? string.Empty : $"\"sizingRules\": {sizingRules},";
         var directory = CreateManifestDirectory($$"""
                                                   {
-                                                    "version": 3,
+                                                    "version": 4,
                                                     {{sizingProperty}}
-                                                    "brands": [{ "id": "brand.test", "name": "Test",
-                                                      "logos": [{ "id": "shape.test", "name": "Test",
-                                                        "variants": { "black": "black.svg", "white": "white.svg" }
-                                                      }]
+                                                    "brands": [{ "name": "Test",
+                                                      "symbol": { "color": "black.svg", "onDark": "white.svg" }
                                                     }]
                                                   }
                                                   """, width, height);
