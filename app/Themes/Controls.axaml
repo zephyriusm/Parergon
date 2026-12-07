@@ -66,6 +66,7 @@
         <Thickness x:Key="Margin.Preview">24</Thickness>
 
         <x:Double x:Key="BottomBar">48</x:Double>
+        <x:Double x:Key="Workspace.SubHeader.Height">42</x:Double>
         <x:Double x:Key="Filmstrip.Height">128</x:Double>
         <x:Double x:Key="FilmstripItem.Width">136</x:Double>
         <x:Double x:Key="FilmstripItem.Height">104</x:Double>

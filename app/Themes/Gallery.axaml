@@ -843,7 +843,10 @@
         <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="TabControl.gallery-inspector-tabs TabItem">
-        <Setter Property="Padding" Value="8,10" />
+        <Setter Property="Height" Value="{DynamicResource Workspace.SubHeader.Height}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Workspace.SubHeader.Height}" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
     </Style>
 </Styles>

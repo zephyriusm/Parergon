@@ -184,13 +184,26 @@ public sealed class GalleryWorkspaceLayoutTests
             }
 
             var studioPreviewToolbar = studioView.FindStudioControl<Border>("StudioPreviewToolbar")!;
+            var centreMode           = studioView.FindStudioControl<Border>("StudioCentreMode")!;
+            var guidesSplitGroup     = studioView.FindStudioControl<Border>("StudioGuidesSplitGroup")!;
             var guidesToggle         = studioView.FindStudioControl<Avalonia.Controls.Primitives.ToggleButton>("StudioGuidesToggleButton")!;
             var densityButton        = studioView.FindStudioControl<Button>("StudioAnnotationDensityButton")!;
             var sampleButton         = studioView.FindStudioControl<Button>("StudioSamplePhotoButton")!;
-            AssertInside(studioView.FindStudioControl<Border>("StudioCentreMode")!, studioPreviewToolbar);
+            Assert.Equal(42d, studioPreviewToolbar.Bounds.Height, 1);
+            Assert.Equal(30d, centreMode.Bounds.Height, 1);
+            Assert.Equal(30d, guidesSplitGroup.Bounds.Height, 1);
+            Assert.Equal(30d, sampleButton.Bounds.Height, 1);
+            AssertInside(centreMode, studioPreviewToolbar);
             AssertInside(guidesToggle, studioPreviewToolbar);
             AssertInside(densityButton, studioPreviewToolbar);
             AssertInside(sampleButton, studioPreviewToolbar);
+            var centreBounds = BoundsIn(centreMode, studioPreviewToolbar);
+            var splitBounds  = BoundsIn(guidesSplitGroup, studioPreviewToolbar);
+            var sampleBounds = BoundsIn(sampleButton, studioPreviewToolbar);
+            Assert.Equal(centreBounds.Top, splitBounds.Top, 0.5);
+            Assert.Equal(centreBounds.Bottom, splitBounds.Bottom, 0.5);
+            Assert.Equal(centreBounds.Top, sampleBounds.Top, 0.5);
+            Assert.Equal(centreBounds.Bottom, sampleBounds.Bottom, 0.5);
             Assert.True(BoundsIn(guidesToggle, studioPreviewToolbar).Right <= BoundsIn(densityButton, studioPreviewToolbar).Left);
             Assert.True(BoundsIn(densityButton, studioPreviewToolbar).Right <= BoundsIn(sampleButton, studioPreviewToolbar).Left - 1);
             if (width >= 1280)
@@ -208,7 +221,20 @@ public sealed class GalleryWorkspaceLayoutTests
             Assert.Equal(sampleButton.Bounds.Width, menuPanel.Width + 10d, 1.0);
             sampleButton.Flyout.Hide();
 
-            Assert.NotNull(studioView.FindStudioControl<TabControl>("StudioInspectorTabs"));
+            var studioInspectorTabs = studioView.FindStudioControl<TabControl>("StudioInspectorTabs")!;
+            var previewToolbarBounds = BoundsIn(studioPreviewToolbar, studioView);
+            var visibleStudioTabItems = studioInspectorTabs.GetVisualDescendants()
+                .OfType<TabItem>()
+                .Where(item => item.IsVisible)
+                .ToList();
+            Assert.NotEmpty(visibleStudioTabItems);
+            foreach (var tabItem in visibleStudioTabItems)
+            {
+                Assert.Equal(42d, tabItem.Bounds.Height, 1);
+                var tabBounds = BoundsIn(tabItem, studioView);
+                Assert.Equal(previewToolbarBounds.Top, tabBounds.Top, 0.5);
+                Assert.Equal(previewToolbarBounds.Bottom, tabBounds.Bottom, 0.5);
+            }
 
             fixture.Workspace.ShowGalleryCommand.Execute(null);
             fixture.Arrange();
@@ -373,6 +399,17 @@ public sealed class GalleryWorkspaceLayoutTests
             Assert.Same(command, button.Command);
             AssertInside(button, toolbar);
             Assert.True(BoundsIn(button, toolbar).Right <= BoundsIn(export, toolbar).Left);
+        }
+
+        var inspectorTabs = gallery.FindControl<TabControl>("GalleryInspectorTabs")!;
+        var visibleGalleryTabItems = inspectorTabs.GetVisualDescendants()
+            .OfType<TabItem>()
+            .Where(item => item.IsVisible)
+            .ToList();
+        Assert.NotEmpty(visibleGalleryTabItems);
+        foreach (var tabItem in visibleGalleryTabItems)
+        {
+            Assert.Equal(42d, tabItem.Bounds.Height, 1);
         }
 
         foreach (var name in new[] { "GalleryMoreActionsButton", "GallerySyncSelectedButton" })
