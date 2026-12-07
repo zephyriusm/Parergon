@@ -22,6 +22,10 @@
         <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
     <Style Selector=".gallery-workspace GridSplitter">
+        <Setter Property="MinWidth" Value="5" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="ZIndex" Value="1" />
         <Setter Property="Background" Value="{DynamicResource Brush.Divider}" />
     </Style>
     <Style Selector=".gallery-workspace GridSplitter:pointerover">

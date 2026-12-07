@@ -54,6 +54,16 @@ public sealed class GalleryWorkspaceLayoutTests
             AssertHeader(fixture);
             AssertGalleryLayout(fixture);
 
+            var galleryInspectorTabs = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!
+                .FindControl<TabControl>("GalleryInspectorTabs")!;
+            var galleryTabBounds = galleryInspectorTabs.GetVisualDescendants()
+                .OfType<TabItem>()
+                .Where(item => item.IsVisible)
+                .Select(item => BoundsIn(item, fixture.Window))
+                .ToList();
+            Assert.NotEmpty(galleryTabBounds);
+            Assert.All(galleryTabBounds, bounds => Assert.Equal(42d, bounds.Height, 1));
+
             var originalPhoto    = fixture.Workspace.Gallery.Session.SelectedImage!;
             var originalInstance = originalPhoto.WatermarkInstance;
             if (culture == "zh-CN" && width == 1280)
@@ -234,6 +244,10 @@ public sealed class GalleryWorkspaceLayoutTests
                 var tabBounds = BoundsIn(tabItem, studioView);
                 Assert.Equal(previewToolbarBounds.Top, tabBounds.Top, 0.5);
                 Assert.Equal(previewToolbarBounds.Bottom, tabBounds.Bottom, 0.5);
+                var windowTabBounds = BoundsIn(tabItem, fixture.Window);
+                Assert.Equal(galleryTabBounds[0].Top, windowTabBounds.Top, 0.5);
+                Assert.Equal(galleryTabBounds[0].Bottom, windowTabBounds.Bottom, 0.5);
+                Assert.Equal(galleryTabBounds[0].Height, windowTabBounds.Height, 0.5);
             }
 
             fixture.Workspace.ShowGalleryCommand.Execute(null);
@@ -350,7 +364,8 @@ public sealed class GalleryWorkspaceLayoutTests
         Assert.Equal(240d, grid.ColumnDefinitions[0].ActualWidth, 1);
         Assert.Equal(300d, grid.ColumnDefinitions[4].ActualWidth, 1);
         Assert.True(grid.ColumnDefinitions[2].ActualWidth >= 320);
-        Assert.Equal(2, grid.Children.OfType<GridSplitter>().Count());
+        var splitters = grid.Children.OfType<GridSplitter>().ToList();
+        Assert.Equal(2, splitters.Count);
         var photos    = Assert.Single(grid.Children.OfType<Border>(), border => border.Classes.Contains("filmstrip"));
         var inspector = Assert.Single(grid.Children.OfType<Border>(), border => border.Classes.Contains("inspector"));
         var library = Assert.Single(gallery.GetVisualDescendants().OfType<Border>(),
@@ -360,6 +375,25 @@ public sealed class GalleryWorkspaceLayoutTests
         var libraryBounds   = BoundsIn(library, grid);
         var inspectorBounds = BoundsIn(inspector, grid);
         var previewBounds   = BoundsIn(preview, grid);
+        foreach (var splitter in splitters)
+        {
+            Assert.Equal(5d, splitter.MinWidth, 0.5);
+            Assert.Equal(new Thickness(2, 0), splitter.Padding);
+            var innerLine = splitter.GetVisualDescendants().OfType<Border>()
+                .Last(border => border.GetVisualParent() is Border);
+            var lineBounds = BoundsIn(innerLine, grid);
+            Assert.Equal(1d, lineBounds.Width, 0.5);
+            Assert.Equal(0d, lineBounds.Top, 0.5);
+            Assert.Equal(grid.Bounds.Height, lineBounds.Bottom, 0.5);
+            if (Grid.GetColumn(splitter) == 1)
+            {
+                Assert.Equal(photosBounds.Right, lineBounds.Left, 0.5);
+            }
+            else
+            {
+                Assert.Equal(inspectorBounds.Left, lineBounds.Right, 0.5);
+            }
+        }
         // Photos on the left, preview above the style strip in the middle, inspector on the right.
         Assert.True(photosBounds.Right <= previewBounds.Left);
         Assert.True(photosBounds.Right <= libraryBounds.Left);
