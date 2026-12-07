@@ -32,7 +32,7 @@
                 "children": [
                     {
                         "kind": "logo",
-                        "id": "card-brand",
+                        "id": "card-logo",
                         "size": { "height": 32 },
                         "textStyle": { "weight": "bold", "fontSize": 26 },
                         "source": { "kind": "auto", "prefer": "wordmark" }

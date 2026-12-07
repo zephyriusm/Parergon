@@ -32,7 +32,7 @@
                 "children": [
                     {
                         "kind": "container",
-                        "id": "identity-group",
+                        "id": "classic-identity",
                         "layout": "vertical",
                         "gap": 8,
                         "crossAlign": "start",
@@ -40,14 +40,14 @@
                         "children": [
                             {
                                 "kind": "text",
-                                "id": "lens-model",
+                                "id": "classic-lens-model",
                                 "textStyle": { "weight": "bold", "fontSize": 18 },
                                 "content": [{ "kind": "field", "field": "lens.model" }],
                                 "separator": "  "
                             },
                             {
                                 "kind": "text",
-                                "id": "camera-model",
+                                "id": "classic-camera-model",
                                 "textStyle": { "fontSize": 16 },
                                 "content": [{ "kind": "field", "field": "camera.model" }],
                                 "separator": "  "
@@ -56,7 +56,7 @@
                     },
                     {
                         "kind": "container",
-                        "id": "capture-group",
+                        "id": "classic-capture",
                         "layout": "horizontal",
                         "gap": 20,
                         "separator": {
@@ -68,7 +68,7 @@
                         "children": [
                             {
                                 "kind": "container",
-                                "id": "camera-brand",
+                                "id": "classic-brand",
                                 "layout": "horizontal",
                                 "gap": 12,
                                 "separator": {
@@ -80,13 +80,13 @@
                                 "children": [
                                     {
                                         "kind": "logo",
-                                        "id": "camera-logo",
+                                        "id": "classic-logo",
                                         "size": { "height": 42 },
                                         "source": "auto"
                                     },
                                     {
                                         "kind": "logo",
-                                        "id": "camera-logo-secondary",
+                                        "id": "classic-logo-secondary",
                                         "size": { "height": 42 },
                                         "source": "none"
                                     }
@@ -94,7 +94,7 @@
                             },
                             {
                                 "kind": "container",
-                                "id": "metadata-group",
+                                "id": "classic-metadata",
                                 "layout": "vertical",
                                 "gap": 8,
                                 "crossAlign": "start",
@@ -102,7 +102,7 @@
                                 "children": [
                                     {
                                         "kind": "text",
-                                        "id": "exposure",
+                                        "id": "classic-exposure",
                                         "textStyle": { "weight": "bold", "fontSize": 18 },
                                         "content": [
                                             {
@@ -137,7 +137,7 @@
                                     },
                                     {
                                         "kind": "text",
-                                        "id": "capture-time",
+                                        "id": "classic-capture-time",
                                         "textStyle": { "fontSize": 16 },
                                         "content": [
                                             {

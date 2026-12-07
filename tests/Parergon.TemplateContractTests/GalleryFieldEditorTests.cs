@@ -356,7 +356,7 @@ public sealed class GalleryFieldEditorTests
             Fallback = AutoLogoFallback.Text,
         };
         var editor = new GalleryFieldEditorViewModel(
-            new GalleryEditableField(new NodeCapabilityTarget { NodeId = "card-brand" }, Rule("graphic.source")),
+            new GalleryEditableField(new NodeCapabilityTarget { NodeId = "card-logo" }, Rule("graphic.source")),
             new GalleryValue<LogoSourceSpec>(autoSpec), _ => Task.CompletedTask, _ => Task.CompletedTask,
             Localization(), logos: logos);
 

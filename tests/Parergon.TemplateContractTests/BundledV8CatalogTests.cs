@@ -108,7 +108,14 @@ public sealed class BundledV8CatalogTests
                         var texts = placements.OfType<NativeTextInfoBarItem>().Select(text => text.Text).ToArray();
                         var logos = placements.OfType<NativeLogoInfoBarItem>().Select(logo => logo.Logo.AssetId).ToArray();
                         Assert.Contains("brand.sony.wordmark", logos);
-                        Assert.DoesNotContain(texts, text => text.Contains("ILCE", StringComparison.Ordinal));
+                        if (key == "card_frame")
+                        {
+                            Assert.DoesNotContain(texts, text => text.Contains("ILCE", StringComparison.Ordinal));
+                        }
+                        else
+                        {
+                            Assert.Contains("ILCE-7M4", texts);
+                        }
                     }
 
                     Assert.Equal(oriented.Width, plan.Composition.Layout.ImageBounds.Width);

@@ -37,13 +37,13 @@
                         "children": [
                             {
                                 "kind": "logo",
-                                "id": "camera-logo",
+                                "id": "blur-logo",
                                 "size": { "height": 24 },
                                 "source": { "kind": "auto", "prefer": "wordmark", "fallback": "text" }
                             },
                             {
                                 "kind": "text",
-                                "id": "camera-model",
+                                "id": "blur-camera-model",
                                 "textStyle": { "weight": "semibold", "fontSize": 18 },
                                 "content": [{ "kind": "field", "field": "camera.model" }]
                             }

@@ -345,7 +345,7 @@ public sealed class V8AutomaticForegroundTests
         Assert.True(stroke.Bounds.Y + stroke.Bounds.Height <= stroke.ClipBounds.Y + stroke.ClipBounds.Height + 1e-6);
 
         var region = Assert.Single(Parergon.App.Services.Rendering.GalleryPreviewObjectLocator.GetRegions(
-            plan, new NodeCapabilityTarget { NodeId = "identity-group" }));
+            plan, new NodeCapabilityTarget { NodeId = "classic-identity" }));
         Assert.Equal(stroke.Bounds.X, region.X * k, 4);
         Assert.Equal(stroke.Bounds.Y, region.Y * k, 4);
         Assert.Equal(stroke.Bounds.Width, region.Width * k, 4);
@@ -429,9 +429,9 @@ public sealed class V8AutomaticForegroundTests
         Assert.True(stroke.Bounds.Y + stroke.Bounds.Height <= stroke.ClipBounds.Y + stroke.ClipBounds.Height + 1e-6);
 
         var leftRegion = Assert.Single(Parergon.App.Services.Rendering.GalleryPreviewObjectLocator.GetRegions(
-            plan, new NodeCapabilityTarget { NodeId = "identity-group" }));
+            plan, new NodeCapabilityTarget { NodeId = "classic-identity" }));
         var siblingRegion = Assert.Single(Parergon.App.Services.Rendering.GalleryPreviewObjectLocator.GetRegions(
-            plan, new NodeCapabilityTarget { NodeId = "capture-group" }));
+            plan, new NodeCapabilityTarget { NodeId = "classic-capture" }));
         // 即使水平间距为 0，左侧容器的 2du 线框也不会与右侧紧贴兄弟容器重叠。
         Assert.True(leftRegion.Right <= siblingRegion.X + 1e-6);
         Assert.Equal(stroke.Bounds.Width, leftRegion.Width * k, 4);

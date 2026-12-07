@@ -518,7 +518,7 @@ public sealed class StudioTextStyleEditorViewModel : ViewModelBase
         bool align,
         bool lineHeight)
     {
-        // 保护带字符分隔符的品牌/铭牌组合容器（如 camera-brand）及其内部子项不被外层容器样式覆盖。
+        // 保护带字符分隔符的品牌/铭牌组合容器（如 classic-brand）及其内部子项不被外层容器样式覆盖。
         if (node is ContainerNode { Layout: StackLayout { Separator: GlyphSeparator } })
         {
             return node;

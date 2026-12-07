@@ -452,14 +452,14 @@ public sealed class TemplateDefinitionEvaluatorTests
         static IEnumerable<string> Ids(TemplateEvaluationResult result, string nodeId) =>
             result.Occurrences.Where(pair => pair.Value.NodeId == nodeId).Select(pair => pair.Key);
 
-        // Out of the box Logo 2 is "none": both camera-brand and capture-group suppress their separators.
+        // Out of the box Logo 2 is "none": both classic-brand and classic-capture suppress their separators.
         var single = Run(new NoLogoSource());
-        Assert.DoesNotContain(Ids(single, "camera-brand"), single.Document.SeparatorColors.ContainsKey);
-        Assert.Single(Ids(single, "camera-logo"));
-        Assert.Contains(Ids(single, "capture-group"),
+        Assert.DoesNotContain(Ids(single, "classic-brand"), single.Document.SeparatorColors.ContainsKey);
+        Assert.Single(Ids(single, "classic-logo"));
+        Assert.Contains(Ids(single, "classic-capture"),
             id => Assert.IsType<LayoutContainer>(FindLayout(single.Document.Layout.InfoBars[0].Root, id)).Separator is not null);
 
-        // When both primary and secondary logos are "none", capture-group has no orphan divider left behind.
+        // When both primary and secondary logos are "none", classic-capture has no orphan divider left behind.
         var noLogo = Evaluator().Evaluate(_serializer.CreateSnapshot(classic with
         {
             InfoBars =
@@ -470,17 +470,17 @@ public sealed class TemplateDefinitionEvaluatorTests
                 })
             ]
         }), metadata, Output);
-        Assert.DoesNotContain(Ids(noLogo, "capture-group"), noLogo.Document.SeparatorColors.ContainsKey);
+        Assert.DoesNotContain(Ids(noLogo, "classic-capture"), noLogo.Document.SeparatorColors.ContainsKey);
 
         var pair  = Run(new RegisteredLogoSource { AssetId = "brand.zeiss.symbol" });
-        var group = Assert.Single(Ids(pair, "camera-brand"));
+        var group = Assert.Single(Ids(pair, "classic-brand"));
         Assert.Equal(LayoutSeparatorKind.Line, pair.Document.SeparatorKinds[group]);
         Assert.True(pair.Document.SeparatorColors.ContainsKey(group));
-        Assert.Contains(Ids(pair, "camera-logo-secondary"), pair.Document.Leaves.ContainsKey);
+        Assert.Contains(Ids(pair, "classic-logo-secondary"), pair.Document.Leaves.ContainsKey);
 
         var crossed = Run(new RegisteredLogoSource { AssetId = "brand.zeiss.symbol" },
             new CrossSeparator { Foreground = new SolidForeground { Color = "#FF888888" } });
-        group = Assert.Single(Ids(crossed, "camera-brand"));
+        group = Assert.Single(Ids(crossed, "classic-brand"));
         Assert.Equal(LayoutSeparatorKind.Cross, crossed.Document.SeparatorKinds[group]);
         Assert.Equal(new Shared.ArgbColor(255, 136, 136, 136), crossed.Document.SeparatorColors[group]);
 
@@ -489,10 +489,10 @@ public sealed class TemplateDefinitionEvaluatorTests
         {
             InfoBars =
             [
-                .. classic.InfoBars.Select(bar => bar with { Root = FlipContainer(bar.Root, "capture-group") })
+                .. classic.InfoBars.Select(bar => bar with { Root = FlipContainer(bar.Root, "classic-capture") })
             ]
         }), metadata, Output);
-        var captureId    = Assert.Single(Ids(flipped, "capture-group"));
+        var captureId    = Assert.Single(Ids(flipped, "classic-capture"));
         var captureGroup = Assert.IsType<LayoutContainer>(FindLayout(flipped.Document.Layout.InfoBars[0].Root, captureId));
         Assert.Equal(LayoutLengthReference.ParentWidth, captureGroup.Separator!.CrossLength!.Reference);
 
@@ -502,7 +502,7 @@ public sealed class TemplateDefinitionEvaluatorTests
             {
                 Width = 0, Length = new AbsoluteLength(0), Foreground = new SolidForeground { Color = "#00000000" },
             });
-        group = Assert.Single(Ids(spaced, "camera-brand"));
+        group = Assert.Single(Ids(spaced, "classic-brand"));
         Assert.False(spaced.Document.GlyphSeparators.ContainsKey(group));
         Assert.True(spaced.Document.SeparatorColors.ContainsKey(group));
     }
@@ -517,8 +517,8 @@ public sealed class TemplateDefinitionEvaluatorTests
     private static DesignNode RewriteLogos(DesignNode node, LogoSourceSpec primary, LogoSourceSpec secondary) =>
         node switch
         {
-            LogoNode logo when logo.NodeId == "camera-logo" => logo with { Source = primary },
-            LogoNode logo when logo.NodeId == "camera-logo-secondary" => logo with { Source = secondary },
+            LogoNode logo when logo.NodeId == "classic-logo" => logo with { Source = primary },
+            LogoNode logo when logo.NodeId == "classic-logo-secondary" => logo with { Source = secondary },
             ContainerNode container => container with
             {
                 Children =
@@ -550,11 +550,11 @@ public sealed class TemplateDefinitionEvaluatorTests
     private static DesignNode Rewrite(DesignNode node, LogoSourceSpec secondary, SeparatorSpec? separator) =>
         node switch
         {
-            LogoNode logo when logo.NodeId == "camera-logo-secondary" => logo with { Source = secondary },
+            LogoNode logo when logo.NodeId == "classic-logo-secondary" => logo with { Source = secondary },
             ContainerNode container => container with
             {
                 Layout =
-                container.NodeId == "camera-brand" && separator is not null && container.Layout is StackLayout stack
+                container.NodeId == "classic-brand" && separator is not null && container.Layout is StackLayout stack
                     ? stack with { Separator = separator }
                     : container.Layout,
                 Children =
@@ -685,21 +685,21 @@ public sealed class TemplateDefinitionEvaluatorTests
             AppContext.BaseDirectory, "templates", "card_frame", "template.json")));
         var sampleMetadata = new StudioSamplePhoto().Metadata.ApplyTo(new ImageMetadata());
         var result         = Evaluate(cardFrame, sampleMetadata);
-        var occurrenceId   = Assert.Single(result.Occurrences, pair => pair.Value.NodeId == "card-brand").Key;
+        var occurrenceId   = Assert.Single(result.Occurrences, pair => pair.Value.NodeId == "card-logo").Key;
         var graphic        = Assert.IsType<ContainerGraphicPaint>(result.Document.Leaves[occurrenceId]);
         Assert.Equal("brand.sony.wordmark", graphic.AssetId);
     }
 
     [Theory]
-    [InlineData("card_frame", "card-brand", "SONY", "brand.sony.wordmark")]
-    [InlineData("card_frame", "card-brand", "FUJIFILM", "brand.fujifilm.wordmark")]
-    [InlineData("card_frame", "card-brand", "Canon", "brand.canon.wordmark")]
-    [InlineData("card_frame", "card-brand", "OPPO", "brand.oppo.wordmark")]
-    [InlineData("card_frame", "card-brand", "Apple", "brand.apple.symbol")]
-    [InlineData("blur_frame", "blur-brand", "SONY", "brand.sony.wordmark")]
-    [InlineData("blur_frame", "blur-brand", "Canon", "brand.canon.wordmark")]
-    [InlineData("classic_camera", "camera-logo", "SONY", "brand.sony.symbol")]
-    [InlineData("classic_camera", "camera-logo", "FUJIFILM", "brand.fujifilm.wordmark")]
+    [InlineData("card_frame", "card-logo", "SONY", "brand.sony.wordmark")]
+    [InlineData("card_frame", "card-logo", "FUJIFILM", "brand.fujifilm.wordmark")]
+    [InlineData("card_frame", "card-logo", "Canon", "brand.canon.wordmark")]
+    [InlineData("card_frame", "card-logo", "OPPO", "brand.oppo.wordmark")]
+    [InlineData("card_frame", "card-logo", "Apple", "brand.apple.symbol")]
+    [InlineData("blur_frame", "blur-logo", "SONY", "brand.sony.wordmark")]
+    [InlineData("blur_frame", "blur-logo", "Canon", "brand.canon.wordmark")]
+    [InlineData("classic_camera", "classic-logo", "SONY", "brand.sony.symbol")]
+    [InlineData("classic_camera", "classic-logo", "FUJIFILM", "brand.fujifilm.wordmark")]
     [InlineData("impression_frame", "impression-logo", "SONY", "brand.sony.symbol")]
     public void Builtin_templates_resolve_auto_logo_according_to_template_preference(
         string templateId, string nodeId, string cameraMake, string expectedAssetId)
@@ -712,22 +712,31 @@ public sealed class TemplateDefinitionEvaluatorTests
         Assert.Equal(expectedAssetId, graphic.AssetId);
     }
 
-    [Theory]
-    [InlineData("card_frame", "card-brand")]
-    [InlineData("blur_frame", "blur-brand")]
-    public void Wordmark_text_fallback_renders_uppercase_make_or_hides_when_empty(string templateId, string nodeId)
+    [Fact]
+    public void Blur_frame_text_fallback_renders_uppercase_make_and_card_frame_hides_unknown_maker()
     {
-        var definition = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
-            AppContext.BaseDirectory, "templates", templateId, "template.json")));
+        var blurDefinition = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
+            AppContext.BaseDirectory, "templates", "blur_frame", "template.json")));
 
-        var mamiyaResult = Evaluate(definition, new ImageMetadata { CameraMake = "Mamiya" });
-        var mamiyaOcc    = Assert.Single(mamiyaResult.Occurrences, pair => pair.Value.NodeId == nodeId).Key;
-        var text         = Assert.IsType<ContainerTextPaint>(mamiyaResult.Document.Leaves[mamiyaOcc]);
+        var mamiyaBlur = Evaluate(blurDefinition, new ImageMetadata { CameraMake = "Mamiya" });
+        var mamiyaOcc  = Assert.Single(mamiyaBlur.Occurrences, pair => pair.Value.NodeId == "blur-logo").Key;
+        var text       = Assert.IsType<ContainerTextPaint>(mamiyaBlur.Document.Leaves[mamiyaOcc]);
         Assert.Equal("MAMIYA", text.Text);
 
-        var emptyResult = Evaluate(definition, new ImageMetadata { CameraMake = " " });
-        var emptyOcc    = Assert.Single(emptyResult.Occurrences, pair => pair.Value.NodeId == nodeId).Key;
-        Assert.DoesNotContain(emptyOcc, emptyResult.Document.Leaves.Keys);
+        var emptyBlur    = Evaluate(blurDefinition, new ImageMetadata { CameraMake = " " });
+        var emptyBlurOcc = Assert.Single(emptyBlur.Occurrences, pair => pair.Value.NodeId == "blur-logo").Key;
+        Assert.DoesNotContain(emptyBlurOcc, emptyBlur.Document.Leaves.Keys);
+
+        var cardDefinition = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
+            AppContext.BaseDirectory, "templates", "card_frame", "template.json")));
+
+        var mamiyaCard    = Evaluate(cardDefinition, new ImageMetadata { CameraMake = "Mamiya" });
+        var mamiyaCardOcc = Assert.Single(mamiyaCard.Occurrences, pair => pair.Value.NodeId == "card-logo").Key;
+        Assert.DoesNotContain(mamiyaCardOcc, mamiyaCard.Document.Leaves.Keys);
+
+        var emptyCard    = Evaluate(cardDefinition, new ImageMetadata { CameraMake = " " });
+        var emptyCardOcc = Assert.Single(emptyCard.Occurrences, pair => pair.Value.NodeId == "card-logo").Key;
+        Assert.DoesNotContain(emptyCardOcc, emptyCard.Document.Leaves.Keys);
     }
 
     private TemplateDefinitionEvaluator Evaluator() =>

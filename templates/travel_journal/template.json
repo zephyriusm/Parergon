@@ -20,7 +20,7 @@
         "right": { "kind": "border", "thickness": 20 },
         "bottom": {
             "kind": "infoBar",
-            "id": "journal-footer",
+            "id": "journal-footer-info",
             "thickness": 80,
             "root": {
                 "kind": "container",
@@ -71,7 +71,7 @@
                 "children": [
                     {
                         "kind": "text",
-                        "id": "journal-date",
+                        "id": "journal-caption",
                         "textStyle": { "font": "italianno", "weight": "bold", "fontSize": 28 },
                         "content": ["At the Heart of the Image"],
                         "separator": "  "
