@@ -9,7 +9,7 @@
 | 目录 | 注册文件 | 管理对象 |
 | --- | --- | --- |
 | `assets/fonts/` | `fonts.json`，版本 `2` | 字体族、字重、物理文件、成员与命名实例 |
-| `assets/logos/` | `logos.json`，版本 `3` | 品牌、Logo 造型、颜色版本、相机厂商匹配和回退资源 |
+| `assets/logos/` | `logos.json`（及可选用户目录 `logos.json`），版本 `4` | 品牌子目录、`symbol` / `wordmark` / `extras`、变体及 EXIF 匹配 |
 | `assets/samples/` | `samples.json`，版本 `1` | 共享样图、布局参考尺寸与统一拍摄元数据 |
 
 目录名仅组织文件，不自动注册资源。模板定义声明 `familyId`、字重、`slant` 和显式字体回退族，图形使用注册的 `assetId`；托管注册表负责解析和校验，原生接收已解析绝对路径。`branding/` 保存应用品牌素材，通过项目链接嵌入 `Assets/Branding/`。
@@ -69,25 +69,43 @@
 
 ## 品牌图形注册
 
-`LogoRegistry` 读取版本 `3` 的 `logos.json`，通过 `brands` 下的 `logos` 数组与 `variants`（`color` / `black` / `white`）管理品牌造型，支持 `png`、`jpeg`、`svg`（产品厂商资源统一使用 SVG，SVG 物理单位按 96 DPI 转换）。
+`LogoRegistry` 从应用内建目录 `assets/logos/logos.json`（版本 `4`，支持 JSONC `//` 与 `/* ... */` 注释与 `logos.schema.json`）加载品牌配置，并在 DI 注册模式下按品牌与槽位无覆盖冲突地合并用户自定义目录 `%LOCALAPPDATA%\Parergon\logos\logos.json`。所有厂商资产按品牌小写子目录归档（支持通过 `"dir"` 指定目录），支持 `svg` / `png` / `jpeg`（产品厂商统一采用规范 SVG 并按 96 DPI 转换）。
 
-```json
+```jsonc
 {
-  "version": 3,
-  "brands": [{
-    "id": "brand.sony",
-    "name": "Sony",
-    "makePatterns": ["SONY"],
-    "logos": [
-      { "id": "brand.sony.simple", "name": "Simple", "variants": { "color": "Sony_Simple_Color.svg" } },
-      { "id": "brand.sony.alpha", "name": "Alpha", "variants": { "black": "Sony_Alpha_Black.svg" } }
-    ]
-  }]
+  "$schema": "./logos.schema.json",
+  "version": 4,
+  "brands": [
+    {
+      "name": "Sony",
+      "dir": "sony",
+      "symbol": "symbol_color.svg",
+      "wordmark": { "mono": "wordmark.svg" },
+      "extras": [
+        { "name": "Alpha", "symbol": { "mono": "alpha.svg" } }
+      ]
+    },
+    {
+      "name": "Fujifilm",
+      "dir": "fujifilm",
+      "wordmark": {
+        "color": "wordmark_color.svg",
+        "onDark": "wordmark_on_dark.svg"
+      }
+    },
+    {
+      "name": "Apple",
+      "dir": "apple",
+      "symbol": { "mono": "symbol.svg" },
+      "wordmark": "@symbol"
+    }
+  ]
 }
 ```
 
-- **自动匹配**：去除首尾空白并转不变大写后执行 `Ordinal` 子串匹配，最长 `makePatterns` 命中优先（同长度保留声明顺序）；品牌内优先选择 `Color` 造型，再选单色造型；回退品牌为 `brand.nikon`。
-- **渲染约束**：黑白变体须保持相同宽高比与图案位置；`tint` 按 `none` / 显式色 / `autoContrast`（见[自动前景色](color.md#自动前景色)）在托管端解析；Logo 尺寸与适配由模板显式设计盒与 `contain` 决定。
+- **自动派生与标识**：仅需书写自然大小写 `"name"`，系统自动规范化派生全小写品牌 ID（`brand.<slug>`）、主槽位 ID（`brand.<slug>.symbol` / `brand.<slug>.wordmark`）、系列额外 ID（`brand.<slug>.<extraSlug>`）以及默认全大写 EXIF 匹配词；`"wordmark": "@symbol"` 或 `"symbol": "@wordmark"` 可复用同品牌另一主槽位而不在选择器中产生重复条目。查找对大小写不敏感，规范输出恒为小写。
+- **自动匹配**：去除首尾空白并转不变大写后执行 `Ordinal` 子串匹配，最长匹配词优先（`extras` 仅用于手动选择，绝不参与自动识别）；按模板 `LogoPreference`（`symbol` 或 `wordmark`）选取主槽位，若缺少则按 `AutoLogoFallback`（`otherKind` / `text` / `hide`）处理，不再使用全局伪造兜底品牌。
+- **渲染约束**：同槽位多变体（`color` / `onDark` / `mono`）须保持一致宽高比与视觉重心；模板 `tint: "none"` 下彩色Logo保留原始品牌色（若声明了 `onDark`，深色背景自动切换为 `onDark` 彩色变体），纯单色 `mono` 自动跟随容器前景色；显式 `tint: "foreground"` / `"solid"` 时优先选用 `mono` 变体。Logo 尺寸与适配由模板显式设计盒与光学面积平衡（宽幅 `wordmark` 软压缩宽度上限放宽至 `6.5×` 高度）决定。
 
 ## 模板预览资产
 

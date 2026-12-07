@@ -43,7 +43,10 @@
 
 `TemplateAutomaticForegroundResolver` 在布局完成后按 `photo` 或各 `placementBackground` 作用域解析 `autoContrast`：在不含容器装饰、文字与图形的合成基底上取 `8×8` 样本（透明样本按白色评分底参与评分，不填充输出），比较黑/白候选对比度的 `10%` 分位值，较强者胜出（平局取黑色）。
 
-显式文字色与显式图形 `tint` 优先；`preserveColor: true` 的彩色厂商 Logo 跳过自动变色；单色素材按最终颜色选择对应黑/白变体或重着色路径，不修改源资源缓存。
+显式文字色与显式图形 `tint` 优先：
+- 彩色 Logo 在 `tint: "none"` 下恒保留品牌原色（`PreserveColor: true`）；若品牌声明了 `onDark` 变体（如 `Fujifilm`），在深色背景解析前景色亮度偏高时自动切换至 `onDark` 彩色素材并继续保留原色；
+- 纯单色 `mono` 素材在 `tint: "none"` 下自动跟随容器级联前景色（含 `autoContrast` 黑/白结果）；
+- 显式 `tint: "foreground"` 或 `"solid"` 时，若槽位提供 `mono` 副本则优先切用 `mono` 进行重着色，不修改源资源缓存。
 
 ## 自动验证与人工审核
 

@@ -45,7 +45,7 @@ flowchart TD
 | 共有字段 | `nodeId`、可选作者 `displayName`、`enabled`（默认 `true`）、`visibility`（默认 `always`）、`emptyBehavior`（默认 `collapse`）、`size`（默认两轴 `content`；根容器无 `size`）、可选 `styleId`/内联文字样式 |
 | `ContainerNode` | `layout`（`horizontal`/`vertical`/`grid`）、`padding`、背景/内描边/圆角、`overflow`、`children[]`（有序 `ChildSlot`）、可选 `asCard` |
 | `TextNode` | `TextContent`、可选 `label { text, box: none / outline }`（字号为数值 0.8 倍，纵向带框标签按最宽对齐） |
-| `LogoNode` | `source`（`auto` / `none` / `registered(assetId)`）、着色 `tint`、透明度 `opacity`（`0..1`） |
+| `LogoNode` | `source`（`auto { prefer, fallback }` / `none` / `registered(assetId)`）、着色 `tint`、透明度 `opacity`（`0..1`）；当 `source` 含 `fallback: text` 且命中厂商未知或无匹配形态时自动回退为全大写厂商名称文字排版 |
 
 `asCard: true` 将容器标记为 Gallery 组合卡片（卡片内不能再嵌套卡片），影响编辑器分组与能力推导，不改变布局与渲染。
 

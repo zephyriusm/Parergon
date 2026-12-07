@@ -35,7 +35,7 @@
 
 | 规则 | 含义 | 示例 |
 | --- | --- | --- |
-| 主字段标量 | 类型有唯一主字段且其余字段取缺省值时，可只写该标量值 | `"#FFFFFFFF"`（纯色）、`80`（固定尺寸）、`"F"`（无框标签）、`"\|"`（字符分隔符）、`"brand.nikon"`（已注册 Logo） |
+| 主字段标量 | 类型有唯一主字段且其余字段取缺省值时，可只写该标量值 | `"#FFFFFFFF"`（纯色）、`80`（固定尺寸）、`"F"`（无框标签）、`"\|"`（字符分隔符）、`"brand.nikon.symbol"`（已注册 Logo） |
 | 类型名 | 联合类型中各字段全取缺省值时，可只写类型名 | `"content"`、`"fill"`、`"auto"`、`"none"`、`"blurredPhoto"` |
 
 ### 核心字段结构
@@ -44,7 +44,7 @@
 | --- | --- |
 | 顶层 | `$schema`（可选）、`formatVersion`（`10`）、`id` 与 `name`（成对出现或均省略，内置以 `builtin.` 开头）、`description` / `category` / `tags` / `previewSample`、`canvas`（`photoCornerRadius` / `minimumAspectRatio` / `widthExpansionSide`）、`background`（纯色或 `blurredPhoto`）、`textStyle`（根样式，写全）、`textStyles`、`formatting`（`locale`、`cameraModelSymbols`、`onMissing`）、`frame`（`top`/`right`/`bottom`/`left`）、`overlays` |
 | 边与信息栏 | 边为 `{ "kind": "border", "thickness" }` 或 `{ "kind": "infoBar", "id", "inset", "emptyBehavior", "styleId", "textStyle", "thickness", "span", "root" }`；`overlays` 另带 `width`、`height`、`reference`（`"photo"` / `"canvas"` / `{ "kind": "frame", "side" }`）、`clip`、`anchor`、`offset` |
-| 节点（`kind`） | 共有 `id`、`name`、`enabled`、`visibleWhen`、`emptyBehavior`、`size`、`styleId`、`textStyle`、Grid 定位与对齐覆写。<br>• `container`：`layout`（`horizontal`/`vertical`/`grid`）、`asCard`、`padding`、`background`、`border { width, color }`、`radius`、`overflow`、`children`；Stack 含 `gap`/`mainAlign`/`crossAlign`/`separator`；Grid 含 `rows`/`columns`/`rowGap`/`columnGap`<br>• `text`：`content`（字符串或 `{ "kind": "field", "field", "formatter", "prefix", "suffix", "onMissing" }`）、`separator`、`label`<br>• `logo`：`source`（`"auto"`/`"none"`/资源 ID）、`tint`、`opacity` |
+| 节点（`kind`） | 共有 `id`、`name`、`enabled`、`visibleWhen`、`emptyBehavior`、`size`、`styleId`、`textStyle`、Grid 定位与对齐覆写。<br>• `container`：`layout`（`horizontal`/`vertical`/`grid`）、`asCard`、`padding`、`background`、`border { width, color }`、`radius`、`overflow`、`children`；Stack 含 `gap`/`mainAlign`/`crossAlign`/`separator`；Grid 含 `rows`/`columns`/`rowGap`/`columnGap`<br>• `text`：`content`（字符串或 `{ "kind": "field", "field", "formatter", "prefix", "suffix", "onMissing" }`）、`separator`、`label`<br>• `logo`：`source`（`"auto"` / `{ "kind": "auto", "prefer": "symbol"\|"wordmark", "fallback": "otherKind"\|"text"\|"hide" }` / `"none"` / 资源 ID 如 `brand.sony.wordmark`）、`tint`、`opacity` |
 | 值的写法 | • 长度：`du` 数字或 `{ "ratio", "reference" }`（`parent.width`/`parent.height`/`photo.width`/`photo.height`）<br>• 尺寸：`du` 数字、`"content"`、`"fill"` 或带 `min`/`max`/`weight` 的对象<br>• 留白：单数、对称 `{ "x", "y" }` 或指定非零边 `{ "top", "right", "bottom", "left" }`（对象写法不混用）<br>• 分隔符：字符或 `{ "kind": "line", "width", "length", "color" }` / `{ "kind": "cross"\|"dot", "scale", "color" }`<br>• 格式化器：`"text"`、`number`、`dateTime`、`shutterSpeed`、`gpsCoordinates` |
 
 ### 严格校验与 JSON Schema
