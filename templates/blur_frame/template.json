@@ -31,18 +31,21 @@
                 "children": [
                     {
                         "kind": "container",
-                        "id": "blur-identity",
+                        "id": "blur-brand",
                         "layout": "horizontal",
                         "gap": 12,
-                        "mainAlign": "center",
                         "children": [
-                            { "kind": "logo", "id": "blur-logo", "size": { "height": 32 }, "source": "auto" },
+                            {
+                                "kind": "logo",
+                                "id": "camera-logo",
+                                "size": { "height": 24 },
+                                "source": { "kind": "auto", "prefer": "wordmark", "fallback": "text" }
+                            },
                             {
                                 "kind": "text",
-                                "id": "blur-camera",
-                                "textStyle": { "weight": "bold", "fontSize": 18 },
-                                "content": [{ "kind": "field", "field": "camera.make" }],
-                                "separator": "  "
+                                "id": "camera-model",
+                                "textStyle": { "weight": "semibold", "fontSize": 18 },
+                                "content": [{ "kind": "field", "field": "camera.model" }]
                             }
                         ]
                     },
