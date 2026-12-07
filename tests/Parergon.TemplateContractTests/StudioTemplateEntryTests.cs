@@ -1,3 +1,4 @@
+using System.Globalization;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
@@ -140,6 +141,84 @@ public sealed class StudioTemplateEntryTests
         workspace.TemplateSearchText = "nothing like it";
         Assert.True(workspace.HasNoTemplateMatches);
     }
+
+    [Fact]
+    public Task Starter_layouts_follow_category_filter_search_text_and_culture_changes() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var originalCurrentUiCulture              = CultureInfo.CurrentUICulture;
+            var originalDefaultThreadCurrentUiCulture = CultureInfo.DefaultThreadCurrentUICulture;
+            var localization                          = new LocalizationService("en-US", preferencePath: null);
+            localization.Initialize();
+            var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
+            var serializer = new TemplateDocumentSerializer();
+            using var workspace = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
+                new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)),
+                new StudioStructureEditor(serializer), serializer, localization);
+            try
+            {
+                Assert.Equal(StudioStarterLayouts.All.Select(starter => starter.Key),
+                    workspace.FilteredStarterOptions.Select(option => option.Key));
+                Assert.True(workspace.HasFilteredStarterOptions);
+                Assert.False(workspace.HasNoTemplateMatches);
+
+                // 1. 切换分类筛选仅缩小 FilteredStarterOptions，不影响全量 StarterOptions。
+                workspace.TemplateFilters.Single(filter => filter.Category == TemplateCategory.Vertical)
+                    .SelectCommand.Execute(null);
+                Assert.Equal([StudioStarterLayouts.LeftRight],
+                    workspace.FilteredStarterOptions.Select(option => option.Key));
+                Assert.Equal(5, workspace.StarterOptions.Count);
+
+                workspace.TemplateFilters[0].SelectCommand.Execute(null);
+                Assert.Equal(5, workspace.FilteredStarterOptions.Count);
+
+                // 2. 搜索框按名称与描述（含多词与大小写不敏感）过滤起始布局，并与分类筛选取交集。
+                workspace.TemplateSearchText = "SIDE bars";
+                Assert.Equal([StudioStarterLayouts.LeftRight],
+                    workspace.FilteredStarterOptions.Select(option => option.Key));
+
+                workspace.TemplateSearchText = "corner";
+                Assert.Equal([StudioStarterLayouts.Overlay],
+                    workspace.FilteredStarterOptions.Select(option => option.Key));
+
+                workspace.TemplateFilters.Single(filter => filter.Category == TemplateCategory.Vertical)
+                    .SelectCommand.Execute(null);
+                Assert.Empty(workspace.FilteredStarterOptions);
+                Assert.False(workspace.HasFilteredStarterOptions);
+                Assert.True(workspace.HasNoTemplateMatches);
+
+                // 3. 仅起始布局命中时，不显示“没有匹配的模板”。
+                workspace.LibraryEntries.Add(
+                    new StudioLibraryEntryViewModel(StudioTestFixtures.Document(builtIn: true)));
+                workspace.TemplateFilters[0].SelectCommand.Execute(null);
+                workspace.TemplateSearchText = "white border";
+                Assert.Equal([StudioStarterLayouts.Frame],
+                    workspace.FilteredStarterOptions.Select(option => option.Key));
+                Assert.Empty(workspace.MyTemplates);
+                Assert.Empty(workspace.BuiltInTemplates);
+                Assert.True(workspace.HasFilteredStarterOptions);
+                Assert.False(workspace.HasNoTemplateMatches);
+
+                workspace.TemplateSearchText = "nothing like it";
+                Assert.False(workspace.HasFilteredStarterOptions);
+                Assert.True(workspace.HasNoTemplateMatches);
+
+                // 4. 切换语言后，起始布局的本地化标签刷新并按新语言重新匹配搜索词。
+                workspace.TemplateSearchText = "";
+                localization.SetCulture("zh-CN");
+                Assert.Equal("左右栏",
+                    workspace.StarterOptions.Single(option => option.Key == StudioStarterLayouts.LeftRight).Label);
+                workspace.TemplateSearchText = "左右栏";
+                Assert.Equal([StudioStarterLayouts.LeftRight],
+                    workspace.FilteredStarterOptions.Select(option => option.Key));
+            }
+            finally
+            {
+                localization.SetCulture(originalCurrentUiCulture.Name);
+                CultureInfo.DefaultThreadCurrentUICulture = originalDefaultThreadCurrentUiCulture;
+                CultureInfo.CurrentUICulture              = originalCurrentUiCulture;
+            }
+        });
 
     [Fact]
     public async Task Saving_a_user_template_renders_its_thumbnail_on_the_sample_and_a_failure_is_silent()

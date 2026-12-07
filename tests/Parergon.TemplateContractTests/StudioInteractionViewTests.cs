@@ -743,6 +743,83 @@ public sealed class StudioInteractionViewTests
         });
 
     [Fact]
+    public Task Template_drawer_filters_starter_layouts_while_new_flyout_keeps_all_five() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var localization = new LocalizationService("zh-CN", preferencePath: null);
+            localization.Initialize();
+            var repository = new ControlledStudioRepository(StudioTestFixtures.Document());
+            var serializer = new TemplateDocumentSerializer();
+            using var studio = new StudioWorkspaceViewModel(repository, new StudioSaveService(repository),
+                new StudioDraftFactory(serializer, new ApplicationConfigurationService(null, null)),
+                new StudioStructureEditor(serializer), serializer, localization);
+            studio.OpenDraft(studio.CreateLibraryDraft(StudioTestFixtures.Document(builtIn: true)));
+            studio.IsLibraryExpanded = true;
+
+            var view   = new StudioView { DataContext = studio };
+            var window = new Window { Content         = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                await DrainAsync(window, view);
+
+                var drawer = view.GetVisualDescendants().OfType<Border>()
+                    .Single(control => control.Name == "StudioTemplateDrawer");
+                Assert.True(drawer.IsEffectivelyVisible);
+
+                var starters = drawer.GetVisualDescendants().OfType<ItemsControl>()
+                    .Single(control => control.Name == "StudioNewStarters");
+                var startersHeader = drawer.GetVisualDescendants().OfType<TextBlock>()
+                    .Single(control => control.Name == "StudioNewStartersHeader");
+                var filterButtons = drawer.GetVisualDescendants().OfType<ItemsControl>()
+                    .Single(control => control.Name == "StudioTemplateFilters")
+                    .GetVisualDescendants().OfType<Button>()
+                    .ToArray();
+
+                Assert.Equal(
+                    [
+                        StudioStarterLayouts.TopBottom, StudioStarterLayouts.LeftRight, StudioStarterLayouts.Overlay,
+                        StudioStarterLayouts.Composite, StudioStarterLayouts.Frame,
+                    ],
+                    starters.GetVisualDescendants().OfType<StudioStarterTile>()
+                        .Select(tile => ((StudioStarterOption)tile.DataContext!).Key));
+
+                var verticalButton = filterButtons.Single(button =>
+                    button.DataContext is GalleryTemplateFilterViewModel
+                    {
+                        Category: TemplateCategory.Vertical
+                    });
+                verticalButton.Command!.Execute(null);
+                await DrainAsync(window, view);
+
+                Assert.True(startersHeader.IsEffectivelyVisible);
+                var filteredTiles = starters.GetVisualDescendants().OfType<StudioStarterTile>().ToArray();
+                var singleTile    = Assert.Single(filteredTiles);
+                Assert.Equal(StudioStarterLayouts.LeftRight, ((StudioStarterOption)singleTile.DataContext!).Key);
+
+                var newButton = view.FindStudioControl<Button>("StudioNewButton")!;
+                newButton.Flyout!.ShowAt(newButton);
+                await DrainAsync(window, view);
+                var flyoutPanel = (Control)((Flyout)newButton.Flyout).Content!;
+                Assert.Equal(5, flyoutPanel.GetVisualDescendants().OfType<StudioStarterTile>().Count());
+                newButton.Flyout.Hide();
+
+                var searchBox = drawer.GetVisualDescendants().OfType<TextBox>()
+                    .Single(control => control.Name == "StudioTemplateSearch");
+                searchBox.Text = "nothing like it";
+                await DrainAsync(window, view);
+
+                Assert.False(startersHeader.IsEffectivelyVisible);
+                Assert.False(starters.IsEffectivelyVisible);
+                Assert.Empty(starters.GetVisualDescendants().OfType<StudioStarterTile>());
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
     public Task Toolbar_delete_button_locks_for_built_in_draft_and_confirms_for_saved_user_template() =>
         AvaloniaTestRuntime.RunAsync(async () =>
         {

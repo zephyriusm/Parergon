@@ -10,13 +10,14 @@ namespace Parergon.App.ViewModels;
 /// </summary>
 public sealed record StudioStarterOption(
     string Key,
+    TemplateCategory Category,
     string Label,
     string Description,
     RelayCommand Command);
 
 /// <summary>
-/// A new template starts from one of five layouts: a bar under the photo, a bar beside it, text over it, a plain
-/// border, or a combination. Adding an object asks for its name straight away.
+/// A new template starts from one of five layouts: a bar under the photo, a bar beside it, text over it, a
+/// combination, or a plain border. Adding an object asks for its name straight away.
 /// </summary>
 public sealed partial class StudioWorkspaceViewModel
 {
@@ -28,10 +29,22 @@ public sealed partial class StudioWorkspaceViewModel
     public IReadOnlyList<StudioStarterOption> StarterOptions => _starterOptions ??=
     [
         .. StudioStarterLayouts.All.Select(starter =>
-            new StudioStarterOption(starter.Key, Text("Gallery_Filter" + starter.Category, starter.Category.ToString()),
+            new StudioStarterOption(starter.Key, starter.Category,
+                Text("Gallery_Filter" + starter.Category, starter.Category.ToString()),
                 Text("Studio_Starter_" + starter.Category, ""),
                 new RelayCommand(() => BeginNew(starter.Key), () => CanChangeDraft)))
     ];
+
+    private void RefreshStarterOptionsLocalization()
+    {
+        if (_starterOptions is null)
+        {
+            return;
+        }
+
+        _starterOptions = null;
+        OnPropertyChanged(nameof(StarterOptions));
+    }
 
     private void RequestNameFocus() => NameFocusRequested?.Invoke();
 }

@@ -881,6 +881,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RebuildTree(_selectedNode?.NodeId);
         OnPropertyChanged(nameof(PreviewContextSummary));
         RefreshStudioImageDataLocalization();
+        RefreshTemplateLocalization();
         RefreshFeedback();
     }
 

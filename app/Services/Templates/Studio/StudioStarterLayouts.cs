@@ -28,8 +28,8 @@ public static class StudioStarterLayouts
         new(TopBottom, TemplateCategory.Horizontal),
         new(LeftRight, TemplateCategory.Vertical),
         new(Overlay, TemplateCategory.Overlay),
-        new(Frame, TemplateCategory.Frame),
         new(Composite, TemplateCategory.Composite),
+        new(Frame, TemplateCategory.Frame),
     ];
 
     /// <summary>The template file text of a starter.</summary>

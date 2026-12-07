@@ -25,6 +25,12 @@ public sealed partial class StudioWorkspaceViewModel
 
     private readonly Dictionary<StudioLibraryEntryViewModel, StudioTemplateCardViewModel> _templateCards = [];
 
+    /// <summary>符合当前分类与搜索条件的起始布局。</summary>
+    public ObservableCollection<StudioStarterOption> FilteredStarterOptions
+    {
+        get;
+    } = [];
+
     /// <summary>The user's templates, most recently edited first.</summary>
     public ObservableCollection<StudioTemplateCardViewModel> MyTemplates
     {
@@ -37,9 +43,10 @@ public sealed partial class StudioWorkspaceViewModel
         get;
     } = [];
 
-    public bool HasMyTemplates       => MyTemplates.Count != 0;
-    public bool HasBuiltInTemplates  => BuiltInTemplates.Count != 0;
-    public bool HasNoTemplateMatches => !HasMyTemplates && !HasBuiltInTemplates && LibraryEntries.Count != 0;
+    public bool HasFilteredStarterOptions => FilteredStarterOptions.Count != 0;
+    public bool HasMyTemplates            => MyTemplates.Count != 0;
+    public bool HasBuiltInTemplates       => BuiltInTemplates.Count != 0;
+    public bool HasNoTemplateMatches      => !HasFilteredStarterOptions && !HasMyTemplates && !HasBuiltInTemplates;
     public bool ShowsStartPage       => !HasDraft;
     public bool ShowsTemplateDrawer  => HasDraft && IsLibraryExpanded;
 
@@ -176,10 +183,29 @@ public sealed partial class StudioWorkspaceViewModel
         RefreshTemplateGrid();
     }
 
+    private void RefreshTemplateLocalization()
+    {
+        if (_templateFilters is not null)
+        {
+            foreach (var filter in _templateFilters)
+            {
+                filter.RefreshLabel();
+            }
+        }
+
+        RefreshStarterOptionsLocalization();
+        RefreshTemplateGrid();
+    }
+
     private void RefreshTemplateGrid()
     {
         _ = TemplateFilters;
         var terms = TemplateSearchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+        bool MatchesStarter(StudioStarterOption option) =>
+            (_templateFilter?.Category is not { } category || option.Category == category)
+            && terms.All(term => option.Label.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                                 || option.Description.Contains(term, StringComparison.CurrentCultureIgnoreCase));
 
         bool Matches(StudioLibraryEntryViewModel entry) =>
             (_templateFilter?.Category is not { } category || entry.Category == category)
@@ -193,23 +219,26 @@ public sealed partial class StudioWorkspaceViewModel
             _templateCards.Remove(stale);
         }
 
+        ReplaceItems(FilteredStarterOptions, StarterOptions.Where(MatchesStarter));
         var visible = LibraryEntries.Where(Matches).ToArray();
-        Replace(MyTemplates, visible.Where(entry => entry.IsUserTemplate)
-            .OrderByDescending(entry => entry.UpdatedAt).ThenBy(entry => entry.Name, StringComparer.CurrentCulture));
-        Replace(BuiltInTemplates, TemplateCategoryOrder.SelectMany(category => visible
+        ReplaceItems(MyTemplates, visible.Where(entry => entry.IsUserTemplate)
+            .OrderByDescending(entry => entry.UpdatedAt).ThenBy(entry => entry.Name, StringComparer.CurrentCulture)
+            .Select(Card));
+        ReplaceItems(BuiltInTemplates, TemplateCategoryOrder.SelectMany(category => visible
                 .Where(entry => !entry.IsUserTemplate && entry.Category == category)
                 .OrderBy(entry => entry.Name, StringComparer.CurrentCulture))
-            .Concat(visible.Where(entry => !entry.IsUserTemplate && !TemplateCategoryOrder.Contains(entry.Category))));
+            .Concat(visible.Where(entry => !entry.IsUserTemplate && !TemplateCategoryOrder.Contains(entry.Category)))
+            .Select(Card));
+        OnPropertyChanged(nameof(HasFilteredStarterOptions));
         OnPropertyChanged(nameof(HasMyTemplates));
         OnPropertyChanged(nameof(HasBuiltInTemplates));
         OnPropertyChanged(nameof(HasNoTemplateMatches));
         OnPropertyChanged(nameof(BasedOnText));
         OnPropertyChanged(nameof(HasBasedOn));
 
-        void Replace(ObservableCollection<StudioTemplateCardViewModel> target,
-            IEnumerable<StudioLibraryEntryViewModel> items)
+        static void ReplaceItems<T>(ObservableCollection<T> target, IEnumerable<T> items)
         {
-            var desired = items.Select(Card).ToArray();
+            var desired = items.ToArray();
             if (target.SequenceEqual(desired))
             {
                 return;

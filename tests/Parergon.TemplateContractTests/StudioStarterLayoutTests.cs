@@ -70,5 +70,20 @@ public sealed class StudioStarterLayoutTests
         Assert.IsType<TextNode>(workspace.SelectedNode!.Node);
     }
 
+    [Fact]
+    public void Starter_layouts_and_template_filters_share_the_same_category_order()
+    {
+        TemplateCategory[] expectedOrder =
+        [
+            TemplateCategory.Horizontal, TemplateCategory.Vertical, TemplateCategory.Overlay,
+            TemplateCategory.Composite, TemplateCategory.Frame,
+        ];
+        using var workspace = StudioMinimumLoopTests.CreateWorkspace();
+
+        Assert.Equal(expectedOrder, StudioStarterLayouts.All.Select(starter => starter.Category));
+        Assert.Equal(expectedOrder, workspace.TemplateFilters.Skip(1).Select(filter => filter.Category!.Value));
+        Assert.Equal(expectedOrder, workspace.FilteredStarterOptions.Select(option => option.Category));
+    }
+
     private static string Normalize(string text) => text.Replace("\r\n", "\n").Trim();
 }

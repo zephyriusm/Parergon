@@ -106,8 +106,10 @@
         </StackPanel>
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="24,0,12,24" Spacing="12">
-                <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_NewFromStarter}" HorizontalAlignment="Left" />
-                <ItemsControl x:Name="StudioNewStarters" ItemsSource="{Binding StarterOptions}">
+                <TextBlock x:Name="StudioNewStartersHeader" Classes="inspector-group-title" Text="{DynamicResource Studio_NewFromStarter}"
+                           IsVisible="{Binding HasFilteredStarterOptions}" HorizontalAlignment="Left" />
+                <ItemsControl x:Name="StudioNewStarters" ItemsSource="{Binding FilteredStarterOptions}"
+                              IsVisible="{Binding HasFilteredStarterOptions}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:StudioStarterOption">
