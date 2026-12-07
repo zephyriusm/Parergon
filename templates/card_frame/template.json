@@ -1,0 +1,45 @@
+{
+    "$schema": "../template.schema.json",
+    "formatVersion": 10,
+    "id": "builtin.card-frame",
+    "name": "Card Frame",
+    "tags": ["card", "camera"],
+    "canvas": { "photoCornerRadius": 4 },
+    "background": "#FFFFFFFF",
+    "textStyle": {
+        "font": "montserrat",
+        "weight": "regular",
+        "slant": "normal",
+        "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+        "fontSize": 16,
+        "lineHeight": "natural",
+        "color": { "kind": "autoContrast", "reference": "placementBackground" }
+    },
+    "frame": {
+        "top": { "kind": "border", "thickness": 16 },
+        "right": { "kind": "border", "thickness": 16 },
+        "bottom": {
+            "kind": "infoBar",
+            "id": "card-info",
+            "inset": 14,
+            "thickness": 64,
+            "root": {
+                "kind": "container",
+                "id": "card-root",
+                "layout": "horizontal",
+                "gap": 18,
+                "mainAlign": "center",
+                "children": [
+                    {
+                        "kind": "logo",
+                        "id": "card-brand",
+                        "size": { "height": 32 },
+                        "textStyle": { "weight": "bold", "fontSize": 26 },
+                        "source": { "kind": "auto", "prefer": "wordmark" }
+                    }
+                ]
+            }
+        },
+        "left": { "kind": "border", "thickness": 16 }
+    }
+}
