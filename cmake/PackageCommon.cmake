@@ -70,13 +70,13 @@ endfunction()
 function(parergon_package_runtime_spec runtime out_executable out_native_files out_exiftool_files)
     if(runtime STREQUAL "win-x64")
         set(executable Parergon.exe)
-        set(native_files watermark_renderer.dll watermark_text_measurement.dll)
+        set(native_files watermark_renderer.dll watermark_text_measurement.dll parergon-updater.exe)
         set(exiftool_files
             tools/exiftool-13.59/win_x64/exiftool.exe
             tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
     elseif(runtime MATCHES "^osx-(arm64|x64)$")
         set(executable Parergon)
-        set(native_files libwatermark_renderer.dylib libwatermark_text_measurement.dylib)
+        set(native_files libwatermark_renderer.dylib libwatermark_text_measurement.dylib parergon-updater)
         set(exiftool_files
             tools/exiftool-13.59/perl/exiftool.pl
             tools/exiftool-13.59/perl/lib/Image/ExifTool.pm
@@ -84,7 +84,7 @@ function(parergon_package_runtime_spec runtime out_executable out_native_files o
             tools/exiftool-13.59/perl/LICENSE)
     elseif(runtime MATCHES "^linux-(x64|arm64)$")
         set(executable Parergon)
-        set(native_files libwatermark_renderer.so libwatermark_text_measurement.so)
+        set(native_files libwatermark_renderer.so libwatermark_text_measurement.so parergon-updater)
         set(exiftool_files
             tools/exiftool-13.59/perl/exiftool.pl
             tools/exiftool-13.59/perl/lib/Image/ExifTool.pm

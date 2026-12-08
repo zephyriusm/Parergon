@@ -171,6 +171,7 @@ add_custom_target(parergon ALL
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:watermark_renderer>"
         "$<TARGET_FILE:watermark_text_measurement>"
+        "$<TARGET_FILE:parergon_updater>"
         "${PARERGON_APP_OUTPUT_DIR}"
     COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_TEMPLATES_DIR=${CMAKE_SOURCE_DIR}/templates"
         "-DPARERGON_PREVIEW_DESTINATION=${PARERGON_APP_OUTPUT_DIR}/templates"
@@ -191,6 +192,7 @@ add_custom_target(parergon_publish
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:watermark_renderer>"
         "$<TARGET_FILE:watermark_text_measurement>"
+        "$<TARGET_FILE:parergon_updater>"
         "${PARERGON_PUBLISH_OUTPUT_DIR}"
     COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_TEMPLATES_DIR=${CMAKE_SOURCE_DIR}/templates"
         "-DPARERGON_PREVIEW_DESTINATION=${PARERGON_PUBLISH_OUTPUT_DIR}/templates"
@@ -209,6 +211,7 @@ if(BUILD_TESTING)
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "$<TARGET_FILE:watermark_renderer>"
             "$<TARGET_FILE:watermark_text_measurement>"
+            "$<TARGET_FILE:parergon_updater>"
             "${PARERGON_TEST_OUTPUT_DIR}"
         COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_TEMPLATES_DIR=${CMAKE_SOURCE_DIR}/templates"
             "-DPARERGON_PREVIEW_DESTINATION=${PARERGON_TEST_OUTPUT_DIR}/templates"

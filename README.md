@@ -21,7 +21,7 @@
 
 | 平台 | 架构 | 安装包格式 | 产物文件名 |
 | --- | --- | --- | --- |
-| Windows | x64 | Inno Setup 安装器 | `Parergon-<version>-win-x64-setup.exe` |
+| Windows | x64 | 绿色便携压缩包 | `Parergon-<version>-win-x64.zip` |
 | macOS | Apple Silicon (`arm64`) | 磁盘映像 | `Parergon-<version>-osx-arm64.dmg` |
 | macOS | Intel (`x64`) | 磁盘映像 | `Parergon-<version>-osx-x64.dmg` |
 | Linux | Debian / Ubuntu (`x64`) | Debian 软件包 | `Parergon-<version>-linux-x64.deb` |
@@ -71,7 +71,7 @@ cmake --workflow --preset publish-release  # 生成发布目录到 build/publish
 
 在匹配的宿主平台与 SDK 架构上执行对应工作流，自包含安装包输出至 `build/packages/release/<rid>/`：
 
-- **Windows x64**：`cmake --workflow --preset package-win-x64`（需 Inno Setup 6.3+）
+- **Windows x64**：`cmake --workflow --preset package-win-x64`（解压即用 `.zip` 便携包）
 - **macOS（Apple Silicon / Intel）**：`cmake --workflow --preset package-osx-arm64` / `package-osx-x64`
 - **Linux（x64 / arm64）**：`cmake --workflow --preset package-linux-x64` / `package-linux-arm64`（需 `dpkg-deb` 与 `perl`）
 

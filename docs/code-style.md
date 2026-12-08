@@ -14,7 +14,6 @@
 | **C**（`.c` / `.h`） | **C11**（`C_STANDARD 11`，严格模式） | 4 空格 / 100 列 / LF | **K&R 拓展**（函数 `{` 换行，其余同行）；`*` 右对齐；纵列对齐 | [`.clang-format`](../.clang-format)、[`.clang-tidy`](../.clang-tidy) | `clang-format`、`clang-tidy` |
 | **CMake**（`CMakeLists.txt` / `.cmake`） | 根要求 **3.25+**（Presets v6）；`native/` 为 **3.20+** | 4 空格 / 100 列 / LF | 命令小写、关键词大写、显式作用域前缀 | [`.gersemirc`](../.gersemirc)、[`.editorconfig`](../.editorconfig) | `gersemi` |
 | **Python**（`.py`） | 兼容 **3.9+**（推荐 **3.10+**，CI 为 3.12） | 4 空格 / 100 列 / LF | 双引号、`from __future__ import annotations`、完整类型注解 | [`pyproject.toml`](../pyproject.toml)、[`.editorconfig`](../.editorconfig) | `ruff format`、`ruff check` |
-| **Inno Setup**（`.iss`） | **Inno Setup 6.3+** | 4 空格 / LF | 分节声明，路径与版本由 CMake 注入 | [`.editorconfig`](../.editorconfig) | 人工评审 |
 | **JSON / YAML / XML / Plist** | 标准格式；模板 JSON 遵循 `formatVersion: 10` | 4 空格 / LF | `templates/template.schema.json` 为脚本生成，禁止手改 | [`.editorconfig`](../.editorconfig)、[`.gitattributes`](../.gitattributes) | 编辑器自动格式化 |
 | **Markdown**（`.md`） | GitHub Flavored Markdown | 4 空格 / LF（保留行尾空格规则） | 按稳定主题归档，见[构建指南](building.md#阅读入口) | [`.editorconfig`](../.editorconfig) | 人工评审 |
 
@@ -241,9 +240,8 @@ inline void process(const PixelBuffer &buffer, std::span<const std::byte> extra)
 - 文件首行统一导入 `from __future__ import annotations`，所有公共函数与脚本入口补充完整类型注解。
 - 命令行入口使用 `argparse`，测试使用标准库 `unittest`，外部进程调用统一显式传入 `encoding="utf-8"` 与 `check=False` 后自行校验返回码。
 
-### 3. Inno Setup / JSON / YAML / XML / Markdown
+### 3. JSON / XML / Plist / Markdown
 
-- **Inno Setup（`packaging/windows/Parergon.iss`）**：使用 4 空格缩进与 LF 换行，版本号、路径与签名开关全部由 CMake 打包阶段通过 `/D` 参数注入。
 - **JSON 与 XML/Plist/MSBuild**：统一 **4 空格缩进**与 LF 换行（模板文件与 Schema 由 [`PositionedJson`](../app/Services/Templates/Documents/Compact/PositionedJson.cs) 按 4 空格紧凑输出）；模板定义遵循 [`templates/template.schema.json`](../templates/template.schema.json)（该 Schema 由模板表生成，禁止手改）。
 - **Markdown（`docs/`）**：按稳定主题维护（见[构建指南](building.md#阅读入口)），4 空格列表/代码块缩进，保持相对链接有效。
 

@@ -137,10 +137,6 @@ max_line_length = 100
 indent_style = space
 indent_size = 4
 
-[*.iss]
-indent_style = space
-indent_size = 4
-
 [*.md]
 indent_style = space
 indent_size = 4

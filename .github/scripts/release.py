@@ -17,7 +17,7 @@ class ReleaseError(ValueError):
 
 # 统一声明受支持的发布平台、CMake 打包预设和安装包命名模板。
 RELEASE_PLATFORMS: tuple[tuple[str, str, str], ...] = (
-    ("win-x64", "package-win-x64", "Parergon-{version}-{rid}-setup.exe"),
+    ("win-x64", "package-win-x64", "Parergon-{version}-{rid}.zip"),
     ("osx-arm64", "package-osx-arm64", "Parergon-{version}-{rid}.dmg"),
     ("osx-x64", "package-osx-x64", "Parergon-{version}-{rid}.dmg"),
     ("linux-x64", "package-linux-x64", "Parergon-{version}-{rid}.deb"),
@@ -113,7 +113,7 @@ def create_draft(tag: str, commit: str, directory: Path, repository: str) -> str
         notes.write_text(
             f"{marker}\n"
             f"从版本标签 `{tag}`、提交 `{commit}` 自动构建。\n\n"
-            "附件包含 Windows x64、Apple Silicon Mac、Intel Mac 及 Linux x64/arm64（.deb）安装包和 SHA-256 校验文件。\n\n"
+            "附件包含 Windows x64 绿色便携压缩包（.zip）、Apple Silicon Mac、Intel Mac（.dmg）及 Linux x64/arm64（.deb）安装包和 SHA-256 校验文件。\n\n"
             "完整功能与安装流程需验收。\n\n"
             "验收后可在 GitHub 手动公开此草稿，并按实际状态选择是否标记为预发布版本。\n"
             "对应源码可从本 Release 的 Source code 附件获取。\n",

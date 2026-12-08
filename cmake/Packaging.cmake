@@ -9,18 +9,6 @@ get_filename_component(PARERGON_PACKAGE_OUTPUT_ROOT "${PARERGON_PACKAGE_OUTPUT_R
 set(PARERGON_PACKAGE_RUNTIME_LIBRARIES "")
 
 if(WIN32 AND PARERGON_RUNTIME_IDENTIFIER STREQUAL "win-x64")
-    find_program(PARERGON_ISCC_EXECUTABLE NAMES ISCC.exe ISCC
-        HINTS
-            "$ENV{ProgramFiles}/Inno Setup 7"
-            "$ENV{ProgramFiles\(x86\)}/Inno Setup 7"
-            "$ENV{ProgramFiles}/Inno Setup 6"
-            "$ENV{ProgramFiles\(x86\)}/Inno Setup 6"
-    )
-    if(NOT PARERGON_ISCC_EXECUTABLE)
-        message(WARNING
-            "Inno Setup 6.3+ was not found. Publishing is available, but parergon_package "
-            "requires ISCC on PATH or -DPARERGON_ISCC_EXECUTABLE=<path>.")
-    endif()
     if(MSVC)
         # Stage the redistributable CRT beside the app, without installing it on
         # the build machine or changing the native libraries' runtime linkage.
@@ -74,7 +62,6 @@ set(PARERGON_PACKAGE_OUTPUT [==[${PARERGON_PACKAGE_OUTPUT_ROOT}/${parergon_confi
 set(PARERGON_PACKAGE_VERSION [==[${CMAKE_PROJECT_VERSION}]==])
 set(PARERGON_PACKAGE_RUNTIME [==[${PARERGON_RUNTIME_IDENTIFIER}]==])
 set(PARERGON_PACKAGE_RUNTIME_LIBRARIES [==[${PARERGON_PACKAGE_RUNTIME_LIBRARIES}]==])
-set(PARERGON_PACKAGE_ISCC [==[${PARERGON_ISCC_EXECUTABLE}]==])
 set(PARERGON_PACKAGE_INFO_PLIST [==[${CMAKE_BINARY_DIR}/packaging/Info.plist]==])
 set(PARERGON_PACKAGE_DPKG_DEB [==[${PARERGON_DPKG_DEB_EXECUTABLE}]==])
 set(PARERGON_PACKAGE_LINUX_CONTROL [==[${CMAKE_BINARY_DIR}/packaging/control]==])

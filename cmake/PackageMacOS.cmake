@@ -25,7 +25,7 @@ parergon_package_run("${plutil}" -lint "${contents}/Info.plist")
 # signing seals the bundle. A script without its portable modules cannot ship.
 parergon_package_run(/usr/bin/perl
     "${contents}/MacOS/tools/exiftool-13.59/perl/exiftool.pl" -ver)
-file(CHMOD "${contents}/MacOS/Parergon"
+file(CHMOD "${contents}/MacOS/Parergon" "${contents}/MacOS/parergon-updater"
     PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
 set(iconset "${batch_directory}/Parergon.iconset")

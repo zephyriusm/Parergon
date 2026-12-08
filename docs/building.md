@@ -132,7 +132,7 @@ cmake --build --preset release --target parergon_publish
 
 | 工作流 | 主机与工具要求 | 产物 |
 | --- | --- | --- |
-| `package-win-x64` | Windows、Visual Studio 2022 C++、x64 .NET SDK、Inno Setup 6.3+ | 安装 `.exe` |
+| `package-win-x64` | Windows、Visual Studio 2022 C++、x64 .NET SDK | `.zip` |
 | `package-osx-arm64` | macOS、Xcode Command Line Tools、ARM64 .NET SDK | Apple Silicon `.dmg` |
 | `package-osx-x64` | macOS、Xcode Command Line Tools、x64 .NET SDK | Intel Mac `.dmg` |
 | `package-linux-x64` | Linux x64、GCC/Clang、x64 .NET SDK、`dpkg-deb`、`perl` | Linux x64 `.deb` |
@@ -154,21 +154,20 @@ cmake --workflow --preset package-linux-arm64
 
 ### Windows
 
-安装 [Inno Setup](https://jrsoftware.org/isinfo.php)，将 `ISCC.exe` 放入 `PATH`，或显式指定编译器后构建：
+无需安装额外第三方打包工具，直接构建便携压缩包：
 
 ```powershell
-cmake --preset package-win-x64 -DPARERGON_ISCC_EXECUTABLE="C:/Tools/Inno Setup 6/ISCC.exe"
-cmake --build --preset package-win-x64
+cmake --workflow --preset package-win-x64
 ```
 
-安装器按当前用户安装到 `%LOCALAPPDATA%/Programs/Parergon`，创建开始菜单入口，允许选择桌面快捷方式。固定 App ID 用于识别后续升级。用户配置和模板位于独立的 `%LOCALAPPDATA%/Parergon`，卸载脚本不清理此目录。MSVC 可再分发运行库从构建工具链复制到应用目录，无需在用户机器上运行全局运行库安装器。
+压缩包内置顶层目录 `Parergon/`，解压至任意可写目录后运行 `Parergon.exe` 即可使用（随包包含 `parergon-updater.exe` 轻量原生更新辅助程序）。用户配置和模板位于独立的 `%LOCALAPPDATA%/Parergon`，覆盖升级或删除应用目录均不会影响用户数据。MSVC 可再分发运行库从构建工具链复制到应用目录，无需在用户机器上运行全局运行库安装器。
 
-产物统一为 `Parergon-<version>-win-x64-setup.exe`，名称不随签名配置改变。设置以下环境变量并确保 Windows SDK 的 `signtool.exe` 位于 `PATH`，即可选择签名应用、安装器与卸载器：
+产物统一为 `Parergon-<version>-win-x64.zip`，名称不随签名配置改变。设置以下环境变量并确保 Windows SDK 的 `signtool.exe` 位于 `PATH`，即可选择签名压缩包内的项目自研二进制文件：
 
 - `PARERGON_WINDOWS_CERTIFICATE_SHA1`：当前用户证书存储中代码签名证书的 SHA-1 指纹。
 - `PARERGON_WINDOWS_TIMESTAMP_URL`：证书服务商的 RFC 3161 时间戳地址。
 
-可选签名仅处理 `Parergon.exe`、`Parergon.dll`、`watermark_renderer.dll` 和 `watermark_text_measurement.dll`，第三方二进制按原样打包。脚本不检查已有签名状态，也不单独验证产物签名。证书私钥由本机或 CI 的证书存储管理，不写入 CMake 预设。
+可选签名仅处理 `Parergon.exe`、`Parergon.dll`、`watermark_renderer.dll`、`watermark_text_measurement.dll` 和 `parergon-updater.exe`，第三方二进制按原样打包。脚本不检查已有签名状态，也不单独验证产物签名。证书私钥由本机或 CI 的证书存储管理，不写入 CMake 预设。
 
 ### macOS
 
@@ -234,7 +233,7 @@ git push origin v1.0.0
 | Linux x64 | `ubuntu-24.04` | `package-linux-x64` |
 | Linux arm64 | `ubuntu-24.04-arm` | `package-linux-arm64` |
 
-GitHub 托管镜像中所需工具与架构参见 [runner 说明](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)及 [Windows 镜像工具清单](https://github.com/actions/runner-images/blob/main/images/windows/Windows2022-Readme.md)。.NET SDK 按 `global.json` 安装并匹配 runner 架构；Windows 镜像提供 Visual Studio 2022 和 Inno Setup。工作流固定引用 Actions 的提交 SHA。
+GitHub 托管镜像中所需工具与架构参见 [runner 说明](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)及 [Windows 镜像工具清单](https://github.com/actions/runner-images/blob/main/images/windows/Windows2022-Readme.md)。.NET SDK 按 `global.json` 安装并匹配 runner 架构；Windows 镜像提供 Visual Studio 2022，直接通过 CMake 内置归档能力打包 `.zip`。工作流固定引用 Actions 的提交 SHA。
 
 每个平台先检查打包契约，再构建安装包，并运行 ExifTool 元数据测试，随后将安装包和 `.sha256` 上传为保留 14 天的 Actions artifact。全部成功后，独立的 Release 作业检查五个构建产物的附件、重算 SHA-256，并确认远端标签仍指向构建时的同一提交，最后建立草稿。
 

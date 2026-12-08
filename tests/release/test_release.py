@@ -25,7 +25,7 @@ class ReleaseTests(unittest.TestCase):
         fixture_root.mkdir(parents=True, exist_ok=True)
         self.directory = Path(tempfile.mkdtemp(prefix="assets-", dir=fixture_root))
         self.names = [
-            "Parergon-1.2.3-win-x64-setup.exe",
+            "Parergon-1.2.3-win-x64.zip",
             "Parergon-1.2.3-osx-arm64.dmg",
             "Parergon-1.2.3-osx-x64.dmg",
             "Parergon-1.2.3-linux-x64.deb",
@@ -91,7 +91,8 @@ class ReleaseTests(unittest.TestCase):
             release.validate_assets(self.directory, "1.2.3")
 
     def test_legacy_signature_suffixes_are_not_release_assets(self):
-        for name in ("Parergon-1.2.3-win-x64-setup-unsigned.exe",
+        for name in ("Parergon-1.2.3-win-x64-setup.exe",
+                     "Parergon-1.2.3-win-x64-setup-unsigned.exe",
                      "Parergon-1.2.3-osx-arm64-unsigned.dmg",
                      "Parergon-1.2.3-osx-x64-unnotarized.dmg"):
             with self.subTest(name=name):

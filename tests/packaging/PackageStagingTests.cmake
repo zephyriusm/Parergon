@@ -56,7 +56,7 @@ foreach(entry IN LISTS bundled_entries)
     get_filename_component(template_dir "${entry}" DIRECTORY)
     list(APPEND published_files "${entry}" "${template_dir}/preview.png")
 endforeach()
-foreach(path IN LISTS published_files ITEMS watermark_renderer.dll watermark_text_measurement.dll)
+foreach(path IN LISTS published_files ITEMS watermark_renderer.dll watermark_text_measurement.dll parergon-updater.exe)
     get_filename_component(directory "${input}/${path}" DIRECTORY)
     file(MAKE_DIRECTORY "${directory}")
     if(path MATCHES "^templates/.*/preview\\.png$")
@@ -156,6 +156,7 @@ foreach(path IN ITEMS LICENSE THIRD_PARTY_NOTICES.md
         templates/minimal/preview.png
         templates/blur_frame/template.json
         templates/blur_frame/preview.png
+        parergon-updater.exe
         tools/exiftool-13.59/win_x64/exiftool.exe)
     if(NOT EXISTS "${first_stage}/${path}")
         message(FATAL_ERROR "Required staged file is missing: ${path}")
@@ -177,18 +178,37 @@ if(first_stage STREQUAL second_stage OR EXISTS "${second_stage}/previous-batch-o
 endif()
 
 if(CMAKE_HOST_WIN32)
-    file(APPEND "${config}"
-        "set(PARERGON_PACKAGE_ISCC [==[${CMAKE_COMMAND}]==])\n")
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env
         --unset=PARERGON_WINDOWS_CERTIFICATE_SHA1 --unset=PARERGON_WINDOWS_TIMESTAMP_URL
         "${CMAKE_COMMAND}" "-DPARERGON_PACKAGE_CONFIG=${config}"
         -P "${PARERGON_TEST_SOURCE_DIR}/cmake/PackageWindows.cmake"
-        RESULT_VARIABLE signing_result OUTPUT_VARIABLE signing_output ERROR_VARIABLE signing_error)
-    if(signing_result STREQUAL "0"
-        OR NOT signing_output MATCHES "Compiling Windows installer: Parergon-0.1.0-win-x64-setup[\r\n]"
-        OR NOT signing_error MATCHES "Packaging command failed")
-        message(FATAL_ERROR "Packaging without signing credentials did not reach ISCC: ${signing_output}${signing_error}")
+        RESULT_VARIABLE win_pkg_result OUTPUT_VARIABLE win_pkg_output ERROR_VARIABLE win_pkg_error)
+    if(NOT win_pkg_result STREQUAL "0")
+        message(FATAL_ERROR "Windows portable archive packaging failed: ${win_pkg_output}${win_pkg_error}")
     endif()
+    set(win_zip "${test_root}/output/Parergon-0.1.0-win-x64.zip")
+    set(win_sha "${win_zip}.sha256")
+    if(NOT EXISTS "${win_zip}" OR NOT EXISTS "${win_sha}")
+        message(FATAL_ERROR "Expected Windows portable archive and checksum at ${win_zip}.")
+    endif()
+    file(SHA256 "${win_zip}" win_actual_sha)
+    file(READ "${win_sha}" win_sha_text)
+    if(NOT win_sha_text STREQUAL "${win_actual_sha}  Parergon-0.1.0-win-x64.zip\n")
+        message(FATAL_ERROR "Windows portable archive checksum mismatch: ${win_sha_text}")
+    endif()
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E tar tf "${win_zip}"
+        RESULT_VARIABLE tar_list_result OUTPUT_VARIABLE tar_list_output ERROR_VARIABLE tar_list_error)
+    if(NOT tar_list_result STREQUAL "0")
+        message(FATAL_ERROR "Failed to inspect Windows portable archive: ${tar_list_output}${tar_list_error}")
+    endif()
+    foreach(archive_entry IN ITEMS
+            "Parergon/Parergon.exe"
+            "Parergon/parergon-updater.exe"
+            "Parergon/config/defaults.json")
+        if(NOT tar_list_output MATCHES "(^|\r?\n)${archive_entry}(\r?\n|$)")
+            message(FATAL_ERROR "Windows portable archive missing '${archive_entry}':\n${tar_list_output}")
+        endif()
+    endforeach()
 endif()
 
 execute_process(COMMAND "${CMAKE_COMMAND}"
@@ -208,7 +228,7 @@ function(check_macos_exiftool_stage)
     file(WRITE "${config}" "${macos_config}")
     set(macos_files ${published_files} Parergon.runtimeconfig.json Parergon)
     list(FILTER macos_files EXCLUDE REGEX "(Parergon\\.exe|tools/exiftool-13.59/win_x64/)")
-    foreach(path IN ITEMS Parergon libwatermark_renderer.dylib libwatermark_text_measurement.dylib)
+    foreach(path IN ITEMS Parergon libwatermark_renderer.dylib libwatermark_text_measurement.dylib parergon-updater)
         file(WRITE "${input}/${path}" "macOS packaging fixture\n")
     endforeach()
     set(exiftool_files
@@ -267,7 +287,7 @@ function(check_linux_deb_stage)
     # Missing .so libraries must be rejected before staging completes.
     run_stage("libwatermark_renderer\\.so")
 
-    foreach(path IN ITEMS libwatermark_renderer.so libwatermark_text_measurement.so)
+    foreach(path IN ITEMS libwatermark_renderer.so libwatermark_text_measurement.so parergon-updater)
         file(WRITE "${input}/${path}" "Linux packaging fixture\n")
     endforeach()
 
@@ -276,7 +296,7 @@ function(check_linux_deb_stage)
         file(WRITE "${config}" "${runtime_config}")
         run_stage("")
         file(READ "${work}/last-stage.txt" linux_stage)
-        foreach(path IN LISTS exiftool_files ITEMS Parergon libwatermark_renderer.so libwatermark_text_measurement.so)
+        foreach(path IN LISTS exiftool_files ITEMS Parergon libwatermark_renderer.so libwatermark_text_measurement.so parergon-updater)
             if(NOT EXISTS "${linux_stage}/${path}")
                 message(FATAL_ERROR "Linux staged file is missing from ${runtime}: ${path}.")
             endif()
@@ -305,6 +325,7 @@ function(check_linux_deb_stage)
         foreach(deb_path IN ITEMS
                 DEBIAN/control
                 opt/parergon/Parergon
+                opt/parergon/parergon-updater
                 opt/parergon/libwatermark_renderer.so
                 opt/parergon/tools/exiftool-13.59/perl/exiftool.pl
                 usr/share/applications/parergon.desktop
