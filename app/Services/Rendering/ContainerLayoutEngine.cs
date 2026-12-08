@@ -15,15 +15,21 @@ public sealed class ContainerLayoutEngine
         ILayoutLeafMeasurer measurer)
     {
         ArgumentNullException.ThrowIfNull(root);
+        return Measure(ValidatedLayoutTree.Validate(root), context, measurer);
+    }
+
+    public ContainerMeasurement Measure(
+        ValidatedLayoutTree validatedRoot,
+        LayoutMeasureContext context,
+        ILayoutLeafMeasurer measurer)
+    {
+        ArgumentNullException.ThrowIfNull(validatedRoot);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(measurer);
-        ValidateSize(context.PhotoSize, "context.photoSize", allowZero: false);
-        ValidateConstraint(context.Width, "context.width");
-        ValidateConstraint(context.Height, "context.height");
-        ValidateTree(root, "root", new HashSet<string>(StringComparer.Ordinal),
-            new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance),
-            new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance));
-        var prepared = Prepare(root, "root", measurer);
+        ContainerLayoutValidation.ValidateSize(context.PhotoSize, "context.photoSize", allowZero: false);
+        ContainerLayoutValidation.ValidateConstraint(context.Width, "context.width");
+        ContainerLayoutValidation.ValidateConstraint(context.Height, "context.height");
+        var prepared = Prepare(validatedRoot.Root, "root", measurer);
         return new ContainerMeasurement(new AxisResolver(prepared, context.PhotoSize,
             width => width ? context.Width : context.Height, "root").BuildMeasurement());
     }
@@ -31,8 +37,8 @@ public sealed class ContainerLayoutEngine
     public LayoutBox Arrange(ContainerMeasurement measurement, DuRect bounds, DuRect hardClip)
     {
         ArgumentNullException.ThrowIfNull(measurement);
-        ValidateRect(bounds, "bounds");
-        ValidateRect(hardClip, "hardClip");
+        ContainerLayoutValidation.ValidateRect(bounds, "bounds");
+        ContainerLayoutValidation.ValidateRect(hardClip, "hardClip");
         return ArrangeNode(measurement.Root, bounds, hardClip);
     }
 
@@ -47,7 +53,7 @@ public sealed class ContainerLayoutEngine
         {
             var value = measurer.Measure(leaf)
                         ?? throw new ContainerLayoutException(path, "Leaf measurement cannot be null.");
-            ValidateSize(value.NaturalSize, path + ".naturalSize", allowZero: true);
+            ContainerLayoutValidation.ValidateSize(value.NaturalSize, path + ".naturalSize", allowZero: true);
             var semantic = leaf.Kind == LayoutLeafKind.Content && value.HasContent;
             var participates = semantic || leaf.Kind != LayoutLeafKind.Content
                                         || leaf.EmptyBehavior == LayoutEmptyBehavior.Keep;
@@ -116,8 +122,8 @@ public sealed class ContainerLayoutEngine
             double[] rows      = container.Kind == LayoutContainerKind.Grid ? TrackSizes(false) : [];
             // Definite axes still validate all participating declarations and
             // natural sums; a finite assigned box cannot conceal an overflow.
-            ValidateNonNegative(NaturalDimension(true), _path + ".naturalSize.width");
-            ValidateNonNegative(NaturalDimension(false), _path + ".naturalSize.height");
+            ContainerLayoutValidation.ValidateNonNegative(NaturalDimension(true), _path + ".naturalSize.width");
+            ContainerLayoutValidation.ValidateNonNegative(NaturalDimension(false), _path + ".naturalSize.height");
             var measured = Children().Select((resolver, index) =>
             {
                 var node = resolver.BuildMeasurement();
@@ -207,12 +213,12 @@ public sealed class ContainerLayoutEngine
                                 ? _prepared.NaturalSize.Width
                                 : _prepared.NaturalSize.Height
                         : NaturalDimension(width);
-                    ValidateNonNegative(natural, AxisPath(width) + ".natural");
+                    ContainerLayoutValidation.ValidateNonNegative(natural, AxisPath(width) + ".natural");
                     value = Clamp(natural, constraint.Minimum, constraint.Maximum);
                 }
             }
 
-            ValidateNonNegative(value, AxisPath(width));
+            ContainerLayoutValidation.ValidateNonNegative(value, AxisPath(width));
             _dimensions[axis]      = value;
             _dimensionStates[axis] = EvaluationState.Complete;
             return value;
@@ -433,7 +439,7 @@ public sealed class ContainerLayoutEngine
                     }
                 }
 
-                ValidateNonNegative(natural, path + ".natural");
+                ContainerLayoutValidation.ValidateNonNegative(natural, path + ".natural");
                 value = Clamp(natural, spec.Minimum, spec.Maximum);
             }
 
@@ -545,7 +551,7 @@ public sealed class ContainerLayoutEngine
 
     private static LayoutBox ArrangeNode(MeasuredLayoutNode node, DuRect bounds, DuRect inheritedClip)
     {
-        ValidateRect(bounds, node.Node.Id + ".bounds");
+        ContainerLayoutValidation.ValidateRect(bounds, node.Node.Id + ".bounds");
         if (!node.Participates || node.Node is not LayoutContainer container)
         {
             return new LayoutBox(node.Node.Id, bounds, bounds, inheritedClip, [], [])
@@ -847,7 +853,7 @@ public sealed class ContainerLayoutEngine
         PreparedNode prepared, DuSize size, IReadOnlyList<MeasuredLayoutChild> children,
         IReadOnlyList<double> columns, IReadOnlyList<double> rows, IReadOnlyList<double> gaps)
     {
-        ValidateSize(size, prepared.Node.Id + ".desiredSize", allowZero: true);
+        ContainerLayoutValidation.ValidateSize(size, prepared.Node.Id + ".desiredSize", allowZero: true);
         var hasOwnLayout = prepared.Node is LayoutLeaf
             ? size.Width > 0 || size.Height > 0
             : prepared.Node is LayoutContainer container
@@ -885,261 +891,6 @@ public sealed class ContainerLayoutEngine
     };
 
     private static double Clamp(double value, double minimum, double maximum) => Math.Clamp(value, minimum, maximum);
-
-    private static void ValidateTree(LayoutNode node, string path, HashSet<string> ids,
-        HashSet<LayoutNode> owned, HashSet<LayoutNode> ancestors)
-    {
-        if (node is null)
-        {
-            throw new ContainerLayoutException(path, "A child node cannot be null.");
-        }
-
-        if (ancestors.Contains(node))
-        {
-            throw new ContainerLayoutException(path, "Container ownership contains a cycle.");
-        }
-
-        if (!owned.Add(node))
-        {
-            throw new ContainerLayoutException(path, "A node cannot be owned by more than one child slot.");
-        }
-
-        if (string.IsNullOrWhiteSpace(node.Id) || node.Id.Any(char.IsControl) || !ids.Add(node.Id))
-        {
-            throw new ContainerLayoutException(path,
-                "Node IDs must be non-empty, unique Ordinal identities without control characters.");
-        }
-
-        if (!Enum.IsDefined(node.EmptyBehavior))
-        {
-            throw new ContainerLayoutException(path, "Unsupported empty behavior.");
-        }
-
-        if (node is LayoutLeaf leaf)
-        {
-            if (!Enum.IsDefined(leaf.Kind))
-            {
-                throw new ContainerLayoutException(path, "Unsupported leaf kind.");
-            }
-
-            if (leaf.IntrinsicAspectRatio is { } ratio && (!double.IsFinite(ratio) || ratio <= 0))
-            {
-                throw new ContainerLayoutException(path, "Graphic aspect ratio must be positive and finite.");
-            }
-
-            return;
-        }
-
-        if (node is not LayoutContainer container)
-        {
-            throw new ContainerLayoutException(path, "Unsupported layout node kind.");
-        }
-
-        if (!Enum.IsDefined(container.Kind) || !Enum.IsDefined(container.Direction)
-                                            || !Enum.IsDefined(container.MainAlignment) ||
-                                            container.MainAlignment == LayoutAlignment.Stretch
-                                            || !Enum.IsDefined(container.CrossAlignment) ||
-                                            container.CrossAlignment == LayoutAlignment.SpaceBetween
-                                            || !Enum.IsDefined(container.Overflow))
-        {
-            throw new ContainerLayoutException(path, "Unsupported container layout or alignment.");
-        }
-
-        ValidateNonNegative(container.Gap, path + ".gap");
-        if (container.RowGap is { } rowGap)
-        {
-            ValidateNonNegative(rowGap, path + ".rowGap");
-        }
-
-        if (container.ColumnGap is { } columnGap)
-        {
-            ValidateNonNegative(columnGap, path + ".columnGap");
-        }
-
-        ValidateInsets(container.Padding, path + ".padding");
-        ValidateNonNegative(container.BorderWidth, path + ".borderWidth");
-        if (container.Separator is { } separator)
-        {
-            ValidateNonNegative(separator.NaturalMainSize, path + ".separator.mainSize");
-            if (separator.CrossLength is { } crossLength)
-            {
-                ValidateLength(crossLength, path + ".separator.crossLength");
-            }
-
-            if (separator.ShortSideRatio is { } ratio && (!double.IsFinite(ratio) || ratio <= 0 || ratio > 1))
-            {
-                throw new ContainerLayoutException(path + ".separator.shortSideRatio",
-                    "Separator short-side ratio must be finite and between 0 and 1.");
-            }
-
-            if (separator.CrossSize is { } crossSize)
-            {
-                ValidateNonNegative(crossSize, path + ".separator.crossSize");
-            }
-        }
-
-        if (container.Children is null || container.Rows is null || container.Columns is null)
-        {
-            throw new ContainerLayoutException(path, "Layout collections cannot be null.");
-        }
-
-        if (container.Kind == LayoutContainerKind.Grid && (container.Rows.Count == 0 || container.Columns.Count == 0))
-        {
-            throw new ContainerLayoutException(path, "Grid requires explicit non-empty rows and columns.");
-        }
-
-        for (var index = 0; index < container.Rows.Count; index++)
-        {
-            ValidateAxisSize(container.Rows[index], $"{path}.rows[{index}]");
-        }
-
-        for (var index = 0; index < container.Columns.Count; index++)
-        {
-            ValidateAxisSize(container.Columns[index], $"{path}.columns[{index}]");
-        }
-
-        var cells = new HashSet<(int Row, int Column)>();
-        ancestors.Add(node);
-        for (var index = 0; index < container.Children.Count; index++)
-        {
-            var slot      = container.Children[index];
-            var childPath = $"{path}.children[{index}]";
-            if (slot is null)
-            {
-                throw new ContainerLayoutException(childPath, "A child slot cannot be null.");
-            }
-
-            ValidateAxisSize(slot.Width, childPath + ".width");
-            ValidateAxisSize(slot.Height, childPath + ".height");
-            if ((slot.HorizontalAlignment is { } horizontal &&
-                 (!Enum.IsDefined(horizontal) || horizontal == LayoutAlignment.SpaceBetween))
-                || (slot.VerticalAlignment is { } vertical &&
-                    (!Enum.IsDefined(vertical) || vertical == LayoutAlignment.SpaceBetween)))
-            {
-                throw new ContainerLayoutException(childPath, "Unsupported child alignment.");
-            }
-
-            if (container.Kind == LayoutContainerKind.Grid
-                && (slot.Row < 0 || slot.Row >= container.Rows.Count || slot.Column < 0 ||
-                    slot.Column >= container.Columns.Count
-                    || !cells.Add((slot.Row, slot.Column))))
-            {
-                throw new ContainerLayoutException(childPath,
-                    "Grid child cells must be in range and have at most one child.");
-            }
-
-            ValidateTree(slot.Node, childPath, ids, owned, ancestors);
-        }
-
-        ancestors.Remove(node);
-    }
-
-    private static void ValidateAxisSize(LayoutAxisSize size, string path)
-    {
-        if (size is null || !Enum.IsDefined(size.Mode))
-        {
-            throw new ContainerLayoutException(path, "An axis size requires a supported mode.");
-        }
-
-        if (size.MinimumLength is null)
-        {
-            ValidateNonNegative(size.Minimum, path + ".minimum");
-        }
-
-        if (size.MinimumLength is { } min)
-        {
-            ValidateLength(min, path + ".minimum");
-        }
-
-        if (size.MaximumLength is { } max)
-        {
-            ValidateLength(max, path + ".maximum");
-        }
-
-        if (size.MaximumLength is null && (double.IsNaN(size.Maximum) || size.Maximum < 0
-                                                                      || size.MinimumLength is null &&
-                                                                      size.Maximum < size.Minimum))
-        {
-            throw new ContainerLayoutException(path, "Axis maximum must be at least the minimum.");
-        }
-
-        if (size.Mode == LayoutAxisSizeMode.Fixed)
-        {
-            if (size.Length is not { } length || !Enum.IsDefined(length.Reference))
-            {
-                throw new ContainerLayoutException(path, "A fixed axis requires a typed length.");
-            }
-
-            ValidateNonNegative(length.Value, path + ".length");
-        }
-        else if (size.Length is not null)
-        {
-            throw new ContainerLayoutException(path, "Only fixed axes carry a length.");
-        }
-
-        if (size.Mode == LayoutAxisSizeMode.Fill && (!double.IsFinite(size.Weight) || size.Weight <= 0))
-        {
-            throw new ContainerLayoutException(path, "Fill weight must be positive and finite.");
-        }
-    }
-
-    private static void ValidateLength(LayoutLength length, string path)
-    {
-        ValidateNonNegative(length.Value, path);
-        if (!Enum.IsDefined(length.Reference))
-        {
-            throw new ContainerLayoutException(path, "Unsupported length reference.");
-        }
-    }
-
-    private static void ValidateConstraint(AxisConstraint constraint, string path)
-    {
-        ValidateNonNegative(constraint.Minimum, path + ".minimum");
-        if (double.IsNaN(constraint.Maximum) || constraint.Maximum < constraint.Minimum
-                                             || constraint.IsDefinite && (!double.IsFinite(constraint.Maximum) ||
-                                                                          constraint.Minimum != constraint.Maximum))
-        {
-            throw new ContainerLayoutException(path, "Invalid axis constraint.");
-        }
-    }
-
-    private static void ValidateSize(DuSize size, string path, bool allowZero)
-    {
-        ValidateNonNegative(size.Width, path + ".width");
-        ValidateNonNegative(size.Height, path + ".height");
-        if (!allowZero && (size.Width == 0 || size.Height == 0))
-        {
-            throw new ContainerLayoutException(path, "Photo dimensions must be positive.");
-        }
-    }
-
-    private static void ValidateRect(DuRect rect, string path)
-    {
-        ValidateSize(new DuSize(rect.Width, rect.Height), path, allowZero: true);
-        if (!double.IsFinite(rect.X) || !double.IsFinite(rect.Y)
-                                     || !double.IsFinite(rect.Right) || !double.IsFinite(rect.Bottom))
-        {
-            throw new ContainerLayoutException(path, "Rectangle coordinates must be finite.");
-        }
-    }
-
-    private static void ValidateInsets(DuInsets insets, string path)
-    {
-        ValidateNonNegative(insets.Left, path + ".left");
-        ValidateNonNegative(insets.Top, path + ".top");
-        ValidateNonNegative(insets.Right, path + ".right");
-        ValidateNonNegative(insets.Bottom, path + ".bottom");
-        ValidateNonNegative(insets.Horizontal, path + ".horizontal");
-        ValidateNonNegative(insets.Vertical, path + ".vertical");
-    }
-
-    private static void ValidateNonNegative(double value, string path)
-    {
-        if (!double.IsFinite(value) || value < 0)
-        {
-            throw new ContainerLayoutException(path, "Value must be non-negative and finite.");
-        }
-    }
 
     private sealed record PreparedNode(
         LayoutNode Node,

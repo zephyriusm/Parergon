@@ -11,6 +11,8 @@ namespace Parergon.App.Services.Rendering;
 /// </summary>
 public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
 {
+    private static readonly CanvasSide[] VerticalSides = [CanvasSide.Left, CanvasSide.Right];
+
     private readonly ContainerLayoutEngine _engine = engine ?? throw new ArgumentNullException(nameof(engine));
 
     public ContainerCompositionLayout Resolve(
@@ -19,17 +21,26 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
         ILayoutLeafMeasurer measurer)
     {
         ArgumentNullException.ThrowIfNull(document);
+        return Resolve(ValidatedLayoutDocument.Validate(document), photoPixels, measurer);
+    }
+
+    public ContainerCompositionLayout Resolve(
+        ValidatedLayoutDocument validated,
+        RasterImageSize photoPixels,
+        ILayoutLeafMeasurer measurer)
+    {
+        ArgumentNullException.ThrowIfNull(validated);
         ArgumentNullException.ThrowIfNull(measurer);
         if (photoPixels.Width <= 0 || photoPixels.Height <= 0)
         {
             throw new ContainerLayoutException("photo", "Target photo dimensions must be positive.");
         }
 
-        Validate(document);
+        var document   = validated.Document;
         var k          = Math.Max(photoPixels.Width, photoPixels.Height) / 1000d;
         var photoSize  = new DuSize(photoPixels.Width / k, photoPixels.Height / k);
-        var infoBars   = document.InfoBars.ToDictionary(bar => bar.Id, StringComparer.Ordinal);
-        var placements = document.Placements.ToDictionary(placement => placement.Id, StringComparer.Ordinal);
+        var infoBars   = validated.InfoBars;
+        var placements = validated.Placements;
         var sides      = new Dictionary<CanvasSide, MeasuredSide>();
         // Horizontal sides always follow the photo width. Their thicknesses
         // therefore determine the canvas height before full-height sidebars
@@ -40,7 +51,7 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
         var pixelHeight =
             CanvasPixels(photoPixels.Height + (sides[CanvasSide.Top].Extent + sides[CanvasSide.Bottom].Extent) * k,
                 "canvas.height");
-        foreach (var side in new[] { CanvasSide.Left, CanvasSide.Right })
+        foreach (var side in VerticalSides)
         {
             var edge = document.Frame.GetSide(side);
             var fullHeight = edge.Kind == FrameSideType.InfoBar
@@ -89,7 +100,7 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
         var canvas = new DuRect(0, 0,
             photoSize.Width + sides[CanvasSide.Left].Extent + sides[CanvasSide.Right].Extent, canvasHeight);
         var arranged = new List<ContainerPlacementLayout>();
-        foreach (var side in Enum.GetValues<CanvasSide>())
+        foreach (var side in ContainerLayoutValidation.AllCanvasSides)
         {
             var measured = sides[side];
             if (measured.Placement is not { } placement)
@@ -111,7 +122,7 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
             arranged.Add(Arrange(placement, measured.Measurement!, bounds, bounds.Intersect(canvas), false));
         }
 
-        foreach (var placement in document.Placements.OfType<OverlayContainerPlacement>())
+        foreach (var placement in validated.Overlays)
         {
             var path = $"placements[{placement.Id}]";
             var reference = placement.Reference.Kind switch
@@ -127,18 +138,19 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
                 throw new ContainerLayoutException(path, "Overlay reference has no effective area.");
             }
 
-            var width = OverlayConstraint(placement.Width, reference, photoSize,
-                placement.Inset.Left + placement.Inset.Right, path + ".width");
-            var height = OverlayConstraint(placement.Height, reference, photoSize,
-                placement.Inset.Top + placement.Inset.Bottom, path + ".height");
-            var measured = _engine.Measure(infoBars[placement.InfoBarId].Root,
+            var widthAxis =
+                ResolveOverlayAxis(placement.Width, reference, photoSize, horizontal: true, path + ".width");
+            var heightAxis = ResolveOverlayAxis(placement.Height, reference, photoSize, horizontal: false,
+                path + ".height");
+            var width  = OverlayConstraint(widthAxis, reference, placement.Inset.Left + placement.Inset.Right);
+            var height = OverlayConstraint(heightAxis, reference, placement.Inset.Top + placement.Inset.Bottom);
+            var measured = _engine.Measure(infoBars[placement.InfoBarId],
                 new LayoutMeasureContext(photoSize, width, height), measurer);
-            var outerWidth = OverlayExtent(placement.Width,
-                measured.DesiredSize.Width + placement.Inset.Left + placement.Inset.Right,
-                reference, photoSize, true, path + ".width");
-            var outerHeight = OverlayExtent(placement.Height,
-                measured.DesiredSize.Height + placement.Inset.Top + placement.Inset.Bottom,
-                reference, photoSize, false, path + ".height");
+            var outerWidth = OverlayExtent(widthAxis,
+                measured.DesiredSize.Width + placement.Inset.Left + placement.Inset.Right, reference, horizontal: true);
+            var outerHeight = OverlayExtent(heightAxis,
+                measured.DesiredSize.Height + placement.Inset.Top + placement.Inset.Bottom, reference,
+                horizontal: false);
             if (placement.EmptyBehavior == LayoutEmptyBehavior.Collapse && !measured.HasLayoutContent)
             {
                 outerWidth = outerHeight = 0;
@@ -166,25 +178,26 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
             var path = $"frame.{side.ToString().ToLowerInvariant()}";
             if (edge.Kind == FrameSideType.InfoBar)
             {
-                var original    = (FrameContainerPlacement)placements[edge.PlacementId!];
-                var placement   = original with { Thickness = ResolveBounds(original.Thickness, photoSize, path) };
+                var original  = (FrameContainerPlacement)placements[edge.PlacementId!];
+                var thickness = ResolveBounds(original.Thickness, photoSize, path);
+                var placement = original with { Thickness = thickness };
+                var fixedExtent = thickness.Mode == LayoutAxisSizeMode.Fixed
+                    ? ResolveFixedFromBounds(thickness, photoSize, path)
+                    : (double?)null;
                 var horizontal  = side is CanvasSide.Top or CanvasSide.Bottom;
                 var inset       = placement.Inset;
                 var alongInset  = horizontal ? inset.Left + inset.Right : inset.Top + inset.Bottom;
                 var normalInset = horizontal ? inset.Top + inset.Bottom : inset.Left + inset.Right;
                 var along       = Math.Max(0, alongLength - alongInset);
-                var thickness   = placement.Thickness;
-                var normal = thickness.Mode == LayoutAxisSizeMode.Fixed
-                    ? AxisConstraint.Definite(Math.Max(0, ResolveFixed(thickness, photoSize, path) - normalInset))
+                var normal = fixedExtent is { } resolvedFixed
+                    ? AxisConstraint.Definite(Math.Max(0, resolvedFixed - normalInset))
                     : AxisConstraint.Intrinsic(0, Math.Max(0, thickness.Maximum - normalInset));
                 var context = new LayoutMeasureContext(photoSize,
                     horizontal ? AxisConstraint.Definite(along) : normal,
                     horizontal ? normal : AxisConstraint.Definite(along));
-                var measured = _engine.Measure(infoBars[placement.InfoBarId].Root, context, measurer);
+                var measured = _engine.Measure(infoBars[placement.InfoBarId], context, measurer);
                 var natural  = (horizontal ? measured.DesiredSize.Height : measured.DesiredSize.Width) + normalInset;
-                var extent = thickness.Mode == LayoutAxisSizeMode.Fixed
-                    ? ResolveFixed(thickness, photoSize, path)
-                    : Math.Clamp(natural, thickness.Minimum, thickness.Maximum);
+                var extent   = fixedExtent ?? Math.Clamp(natural, thickness.Minimum, thickness.Maximum);
                 if (placement.EmptyBehavior == LayoutEmptyBehavior.Collapse && !measured.HasLayoutContent)
                 {
                     extent = 0;
@@ -226,30 +239,39 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
             _engine.Arrange(measurement, inner, clip), isOverlay);
     }
 
-    private static AxisConstraint OverlayConstraint(LayoutAxisSize size, DuRect reference, DuSize photoSize,
-        double inset, string path)
+    private static ResolvedOverlayAxisSpec ResolveOverlayAxis(
+        LayoutAxisSize size, DuRect reference, DuSize photoSize, bool horizontal, string path)
     {
-        size = ResolveBounds(size, photoSize, path, reference);
-        var extent = size.Mode == LayoutAxisSizeMode.Fixed ? ResolveFixed(size, photoSize, path, reference)
-            : size.Mode == LayoutAxisSizeMode.Fill ? (path.EndsWith(".width", StringComparison.Ordinal)
-                ? reference.Width
-                : reference.Height)
+        var bounds = ResolveBounds(size, photoSize, path, reference);
+        var fixedExtent = bounds.Mode == LayoutAxisSizeMode.Fixed
+            ? ResolveFixedFromBounds(bounds, photoSize, path, reference)
             : (double?)null;
-        return extent is { } value
-            ? AxisConstraint.Definite(Math.Max(0, Math.Clamp(value, size.Minimum, size.Maximum) - inset))
-            : AxisConstraint.Intrinsic(0, Math.Max(0, size.Maximum - inset));
+        return new ResolvedOverlayAxisSpec(bounds, fixedExtent, horizontal);
     }
 
-    private static double OverlayExtent(LayoutAxisSize size, double natural, DuRect reference, DuSize photoSize,
-        bool horizontal, string path)
+    private static AxisConstraint OverlayConstraint(
+        ResolvedOverlayAxisSpec resolved, DuRect reference, double inset)
     {
-        size = ResolveBounds(size, photoSize, path, reference);
-        return Math.Clamp(size.Mode switch
+        var bounds = resolved.Bounds;
+        var extent = resolved.FixedExtent
+                     ?? (bounds.Mode == LayoutAxisSizeMode.Fill
+                         ? (resolved.Horizontal ? reference.Width : reference.Height)
+                         : (double?)null);
+        return extent is { } value
+            ? AxisConstraint.Definite(Math.Max(0, Math.Clamp(value, bounds.Minimum, bounds.Maximum) - inset))
+            : AxisConstraint.Intrinsic(0, Math.Max(0, bounds.Maximum - inset));
+    }
+
+    private static double OverlayExtent(
+        ResolvedOverlayAxisSpec resolved, double natural, DuRect reference, bool horizontal)
+    {
+        var bounds = resolved.Bounds;
+        return Math.Clamp(bounds.Mode switch
         {
-            LayoutAxisSizeMode.Fixed => ResolveFixed(size, photoSize, path, reference),
+            LayoutAxisSizeMode.Fixed => resolved.FixedExtent!.Value,
             LayoutAxisSizeMode.Fill => horizontal ? reference.Width : reference.Height,
             _ => natural,
-        }, size.Minimum, size.Maximum);
+        }, bounds.Minimum, bounds.Maximum);
     }
 
     private static LayoutAxisSize ResolveBounds(LayoutAxisSize size, DuSize photoSize, string path,
@@ -269,11 +291,11 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
         return size with { Minimum = minimum, Maximum = maximum, MinimumLength = null, MaximumLength = null };
     }
 
-    private static double ResolveFixed(LayoutAxisSize size, DuSize photoSize, string path, DuRect? parent = null)
+    private static double ResolveFixedFromBounds(LayoutAxisSize bounds, DuSize photoSize, string path,
+        DuRect? parent = null)
     {
-        size = ResolveBounds(size, photoSize, path, parent);
-        var extent = ResolveLength(size.Length!, photoSize, path, parent);
-        if (extent < size.Minimum || extent > size.Maximum)
+        var extent = ResolveLength(bounds.Length!, photoSize, path, parent);
+        if (extent < bounds.Minimum || extent > bounds.Maximum)
         {
             throw new ContainerLayoutException(path, "Resolved fixed extent must satisfy its limits.");
         }
@@ -283,10 +305,7 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
 
     private static double ResolveOffset(LayoutLength length, DuRect reference, DuSize photoSize, string path)
     {
-        if (!double.IsFinite(length.Value) || !Enum.IsDefined(length.Reference))
-        {
-            throw new ContainerLayoutException(path, "Offset must be finite with a supported reference.");
-        }
+        ContainerLayoutValidation.ValidateOffsetLength(length, path);
 
         var basis = length.Reference switch
         {
@@ -344,253 +363,10 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
         _ => throw new ArgumentOutOfRangeException(nameof(anchor)),
     };
 
-    private static void Validate(ContainerLayoutDocument document)
-    {
-        if (document.Canvas is null)
-        {
-            throw new ContainerLayoutException("canvas", "Canvas composition policy is required.");
-        }
-
-        if (document.Canvas.MinimumAspectRatio is { } ratio && (!double.IsFinite(ratio) || ratio <= 0))
-        {
-            throw new ContainerLayoutException("canvas.minimumAspectRatio",
-                "Minimum aspect ratio must be positive and finite.");
-        }
-
-        if (document.Canvas.WidthExpansionSide is not (CanvasSide.Left or CanvasSide.Right))
-        {
-            throw new ContainerLayoutException("canvas.widthExpansionSide",
-                "Canvas width can expand only into a left or right content placement.");
-        }
-
-        var bars    = new HashSet<string>(StringComparer.Ordinal);
-        var nodeIds = new HashSet<string>(StringComparer.Ordinal);
-        var nodes   = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);
-        foreach (var bar in document.InfoBars)
-        {
-            Identity(bar.Id, "infoBars");
-            if (!bars.Add(bar.Id))
-            {
-                throw new ContainerLayoutException("infoBars", "Duplicate InfoBar identity.");
-            }
-
-            Visit(bar.Root, $"infoBars[{bar.Id}].root");
-        }
-
-        var placements = new Dictionary<string, ContainerPlacement>(StringComparer.Ordinal);
-        foreach (var placement in document.Placements)
-        {
-            var path = $"placements[{placement.Id}]";
-            Identity(placement.Id, path);
-            if (!placements.TryAdd(placement.Id, placement) || !bars.Contains(placement.InfoBarId))
-            {
-                throw new ContainerLayoutException(path, "Duplicate placement or unknown InfoBar.");
-            }
-
-            ValidateInsets(placement.Inset, path);
-            if (!Enum.IsDefined(placement.EmptyBehavior))
-            {
-                throw new ContainerLayoutException(path, "Unknown placement empty policy.");
-            }
-
-            if (placement is FrameContainerPlacement frame)
-            {
-                if (!Enum.IsDefined(frame.Span))
-                {
-                    throw new ContainerLayoutException(path + ".span", "Unknown structural placement span.");
-                }
-
-                ValidateSize(frame.Thickness, path + ".thickness");
-                if (frame.Thickness.Mode == LayoutAxisSizeMode.Fill
-                    || new[] { frame.Thickness.Length, frame.Thickness.MinimumLength, frame.Thickness.MaximumLength }
-                        .Any(length =>
-                            length?.Reference is LayoutLengthReference.ParentWidth
-                                or LayoutLengthReference.ParentHeight))
-                {
-                    throw new ContainerLayoutException(path,
-                        "Frame thickness cannot use fill or parent-relative lengths.");
-                }
-            }
-            else if (placement is OverlayContainerPlacement overlay)
-            {
-                ValidateSize(overlay.Width, path + ".width");
-                ValidateSize(overlay.Height, path + ".height");
-                if (!double.IsFinite(overlay.OffsetX) || !double.IsFinite(overlay.OffsetY)
-                                                      || !Enum.IsDefined(overlay.Anchor) ||
-                                                      !Enum.IsDefined(overlay.Clip) ||
-                                                      !Enum.IsDefined(overlay.Reference.Kind))
-                {
-                    throw new ContainerLayoutException(path, "Invalid overlay positioning policy.");
-                }
-
-                if (overlay.OffsetXLength is { } x)
-                {
-                    _ = ResolveOffset(x, new DuRect(0, 0, 1, 1), new DuSize(1, 1), path + ".offset.x");
-                }
-
-                if (overlay.OffsetYLength is { } y)
-                {
-                    _ = ResolveOffset(y, new DuRect(0, 0, 1, 1), new DuSize(1, 1), path + ".offset.y");
-                }
-
-                if (overlay.Reference.Kind != LayoutOverlayReferenceKind.FramePlacement &&
-                    overlay.Reference.PlacementId is not null)
-                {
-                    throw new ContainerLayoutException(path,
-                        "Only a structural reference accepts a placement identity.");
-                }
-            }
-            else
-            {
-                throw new ContainerLayoutException(path, "Unknown placement kind.");
-            }
-        }
-
-        var uses = placements.Keys.ToDictionary(id => id, _ => 0, StringComparer.Ordinal);
-        foreach (var side in Enum.GetValues<CanvasSide>())
-        {
-            var edge = document.Frame.GetSide(side);
-            var path = $"frame.{side}";
-            if (edge.Kind == FrameSideType.InfoBar)
-            {
-                if (edge.Thickness is not null || edge.PlacementId is null
-                                               || !placements.TryGetValue(edge.PlacementId, out var placement) ||
-                                               placement is not FrameContainerPlacement)
-                {
-                    throw new ContainerLayoutException(path, "Frame side must reference a structural placement only.");
-                }
-
-                if (placement is FrameContainerPlacement { Span: LayoutFrameSpan.Canvas }
-                    && side is CanvasSide.Top or CanvasSide.Bottom)
-                {
-                    throw new ContainerLayoutException($"placements[{placement.Id}].span",
-                        "Canvas span is supported only for left and right placements.");
-                }
-
-                uses[edge.PlacementId]++;
-            }
-            else if (edge.Kind == FrameSideType.Border)
-            {
-                if (edge.Thickness is null || edge.PlacementId is not null)
-                {
-                    throw new ContainerLayoutException(path, "Border requires only a thickness.");
-                }
-
-                _ = ResolveLength(edge.Thickness, new DuSize(1, 1), path);
-            }
-            else if (edge.Kind != FrameSideType.None || edge.Thickness is not null || edge.PlacementId is not null)
-            {
-                throw new ContainerLayoutException(path, "Invalid empty frame side.");
-            }
-        }
-
-        foreach (var placement in document.Placements)
-        {
-            var path = $"placements[{placement.Id}]";
-            if (placement is FrameContainerPlacement && uses[placement.Id] != 1)
-            {
-                throw new ContainerLayoutException(path,
-                    "A structural placement must be owned by exactly one frame side.");
-            }
-
-            if (placement is OverlayContainerPlacement
-                {
-                    Reference.Kind: LayoutOverlayReferenceKind.FramePlacement
-                } overlay
-                && (overlay.Reference.PlacementId is null
-                    || !placements.TryGetValue(overlay.Reference.PlacementId, out var target) ||
-                    target is not FrameContainerPlacement))
-            {
-                throw new ContainerLayoutException(path, "Overlay reference must identify a structural placement.");
-            }
-        }
-
-        if (document.Canvas.MinimumAspectRatio is not null)
-        {
-            var target = document.Frame.GetSide(document.Canvas.WidthExpansionSide);
-            if (target.Kind != FrameSideType.InfoBar || target.PlacementId is null
-                                                     || placements[target.PlacementId] is not FrameContainerPlacement
-                                                     {
-                                                         Thickness.Mode: LayoutAxisSizeMode.Content
-                                                     })
-            {
-                throw new ContainerLayoutException("canvas.widthExpansionSide",
-                    "Minimum aspect ratio requires a content-sized structural placement on the selected side.");
-            }
-        }
-
-        return;
-
-        void Visit(LayoutNode node, string path)
-        {
-            Identity(node.Id, path);
-            if (!nodes.Add(node) || !nodeIds.Add(node.Id))
-            {
-                throw new ContainerLayoutException(path, "Node cycle, duplicate ownership or duplicate node identity.");
-            }
-
-            if (node is LayoutContainer container)
-            {
-                foreach (var child in container.Children)
-                {
-                    Visit(child.Node, path + "/" + child.Node.Id);
-                }
-            }
-        }
-    }
-
-    private static void Identity(string id, string path)
-    {
-        if (string.IsNullOrWhiteSpace(id) || id.Any(char.IsControl))
-        {
-            throw new ContainerLayoutException(path, "Identity must be non-empty and contain no control characters.");
-        }
-    }
-
-    private static void ValidateInsets(DuInsets inset, string path)
-    {
-        if (new[] { inset.Left, inset.Top, inset.Right, inset.Bottom, inset.Horizontal, inset.Vertical }
-            .Any(value => !double.IsFinite(value) || value < 0))
-        {
-            throw new ContainerLayoutException(path, "Insets must be finite and non-negative.");
-        }
-    }
-
-    private static void ValidateSize(LayoutAxisSize size, string path)
-    {
-        if (!Enum.IsDefined(size.Mode)
-            || size.MinimumLength is null && (!double.IsFinite(size.Minimum) || size.Minimum < 0)
-            || size.MaximumLength is null && (double.IsNaN(size.Maximum) || size.Maximum < 0
-                                                                         || size.MinimumLength is null &&
-                                                                         size.Maximum < size.Minimum)
-            || !double.IsFinite(size.Weight) || size.Weight <= 0
-            || (size.Mode == LayoutAxisSizeMode.Fixed) != (size.Length is not null))
-        {
-            throw new ContainerLayoutException(path, "Invalid axis size or limits.");
-        }
-
-        foreach (var bound in new[] { size.MinimumLength, size.MaximumLength })
-        {
-            if (bound is not null &&
-                (!double.IsFinite(bound.Value) || bound.Value < 0 || !Enum.IsDefined(bound.Reference)))
-            {
-                throw new ContainerLayoutException(path, "Invalid relative extent bound.");
-            }
-        }
-
-        if (size.Length is { } length &&
-            (!double.IsFinite(length.Value) || length.Value < 0 || !Enum.IsDefined(length.Reference)))
-        {
-            throw new ContainerLayoutException(path, "Invalid fixed length.");
-        }
-
-        if (size.Length is { Reference: LayoutLengthReference.Du } fixedLength
-            && size.MinimumLength is null && size.MaximumLength is null
-            && (fixedLength.Value < size.Minimum || fixedLength.Value > size.Maximum))
-        {
-            throw new ContainerLayoutException(path, "Fixed extent must satisfy its limits.");
-        }
-    }
+    private readonly record struct ResolvedOverlayAxisSpec(
+        LayoutAxisSize Bounds,
+        double? FixedExtent,
+        bool Horizontal);
 
     private sealed record MeasuredSide(
         double Extent,

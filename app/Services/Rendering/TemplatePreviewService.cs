@@ -294,14 +294,15 @@ public sealed class TemplatePreviewService(
         var evaluated = snapshotValidated
             ? _evaluator.EvaluateValidated(snapshot, source.Metadata, output)
             : _evaluator.Evaluate(snapshot, source.Metadata, output);
-        var plan = _plans.Build(evaluated.Document, output);
+        var validatedLayout = ValidatedLayoutDocument.Validate(evaluated.Document.Layout);
+        var plan = _plans.Build(ValidatedPaintDocument.Validate(evaluated.Document, validatedLayout), output);
         ValidateBudget(plan);
         if (evaluated.HasAutomaticForegrounds)
         {
             var painted = TemplateAutomaticForegroundResolver.Resolve(evaluated, plan, source, _renderer,
                 cancellationToken, previewLongEdgeHint);
             cancellationToken.ThrowIfCancellationRequested();
-            plan = _plans.Build(painted, output);
+            plan = _plans.Build(ValidatedPaintDocument.Validate(painted, validatedLayout), output);
         }
 
         return plan with { Occurrences = evaluated.Occurrences };

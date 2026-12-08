@@ -29,7 +29,7 @@ public sealed partial class ContainerNativePlanBuilder
         init;
     }
 
-    private (ContainerCompositionLayout Layout, PaintMeasurer Measurer) ResolveRaw(ContainerLayoutDocument document,
+    private (ContainerCompositionLayout Layout, PaintMeasurer Measurer) ResolveRaw(ValidatedLayoutDocument document,
         ContainerOutputContext output, Dictionary<string, ContainerLeafPaint> leaves)
     {
         var measurer = new PaintMeasurer(leaves, output, _fonts, _logos, _text);
@@ -98,18 +98,21 @@ public sealed partial class ContainerNativePlanBuilder
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(output);
-        var leaves   = new Dictionary<string, ContainerLeafPaint>(document.Leaves, StringComparer.Ordinal);
-        var measurer = new PaintMeasurer(leaves, output, _fonts, _logos, _text);
-        var layout   = _placements.Resolve(document.Layout, output.TargetPhotoSize, measurer);
-        var over = Overflows(layout, leaves,
-            id => measurer.Texts.TryGetValue(id, out var text) ? text.NaturalSize : null);
-        var trace = new FitTrace();
-        ResolveFitting(document.Layout, output, leaves, trace);
-        return new(over.Count == 0 ? 0 : over.Values.Max(), trace.Scale, trace.Simplified, trace.Truncated);
+        var validated = ValidatedLayoutDocument.Validate(document.Layout);
+        var leaves    = new Dictionary<string, ContainerLeafPaint>(document.Leaves, StringComparer.Ordinal);
+        var trace     = new FitTrace();
+        ResolveFitting(validated, output, leaves, trace);
+        return new(trace.InitialOverflowDu, trace.Scale, trace.Simplified, trace.Truncated);
     }
 
     private sealed class FitTrace
     {
+        public double InitialOverflowDu
+        {
+            get;
+            set;
+        }
+
         public double Scale
         {
             get;
@@ -129,10 +132,10 @@ public sealed partial class ContainerNativePlanBuilder
         }
     }
 
-    private (ContainerCompositionLayout Layout, PaintMeasurer Measurer) ResolveFitting(ContainerLayoutDocument document,
+    private (ContainerCompositionLayout Layout, PaintMeasurer Measurer) ResolveFitting(ValidatedLayoutDocument document,
         ContainerOutputContext output, Dictionary<string, ContainerLeafPaint> leaves, FitTrace? trace = null)
     {
-        (ContainerCompositionLayout, PaintMeasurer) Resolve()
+        (ContainerCompositionLayout Layout, PaintMeasurer Measurer) Resolve()
         {
             var measurer = new PaintMeasurer(leaves, output, _fonts, _logos, _text);
             return (_placements.Resolve(document, output.TargetPhotoSize, measurer), measurer);
@@ -144,13 +147,18 @@ public sealed partial class ContainerNativePlanBuilder
 
         var current     = Resolve();
         var overflowing = Over(current);
+        if (trace is not null)
+        {
+            trace.InitialOverflowDu = overflowing.Count == 0 ? 0 : overflowing.Values.Max();
+        }
+
         if (overflowing.Count == 0)
         {
             return current;
         }
 
         // Shrink every text of each affected placement together, to the largest scale that fits.
-        var groups = current.Item1.Placements
+        var groups = current.Layout.Placements
             .Where(placement => Boxes(placement.Root).Any(box => overflowing.ContainsKey(box.NodeId)))
             .SelectMany(placement => Boxes(placement.Root).Select(box => box.NodeId))
             .Where(id => leaves.TryGetValue(id, out var paint) && paint is ContainerTextPaint)
@@ -165,11 +173,20 @@ public sealed partial class ContainerNativePlanBuilder
             }
         }
 
+        (ContainerCompositionLayout Layout, PaintMeasurer Measurer) lastState = default;
+        (ContainerCompositionLayout Layout, PaintMeasurer Measurer) bestFit   = default;
+
         bool Fits(double factor)
         {
             Scale(factor);
-            var state = Resolve();
-            return !Over(state).Keys.Any(groups.Contains);
+            lastState = Resolve();
+            var fits = !Over(lastState).Keys.Any(groups.Contains);
+            if (fits)
+            {
+                bestFit = lastState;
+            }
+
+            return fits;
         }
 
         double low = MinimumTextScale, high = 1;
@@ -194,7 +211,7 @@ public sealed partial class ContainerNativePlanBuilder
                 trace.Scale = low;
             }
 
-            return Resolve();
+            return bestFit;
         }
 
         if (trace is not null)
@@ -203,14 +220,16 @@ public sealed partial class ContainerNativePlanBuilder
         }
 
         // At the smallest size: drop filler words, then cut what still does not fit.
-        current = Resolve();
+        current = lastState;
+        var simplifiedAny = false;
         foreach (var id in Over(current).Keys.Where(groups.Contains).ToArray())
         {
             var text       = (ContainerTextPaint)leaves[id];
             var simplified = FillerWords().Replace(text.Text, "").Trim();
             if (simplified.Length != 0 && simplified != text.Text)
             {
-                leaves[id] = text with { Text = simplified };
+                leaves[id]    = text with { Text = simplified };
+                simplifiedAny = true;
                 if (trace is not null)
                 {
                     trace.Simplified = true;
@@ -218,7 +237,12 @@ public sealed partial class ContainerNativePlanBuilder
             }
         }
 
-        current = Resolve();
+        if (simplifiedAny)
+        {
+            current = Resolve();
+        }
+
+        var truncatedAny = false;
         foreach (var (id, _) in Over(current).Where(pair => groups.Contains(pair.Key)).ToArray())
         {
             var text = (ContainerTextPaint)leaves[id];
@@ -237,14 +261,15 @@ public sealed partial class ContainerNativePlanBuilder
                 }
             }
 
-            leaves[id] = text with { Text = keep == 0 ? Ellipsis : text.Text[..keep].TrimEnd() + Ellipsis };
+            leaves[id]   = text with { Text = keep == 0 ? Ellipsis : text.Text[..keep].TrimEnd() + Ellipsis };
+            truncatedAny = true;
             if (trace is not null)
             {
                 trace.Truncated = true;
             }
         }
 
-        return Resolve();
+        return truncatedAny ? Resolve() : current;
     }
 
     private static IEnumerable<LayoutBox> Boxes(LayoutBox box)
