@@ -1,9 +1,10 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Parergon.App.Views.Controls.FontSizeEditor"
-             x:CompileBindings="False"
-             MinWidth="0" Height="32" MinHeight="32"
-             HorizontalAlignment="Stretch" VerticalAlignment="Center">
+<controls:PresetDropdownEditorBase xmlns="https://github.com/avaloniaui"
+                                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                 xmlns:controls="using:Parergon.App.Views.Controls"
+                                 x:Class="Parergon.App.Views.Controls.FontSizeEditor"
+                                 x:CompileBindings="False"
+                                 MinWidth="0" Height="32" MinHeight="32"
+                                 HorizontalAlignment="Stretch" VerticalAlignment="Center">
     <!-- One size box for Studio and Gallery: the value and its unit on the left, a divider, and the preset
          trigger on the right. The value can be typed directly, or chosen from the aligned preset list. -->
     <Border x:Name="FontSizeShell" Classes="composite-input-shell font-size-shell" PointerPressed="OnShellPointerPressed">
@@ -41,4 +42,4 @@
             </Button>
         </Grid>
     </Border>
-</UserControl>
+</controls:PresetDropdownEditorBase>

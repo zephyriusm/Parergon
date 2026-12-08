@@ -1,9 +1,10 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Parergon.App.Views.Controls.LogoSizeEditor"
-             x:CompileBindings="False"
-             MinWidth="0" Height="32" MinHeight="32"
-             HorizontalAlignment="Stretch" VerticalAlignment="Center">
+<controls:PresetDropdownEditorBase xmlns="https://github.com/avaloniaui"
+                                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                 xmlns:controls="using:Parergon.App.Views.Controls"
+                                 x:Class="Parergon.App.Views.Controls.LogoSizeEditor"
+                                 x:CompileBindings="False"
+                                 MinWidth="0" Height="32" MinHeight="32"
+                                 HorizontalAlignment="Stretch" VerticalAlignment="Center">
     <!-- Logo 大小编辑器：左侧支持直接输入或显示“自动”，右侧提供常用预设及“自动”档位列表。 -->
     <Border x:Name="LogoSizeShell" Classes="composite-input-shell logo-size-shell" PointerPressed="OnShellPointerPressed">
         <Grid x:Name="LogoSizeGrid" ColumnDefinitions="*,Auto,Auto,28">
@@ -40,4 +41,4 @@
             </Button>
         </Grid>
     </Border>
-</UserControl>
+</controls:PresetDropdownEditorBase>
