@@ -165,12 +165,6 @@ internal static class ContainerPreviewPlanProjector
                     }
                     : null,
             },
-            NativeConnectorInfoBarItem connector => connector with
-            {
-                Bounds = Content(connector.Bounds),
-                ClipBounds = Content(connector.ClipBounds),
-                FontSizePx = connector.FontSizePx * scale,
-            },
             _ => throw new InvalidOperationException("Unsupported container paint item."),
         };
     }
@@ -317,12 +311,6 @@ internal static class ContainerPreviewPlanProjector
                         StrokeWidthPx = decoration.StrokeWidthPx * lengthScale,
                     }
                     : null,
-            },
-            NativeConnectorInfoBarItem connector => connector with
-            {
-                Bounds = ProjectRect(connector.Bounds),
-                ClipBounds = ProjectRect(connector.ClipBounds),
-                FontSizePx = connector.FontSizePx * lengthScale,
             },
             _ => throw new InvalidOperationException("Unsupported container paint item."),
         };

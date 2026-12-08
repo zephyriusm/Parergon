@@ -63,7 +63,6 @@ public static class ServiceCollectionExtensions
             Path.Combine(AppContext.BaseDirectory, "assets", "logos"),
             UserLogoDirectory: new ApplicationDataPaths().UserLogosDirectory)));
         services.AddSingleton<LogoContentBoundsReader>();
-        services.AddSingleton<LogoBrandResolver>();
         services.AddSingleton<NativeRenderContractSerializer>();
         services.AddSingleton<NativeImageExportWriter>();
         services.AddSingleton<NativeThumbnailBitmapRenderer>();

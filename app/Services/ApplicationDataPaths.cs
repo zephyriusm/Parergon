@@ -28,7 +28,6 @@ internal sealed class ApplicationDataPaths
 
     internal string SettingsPath                 => Path.Combine(RootDirectory, "settings.json");
     internal string LanguagePreferencePath       => Path.Combine(RootDirectory, "ui-language.txt");
-    internal string TemplateExitPreferencePath   => Path.Combine(RootDirectory, "template-exit-preference.json");
     internal string LegacyLanguagePreferencePath => Path.Combine(LegacyRootDirectory, "ui-language.txt");
     internal string TemplateLibraryDirectory     => Path.Combine(RootDirectory, "template-library");
     internal string UserLogosDirectory           => Path.Combine(RootDirectory, "logos");

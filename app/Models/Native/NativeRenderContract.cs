@@ -1,6 +1,4 @@
 using System.Text.Json.Serialization;
-using Parergon.App.Models.Fonts;
-using Parergon.App.Models.Logos;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates;
 
@@ -25,12 +23,6 @@ public enum NativeImageFormat
 {
     Jpeg,
     Png,
-}
-
-public enum NativeConnectorRenderKind
-{
-    PrimitiveVerticalLine,
-    Glyph,
 }
 
 public enum NativeLogoFormat
@@ -188,7 +180,6 @@ public sealed record NativeInfoBarPlan(
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(NativeLogoInfoBarItem), "logo")]
 [JsonDerivedType(typeof(NativeTextInfoBarItem), "text")]
-[JsonDerivedType(typeof(NativeConnectorInfoBarItem), "connector")]
 [JsonDerivedType(typeof(NativeDividerInfoBarItem), "divider")]
 public abstract record NativeInfoBarItem(
     string Id,
@@ -235,29 +226,6 @@ public sealed record NativeFontFace(
 public sealed record NativeFontFallbacks(
     IReadOnlyList<NativeFontFace> Chinese,
     IReadOnlyList<NativeFontFace> Latin);
-
-/// <summary>
-/// Native receives a fully classified Connector. PrimitiveVerticalLine carries
-/// only final rectangles and color; Glyph additionally carries the measured
-/// glyph inputs needed by the shared text rasterizer.
-/// </summary>
-public sealed record NativeConnectorInfoBarItem(
-    string Id,
-    ContentPixelRect Bounds,
-    ContentPixelRect ClipBounds,
-    NativeConnectorRenderKind RenderKind,
-    ArgbColor Color,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string? Symbol,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string? FontPath,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    double? FontSizePx,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    int FontFaceIndex = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    bool AutoForeground = false)
-    : NativeInfoBarItem(Id, Bounds, ClipBounds);
 
 public sealed record NativeDividerInfoBarItem(
     string Id,
@@ -313,44 +281,9 @@ public sealed record NativeResolvedLogo(
         get;
         init;
     }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public NativeLogoResource? BlackVariant
-    {
-        get;
-        init;
-    }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public NativeLogoResource? WhiteVariant
-    {
-        get;
-        init;
-    }
 }
 
 public sealed record NativeLogoIntrinsicSize(decimal WidthPx, decimal HeightPx);
-
-public sealed record NativeLogoResource(
-    string ResourcePath,
-    NativeLogoFormat Format,
-    NativeLogoIntrinsicSize IntrinsicSize);
-
-/// <summary>
-/// Managed build diagnostics intentionally stay outside the JSON payload.
-/// </summary>
-public sealed record NativeRenderRequestBuildResult(
-    NativeRenderRequest Request,
-    IReadOnlyList<FontRegistryWarning> Warnings);
-
-/// <summary>
-/// The composition-only payload used by synchronous Native preview rendering.
-/// It shares the exact resolved plan semantics of export requests while omitting
-/// file-output settings that Preview does not use.
-/// </summary>
-public sealed record NativePreviewCompositionBuildResult(
-    NativeCompositionPlan Composition,
-    IReadOnlyList<FontRegistryWarning> Warnings);
 
 /// <summary>
 /// Legacy logical resource shape retained only for source compatibility with

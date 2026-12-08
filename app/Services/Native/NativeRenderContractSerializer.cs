@@ -17,13 +17,6 @@ public sealed class NativeRenderContractSerializer
         return request ?? throw new JsonException("The native render request cannot be null.");
     }
 
-    public string Serialize(NativeRenderRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        return JsonSerializer.Serialize(request, SerializerOptions);
-    }
-
     public byte[] SerializeUtf8(NativeRenderRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -20,13 +19,25 @@ public interface IThemeService
 {
     event EventHandler? ThemeChanged;
 
-    ApplicationTheme Theme { get; }
+    ApplicationTheme Theme
+    {
+        get;
+    }
 
-    string ActiveThemeId { get; }
+    string ActiveThemeId
+    {
+        get;
+    }
 
-    ThemeDefinition ActiveTheme { get; }
+    ThemeDefinition ActiveTheme
+    {
+        get;
+    }
 
-    IReadOnlyList<ThemeDefinition> AvailableThemes { get; }
+    IReadOnlyList<ThemeDefinition> AvailableThemes
+    {
+        get;
+    }
 
     void Initialize();
 
@@ -50,11 +61,6 @@ public sealed class ThemeService : IThemeService
 
     private readonly ApplicationConfigurationService _configuration;
     private          ResourceDictionary?             _appliedResources;
-
-    public ThemeService()
-        : this(new ApplicationConfigurationService())
-    {
-    }
 
     public ThemeService(ApplicationConfigurationService configuration)
     {
@@ -154,7 +160,8 @@ public sealed class ThemeService : IThemeService
             ThemeChanged?.Invoke(this, EventArgs.Empty);
             return new ThemeImportResult(true, imported, null);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                                              or InvalidOperationException)
         {
             return new ThemeImportResult(false, null, exception.Message);
         }
@@ -215,9 +222,11 @@ public sealed class ThemeService : IThemeService
         var defaultFg     = isLight ? new ArgbColor(255, 28, 31, 35) : new ArgbColor(255, 244, 245, 247);
         var defaultAccent = isLight ? new ArgbColor(255, 0, 100, 250) : new ArgbColor(255, 37, 117, 240);
 
-        var bg         = ThemeSerializer.TryParseArgb(colors.Background, out var parsedBg) ? parsedBg : defaultBg;
-        var fg         = ThemeSerializer.TryParseArgb(colors.Foreground, out var parsedFg) ? parsedFg : defaultFg;
-        var accentSeed = ThemeSerializer.TryParseArgb(colors.Accent, out var parsedAccent) ? parsedAccent : defaultAccent;
+        var bg = ThemeSerializer.TryParseArgb(colors.Background, out var parsedBg) ? parsedBg : defaultBg;
+        var fg = ThemeSerializer.TryParseArgb(colors.Foreground, out var parsedFg) ? parsedFg : defaultFg;
+        var accentSeed = ThemeSerializer.TryParseArgb(colors.Accent, out var parsedAccent)
+            ? parsedAccent
+            : defaultAccent;
 
         var bgLch     = PerceptualColor.FromArgb(bg);
         var isBgLight = bgLch.L > 0.5d;
@@ -249,26 +258,31 @@ public sealed class ThemeService : IThemeService
 
         // 3. 角色 A：实心 CTA 填色（保留饱满主色 + 高对比前后景）
         var (accentDefault, accentFg) = PerceptualColor.EnsureReadableSolidAccent(accentSeed, 60.0d);
-        var accentHover               = DeriveInteractiveFill(accentDefault, accentFg, hover: true);
-        var accentPressed             = DeriveInteractiveFill(accentDefault, accentFg, hover: false);
+        var accentHover   = DeriveInteractiveFill(accentDefault, accentFg, hover: true);
+        var accentPressed = DeriveInteractiveFill(accentDefault, accentFg, hover: false);
 
         // 4. 角色 B：柔和选中底（以轨道 BackgroundMuted 为参照）+ 细描边 + 独立高亮文字
-        var seedLch      = PerceptualColor.FromArgb(accentSeed);
-        var isMonochrome = seedLch.C < 0.03d;
+        var       seedLch      = PerceptualColor.FromArgb(accentSeed);
+        var       isMonochrome = seedLch.C < 0.03d;
         ArgbColor accentSoft;
         ArgbColor accentSoftHover;
         ArgbColor accentSoftBorder;
         if (isMonochrome)
         {
-            accentSoft       = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.095d : 0.110d, 0.010d);
-            accentSoftHover  = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.135d : 0.155d, 0.010d);
+            accentSoft =
+                PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.095d : 0.110d, 0.010d);
+            accentSoftHover =
+                PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.135d : 0.155d, 0.010d);
             accentSoftBorder = PerceptualColor.BlendOklab(backgroundMuted, fg, 0.36d);
         }
         else
         {
-            accentSoft       = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.055d : 0.065d, 0.085d);
-            accentSoftHover  = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.095d : 0.105d, 0.100d);
-            accentSoftBorder = PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.180d : 0.200d, 0.150d);
+            accentSoft =
+                PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.055d : 0.065d, 0.085d);
+            accentSoftHover =
+                PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.095d : 0.105d, 0.100d);
+            accentSoftBorder =
+                PerceptualColor.DeriveSoftSurface(accentSeed, backgroundMuted, isBgLight ? 0.180d : 0.200d, 0.150d);
         }
 
         // 高亮文字同时在 AccentSoft 胶囊底与 BackgroundSurface 主面板底上满足可读性。
@@ -335,11 +349,13 @@ public sealed class ThemeService : IThemeService
         var defaultFg     = isDark ? new ArgbColor(255, 244, 245, 247) : new ArgbColor(255, 28, 31, 35);
         var defaultAccent = isDark ? new ArgbColor(255, 37, 117, 240) : new ArgbColor(255, 0, 100, 250);
 
-        var bg         = ThemeSerializer.TryParseArgb(colors.Background, out var parsedBg) ? parsedBg : defaultBg;
-        var fg         = ThemeSerializer.TryParseArgb(colors.Foreground, out var parsedFg) ? parsedFg : defaultFg;
-        var accentSeed = ThemeSerializer.TryParseArgb(colors.Accent, out var parsedAccent) ? parsedAccent : defaultAccent;
-        var isBgLight  = PerceptualColor.FromArgb(bg).L > 0.5d;
-        var workspace  = ShiftSurfaceLightness(bg, isBgLight ? -0.040d : -0.035d);
+        var bg = ThemeSerializer.TryParseArgb(colors.Background, out var parsedBg) ? parsedBg : defaultBg;
+        var fg = ThemeSerializer.TryParseArgb(colors.Foreground, out var parsedFg) ? parsedFg : defaultFg;
+        var accentSeed = ThemeSerializer.TryParseArgb(colors.Accent, out var parsedAccent)
+            ? parsedAccent
+            : defaultAccent;
+        var isBgLight = PerceptualColor.FromArgb(bg).L > 0.5d;
+        var workspace = ShiftSurfaceLightness(bg, isBgLight ? -0.040d : -0.035d);
         return DeriveAnnotationPaletteCore(bg, fg, accentSeed, workspace);
     }
 
@@ -373,15 +389,15 @@ public sealed class ThemeService : IThemeService
         var primaryBase = Math.Abs(PerceptualColor.ComputeApcaLc(accentSeed, workspaceBg)) >= 45.0d
             ? accentSeed
             : PerceptualColor.AdjustLightnessForContrast(accentSeed, workspaceBg, 48.0d);
-        var primaryLine    = new ArgbColor(235, primaryBase.Red, primaryBase.Green, primaryBase.Blue);
-        var primaryCap     = new ArgbColor(255, primaryBase.Red, primaryBase.Green, primaryBase.Blue);
-        var secondaryLine  = new ArgbColor(122, fg.Red, fg.Green, fg.Blue);
-        var extensionLine  = new ArgbColor(66, fg.Red, fg.Green, fg.Blue);
-        var isBgLight      = PerceptualColor.FromArgb(bg).L > 0.5d;
-        var badgeFill      = isBgLight ? bg : ShiftSurfaceLightness(bg, +0.035d);
-        badgeFill          = new ArgbColor(255, badgeFill.Red, badgeFill.Green, badgeFill.Blue);
-        var badgeBorder    = PerceptualColor.BlendOklab(badgeFill, fg, isBgLight ? 0.18d : 0.20d);
-        badgeBorder        = new ArgbColor(255, badgeBorder.Red, badgeBorder.Green, badgeBorder.Blue);
+        var primaryLine   = new ArgbColor(235, primaryBase.Red, primaryBase.Green, primaryBase.Blue);
+        var primaryCap    = new ArgbColor(255, primaryBase.Red, primaryBase.Green, primaryBase.Blue);
+        var secondaryLine = new ArgbColor(122, fg.Red, fg.Green, fg.Blue);
+        var extensionLine = new ArgbColor(66, fg.Red, fg.Green, fg.Blue);
+        var isBgLight     = PerceptualColor.FromArgb(bg).L > 0.5d;
+        var badgeFill     = isBgLight ? bg : ShiftSurfaceLightness(bg, +0.035d);
+        badgeFill = new ArgbColor(255, badgeFill.Red, badgeFill.Green, badgeFill.Blue);
+        var badgeBorder = PerceptualColor.BlendOklab(badgeFill, fg, isBgLight ? 0.18d : 0.20d);
+        badgeBorder = new ArgbColor(255, badgeBorder.Red, badgeBorder.Green, badgeBorder.Blue);
         var badgeValueText = new ArgbColor(242, fg.Red, fg.Green, fg.Blue);
         var badgeUnitText  = new ArgbColor(128, fg.Red, fg.Green, fg.Blue);
         var handleFill     = new ArgbColor(255, 255, 255, 255);
@@ -403,13 +419,14 @@ public sealed class ThemeService : IThemeService
     private static ArgbColor ShiftSurfaceLightness(ArgbColor color, double deltaL)
     {
         var lch = PerceptualColor.FromArgb(color);
-        return PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L + deltaL, 0.03d, 0.99d), lch.C, lch.H), color.Alpha);
+        return PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L + deltaL, 0.03d, 0.99d), lch.C, lch.H),
+            color.Alpha);
     }
 
     private static ArgbColor DeriveInteractiveFill(ArgbColor accent, ArgbColor fg, bool hover)
     {
-        var lch       = PerceptualColor.FromArgb(accent);
-        var isLightFg = PerceptualColor.FromArgb(fg).L > 0.5d;
+        var    lch       = PerceptualColor.FromArgb(accent);
+        var    isLightFg = PerceptualColor.FromArgb(fg).L > 0.5d;
         double delta;
         if (isLightFg)
         {
@@ -426,14 +443,17 @@ public sealed class ThemeService : IThemeService
                 : (hover ? +0.040d : -0.035d);
         }
 
-        var candidate = PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L + delta, 0.04d, 0.96d), lch.C, lch.H), accent.Alpha);
+        var candidate = PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L + delta, 0.04d, 0.96d), lch.C, lch.H),
+            accent.Alpha);
         if (Math.Abs(PerceptualColor.ComputeApcaLc(fg, candidate)) >= 55.0d)
         {
             return candidate;
         }
 
-        var opposite = PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L - delta, 0.04d, 0.96d), lch.C, lch.H), accent.Alpha);
-        return Math.Abs(PerceptualColor.ComputeApcaLc(fg, opposite)) >= Math.Abs(PerceptualColor.ComputeApcaLc(fg, candidate))
+        var opposite = PerceptualColor.ToArgb(new OklchColor(Math.Clamp(lch.L - delta, 0.04d, 0.96d), lch.C, lch.H),
+            accent.Alpha);
+        return Math.Abs(PerceptualColor.ComputeApcaLc(fg, opposite)) >=
+               Math.Abs(PerceptualColor.ComputeApcaLc(fg, candidate))
             ? opposite
             : candidate;
     }
@@ -514,12 +534,16 @@ public sealed class ThemeService : IThemeService
         SetBrush("Brush.Divider", palette.Divider);
 
         // 紧凑表单与提示条语义画刷
-        var isBgLight        = PerceptualColor.FromArgb(palette.BackgroundSurface).L > 0.5d;
-        var inputSurface     = ShiftSurfaceLightness(palette.BackgroundSurface, isBgLight ? -0.030d : -0.045d);
-        var inputBorder      = new ArgbColor(isBgLight ? (byte)30 : (byte)20, palette.TextPrimary.Red, palette.TextPrimary.Green, palette.TextPrimary.Blue);
-        var inputBorderHover = new ArgbColor(isBgLight ? (byte)70 : (byte)51, palette.TextPrimary.Red, palette.TextPrimary.Green, palette.TextPrimary.Blue);
-        var inputAffix       = new ArgbColor(isBgLight ? (byte)110 : (byte)97, palette.TextPrimary.Red, palette.TextPrimary.Green, palette.TextPrimary.Blue);
-        var noticeSurface    = new ArgbColor(12, palette.TextPrimary.Red, palette.TextPrimary.Green, palette.TextPrimary.Blue);
+        var isBgLight    = PerceptualColor.FromArgb(palette.BackgroundSurface).L > 0.5d;
+        var inputSurface = ShiftSurfaceLightness(palette.BackgroundSurface, isBgLight ? -0.030d : -0.045d);
+        var inputBorder = new ArgbColor(isBgLight ? (byte)30 : (byte)20, palette.TextPrimary.Red,
+            palette.TextPrimary.Green, palette.TextPrimary.Blue);
+        var inputBorderHover = new ArgbColor(isBgLight ? (byte)70 : (byte)51, palette.TextPrimary.Red,
+            palette.TextPrimary.Green, palette.TextPrimary.Blue);
+        var inputAffix = new ArgbColor(isBgLight ? (byte)110 : (byte)97, palette.TextPrimary.Red,
+            palette.TextPrimary.Green, palette.TextPrimary.Blue);
+        var noticeSurface =
+            new ArgbColor(12, palette.TextPrimary.Red, palette.TextPrimary.Green, palette.TextPrimary.Blue);
         SetBrush("Brush.Input.Surface", inputSurface);
         SetBrush("Brush.Input.Border", inputBorder);
         SetBrush("Brush.Input.BorderHover", inputBorderHover);
@@ -728,10 +752,7 @@ public readonly record struct DerivedThemePalette(
     ArgbColor AccentOnSurfaceBadge,
     ArgbColor AccentOnSurfaceBorder,
     ArgbColor AccentOnSurfaceRing,
-    AnnotationColorPalette Annotation)
-{
-    public ArgbColor Surface => BackgroundSurface;
-}
+    AnnotationColorPalette Annotation);
 
 /// <summary>由当前主题三色种子统一派生的画布尺寸标注语义色板。</summary>
 public readonly record struct AnnotationColorPalette(

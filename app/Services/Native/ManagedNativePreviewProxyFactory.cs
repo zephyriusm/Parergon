@@ -14,11 +14,6 @@ public static class ManagedNativePreviewProxyFactory
         return CreateFromRaw(raw, status);
     }
 
-    internal static ManagedNativePreviewProxy CreateFromRaw(NativePreviewProxyRaw raw)
-    {
-        return CreateFromRaw(raw, NativePreviewFrameStatus.Success);
-    }
-
     internal static ManagedNativePreviewProxy CreateFromRaw(
         NativePreviewProxyRaw raw,
         NativePreviewFrameStatus creationStatus)

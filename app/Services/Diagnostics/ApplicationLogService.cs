@@ -8,12 +8,26 @@ namespace Parergon.App.Services.Diagnostics;
 /// <summary>应用文件日志配置项。</summary>
 public sealed record ApplicationLogOptions
 {
-    public const long DefaultMaxFileBytes    = 5L * 1024 * 1024;
+    public const long DefaultMaxFileBytes     = 5L * 1024 * 1024;
     public const int  DefaultMaxRetainedFiles = 10;
 
-    public string LogDirectory     { get; init; } = new ApplicationDataPaths().LogsDirectory;
-    public long   MaxFileBytes     { get; init; } = DefaultMaxFileBytes;
-    public int    MaxRetainedFiles { get; init; } = DefaultMaxRetainedFiles;
+    public string LogDirectory
+    {
+        get;
+        init;
+    } = new ApplicationDataPaths().LogsDirectory;
+
+    public long MaxFileBytes
+    {
+        get;
+        init;
+    } = DefaultMaxFileBytes;
+
+    public int MaxRetainedFiles
+    {
+        get;
+        init;
+    } = DefaultMaxRetainedFiles;
 }
 
 /// <summary>
@@ -25,17 +39,17 @@ public sealed class ApplicationLogService : IDisposable
 
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
-    private readonly IDiagnosticReporter        _reporter;
-    private readonly ApplicationLogOptions      _options;
-    private readonly object                     _streamSync = new();
-    private readonly Channel<DiagnosticEntry>   _channel;
-    private          Task?                      _writerTask;
-    private          FileStream?                _activeStream;
-    private          string?                    _activeFilePath;
-    private          DateOnly                   _activeDate;
-    private          bool                       _useProcessScopedName;
-    private          bool                       _sessionStarted;
-    private          bool                       _disposed;
+    private readonly IDiagnosticReporter      _reporter;
+    private readonly ApplicationLogOptions    _options;
+    private readonly object                   _streamSync = new();
+    private readonly Channel<DiagnosticEntry> _channel;
+    private          Task?                    _writerTask;
+    private          FileStream?              _activeStream;
+    private          string?                  _activeFilePath;
+    private          DateOnly                 _activeDate;
+    private          bool                     _useProcessScopedName;
+    private          bool                     _sessionStarted;
+    private          bool                     _disposed;
 
     public ApplicationLogService(
         IDiagnosticReporter reporter,
@@ -55,9 +69,7 @@ public sealed class ApplicationLogService : IDisposable
 
         _channel = Channel.CreateBounded<DiagnosticEntry>(new BoundedChannelOptions(ChannelCapacity)
         {
-            SingleReader = true,
-            SingleWriter = false,
-            FullMode     = BoundedChannelFullMode.DropOldest,
+            SingleReader = true, SingleWriter = false, FullMode = BoundedChannelFullMode.DropOldest,
         });
     }
 
@@ -76,12 +88,6 @@ public sealed class ApplicationLogService : IDisposable
         }
     }
 
-    public long MaxFileBytes     => _options.MaxFileBytes;
-    public int  MaxRetainedFiles => _options.MaxRetainedFiles;
-
-    /// <summary>最近一次底层文件写入异常类型（仅排障自检使用，不影响业务线程）。</summary>
-    public string? LastWriteFailureType { get; private set; }
-
     /// <summary>
     /// 启动文件落盘会话：写入会话环境头、清理超额历史日志，并将启动早期已缓存的记录补写入盘。
     /// </summary>
@@ -98,9 +104,9 @@ public sealed class ApplicationLogService : IDisposable
             _sessionStarted = true;
             WriteSessionHeaderCore();
             PruneRetainedFilesCore();
-            buffered = [.. _reporter.RecentEntries];
+            buffered                =  [.. _reporter.RecentEntries];
             _reporter.EntryReported += OnEntryReported;
-            _writerTask = Task.Run(ProcessQueueAsync);
+            _writerTask             =  Task.Run(ProcessQueueAsync);
         }
 
         foreach (var entry in buffered)
@@ -128,9 +134,9 @@ public sealed class ApplicationLogService : IDisposable
             {
                 _activeStream?.Flush(flushToDisk: true);
             }
-            catch (Exception exception)
+            catch
             {
-                LastWriteFailureType = exception.GetType().Name;
+                // 静默降级，不阻断业务线程。
             }
         }
     }
@@ -183,9 +189,9 @@ public sealed class ApplicationLogService : IDisposable
                 }
             }
         }
-        catch (Exception exception)
+        catch
         {
-            LastWriteFailureType = exception.GetType().Name;
+            // 静默降级，不阻断业务线程。
         }
     }
 
@@ -211,9 +217,9 @@ public sealed class ApplicationLogService : IDisposable
             _activeStream.Write(bytes, 0, bytes.Length);
             _activeStream.Flush();
         }
-        catch (Exception exception)
+        catch
         {
-            LastWriteFailureType = exception.GetType().Name;
+            // 静默降级，不阻断业务线程。
         }
     }
 
@@ -238,9 +244,9 @@ public sealed class ApplicationLogService : IDisposable
                 PruneRetainedFilesCore();
             }
         }
-        catch (Exception exception)
+        catch
         {
-            LastWriteFailureType = exception.GetType().Name;
+            // 静默降级，不阻断业务线程。
         }
     }
 
@@ -278,7 +284,8 @@ public sealed class ApplicationLogService : IDisposable
             _useProcessScopedName = true;
         }
 
-        if (TryOpenCandidateStream(dateStamp, processScoped: true, incomingBytes, out var fallbackStream, out var fallbackPath))
+        if (TryOpenCandidateStream(dateStamp, processScoped: true, incomingBytes, out var fallbackStream,
+                out var fallbackPath))
         {
             _activeStream   = fallbackStream;
             _activeFilePath = fallbackPath;
@@ -375,9 +382,9 @@ public sealed class ApplicationLogService : IDisposable
                 }
             }
         }
-        catch (Exception exception)
+        catch
         {
-            LastWriteFailureType = exception.GetType().Name;
+            // 静默降级，不阻断业务线程。
         }
     }
 
@@ -388,9 +395,9 @@ public sealed class ApplicationLogService : IDisposable
             _activeStream?.Flush();
             _activeStream?.Dispose();
         }
-        catch (Exception exception)
+        catch
         {
-            LastWriteFailureType = exception.GetType().Name;
+            // 静默降级，不阻断业务线程。
         }
         finally
         {

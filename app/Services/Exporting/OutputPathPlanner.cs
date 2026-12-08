@@ -56,16 +56,6 @@ public sealed class OutputPathPlanner
         ImageFileFormat sourceFormat,
         NativeImageFormat outputFormat,
         OutputFormatMode formatMode,
-        ISet<string> reservedPaths) =>
-        CreateAvailablePath(destinationFolder, sourcePath, sourceFormat, outputFormat, formatMode, reservedPaths,
-            DefaultFileNameSuffix);
-
-    public string CreateAvailablePath(
-        string destinationFolder,
-        string sourcePath,
-        ImageFileFormat sourceFormat,
-        NativeImageFormat outputFormat,
-        OutputFormatMode formatMode,
         ISet<string> reservedPaths,
         string? fileNameSuffix)
     {

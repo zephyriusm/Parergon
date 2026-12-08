@@ -268,7 +268,6 @@ public sealed class TemplateDocumentSerializer
         options.Converters.Add(new VisibilityJsonConverter());
         options.Converters.Add(new StyleValueJsonConverterFactory());
         options.Converters.Add(new UnicodeStringJsonConverter());
-        options.Converters.Add(new StrictJsonElementConverter());
         options.Converters.Add(new StrictEnumJsonConverterFactory());
         options.MakeReadOnly(populateMissingResolver: true);
         return options;

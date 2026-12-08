@@ -264,27 +264,6 @@ internal sealed class UnicodeStringJsonConverter : JsonConverter<string>
     }
 }
 
-internal sealed class StrictJsonElementConverter : JsonConverter<JsonElement>
-{
-    public override JsonElement Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        using var document  = JsonDocument.ParseValue(ref reader);
-        using var validated = TemplateJsonGuard.Parse(document.RootElement.GetRawText());
-        return validated.RootElement.Clone();
-    }
-
-    public override void Write(Utf8JsonWriter writer, JsonElement value, JsonSerializerOptions options)
-    {
-        if (value.ValueKind == JsonValueKind.Undefined)
-        {
-            throw new JsonException("Undefined JSON is not an allowed value.");
-        }
-
-        using var document = TemplateJsonGuard.Parse(value.GetRawText());
-        document.RootElement.WriteTo(writer);
-    }
-}
-
 internal sealed class StrictEnumJsonConverterFactory : JsonConverterFactory
 {
     public override bool CanConvert(Type typeToConvert) => typeToConvert.IsEnum;

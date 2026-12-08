@@ -17,19 +17,4 @@ public static class PreviewImageGeometry
             ? new RasterImageSize(sourceImage.PixelSize.Height, sourceImage.PixelSize.Width)
             : sourceImage.PixelSize;
     }
-
-    public static LoadedImage CreateOrientedVariant(LoadedImage sourceImage)
-    {
-        ArgumentNullException.ThrowIfNull(sourceImage);
-
-        return new LoadedImage(
-            sourceImage.SourcePath,
-            sourceImage.Format,
-            GetOrientedPixelSize(sourceImage),
-            sourceImage.IccProfile,
-            sourceImage.Metadata)
-        {
-            LayoutReferenceSize = sourceImage.LayoutReferenceSize ?? GetOrientedPixelSize(sourceImage),
-        };
-    }
 }

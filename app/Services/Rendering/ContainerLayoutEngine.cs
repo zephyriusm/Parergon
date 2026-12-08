@@ -706,8 +706,8 @@ public sealed class ContainerLayoutEngine
             return declaredMin;
         }
 
-        var inset   = container.ContentInset;
-        var padding = horizontal ? inset.Horizontal : inset.Vertical;
+        var    inset   = container.ContentInset;
+        var    padding = horizontal ? inset.Horizontal : inset.Vertical;
         double structural;
         if (container.Kind == LayoutContainerKind.Stack)
         {
@@ -852,8 +852,9 @@ public sealed class ContainerLayoutEngine
             ? size.Width > 0 || size.Height > 0
             : prepared.Node is LayoutContainer container
               && (container.ContentInset.Horizontal > 0 || container.ContentInset.Vertical > 0
-                                                   || columns.Any(value => value > 0) || rows.Any(value => value > 0) ||
-                                                   gaps.Any(value => value > 0));
+                                                        || columns.Any(value => value > 0) ||
+                                                        rows.Any(value => value > 0) ||
+                                                        gaps.Any(value => value > 0));
         var capturedNode = prepared.Node is LayoutContainer capturedContainer
             ? capturedContainer with
             {
@@ -882,9 +883,6 @@ public sealed class ContainerLayoutEngine
         LayoutAlignment.End => remaining,
         _ => 0,
     };
-
-    private static double ApplyConstraint(double natural, AxisConstraint constraint) =>
-        constraint.IsDefinite ? constraint.Value : Clamp(natural, constraint.Minimum, constraint.Maximum);
 
     private static double Clamp(double value, double minimum, double maximum) => Math.Clamp(value, minimum, maximum);
 

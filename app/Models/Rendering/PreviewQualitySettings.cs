@@ -44,12 +44,6 @@ public sealed class PreviewQualitySettings
         init;
     } = TimeSpan.FromMilliseconds(250);
 
-    public TimeSpan TemplateDebounce
-    {
-        get;
-        init;
-    } = TimeSpan.FromMilliseconds(75);
-
     public IReadOnlyList<PreviewProxyLevel> Levels
     {
         get;

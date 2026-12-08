@@ -17,7 +17,6 @@ internal sealed class PreviewTimingOperation(
     private readonly        long                                        _started   = Stopwatch.GetTimestamp();
     private readonly        DateTimeOffset                              _startedAt = DateTimeOffset.UtcNow;
     private                 bool                                        _completed;
-    private                 bool                                        _handedOff;
     private                 long                                        _checkpoint = Stopwatch.GetTimestamp();
     private                 int                                         _sourceWidth;
     private                 int                                         _sourceHeight;
@@ -61,15 +60,9 @@ internal sealed class PreviewTimingOperation(
         Add(stage, started);
     }
 
-    public void RecordElapsed(string stage, long started) => Add(stage, started);
-    public void HandOff() => _handedOff = true;
-
     public void Dispose()
     {
-        if (!_handedOff)
-        {
-            Complete("not-queued");
-        }
+        Complete("not-queued");
     }
 
     public void SetSource(RasterImageSize sourceSize, PreviewProxyLevel proxyLevel)
