@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Parergon.App.ViewModels.Settings"
         xmlns:vmShell="using:Parergon.App.ViewModels.Shell"
-        xmlns:appearance="using:Parergon.App.Services.Appearance"
+        xmlns:appearance="using:Parergon.App.Models.Appearance"
         x:Class="Parergon.App.Views.Settings.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Width="740" Height="560"

@@ -1,8 +1,6 @@
 using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Native;
-using Parergon.App.Services.Appearance;
-using Parergon.App.Services.Exporting;
 
 namespace Parergon.App.Models.Configuration;
 
@@ -97,11 +95,13 @@ public sealed record ExportConfiguration
         init;
     } = true;
 
+    public const string DefaultOutputSuffix = "_watermarked";
+
     public string OutputSuffix
     {
         get;
         init;
-    } = OutputPathPlanner.DefaultFileNameSuffix;
+    } = DefaultOutputSuffix;
 
     public bool SkipExportDialog
     {
@@ -175,7 +175,7 @@ public sealed record StoredCustomTheme
 
     public ThemeDefinition ToDefinition() => new()
     {
-        FormatVersion = ThemeSerializer.CurrentFormatVersion,
+        FormatVersion = ThemeDefinition.CurrentFormatVersion,
         Id            = Id,
         Name          = Name,
         Author        = Author,
@@ -187,15 +187,15 @@ public sealed record StoredCustomTheme
 
     public static StoredCustomTheme FromDefinition(ThemeDefinition definition)
     {
-        var normalized = ThemeSerializer.Normalize(definition);
+        ArgumentNullException.ThrowIfNull(definition);
         return new StoredCustomTheme
         {
-            Id          = normalized.Id,
-            Name        = normalized.Name,
-            Author      = normalized.Author,
-            Description = normalized.Description,
-            Light       = normalized.Light,
-            Dark        = normalized.Dark,
+            Id          = definition.Id,
+            Name        = definition.Name,
+            Author      = definition.Author,
+            Description = definition.Description,
+            Light       = definition.Light,
+            Dark        = definition.Dark,
         };
     }
 }

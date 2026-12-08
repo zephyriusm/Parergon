@@ -180,7 +180,7 @@ public sealed class ApplicationConfigurationService
             throw new InvalidOperationException(string.Join(" ", validation.Errors));
         }
 
-        var stored = StoredCustomTheme.FromDefinition(theme);
+        var stored = StoredCustomTheme.FromDefinition(ThemeSerializer.Normalize(theme));
         UpdateAppearance(current =>
         {
             var list  = current.CustomThemes.ToList();

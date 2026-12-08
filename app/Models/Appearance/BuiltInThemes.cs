@@ -1,6 +1,4 @@
-using Parergon.App.Models.Appearance;
-
-namespace Parergon.App.Services.Appearance;
+namespace Parergon.App.Models.Appearance;
 
 /// <summary>内置只读摄影与装裱风格主题集合（统一采用强调色 / 背景 / 前景三色模型）。</summary>
 public static class BuiltInThemes

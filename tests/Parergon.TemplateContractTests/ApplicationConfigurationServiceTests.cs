@@ -346,17 +346,17 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
             Dark  = new("#14B8A6", "#1C2124", "#F4F5F7"),
         };
 
-        service.SetAppearanceMode(Parergon.App.Services.Appearance.ApplicationTheme.Light);
+        service.SetAppearanceMode(Parergon.App.Models.Appearance.ApplicationTheme.Light);
         service.UpsertCustomTheme(customTheme, activate: true);
 
         var reloaded = new ApplicationConfigurationService(null, settingsPath);
         Assert.True(reloaded.Configuration.Global.CameraModelSymbols);
-        Assert.Equal(Parergon.App.Services.Appearance.ApplicationTheme.Light, reloaded.Configuration.Appearance.Mode);
+        Assert.Equal(Parergon.App.Models.Appearance.ApplicationTheme.Light, reloaded.Configuration.Appearance.Mode);
         Assert.Equal("user.studio-teal", reloaded.Configuration.Appearance.ActiveThemeId);
         Assert.Single(reloaded.Configuration.Appearance.CustomThemes);
 
         Assert.True(reloaded.RemoveCustomTheme("user.studio-teal",
-            Parergon.App.Services.Appearance.BuiltInThemes.DefaultThemeId));
+            Parergon.App.Models.Appearance.BuiltInThemes.DefaultThemeId));
         reloaded.ResetAppearance();
 
         var doc = JsonNode.Parse(File.ReadAllText(settingsPath))!.AsObject();
@@ -375,8 +375,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
         var service      = new ApplicationConfigurationService(null, settingsPath);
 
         Assert.Single(service.Warnings);
-        Assert.Equal(Parergon.App.Services.Appearance.ApplicationTheme.Dark, service.Configuration.Appearance.Mode);
-        Assert.Equal(Parergon.App.Services.Appearance.BuiltInThemes.DefaultThemeId,
+        Assert.Equal(Parergon.App.Models.Appearance.ApplicationTheme.Dark, service.Configuration.Appearance.Mode);
+        Assert.Equal(Parergon.App.Models.Appearance.BuiltInThemes.DefaultThemeId,
             service.Configuration.Appearance.ActiveThemeId);
         Assert.Empty(service.Configuration.Appearance.CustomThemes);
     }

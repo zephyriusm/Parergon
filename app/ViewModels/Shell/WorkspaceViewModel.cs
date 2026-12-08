@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Appearance;

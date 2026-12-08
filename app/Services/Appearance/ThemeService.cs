@@ -10,12 +10,6 @@ using Parergon.App.Services.Configuration;
 
 namespace Parergon.App.Services.Appearance;
 
-public enum ApplicationTheme
-{
-    Dark,
-    Light
-}
-
 public interface IThemeService
 {
     event EventHandler? ThemeChanged;

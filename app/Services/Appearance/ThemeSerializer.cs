@@ -9,7 +9,7 @@ namespace Parergon.App.Services.Appearance;
 /// <summary>三色主题 JSON 严格序列化、白名单校验与导出规范化工具。</summary>
 public static partial class ThemeSerializer
 {
-    public const int    CurrentFormatVersion = 1;
+    public const int    CurrentFormatVersion = ThemeDefinition.CurrentFormatVersion;
     public const int    MaxFileSizeBytes     = 128 * 1024;
     public const double MinimumPairAbsLc     = 45.0;
 

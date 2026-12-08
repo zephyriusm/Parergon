@@ -70,8 +70,6 @@ public sealed class ArchitectureDependencyGuardTests
     /// </summary>
     private static readonly HashSet<string> AllowedModelToServiceDependencyTypes = new(StringComparer.Ordinal)
     {
-        "Parergon.App.Models.Configuration.AppearanceConfiguration",
-        "Parergon.App.Models.Configuration.StoredCustomTheme",
         "Parergon.App.Models.Native.ManagedNativePreviewFrame",
         "Parergon.App.Models.Native.ManagedNativePreviewProxy",
         "Parergon.App.Models.Templates.Studio.StudioDraft",

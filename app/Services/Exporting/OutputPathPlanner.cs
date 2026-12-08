@@ -1,3 +1,4 @@
+using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
@@ -13,7 +14,7 @@ public enum FileNameSuffixValidationError
 
 public sealed class OutputPathPlanner
 {
-    public const string DefaultFileNameSuffix   = "_watermarked";
+    public const string DefaultFileNameSuffix   = ExportConfiguration.DefaultOutputSuffix;
     public const int    MaxFileNameSuffixLength = 64;
 
     private static readonly char[] ForbiddenFileNameCharacters =

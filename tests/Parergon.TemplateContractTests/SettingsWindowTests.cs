@@ -3,6 +3,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
@@ -16,7 +17,8 @@ namespace Parergon.TemplateContractTests;
 [Collection(LocalizationTestCollection.Name)]
 public sealed class SettingsWindowTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "ParergonSettingsTests-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root =
+        Path.Combine(Path.GetTempPath(), "ParergonSettingsTests-" + Guid.NewGuid().ToString("N"));
 
     public SettingsWindowTests() => Directory.CreateDirectory(_root);
 
@@ -48,15 +50,23 @@ public sealed class SettingsWindowTests : IDisposable
                 var vm = window.ViewModel;
 
                 // 左侧导航与选项卡片统一采用实心强调色选中态及四态中性底色。
-                var classicDark        = ThemeService.BuildPalette(themeService.ActiveTheme, ApplicationTheme.Dark);
-                var navThemePresenter  = window.FindControl<Button>("NavThemeButton")!.GetVisualDescendants().OfType<ContentPresenter>().First();
-                var darkCardPresenter  = window.FindControl<Button>("ThemeDarkCardButton")!.GetVisualDescendants().OfType<ContentPresenter>().First();
-                var lightCardPresenter = window.FindControl<Button>("ThemeLightCardButton")!.GetVisualDescendants().OfType<ContentPresenter>().First();
-                Assert.Equal(ToAvaloniaColor(classicDark.AccentDefault), Assert.IsAssignableFrom<ISolidColorBrush>(navThemePresenter.Background).Color);
-                Assert.Equal(ToAvaloniaColor(classicDark.AccentForeground), Assert.IsAssignableFrom<ISolidColorBrush>(navThemePresenter.Foreground).Color);
-                Assert.Equal(ToAvaloniaColor(classicDark.AccentDefault), Assert.IsAssignableFrom<ISolidColorBrush>(darkCardPresenter.Background).Color);
-                Assert.Equal(ToAvaloniaColor(classicDark.AccentForeground), Assert.IsAssignableFrom<ISolidColorBrush>(darkCardPresenter.Foreground).Color);
-                Assert.Equal(ToAvaloniaColor(classicDark.StateIdle), Assert.IsAssignableFrom<ISolidColorBrush>(lightCardPresenter.Background).Color);
+                var classicDark = ThemeService.BuildPalette(themeService.ActiveTheme, ApplicationTheme.Dark);
+                var navThemePresenter = window.FindControl<Button>("NavThemeButton")!.GetVisualDescendants()
+                    .OfType<ContentPresenter>().First();
+                var darkCardPresenter = window.FindControl<Button>("ThemeDarkCardButton")!.GetVisualDescendants()
+                    .OfType<ContentPresenter>().First();
+                var lightCardPresenter = window.FindControl<Button>("ThemeLightCardButton")!.GetVisualDescendants()
+                    .OfType<ContentPresenter>().First();
+                Assert.Equal(ToAvaloniaColor(classicDark.AccentDefault),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(navThemePresenter.Background).Color);
+                Assert.Equal(ToAvaloniaColor(classicDark.AccentForeground),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(navThemePresenter.Foreground).Color);
+                Assert.Equal(ToAvaloniaColor(classicDark.AccentDefault),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(darkCardPresenter.Background).Color);
+                Assert.Equal(ToAvaloniaColor(classicDark.AccentForeground),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(darkCardPresenter.Foreground).Color);
+                Assert.Equal(ToAvaloniaColor(classicDark.StateIdle),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(lightCardPresenter.Background).Color);
 
                 // 默认展示主题页，包含 5 套内置三色主题，默认选中「经典蓝」。
                 Assert.True(vm.IsThemeSection);
@@ -95,9 +105,12 @@ public sealed class SettingsWindowTests : IDisposable
                 Assert.Equal("#FAF9F6", vm.ActiveBackgroundHex);
                 Assert.Equal("#1F1D1A", vm.ActiveForegroundHex);
                 var amberLight = ThemeService.BuildPalette(themeService.ActiveTheme, ApplicationTheme.Light);
-                Assert.Equal(ToAvaloniaColor(amberLight.AccentDefault), Assert.IsAssignableFrom<ISolidColorBrush>(lightCardPresenter.Background).Color);
-                Assert.Equal(ToAvaloniaColor(amberLight.AccentForeground), Assert.IsAssignableFrom<ISolidColorBrush>(lightCardPresenter.Foreground).Color);
-                Assert.Equal(ToAvaloniaColor(amberLight.StateIdle), Assert.IsAssignableFrom<ISolidColorBrush>(darkCardPresenter.Background).Color);
+                Assert.Equal(ToAvaloniaColor(amberLight.AccentDefault),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(lightCardPresenter.Background).Color);
+                Assert.Equal(ToAvaloniaColor(amberLight.AccentForeground),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(lightCardPresenter.Foreground).Color);
+                Assert.Equal(ToAvaloniaColor(amberLight.StateIdle),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(darkCardPresenter.Background).Color);
 
                 // 导出当前主题为合法文件，并拦截错误格式导入。
                 var exportPath = Path.Combine(_root, "amber.parergon-theme.json");
