@@ -372,7 +372,7 @@ public sealed partial class StudioWorkspaceViewModel
         SetCheckingOverflow(true);
         try
         {
-            var cases = await Task.Run(() => check.Check(definition, _lifetime.Token), _lifetime.Token);
+            var cases = await Task.Run(() => check.Check(definition, LifetimeToken), LifetimeToken);
             if (IsDisposed)
             {
                 return;

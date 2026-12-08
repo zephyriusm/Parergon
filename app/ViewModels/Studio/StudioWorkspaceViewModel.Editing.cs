@@ -79,7 +79,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken);
         _liveApplyCancellation = cancellation;
         LiveApplyWork          = RunLiveApplyAsync(cancellation);
     }

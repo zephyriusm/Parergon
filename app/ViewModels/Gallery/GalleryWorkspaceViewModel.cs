@@ -23,22 +23,17 @@ using Parergon.App.ViewModels.Studio;
 namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Owns captured photo instances while reusing the photo collection and viewport.</summary>
-public sealed partial class GalleryWorkspaceViewModel : DisposableViewModelBase
+public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBase
 {
     private readonly ITemplateLibraryRepository    _repository;
     private readonly GalleryInstanceService        _instances;
     private readonly IGalleryTemplateRenderService _renderer;
     private readonly ILocalizationService          _localization;
-    private readonly IDiagnosticReporter           _diagnostics;
     private readonly LogoRegistry?                 _logos;
     private readonly LibraryThumbnailService?      _thumbnailService;
-    private readonly CancellationTokenSource       _lifetime = new();
     private          bool                          _initialized;
     private          bool                          _isBusy;
     private          bool                          _isExportDialogOpen;
-    private          string                        _error = "";
-    private          DiagnosticEntry?              _workspaceDiagnostic;
-    private          DiagnosticEntry?              _previewDiagnostic;
     private          long                          _contextRevision;
     private          StudioLibraryEntryViewModel?  _selectedTemplate;
 
@@ -52,13 +47,13 @@ public sealed partial class GalleryWorkspaceViewModel : DisposableViewModelBase
         FontRegistry? fonts = null, IFontFallbackHintService? fontHints = null,
         UserTemplateThumbnailStore? thumbnails = null,
         IDiagnosticReporter? diagnostics = null)
+        : base(diagnostics)
     {
         Session       = session ?? throw new ArgumentNullException(nameof(session));
         _repository   = repository ?? throw new ArgumentNullException(nameof(repository));
         _instances    = instances ?? throw new ArgumentNullException(nameof(instances));
         _renderer     = renderer ?? throw new ArgumentNullException(nameof(renderer));
         _localization = localization ?? LocalizationService.English;
-        _diagnostics  = diagnostics ?? AppDiagnosticReporter.Shared;
         _logos        = logos;
         _thumbnailService = thumbnailService ??
                             (thumbnails is null
@@ -137,16 +132,9 @@ public sealed partial class GalleryWorkspaceViewModel : DisposableViewModelBase
     public string ExportDialogSummary => string.Format(_localization.Culture,
         Text("Output_DialogSelectionSummary", "{0} photo(s) selected for export"), Session.SelectedImageCount);
 
-    public string           Error => _error;
-    public bool             HasError => Error.Length != 0;
-    public DiagnosticEntry? WorkspaceDiagnostic => _workspaceDiagnostic;
-    public DiagnosticEntry? PreviewDiagnostic => _previewDiagnostic;
-    public DiagnosticEntry? ActiveDiagnostic => _workspaceDiagnostic ?? _previewDiagnostic ?? Session.SessionDiagnostic;
-    public bool             HasStatusBarDiagnostic => ActiveDiagnostic is not null;
-    public string           StatusBarDiagnosticText => ActiveDiagnostic?.SingleLineSummary ?? string.Empty;
-    public bool             IsStatusBarError => ActiveDiagnostic is { IsErrorTone: true };
-    public bool             IsStatusBarWarning => ActiveDiagnostic is { IsWarningTone: true };
-    public bool             HasPendingInputs => Fields.Any(editor => editor.IsDirty);
+    public string           Error               => PrimaryErrorText;
+    public DiagnosticEntry? WorkspaceDiagnostic => PrimaryDiagnostic;
+    public bool             HasPendingInputs    => Fields.Any(editor => editor.IsDirty);
 
     public bool CanApplyDraft => !IsDisposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting
                                  && Session.Images.Any(photo => photo.IsSelected) && !HasPendingInputs;
@@ -410,7 +398,7 @@ public sealed partial class GalleryWorkspaceViewModel : DisposableViewModelBase
         var contextRevision = _contextRevision;
         SetError("");
         SetBusy(true);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, LifetimeToken);
         try
         {
             var ppi            = CapturePpi();
@@ -759,87 +747,17 @@ public sealed partial class GalleryWorkspaceViewModel : DisposableViewModelBase
         }
     }
 
-    private void SetError(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            ApplyWorkspaceDiagnostic(null, "");
-            return;
-        }
+    protected override string OperationDiagnosticSource => "Gallery.Operation";
 
-        var entry = _diagnostics.ReportWarning("Gallery.Operation", value, contextSummary: BuildDiagnosticContext());
-        ApplyWorkspaceDiagnostic(entry, value);
-    }
+    protected override string PreviewDiagnosticSource => "Gallery.Preview";
 
-    private void SetValidationError(
-        string source,
-        string message,
-        IReadOnlyList<string>? details = null,
-        Exception? exception = null)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            ApplyWorkspaceDiagnostic(null, "");
-            return;
-        }
+    protected override string PrimaryErrorPropertyName => nameof(Error);
 
-        var entry = _diagnostics.ReportInputValidation(source, message, details: details, exception: exception);
-        ApplyWorkspaceDiagnostic(entry, message);
-    }
+    protected override string PrimaryDiagnosticPropertyName => nameof(WorkspaceDiagnostic);
 
-    private void SetWarningError(string source, string message, Exception? exception = null)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            ApplyWorkspaceDiagnostic(null, "");
-            return;
-        }
+    protected override DiagnosticEntry? FallbackDiagnostic => Session.SessionDiagnostic;
 
-        var entry = _diagnostics.ReportWarning(source, message, contextSummary: BuildDiagnosticContext(),
-            exception: exception);
-        ApplyWorkspaceDiagnostic(entry, message);
-    }
-
-    private void SetExecutionError(
-        string source,
-        string message,
-        Exception? exception = null,
-        IReadOnlyList<string>? details = null)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            ApplyWorkspaceDiagnostic(null, "");
-            return;
-        }
-
-        var entry = _diagnostics.ReportError(
-            source,
-            message,
-            exception: exception,
-            contextSummary: BuildDiagnosticContext(),
-            details: details);
-        ApplyWorkspaceDiagnostic(entry, message);
-    }
-
-    private void ApplyWorkspaceDiagnostic(DiagnosticEntry? diagnostic, string message)
-    {
-        _workspaceDiagnostic = diagnostic;
-        SetProperty(ref _error, message, nameof(Error));
-        OnPropertyChanged(nameof(HasError));
-        OnPropertyChanged(nameof(WorkspaceDiagnostic));
-        NotifyStatusBarDiagnosticChanged();
-    }
-
-    private void NotifyStatusBarDiagnosticChanged()
-    {
-        OnPropertyChanged(nameof(ActiveDiagnostic));
-        OnPropertyChanged(nameof(HasStatusBarDiagnostic));
-        OnPropertyChanged(nameof(StatusBarDiagnosticText));
-        OnPropertyChanged(nameof(IsStatusBarError));
-        OnPropertyChanged(nameof(IsStatusBarWarning));
-    }
-
-    private string? BuildDiagnosticContext()
+    protected override string? BuildDiagnosticContext()
     {
         var parts = new List<string>(3);
         if (ActiveInstance is { } instance)
@@ -869,9 +787,9 @@ public sealed partial class GalleryWorkspaceViewModel : DisposableViewModelBase
     protected override void OnDisposing()
     {
         CancelAutoEdits();
-        _lifetime.Cancel();
+        CancelLifetime();
         InvalidatePreview();
-        _lifetime.Dispose();
+        DisposeLifetime();
         DisposeInspectorCards();
         DisposeGalleryLibrary();
         LibraryBrowser.Dispose();
@@ -887,5 +805,7 @@ public sealed partial class GalleryWorkspaceViewModel : DisposableViewModelBase
         {
             field.PropertyChanged -= OnFieldChanged;
         }
+
+        base.OnDisposing();
     }
 }

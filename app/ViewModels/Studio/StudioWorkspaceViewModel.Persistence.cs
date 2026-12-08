@@ -30,7 +30,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, LifetimeToken);
         SetBusy(true);
         try
         {
@@ -92,7 +92,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, LifetimeToken);
         SetBusy(true);
         try
         {
@@ -237,7 +237,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, LifetimeToken);
         TemplateLibraryDocument? savedDocument = null;
         SetSaving(true);
         SetError("");
@@ -264,7 +264,7 @@ public sealed partial class StudioWorkspaceViewModel
                     SetNotification(operation == StudioSaveOperation.SaveCopy
                         ? Text("Studio_CopySucceeded", "Template copy saved.")
                         : Text("Studio_SaveSucceeded", "Template saved."));
-                    _diagnostics.ReportInfo(
+                    Diagnostics.ReportInfo(
                         "Studio.Persistence",
                         $"Template saved ({operation}: Name='{result.Document.Name}', Id={result.Document.TemplateId}, Version={result.Document.EntryVersion}).");
                     _isNamingDialogOpen = false;
@@ -336,7 +336,7 @@ public sealed partial class StudioWorkspaceViewModel
         try
         {
             var result = await previews.RenderWithMetadataAsync(document.CurrentRevision.Snapshot, samplePath,
-                sampleMetadata, ThumbnailPpi, ThumbnailLongEdge, _lifetime.Token);
+                sampleMetadata, ThumbnailPpi, ThumbnailLongEdge, LifetimeToken);
             using var bitmap = result.Bitmap;
             if (!IsDisposed)
             {

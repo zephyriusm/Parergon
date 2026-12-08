@@ -276,7 +276,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken);
         SetBusy(true);
         try
         {
@@ -312,7 +312,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken);
         SetBusy(true);
         SetError("");
         SetNotification("");

@@ -157,7 +157,7 @@ public sealed partial class GalleryWorkspaceViewModel
             return;
         }
 
-        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken);
         _autoEditCancellation = cancellation;
         AutoEditWork          = RunAutoEditsAsync(photo, instance, cancellation);
     }
@@ -352,7 +352,7 @@ public sealed partial class GalleryWorkspaceViewModel
             foreach (var context in contexts)
             {
                 if (context.Instance is not { } instance
-                    || !await CommitLiveInputsAsync(context.Photo, instance, _lifetime.Token, requireCurrent: false))
+                    || !await CommitLiveInputsAsync(context.Photo, instance, LifetimeToken, requireCurrent: false))
                 {
                     return false;
                 }

@@ -43,7 +43,7 @@ public sealed partial class StudioWorkspaceViewModel
                 if (capturedPath is not null)
                 {
                     _previewPpi = outputPpi;
-                    _           = SetPreviewPhotoAsync(capturedPath, _lifetime.Token, metadataOverride);
+                    _           = SetPreviewPhotoAsync(capturedPath, LifetimeToken, metadataOverride);
                 }
             }
             catch

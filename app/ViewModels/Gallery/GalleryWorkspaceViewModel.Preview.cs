@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Gallery;
@@ -18,7 +17,6 @@ public sealed partial class GalleryWorkspaceViewModel
     private long                     _previewGeneration;
     private CancellationTokenSource? _previewCancellation;
     private ContainerNativePlan?     _previewPlan;
-    private string                   _previewError = "";
 
     public Task PreviewWork
     {
@@ -26,9 +24,7 @@ public sealed partial class GalleryWorkspaceViewModel
         private set;
     } = Task.CompletedTask;
 
-    public ContainerNativePlan? PreviewPlan     => _previewPlan;
-    public string               PreviewError    => _previewError;
-    public bool                 HasPreviewError => PreviewError.Length != 0;
+    public ContainerNativePlan? PreviewPlan => _previewPlan;
 
     internal void RequestPreview(LoadedImage? source)
     {
@@ -61,7 +57,7 @@ public sealed partial class GalleryWorkspaceViewModel
         _requestedContext  = _contextRevision;
         _requestedLongEdge = edge;
         var generation   = _previewGeneration;
-        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken);
         _previewCancellation = cancellation;
         Session.ReportPreviewPreparing();
         PreviewWork = RenderPreviewAsync(photo, instance, edge, generation, cancellation);
@@ -88,7 +84,7 @@ public sealed partial class GalleryWorkspaceViewModel
             Session.CommitPreview(result, ActiveTemplateName);
             var elapsedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             var canvasPx  = result.Plan.Layout.CanvasPixelSize;
-            _diagnostics.ReportDebug(
+            Diagnostics.ReportDebug(
                 "Gallery.Preview",
                 string.Create(CultureInfo.InvariantCulture,
                     $"Preview rendered (Template='{ActiveTemplateName}', Edge={edge}px, Canvas={canvasPx.Width}x{canvasPx.Height}px, Bitmap={result.Bitmap.PixelSize.Width}x{result.Bitmap.PixelSize.Height}px, Elapsed={elapsedMs:F1}ms)."));
@@ -138,36 +134,12 @@ public sealed partial class GalleryWorkspaceViewModel
     private void ReportPreviewFailure(Exception exception, string statusSummary)
     {
         var summary = string.IsNullOrWhiteSpace(statusSummary) ? exception.Message : statusSummary;
-        var entry = _diagnostics.ReportError(
+        var entry = Diagnostics.ReportError(
             "Gallery.Preview",
             summary,
             exception: exception,
             contextSummary: BuildDiagnosticContext());
         ApplyPreviewDiagnostic(entry, exception.Message);
-    }
-
-    private void SetPreviewError(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            ApplyPreviewDiagnostic(null, "");
-            return;
-        }
-
-        var entry = _diagnostics.ReportError(
-            "Gallery.Preview",
-            value,
-            contextSummary: BuildDiagnosticContext());
-        ApplyPreviewDiagnostic(entry, value);
-    }
-
-    private void ApplyPreviewDiagnostic(DiagnosticEntry? diagnostic, string rawMessage)
-    {
-        _previewDiagnostic = diagnostic;
-        SetProperty(ref _previewError, rawMessage, nameof(PreviewError));
-        OnPropertyChanged(nameof(HasPreviewError));
-        OnPropertyChanged(nameof(PreviewDiagnostic));
-        NotifyStatusBarDiagnosticChanged();
     }
 
     private Task ApplyFieldAsync(GalleryFieldEditorViewModel field) => ApplyBufferedFieldsAsync(field);

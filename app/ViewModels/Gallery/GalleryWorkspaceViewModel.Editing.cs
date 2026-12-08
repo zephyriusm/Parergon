@@ -79,7 +79,7 @@ public sealed partial class GalleryWorkspaceViewModel
         var inputRevisions = affected.Select(editor => (Editor: editor, Revision: editor.InputRevision)).ToArray();
         var keys = affected.Select(editor => new GalleryFieldKey(editor.Field.Target, editor.Field.Rule.Property))
             .ToHashSet();
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken);
         SetBusy(true);
         try
         {

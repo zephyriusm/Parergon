@@ -41,7 +41,7 @@ public sealed partial class GalleryWorkspaceViewModel
         CancelAutoEdits();
         if (!IsDisposed)
         {
-            _lifetime.Cancel();
+            CancelLifetime();
         }
 
         InvalidatePreview();

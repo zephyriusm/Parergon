@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
-using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
@@ -55,7 +54,6 @@ public sealed partial class StudioWorkspaceViewModel
     /// <summary>The output PPI Gallery passes with its photo; Studio has no input for it, since layout no longer depends on it.</summary>
     private double? _previewPpi;
 
-    private string  _previewError = "";
     private bool    _isPreviewBusy;
     private string? _renderedDraftId;
     private string? _renderedPhotoPath;
@@ -80,10 +78,8 @@ public sealed partial class StudioWorkspaceViewModel
     /// <summary>Only an open draft with no photo at all asks the author to choose one.</summary>
     public bool ShowsChoosePhotoHint => HasDraft && string.IsNullOrEmpty(_previewPhotoPath);
 
-    public string PreviewError          => _previewError;
-    public bool   HasPreviewError       => PreviewError.Length != 0;
-    public bool   IsPreviewBusy         => _isPreviewBusy;
-    public bool   CanChoosePreviewPhoto => HasDraft && !IsModalOpen && !IsDisposed && _previewService is not null;
+    public bool IsPreviewBusy         => _isPreviewBusy;
+    public bool CanChoosePreviewPhoto => HasDraft && !IsModalOpen && !IsDisposed && _previewService is not null;
 
     public bool CanResetToSamplePhoto =>
         CanChoosePreviewPhoto && _samplePhoto is { IsAvailable: true } && !_previewIsSample;
@@ -136,7 +132,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        _ = SetPreviewPhotoCoreAsync(sample.Path, sample.Metadata, isSample: true, _lifetime.Token);
+        _ = SetPreviewPhotoCoreAsync(sample.Path, sample.Metadata, isSample: true, LifetimeToken);
     }
 
     private Task SetPreviewPhotoCoreAsync(string path, ImageMetadataOverride? metadataOverride, bool isSample,
@@ -315,7 +311,7 @@ public sealed partial class StudioWorkspaceViewModel
         var photoPath        = _previewPhotoPath;
         var ppi              = _previewPpi;
         var metadataOverride = _previewMetadataOverride;
-        var cancellation     = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        var cancellation     = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, LifetimeToken);
         _previewCancellation = cancellation;
         SetPreviewBusy(true);
         var definition = PreviewDesign(draft);
@@ -373,7 +369,7 @@ public sealed partial class StudioWorkspaceViewModel
             SetPreviewError("");
             var elapsedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             var canvasPx  = result.Plan.Layout.CanvasPixelSize;
-            _diagnostics.ReportDebug(
+            Diagnostics.ReportDebug(
                 "Studio.Preview",
                 string.Create(CultureInfo.InvariantCulture,
                     $"Preview rendered (Draft={draftId}, Sample={_previewIsSample}, Canvas={canvasPx.Width}x{canvasPx.Height}px, Bitmap={result.Bitmap.PixelSize.Width}x{result.Bitmap.PixelSize.Height}px, Elapsed={elapsedMs:F1}ms)."));
@@ -498,7 +494,7 @@ public sealed partial class StudioWorkspaceViewModel
             return;
         }
 
-        var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken);
         _viewportDebounceCancellation = cts;
         _                             = DebounceViewportRerenderAsync(cts);
     }
@@ -553,7 +549,7 @@ public sealed partial class StudioWorkspaceViewModel
         var draftId      = _activeDraft.DraftId;
         var generation   = _previewGeneration;
         var target       = ResolveRenderTarget(plan);
-        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken);
         _previewCancellation = cancellation;
         SetPreviewBusy(true);
         PreviewWork = RenderViewportFromPlanAsync(draftId, plan, source, target, generation, cancellation);
@@ -667,7 +663,7 @@ public sealed partial class StudioWorkspaceViewModel
         if (exception is StudioInputException input)
         {
             var message = Text(input.ResourceKey, input.Message);
-            var entry = _diagnostics.ReportInputValidation(
+            var entry = Diagnostics.ReportInputValidation(
                 "Studio.Preview",
                 message,
                 controlName: ResolveErrorControlName(input),
@@ -678,36 +674,11 @@ public sealed partial class StudioWorkspaceViewModel
 
         var formatted = string.Format(_localization.Culture, Text("Studio_PreviewFailed", "Preview failed: {0}"),
             exception.Message);
-        var diagnostic = _diagnostics.ReportError(
+        var diagnostic = Diagnostics.ReportError(
             "Studio.Preview",
             formatted,
             exception: exception,
             contextSummary: BuildDiagnosticContext());
         ApplyPreviewDiagnostic(diagnostic, formatted);
-    }
-
-    private void SetPreviewError(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            ApplyPreviewDiagnostic(null, "");
-            return;
-        }
-
-        var entry = _diagnostics.ReportError(
-            "Studio.Preview",
-            value,
-            contextSummary: BuildDiagnosticContext());
-        ApplyPreviewDiagnostic(entry, value);
-    }
-
-    private void ApplyPreviewDiagnostic(DiagnosticEntry? diagnostic, string message)
-    {
-        _previewDiagnostic = diagnostic;
-        SetProperty(ref _previewError, message, nameof(PreviewError));
-        OnPropertyChanged(nameof(HasPreviewError));
-        OnPropertyChanged(nameof(PreviewDiagnostic));
-        NotifyStatusBarDiagnosticChanged();
-        RefreshErrorCommands();
     }
 }

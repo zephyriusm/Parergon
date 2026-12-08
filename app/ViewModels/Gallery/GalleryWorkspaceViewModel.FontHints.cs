@@ -29,7 +29,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
 
         var       generation   = _fontHintGeneration;
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(LifetimeToken);
         _fontHintCancellation = cancellation;
         try
         {

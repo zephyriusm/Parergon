@@ -17,7 +17,7 @@ using Parergon.App.ViewModels.Shell;
 namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>A Studio session owns its inputs, selection, and isolated design draft.</summary>
-public sealed partial class StudioWorkspaceViewModel : DisposableViewModelBase
+public sealed partial class StudioWorkspaceViewModel : WorkspacePageViewModelBase
 {
     private readonly ITemplateLibraryRepository                              _repository;
     private readonly StudioSaveService                                       _saveService;
@@ -29,8 +29,6 @@ public sealed partial class StudioWorkspaceViewModel : DisposableViewModelBase
     private readonly UserTemplateThumbnailStore?                             _thumbnails;
     private readonly SamplePhotoRegistry?                                    _samples;
     private readonly Services.Configuration.ApplicationConfigurationService? _configuration;
-    private readonly IDiagnosticReporter                                     _diagnostics;
-    private readonly CancellationTokenSource                                 _lifetime = new();
     private          StudioDraft?                                            _activeDraft;
     private          TemplateDefinition?                                     _displayedDefinition;
     private          StudioLibraryEntryViewModel?                            _selectedLibraryEntry;
@@ -39,10 +37,7 @@ public sealed partial class StudioWorkspaceViewModel : DisposableViewModelBase
     private          bool                                                    _initialized;
     private          bool                                                    _isBusy;
     private          bool                                                    _isSaving;
-    private          string                                                  _errorMessage        = "";
     private          string                                                  _notificationMessage = "";
-    private          DiagnosticEntry?                                        _errorDiagnostic;
-    private          DiagnosticEntry?                                        _previewDiagnostic;
     private          bool                                                    _isNamingDialogOpen;
     private          bool                                                    _isDraftChangeConfirmationOpen;
     private          string                                                  _saveName = "";
@@ -66,8 +61,8 @@ public sealed partial class StudioWorkspaceViewModel : DisposableViewModelBase
         SamplePhotoRegistry? samples = null,
         Services.Images.ImageDataFormatter? imageDataFormatter = null,
         IDiagnosticReporter? diagnostics = null)
+        : base(diagnostics)
     {
-        _diagnostics   = diagnostics ?? AppDiagnosticReporter.Shared;
         _configuration = configuration;
         var initialDensity = configuration?.Configuration.Global.AnnotationDensity
                              ?? Models.Configuration.AnnotationDensityLevel.Standard;
@@ -214,18 +209,11 @@ public sealed partial class StudioWorkspaceViewModel : DisposableViewModelBase
     } = [];
 
     public StudioNodeEditorViewModel? NodeEditor               => _nodeEditor;
-    public string                     ErrorMessage             => _errorMessage;
+    public string                     ErrorMessage             => PrimaryErrorText;
     public string                     NotificationMessage      => _notificationMessage;
-    public bool                       HasError                 => ErrorMessage.Length != 0;
     public bool                       HasNotification          => NotificationMessage.Length != 0;
     public bool                       HasValidationErrors      => ValidationErrors.Count != 0;
-    public DiagnosticEntry?           ErrorDiagnostic          => _errorDiagnostic;
-    public DiagnosticEntry?           PreviewDiagnostic        => _previewDiagnostic;
-    public DiagnosticEntry?           ActiveDiagnostic         => _errorDiagnostic ?? _previewDiagnostic;
-    public bool                       HasStatusBarDiagnostic   => ActiveDiagnostic is not null;
-    public string                     StatusBarDiagnosticText  => ActiveDiagnostic?.SingleLineSummary ?? string.Empty;
-    public bool                       IsStatusBarError         => ActiveDiagnostic is { IsErrorTone: true };
-    public bool                       IsStatusBarWarning       => ActiveDiagnostic is { IsWarningTone: true };
+    public DiagnosticEntry?           ErrorDiagnostic          => PrimaryDiagnostic;
     public bool                       HasStatusBarNotification => !HasStatusBarDiagnostic && HasNotification;
 
     public string NamingDialogTitle => _namingOperation switch
@@ -745,91 +733,28 @@ public sealed partial class StudioWorkspaceViewModel : DisposableViewModelBase
         }
     }
 
-    private void SetError(string value)
+    protected override string OperationDiagnosticSource => "Studio.Operation";
+
+    protected override string PreviewDiagnosticSource => "Studio.Preview";
+
+    protected override string PrimaryErrorPropertyName => nameof(ErrorMessage);
+
+    protected override string PrimaryDiagnosticPropertyName => nameof(ErrorDiagnostic);
+
+    protected override void OnBeforePrimaryDiagnosticApplied() => ClearErrorLocation();
+
+    protected override void OnAfterPrimaryDiagnosticApplied()
     {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            ApplyErrorDiagnostic(null, "");
-            return;
-        }
-
-        var entry = _diagnostics.ReportWarning("Studio.Operation", value, contextSummary: BuildDiagnosticContext());
-        ApplyErrorDiagnostic(entry, value);
-    }
-
-    private void SetValidationError(
-        string source,
-        string message,
-        string? controlName = null,
-        Exception? exception = null)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            ApplyErrorDiagnostic(null, "");
-            return;
-        }
-
-        var entry = _diagnostics.ReportInputValidation(source, message, controlName: controlName, exception: exception);
-        ApplyErrorDiagnostic(entry, message);
-    }
-
-    private void SetWarningError(string source, string message, Exception? exception = null)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            ApplyErrorDiagnostic(null, "");
-            return;
-        }
-
-        var entry = _diagnostics.ReportWarning(source, message, contextSummary: BuildDiagnosticContext(),
-            exception: exception);
-        ApplyErrorDiagnostic(entry, message);
-    }
-
-    private void SetExecutionError(
-        string source,
-        string message,
-        Exception? exception = null,
-        IReadOnlyList<string>? details = null)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            ApplyErrorDiagnostic(null, "");
-            return;
-        }
-
-        var entry = _diagnostics.ReportError(
-            source,
-            message,
-            exception: exception,
-            contextSummary: BuildDiagnosticContext(),
-            details: details);
-        ApplyErrorDiagnostic(entry, message);
-    }
-
-    private void ApplyErrorDiagnostic(DiagnosticEntry? diagnostic, string message)
-    {
-        ClearErrorLocation();
-        _errorDiagnostic = diagnostic;
-        SetProperty(ref _errorMessage, message, nameof(ErrorMessage));
-        OnPropertyChanged(nameof(HasError));
-        OnPropertyChanged(nameof(ErrorDiagnostic));
-        NotifyStatusBarDiagnosticChanged();
         OnPropertyChanged(nameof(DraftStateText));
         OnPropertyChanged(nameof(DraftStateHint));
     }
 
-    private void NotifyStatusBarDiagnosticChanged()
-    {
-        OnPropertyChanged(nameof(ActiveDiagnostic));
-        OnPropertyChanged(nameof(HasStatusBarDiagnostic));
-        OnPropertyChanged(nameof(StatusBarDiagnosticText));
-        OnPropertyChanged(nameof(IsStatusBarError));
-        OnPropertyChanged(nameof(IsStatusBarWarning));
-        OnPropertyChanged(nameof(HasStatusBarNotification));
-    }
+    protected override void OnPreviewDiagnosticApplied() => RefreshErrorCommands();
 
-    private string? BuildDiagnosticContext()
+    protected override void OnStatusBarDiagnosticChanged() =>
+        OnPropertyChanged(nameof(HasStatusBarNotification));
+
+    protected override string? BuildDiagnosticContext()
     {
         var parts = new List<string>(3);
         if (HasDraft)
@@ -929,8 +854,8 @@ public sealed partial class StudioWorkspaceViewModel : DisposableViewModelBase
         ClearPreview();
         ValidationErrors.CollectionChanged -= OnValidationErrorsChanged;
         _localization.CultureChanged       -= OnCultureChanged;
-        _lifetime.Cancel();
-        _lifetime.Dispose();
+        DisposeLifetime();
         LibraryBrowser.Dispose();
+        base.OnDisposing();
     }
 }
