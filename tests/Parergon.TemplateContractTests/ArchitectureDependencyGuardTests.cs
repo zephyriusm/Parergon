@@ -64,6 +64,19 @@ public sealed class ArchitectureDependencyGuardTests
         "Parergon.App.Converters",
     ];
 
+    /// <summary>
+    /// 存量 Models 层反向引用 Services 层的棘轮（ratchet）白名单：
+    /// 禁止新增任何 Models -> Services 引用；后续每解除一处反向依赖，必须同步缩减该白名单。
+    /// </summary>
+    private static readonly HashSet<string> AllowedModelToServiceDependencyTypes = new(StringComparer.Ordinal)
+    {
+        "Parergon.App.Models.Configuration.AppearanceConfiguration",
+        "Parergon.App.Models.Configuration.StoredCustomTheme",
+        "Parergon.App.Models.Native.ManagedNativePreviewFrame",
+        "Parergon.App.Models.Native.ManagedNativePreviewProxy",
+        "Parergon.App.Models.Templates.Studio.StudioDraft",
+    };
+
     [Fact]
     public void Models_layer_has_zero_il_references_to_avalonia_or_ui_layers()
     {
@@ -95,6 +108,56 @@ public sealed class ArchitectureDependencyGuardTests
             violations.Count == 0,
             "Parergon.App.Models.* must remain 100% UI-framework-free and never reference UI namespaces:\n"
             + string.Join("\n", violations.OrderBy(item => item, StringComparer.Ordinal)));
+    }
+
+    [Fact]
+    public void Models_layer_restricts_service_references_to_ratchet_allowlist()
+    {
+        var report = IlAssemblyDependencyScanner.Scan(typeof(DiagnosticEntry).Assembly.Location);
+        var modelTypes = report.Types
+            .Where(type => IsInNamespaceTree(type.Namespace, "Parergon.App.Models"))
+            .ToArray();
+
+        Assert.True(
+            modelTypes.Length >= 60,
+            $"Expected to scan at least 60 root types in Parergon.App.Models.*, actual {modelTypes.Length}.");
+
+        var observedModelToService = new HashSet<string>(StringComparer.Ordinal);
+        var violations             = new List<string>();
+
+        foreach (var type in modelTypes)
+        {
+            var serviceRefs = type.InternalReferences
+                .Where(target => IsInNamespaceTree(target.Namespace, "Parergon.App.Services"))
+                .ToArray();
+            if (serviceRefs.Length == 0)
+            {
+                continue;
+            }
+
+            observedModelToService.Add(type.FullName);
+            if (!AllowedModelToServiceDependencyTypes.Contains(type.FullName))
+            {
+                foreach (var target in serviceRefs)
+                {
+                    violations.Add($"{type.FullName} -> {target.FullTypeName}");
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Models types gained unexpected IL references to Parergon.App.Services.*:\n"
+            + string.Join("\n", violations.OrderBy(item => item, StringComparer.Ordinal)));
+
+        var staleAllowlistEntries = AllowedModelToServiceDependencyTypes
+            .Except(observedModelToService, StringComparer.Ordinal)
+            .OrderBy(item => item, StringComparer.Ordinal)
+            .ToArray();
+        Assert.True(
+            staleAllowlistEntries.Length == 0,
+            "AllowedModelToServiceDependencyTypes contains types that no longer reference Services; shrink the ratchet allowlist:\n"
+            + string.Join("\n", staleAllowlistEntries));
     }
 
     [Fact]

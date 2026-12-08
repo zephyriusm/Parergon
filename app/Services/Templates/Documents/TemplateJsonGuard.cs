@@ -9,6 +9,7 @@ internal static class TemplateJsonGuard
 
     public static JsonDocument Parse(string json)
     {
+        TemplateValidationObserver.RecordJsonGuardParse();
         byte[] bytes;
         try
         {

@@ -199,8 +199,19 @@ public sealed class TemplateDocumentSerializer
     internal static string ComputeValidatedContentHash(TemplateDefinition definition) =>
         Hash(new ContentPayload { Definition = NormalizeDefinition(definition) });
 
+    /// <summary>生成已校验定义的规范 JSON 字节流，用于测试与金标准比对。</summary>
+    internal static byte[] EncodeValidatedCanonicalJson(TemplateDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        var element = JsonSerializer.SerializeToElement(
+            new ContentPayload { Definition = NormalizeDefinition(definition) },
+            Options);
+        return TemplateCanonicalJson.Encode(element);
+    }
+
     private static string Hash(ContentPayload content)
     {
+        TemplateValidationObserver.RecordContentHash();
         var element = JsonSerializer.SerializeToElement(content, Options);
         return Convert.ToHexStringLower(SHA256.HashData(TemplateCanonicalJson.Encode(element)));
     }

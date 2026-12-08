@@ -17,6 +17,7 @@ public sealed partial class TemplateDocumentValidator
 {
     public IReadOnlyList<TemplateDocumentError> Validate(TemplateDefinition definition)
     {
+        TemplateValidationObserver.RecordDefinitionValidation();
         var validation = new Validation();
         validation.Definition(definition, "$.definition");
         return validation.Errors;
@@ -24,6 +25,7 @@ public sealed partial class TemplateDocumentValidator
 
     public IReadOnlyList<TemplateDocumentError> Validate(TemplateLibraryDocument document)
     {
+        TemplateValidationObserver.RecordLibraryValidation();
         var validation = new Validation();
         validation.Library(document);
         if (validation.Errors.Count == 0)
@@ -93,6 +95,7 @@ public sealed partial class TemplateDocumentValidator
             {
                 ResourceId(document.PreviewSample, "$.previewSample");
             }
+
             if (document.EntryVersion < 1)
             {
                 Error("$.entryVersion", "The entry version must be positive.");
