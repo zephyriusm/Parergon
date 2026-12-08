@@ -23,31 +23,61 @@ public sealed partial class TemplateDocumentValidator
         return validation.Errors;
     }
 
-    public IReadOnlyList<TemplateDocumentError> Validate(TemplateLibraryDocument document)
+    public IReadOnlyList<TemplateDocumentError> Validate(TemplateLibraryDocument document) =>
+        ValidateAndCapture(document).Errors;
+
+    /// <summary>直接校验模板条目元信息，不触发整棵设计树或内容哈希校验。</summary>
+    public IReadOnlyList<TemplateDocumentError> Validate(TemplateEntryMetadata metadata)
+    {
+        var validation = new Validation();
+        validation.Metadata(metadata);
+        return validation.Errors;
+    }
+
+    internal IReadOnlyList<TemplateDocumentError> ValidateLibraryEnvelope(TemplateLibraryDocument document)
     {
         TemplateValidationObserver.RecordLibraryValidation();
         var validation = new Validation();
-        validation.Library(document);
-        if (validation.Errors.Count == 0)
+        validation.LibraryEnvelope(document);
+        return validation.Errors;
+    }
+
+    internal (IReadOnlyList<TemplateDocumentError> Errors, TemplateDefinition? NormalizedDefinition,
+        string? ContentHash) ValidateAndCapture(TemplateLibraryDocument document)
+    {
+        TemplateValidationObserver.RecordLibraryValidation();
+        var validation = new Validation();
+        if (!validation.LibraryEnvelope(document))
         {
-            try
-            {
-                var snapshot = document.CurrentRevision.Snapshot;
-                var expected = TemplateDocumentSerializer.ComputeValidatedContentHash(snapshot.Definition);
-                if (!string.Equals(snapshot.ContentHash, expected, StringComparison.OrdinalIgnoreCase))
-                {
-                    validation.Errors.Add(new("$.currentRevision.snapshot.contentHash",
-                        "Content hash does not match the complete definition."));
-                }
-            }
-            catch (JsonException exception)
-            {
-                validation.Errors.Add(new("$.currentRevision.snapshot",
-                    "The content cannot be represented by the document schema: " + exception.Message));
-            }
+            return (validation.Errors, null, null);
         }
 
-        return validation.Errors;
+        var snapshot = document.CurrentRevision.Snapshot;
+        validation.Definition(snapshot.Definition, "$.currentRevision.snapshot.definition");
+        if (validation.Errors.Count != 0)
+        {
+            return (validation.Errors, null, null);
+        }
+
+        try
+        {
+            var normalized = TemplateDocumentSerializer.NormalizeDefinition(snapshot.Definition);
+            var expected   = TemplateDocumentSerializer.ComputeNormalizedContentHash(normalized);
+            if (!string.Equals(snapshot.ContentHash, expected, StringComparison.OrdinalIgnoreCase))
+            {
+                validation.Errors.Add(new("$.currentRevision.snapshot.contentHash",
+                    "Content hash does not match the complete definition."));
+                return (validation.Errors, null, null);
+            }
+
+            return (validation.Errors, normalized, expected);
+        }
+        catch (JsonException exception)
+        {
+            validation.Errors.Add(new("$.currentRevision.snapshot",
+                "The content cannot be represented by the document schema: " + exception.Message));
+            return (validation.Errors, null, null);
+        }
     }
 
     private sealed partial class Validation
@@ -63,12 +93,12 @@ public sealed partial class TemplateDocumentValidator
 
         private sealed record NodeEntry(DesignNode Node, string InfoBarId, bool IsRoot, string Path);
 
-        public void Library(TemplateLibraryDocument? document)
+        public bool LibraryEnvelope(TemplateLibraryDocument? document)
         {
             if (document is null)
             {
                 Error("$", "A library document is required.");
-                return;
+                return false;
             }
 
             if (document.SchemaVersion != 2)
@@ -77,7 +107,6 @@ public sealed partial class TemplateDocumentValidator
             }
 
             EnumValue(document.Source, "$.source");
-            EnumValue(document.Category, "$.category");
             Id(document.TemplateId, "$.templateId");
             if (document.Source == TemplateSourceKind.User
                 && (!Guid.TryParseExact(document.TemplateId, "N", out var id) || id == Guid.Empty
@@ -88,13 +117,8 @@ public sealed partial class TemplateDocumentValidator
                 Error("$.templateId", "A user template ID must be a nonempty lowercase GUID in N format.");
             }
 
-            Id(document.Name, "$.name");
-            Text(document.Description, "$.description");
-            UniqueIds(document.Tags, "$.tags");
-            if (document.PreviewSample is not null)
-            {
-                ResourceId(document.PreviewSample, "$.previewSample");
-            }
+            MetadataFields(document.Name, document.Description, document.Tags, document.Category,
+                document.PreviewSample, document.Origin);
 
             if (document.EntryVersion < 1)
             {
@@ -111,47 +135,10 @@ public sealed partial class TemplateDocumentValidator
                 Error("$.updatedAt", "The update timestamp must not precede creation.");
             }
 
-            if (document.Origin is { } origin)
-            {
-                if (origin.TemplateId is not null)
-                {
-                    Id(origin.TemplateId, "$.origin.templateId");
-                }
-
-                if (origin.DraftId is not null)
-                {
-                    Id(origin.DraftId, "$.origin.draftId");
-                }
-
-                if (origin.TemplateName is not null)
-                {
-                    Id(origin.TemplateName, "$.origin.templateName");
-                    if (origin.TemplateId is null)
-                    {
-                        Error("$.origin.templateName", "An origin name requires a template ID.");
-                    }
-                }
-
-                if (origin.InstanceId is not null)
-                {
-                    Id(origin.InstanceId, "$.origin.instanceId");
-                }
-
-                if (origin.ContentRevision is { } revision && (revision < 1 || origin.TemplateId is null))
-                {
-                    Error("$.origin.contentRevision", "A positive origin revision requires a template ID.");
-                }
-
-                if (origin.TemplateId is null && origin.DraftId is null && origin.InstanceId is null)
-                {
-                    Error("$.origin", "An origin must identify its source.");
-                }
-            }
-
             if (document.CurrentRevision is not { } current)
             {
                 Error("$.currentRevision", "A complete published revision is required.");
-                return;
+                return false;
             }
 
             if (!string.Equals(document.TemplateId, current.TemplateId, StringComparison.Ordinal))
@@ -167,7 +154,7 @@ public sealed partial class TemplateDocumentValidator
             if (current.Snapshot is not { } snapshot)
             {
                 Error("$.currentRevision.snapshot", "A complete snapshot is required.");
-                return;
+                return false;
             }
 
             if (snapshot.ContentHash is null || snapshot.ContentHash.Length != 64
@@ -178,7 +165,74 @@ public sealed partial class TemplateDocumentValidator
                     "The content hash must be a SHA-256 hexadecimal digest.");
             }
 
-            Definition(snapshot.Definition, "$.currentRevision.snapshot.definition");
+            return true;
+        }
+
+        public void Metadata(TemplateEntryMetadata? metadata)
+        {
+            if (metadata is null)
+            {
+                Error("$", "Template entry metadata is required.");
+                return;
+            }
+
+            MetadataFields(metadata.Name, metadata.Description, metadata.Tags, metadata.Category,
+                metadata.PreviewSample, metadata.Origin);
+        }
+
+        private void MetadataFields(string? name, string? description, ImmutableArray<string> tags,
+            TemplateCategory category, string? previewSample, TemplateOrigin? origin)
+        {
+            EnumValue(category, "$.category");
+            Id(name, "$.name");
+            Text(description, "$.description");
+            UniqueIds(tags, "$.tags");
+            if (previewSample is not null)
+            {
+                ResourceId(previewSample, "$.previewSample");
+            }
+
+            if (origin is not null)
+            {
+                Origin(origin);
+            }
+        }
+
+        private void Origin(TemplateOrigin origin)
+        {
+            if (origin.TemplateId is not null)
+            {
+                Id(origin.TemplateId, "$.origin.templateId");
+            }
+
+            if (origin.DraftId is not null)
+            {
+                Id(origin.DraftId, "$.origin.draftId");
+            }
+
+            if (origin.TemplateName is not null)
+            {
+                Id(origin.TemplateName, "$.origin.templateName");
+                if (origin.TemplateId is null)
+                {
+                    Error("$.origin.templateName", "An origin name requires a template ID.");
+                }
+            }
+
+            if (origin.InstanceId is not null)
+            {
+                Id(origin.InstanceId, "$.origin.instanceId");
+            }
+
+            if (origin.ContentRevision is { } revision && (revision < 1 || origin.TemplateId is null))
+            {
+                Error("$.origin.contentRevision", "A positive origin revision requires a template ID.");
+            }
+
+            if (origin.TemplateId is null && origin.DraftId is null && origin.InstanceId is null)
+            {
+                Error("$.origin", "An origin must identify its source.");
+            }
         }
 
         private void Error(string path, string message) => Errors.Add(new(path, message));
@@ -325,6 +379,11 @@ public sealed partial class TemplateDocumentValidator
             if (string.IsNullOrWhiteSpace(value))
             {
                 Error(path, "An explicit locale or invariant is required.");
+                return;
+            }
+
+            if (!Unicode(value, path))
+            {
                 return;
             }
 

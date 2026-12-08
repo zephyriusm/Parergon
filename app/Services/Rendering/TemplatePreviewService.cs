@@ -165,8 +165,7 @@ public sealed class TemplatePreviewService(
                 operation?.Complete("committed");
                 return new TemplatePreviewResult(bitmap, plan, source)
                 {
-                    RenderedViewport = renderedViewport,
-                    RenderedTarget   = target
+                    RenderedViewport = renderedViewport, RenderedTarget = target
                 };
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -194,7 +193,7 @@ public sealed class TemplatePreviewService(
             throw new ArgumentOutOfRangeException(nameof(previewLongEdgeHint));
         }
 
-        var captured     = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
+        var captured     = _serializer.ValidateSnapshot(snapshot);
         var capturedPath = Path.GetFullPath(photoPath);
         return Task.Run(() =>
         {
@@ -219,12 +218,13 @@ public sealed class TemplatePreviewService(
                     throw new ContainerLayoutException("source.metadata", source.Metadata.ReadError);
                 }
 
-                var oriented = PreviewImageGeometry.GetOrientedPixelSize(source);
-                var output   = new ContainerOutputContext(oriented, oriented, outputPpi);
+                var                 oriented = PreviewImageGeometry.GetOrientedPixelSize(source);
+                var                 output   = new ContainerOutputContext(oriented, oriented, outputPpi);
                 ContainerNativePlan plan;
                 using (PreviewTimingOperation.MeasureCurrent("evaluate_plan"))
                 {
-                    plan = BuildPlanCore(captured, source, output, previewLongEdgeHint, cancellationToken);
+                    plan = BuildPlanCore(captured, source, output, previewLongEdgeHint, cancellationToken,
+                        snapshotValidated: true);
                 }
 
                 var target = targetSelector(plan);
@@ -253,8 +253,7 @@ public sealed class TemplatePreviewService(
                 operation?.Complete("committed");
                 return new TemplatePreviewResult(bitmap, plan, source)
                 {
-                    RenderedViewport = renderedViewport,
-                    RenderedTarget   = target
+                    RenderedViewport = renderedViewport, RenderedTarget = target
                 };
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -275,7 +274,8 @@ public sealed class TemplatePreviewService(
         BuildPlanCore(snapshot, source, output, previewLongEdgeHint: null, cancellationToken);
 
     internal ContainerNativePlan BuildPlanCore(TemplateSnapshot snapshot, LoadedImage source,
-        ContainerOutputContext output, int? previewLongEdgeHint, CancellationToken cancellationToken)
+        ContainerOutputContext output, int? previewLongEdgeHint, CancellationToken cancellationToken,
+        bool snapshotValidated = false)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(output);
@@ -291,8 +291,10 @@ public sealed class TemplatePreviewService(
                 "The output context does not match the selected photo.");
         }
 
-        var evaluated = _evaluator.Evaluate(snapshot, source.Metadata, output);
-        var plan      = _plans.Build(evaluated.Document, output);
+        var evaluated = snapshotValidated
+            ? _evaluator.EvaluateValidated(snapshot, source.Metadata, output)
+            : _evaluator.Evaluate(snapshot, source.Metadata, output);
+        var plan = _plans.Build(evaluated.Document, output);
         ValidateBudget(plan);
         if (evaluated.HasAutomaticForegrounds)
         {

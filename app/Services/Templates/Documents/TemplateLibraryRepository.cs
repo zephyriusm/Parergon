@@ -88,7 +88,7 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         cancellationToken.ThrowIfCancellationRequested();
         var       templateId = Guid.NewGuid().ToString("N");
         var       candidate  = CaptureCandidate(templateId, metadata, snapshot, _timeProvider.GetUtcNow());
-        var       json       = _serializer.Serialize(candidate);
+        var       json       = TemplateDocumentSerializer.SerializeValidatedDocument(candidate);
         using var lease      = await AcquireLeaseAsync(createDirectory: true, cancellationToken).ConfigureAwait(false);
         await WriteAtomicAsync(GetDocumentPath(templateId), json, replace: false, cancellationToken)
             .ConfigureAwait(false);
@@ -132,7 +132,8 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
                 Snapshot = sameContent ? existing.CurrentRevision.Snapshot : captured.CurrentRevision.Snapshot,
             },
         };
-        var json = _serializer.Serialize(updated);
+        _serializer.ValidateLibraryEnvelope(updated);
+        var json = TemplateDocumentSerializer.SerializeValidatedDocument(updated);
         await WriteAtomicAsync(path, json, replace: true, cancellationToken).ConfigureAwait(false);
         return updated;
     }
@@ -160,7 +161,8 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
             EntryVersion = checked(existing.EntryVersion + 1),
             UpdatedAt = NextTimestamp(existing.UpdatedAt),
         };
-        var json = _serializer.Serialize(updated);
+        _serializer.ValidateLibraryEnvelope(updated);
+        var json = TemplateDocumentSerializer.SerializeValidatedDocument(updated);
         await WriteAtomicAsync(path, json, replace: true, cancellationToken).ConfigureAwait(false);
         return updated;
     }
@@ -202,7 +204,7 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
             CreatedAt    = timestamp,
             UpdatedAt    = timestamp,
         };
-        return _serializer.Deserialize(_serializer.Serialize(document));
+        return _serializer.ValidateDocument(document);
     }
 
     private async Task<TemplateLibraryDocument> LoadExpectedAsync(string path, string templateId,

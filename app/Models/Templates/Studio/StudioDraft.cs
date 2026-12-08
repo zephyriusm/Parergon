@@ -31,14 +31,14 @@ public sealed partial class StudioDraft
 
     private StudioDraft(TemplateSnapshot snapshot, TemplateEntryMetadata metadata, TemplateOrigin? source,
         TemplateLibraryDocument? published, TemplateDocumentSerializer serializer, bool copy = false,
-        bool derivedFromBuiltIn = false)
+        bool derivedFromBuiltIn = false, bool snapshotValidated = false)
     {
         _serializer = serializer;
-        var captured = serializer.DeserializeSnapshot(serializer.SerializeSnapshot(snapshot));
-        DraftId           = Guid.NewGuid().ToString("N");
-        Source            = source ?? new TemplateOrigin { DraftId = DraftId };
-        _definition       = captured.Definition;
-        _metadata         = Capture(metadata) with { Category = TemplateCategoryClassifier.Classify(_definition) };
+        var captured = snapshotValidated ? snapshot : serializer.ValidateSnapshot(snapshot);
+        DraftId = Guid.NewGuid().ToString("N");
+        Source = source ?? new TemplateOrigin { DraftId = DraftId };
+        _definition = captured.Definition;
+        _metadata = CloneMetadata(metadata) with { Category = TemplateCategoryClassifier.Classify(_definition) };
         _contentSignature = captured.ContentHash.ToLowerInvariant();
         if (published is not null)
         {
@@ -73,7 +73,7 @@ public sealed partial class StudioDraft
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(copyName);
         serializer ??= new TemplateDocumentSerializer();
-        var captured = serializer.Deserialize(serializer.Serialize(document));
+        var captured = serializer.ValidateDocument(document);
         var origin = new TemplateOrigin
         {
             TemplateId      = captured.TemplateId,
@@ -82,7 +82,7 @@ public sealed partial class StudioDraft
         };
         var metadata = TemplateEntryMetadata.FromDocument(captured) with { Name = copyName.Trim(), Origin = origin };
         return new(captured.CurrentRevision.Snapshot, metadata, origin, null, serializer, copy: true,
-            derivedFromBuiltIn: captured.Source == TemplateSourceKind.BuiltIn);
+            derivedFromBuiltIn: captured.Source == TemplateSourceKind.BuiltIn, snapshotValidated: true);
     }
 
     /// <summary>An unsaved copy of a library template; its first save creates a new user entry.</summary>
@@ -101,14 +101,14 @@ public sealed partial class StudioDraft
         TemplateDocumentSerializer? serializer = null)
     {
         serializer ??= new TemplateDocumentSerializer();
-        var captured = serializer.Deserialize(serializer.Serialize(document));
+        var captured = serializer.ValidateDocument(document);
         return new(captured.CurrentRevision.Snapshot, TemplateEntryMetadata.FromDocument(captured),
             new TemplateOrigin
             {
                 TemplateId      = captured.TemplateId,
                 TemplateName    = captured.Name,
                 ContentRevision = captured.CurrentRevision.ContentRevision,
-            }, captured, serializer);
+            }, captured, serializer, snapshotValidated: true);
     }
 
     public static StudioDraft Create(TemplateSnapshot snapshot, TemplateEntryMetadata metadata,
@@ -255,7 +255,8 @@ public sealed partial class StudioDraft
 
     public void UpdateContent(TemplateDefinition definition)
     {
-        var capturedDefinition = Capture(definition);
+        ArgumentNullException.ThrowIfNull(definition);
+        var capturedDefinition = definition with { };
         var signature          = ContentSignature(capturedDefinition);
         lock (_sync)
         {
@@ -278,7 +279,7 @@ public sealed partial class StudioDraft
 
     public void UpdateMetadata(TemplateEntryMetadata metadata)
     {
-        var captured = Capture(metadata);
+        var captured = CloneMetadata(metadata);
         lock (_sync)
         {
             EnsureOpen();
@@ -389,7 +390,7 @@ public sealed partial class StudioDraft
                         : null,
                 }
                 : Source;
-            return new(DraftId, _bindingGeneration, _saveTarget, snapshot, Capture(_metadata), origin,
+            return new(DraftId, _bindingGeneration, _saveTarget, snapshot, CloneMetadata(_metadata), origin,
                 _openedBuiltIn && _saveTarget is null, _metadataRevisions);
         }
     }
@@ -457,11 +458,10 @@ public sealed partial class StudioDraft
         }
     }
 
-    private static T Capture<T>(T value) where T : class
+    private static TemplateEntryMetadata CloneMetadata(TemplateEntryMetadata metadata)
     {
-        ArgumentNullException.ThrowIfNull(value);
-        return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value, TemplateDocumentSerializer.Options),
-            TemplateDocumentSerializer.Options) ?? throw new JsonException("The draft candidate cannot be null.");
+        ArgumentNullException.ThrowIfNull(metadata);
+        return metadata with { Origin = metadata.Origin is { } origin ? origin with { } : null };
     }
 
     private static TemplateEntryMetadata MergeMetadata(TemplateEntryMetadata current, TemplateEntryMetadata written,
@@ -473,7 +473,9 @@ public sealed partial class StudioDraft
         Tags = currentRevisions.Tags == capturedRevisions.Tags ? written.Tags : current.Tags,
         Category = currentRevisions.Category == capturedRevisions.Category ? written.Category : current.Category,
         PreviewSample =
-        currentRevisions.PreviewSample == capturedRevisions.PreviewSample ? written.PreviewSample : current.PreviewSample,
+        currentRevisions.PreviewSample == capturedRevisions.PreviewSample
+            ? written.PreviewSample
+            : current.PreviewSample,
         Origin = currentRevisions.Origin == capturedRevisions.Origin ? written.Origin : current.Origin,
     };
 }

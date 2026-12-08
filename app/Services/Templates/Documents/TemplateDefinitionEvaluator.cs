@@ -35,25 +35,38 @@ public sealed partial class TemplateDefinitionEvaluator
         ArgumentNullException.ThrowIfNull(metadata);
         ArgumentNullException.ThrowIfNull(output);
         // Capture and jointly validate the complete document, including inactive declarations and its digest.
-        var captured = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
+        var captured = _serializer.ValidateSnapshot(snapshot);
         return new Evaluation(this, captured.Definition, metadata, output).Build();
+    }
+
+    /// <summary>供同一次调用周期内已完成快照校验的内部管线复用，跳过重复校验。</summary>
+    internal TemplateEvaluationResult EvaluateValidated(TemplateSnapshot snapshot, ImageMetadata metadata,
+        ContainerOutputContext output)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(metadata);
+        ArgumentNullException.ThrowIfNull(output);
+        return new Evaluation(this, snapshot.Definition, metadata, output).Build();
     }
 
     private sealed partial class Evaluation
     {
-        private readonly TemplateDefinitionEvaluator _owner;
-        private readonly TemplateDefinition _definition;
-        private readonly ImageMetadata _metadata;
-        private readonly ContainerOutputContext _output;
-        private readonly CultureInfo _culture;
-        private readonly IReadOnlyDictionary<string, SharedTextStyle> _styles;
-        private readonly Dictionary<string, ContainerLeafPaint> _leaves = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, ContainerDecoration> _decorations = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, TemplateModels.ArgbColor> _separatorColors = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, LayoutSeparatorKind> _separatorKinds = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, ContainerTextPaint> _glyphSeparators = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, TemplateAutomaticForeground> _automatic = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, TemplateAutomaticForeground> _automaticDecorations = new(StringComparer.Ordinal);
+        private readonly TemplateDefinitionEvaluator                     _owner;
+        private readonly TemplateDefinition                              _definition;
+        private readonly ImageMetadata                                   _metadata;
+        private readonly ContainerOutputContext                          _output;
+        private readonly CultureInfo                                     _culture;
+        private readonly IReadOnlyDictionary<string, SharedTextStyle>    _styles;
+        private readonly Dictionary<string, ContainerLeafPaint>          _leaves          = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, ContainerDecoration>         _decorations     = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, TemplateModels.ArgbColor>    _separatorColors = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, LayoutSeparatorKind>         _separatorKinds  = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, ContainerTextPaint>          _glyphSeparators = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, TemplateAutomaticForeground> _automatic       = new(StringComparer.Ordinal);
+
+        private readonly Dictionary<string, TemplateAutomaticForeground> _automaticDecorations =
+            new(StringComparer.Ordinal);
+
         private readonly Dictionary<string, TemplateOccurrence> _occurrences = new(StringComparer.Ordinal);
 
         public Evaluation(TemplateDefinitionEvaluator owner, TemplateDefinition definition,
@@ -116,13 +129,13 @@ public sealed partial class TemplateDefinitionEvaluator
                             : TemplateModels.CanvasSide.Right,
                     },
                 },
-                Leaves = ReadOnly(_leaves),
-                Decorations = ReadOnly(_decorations),
-                SeparatorColors = ReadOnly(_separatorColors),
-                SeparatorKinds = ReadOnly(_separatorKinds),
-                GlyphSeparators = ReadOnly(_glyphSeparators),
-                CanvasColor = background.SolidColor ?? new TemplateModels.ArgbColor(0, 0, 0, 0),
-                Background = background,
+                Leaves              = ReadOnly(_leaves),
+                Decorations         = ReadOnly(_decorations),
+                SeparatorColors     = ReadOnly(_separatorColors),
+                SeparatorKinds      = ReadOnly(_separatorKinds),
+                GlyphSeparators     = ReadOnly(_glyphSeparators),
+                CanvasColor         = background.SolidColor ?? new TemplateModels.ArgbColor(0, 0, 0, 0),
+                Background          = background,
                 PhotoCornerRadiusDu = _definition.Canvas.PhotoCornerRadius,
             };
             return new(document, ReadOnly(_automatic), ReadOnly(_occurrences))

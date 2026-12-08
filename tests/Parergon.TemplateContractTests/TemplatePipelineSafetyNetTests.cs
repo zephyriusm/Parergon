@@ -1,7 +1,12 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
+using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Fonts;
+using Parergon.App.Services.Logos;
+using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 using Xunit;
@@ -132,14 +137,15 @@ public sealed class TemplatePipelineSafetyNetTests : IDisposable
             using var scope = TemplateValidationObserver.BeginScope();
             barrier.SignalAndWait(TestContext.Current.CancellationToken);
             validator.Validate(definition);
-            _ = _serializer.CreateSnapshot(definition);
+            var snapshot = _serializer.CreateSnapshot(definition);
+            _ = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
             barrier.SignalAndWait(TestContext.Current.CancellationToken);
             return (scope.DefinitionValidations, scope.LibraryValidations, scope.ContentHashes, scope.JsonGuardParses);
         }, TestContext.Current.CancellationToken);
 
         var (a, b) = (await taskA, await taskB);
         Assert.Equal((2, 0, 0, 0), a);
-        Assert.Equal((3, 0, 1, 2), b);
+        Assert.Equal((4, 0, 3, 1), b);
     }
 
     [Fact]
@@ -155,19 +161,33 @@ public sealed class TemplatePipelineSafetyNetTests : IDisposable
             _ = _serializer.Serialize(builtin);
             sw.Stop();
             Report("Serialize(document)", scope, sw);
-            Assert.True(scope.TotalValidations >= 1);
-            Assert.True(scope.ContentHashes >= 1);
+            Assert.Equal(1, scope.TotalValidations);
+            Assert.Equal(1, scope.ContentHashes);
+            Assert.Equal(0, scope.JsonGuardParses);
         }
 
-        // 2. DeserializeSnapshot(SerializeSnapshot(snapshot))
+        // 2. ValidateSnapshot & DeserializeSnapshot(SerializeSnapshot(snapshot))
         var snapshot = builtin.CurrentRevision.Snapshot;
+        using (var scope = TemplateValidationObserver.BeginScope())
+        {
+            var sw = Stopwatch.StartNew();
+            _ = _serializer.ValidateSnapshot(snapshot);
+            sw.Stop();
+            Report("ValidateSnapshot", scope, sw);
+            Assert.Equal(1, scope.TotalValidations);
+            Assert.Equal(1, scope.ContentHashes);
+            Assert.Equal(0, scope.JsonGuardParses);
+        }
+
         using (var scope = TemplateValidationObserver.BeginScope())
         {
             var sw = Stopwatch.StartNew();
             _ = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(snapshot));
             sw.Stop();
             Report("SnapshotRoundTrip", scope, sw);
-            Assert.True(scope.TotalValidations >= 1);
+            Assert.Equal(2, scope.TotalValidations);
+            Assert.Equal(2, scope.ContentHashes);
+            Assert.Equal(1, scope.JsonGuardParses);
         }
 
         // 3. BundledTemplateLibraryRepository.LoadAsync(id)
@@ -193,7 +213,9 @@ public sealed class TemplatePipelineSafetyNetTests : IDisposable
             Assert.True(draft.CommitEdit(capture, editedDefinition, draft.Metadata));
             sw.Stop();
             Report("StudioDraft.CommitEdit", scope, sw);
-            Assert.True(scope.TotalValidations >= 1);
+            Assert.Equal(1, scope.TotalValidations);
+            Assert.Equal(1, scope.ContentHashes);
+            Assert.Equal(0, scope.JsonGuardParses);
         }
 
         // 5. TemplateLibraryRepository.CreateAsync
@@ -211,8 +233,41 @@ public sealed class TemplatePipelineSafetyNetTests : IDisposable
                 cancellationToken: TestContext.Current.CancellationToken);
             sw.Stop();
             Report("Repository.CreateAsync", scope, sw);
-            Assert.True(scope.TotalValidations >= 1);
+            Assert.Equal(1, scope.TotalValidations);
+            Assert.Equal(1, scope.ContentHashes);
+            Assert.Equal(0, scope.JsonGuardParses);
         }
+
+        // 6. StudioOverflowCheckService.Check (24 次场景共用 1 次校验)
+        var fonts       = new FontRegistry();
+        var logos       = new LogoRegistry();
+        var measurement = new FakeTextMeasurement();
+        var overflowCheck = new StudioOverflowCheckService(
+            new TemplateDefinitionEvaluator(_serializer, fonts, logos, measurement),
+            new ContainerNativePlanBuilder(new ContainerPlacementResolver(new ContainerLayoutEngine()), fonts, logos,
+                measurement),
+            _serializer);
+        using (var scope = TemplateValidationObserver.BeginScope())
+        {
+            var sw = Stopwatch.StartNew();
+            var results = overflowCheck.Check(builtin.CurrentRevision.Snapshot.Definition,
+                TestContext.Current.CancellationToken);
+            sw.Stop();
+            Report("StudioOverflowCheck.Check", scope, sw);
+            Assert.Equal(StudioOverflowCheckService.Ratios.Count * StudioOverflowCheckService.LensModels.Count,
+                results.Count);
+            Assert.Equal(1, scope.TotalValidations);
+            Assert.Equal(1, scope.ContentHashes);
+            Assert.Equal(0, scope.JsonGuardParses);
+        }
+    }
+
+    private sealed class FakeTextMeasurement : ITextMeasurementService
+    {
+        public TextMeasurement Measure(string fontPath, string text, double fontSizePx, int fontFaceIndex = 0,
+            bool syntheticItalic = false, bool syntheticBold = false, NativeFontFallbacks? fontFallbacks = null) =>
+            new(fontSizePx * text.Length / 2, fontSizePx * 0.8, -fontSizePx * 0.2, fontSizePx, (uint)text.Length,
+                new TextInkBounds(true, 0, -fontSizePx * 0.8, fontSizePx * text.Length / 2, fontSizePx * 0.2));
     }
 
     private void Report(string name, TemplateValidationObserver.Session scope, Stopwatch sw) =>

@@ -174,7 +174,7 @@ public sealed class GalleryTemplateRenderService(
         return input with
         {
             SourcePath = Path.GetFullPath(input.SourcePath),
-            Snapshot = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(input.Snapshot)),
+            Snapshot = _serializer.ValidateSnapshot(input.Snapshot),
             MetadataOverride = input.MetadataOverride is { } metadata ? metadata with { } : null,
         };
     }
@@ -215,12 +215,13 @@ public sealed class GalleryTemplateRenderService(
             throw new ContainerLayoutException("source.metadata", source.Metadata.ReadError);
         }
 
-        var size = PreviewImageGeometry.GetOrientedPixelSize(source);
+        var                 size = PreviewImageGeometry.GetOrientedPixelSize(source);
         ContainerNativePlan plan;
         using (PreviewTimingOperation.MeasureCurrent("evaluate_plan"))
         {
             plan = _previews.BuildPlanCore(input.Snapshot, source,
-                new ContainerOutputContext(size, size, input.OutputPpi), previewLongEdgeHint, cancellationToken);
+                new ContainerOutputContext(size, size, input.OutputPpi), previewLongEdgeHint, cancellationToken,
+                snapshotValidated: true);
         }
 
         cancellationToken.ThrowIfCancellationRequested();

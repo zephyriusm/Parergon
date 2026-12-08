@@ -29,7 +29,7 @@ public sealed class TemplateFileRenderService(
         var definition = ReadDocument(path, text => _serializer.DeserializeDefinition(text, path));
         try
         {
-            return _serializer.CreateSnapshot(definition);
+            return TemplateDocumentSerializer.CreateSnapshotFromNormalized(definition);
         }
         catch (JsonException exception)
         {

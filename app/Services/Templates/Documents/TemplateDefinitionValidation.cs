@@ -218,11 +218,17 @@ public sealed partial class TemplateDocumentValidator
                     Error(item.Path + ".nodeId", "Node IDs must be unique across all InfoBars.");
                 }
 
-                if (node.DisplayName is { } displayName
-                    && (string.IsNullOrWhiteSpace(displayName) || displayName.Any(char.IsControl)))
+                if (node.DisplayName is { } displayName)
                 {
-                    Error(item.Path + ".displayName",
-                        "A display name must contain visible text without control characters.");
+                    if (string.IsNullOrWhiteSpace(displayName) || displayName.Any(char.IsControl))
+                    {
+                        Error(item.Path + ".displayName",
+                            "A display name must contain visible text without control characters.");
+                    }
+                    else
+                    {
+                        Unicode(displayName, item.Path + ".displayName");
+                    }
                 }
 
                 if (item.IsRoot && node.Size is not null)

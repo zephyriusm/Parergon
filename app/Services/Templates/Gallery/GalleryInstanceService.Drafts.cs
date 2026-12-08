@@ -1,6 +1,7 @@
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.Services.Templates.Gallery;
 
@@ -37,38 +38,21 @@ public sealed partial class GalleryInstanceService
         ArgumentNullException.ThrowIfNull(draft);
         // The same atomic capture boundary rejects pending input and validates a complete snapshot.
         // Capturing for Gallery performs no library write and does not accept a save baseline.
-        var          capture      = draft.CaptureSave();
-        var          metadata     = capture.Metadata with { Origin = new TemplateOrigin { DraftId = capture.DraftId } };
-        const string validationId = "567ef1520c5c4ec4bc728a2a90a3a020";
-        var          now          = DateTimeOffset.UnixEpoch.AddDays(1);
-        // The envelope is only a metadata validation boundary. Its identity is never stored in the application.
-        var validated = _serializer.Deserialize(_serializer.Serialize(new TemplateLibraryDocument
+        var capture = draft.CaptureSave();
+        var metadata = capture.Metadata with
         {
-            SchemaVersion = 2,
-            TemplateId    = validationId,
-            Name          = metadata.Name,
-            Description   = metadata.Description,
-            Tags          = metadata.Tags,
-            Category      = metadata.Category,
-            PreviewSample = metadata.PreviewSample,
-            Origin        = metadata.Origin,
-            Source        = TemplateSourceKind.User,
-            EntryVersion  = 1,
-            CreatedAt     = now,
-            UpdatedAt     = now,
-            CurrentRevision = new TemplateRevision
-            {
-                TemplateId = validationId, ContentRevision = 1, Snapshot = capture.Snapshot
-            },
-        }));
-        return new(capture.DraftId, validated.CurrentRevision.Snapshot, TemplateEntryMetadata.FromDocument(validated));
+            Category = TemplateCategoryClassifier.Classify(capture.Snapshot.Definition),
+            Origin = new TemplateOrigin { DraftId = capture.DraftId },
+        };
+        _serializer.ValidateMetadata(metadata);
+        return new(capture.DraftId, capture.Snapshot, metadata);
     }
 
     public GalleryWatermarkInstance ApplyDraft(GalleryDraftApplication application, string photoId)
     {
         ArgumentNullException.ThrowIfNull(application);
         ValidatePhotoId(photoId);
-        var snapshot = _serializer.DeserializeSnapshot(_serializer.SerializeSnapshot(application.Snapshot));
+        var snapshot = _serializer.ValidateSnapshot(application.Snapshot);
         return new(photoId, snapshot, new TemplateOrigin { DraftId = application.DraftId },
             application.Metadata with { });
     }

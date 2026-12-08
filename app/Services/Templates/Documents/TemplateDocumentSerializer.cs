@@ -32,7 +32,8 @@ public sealed class TemplateDocumentSerializer
         var header     = Read<LibraryFileHeader>(headerNode.ToJsonString());
         var definition = Read<TemplateDefinition>(definitionNode.ToJsonString());
         RequireValid(_validator.Validate(definition));
-        var snapshot = CreateSnapshot(definition);
+        var normalized = NormalizeDefinition(definition);
+        var snapshot   = CreateSnapshotFromNormalized(normalized);
         var document = new TemplateLibraryDocument
         {
             SchemaVersion = LibrarySchemaVersion,
@@ -40,7 +41,7 @@ public sealed class TemplateDocumentSerializer
             Name          = header.Name,
             Description   = header.Description,
             Tags          = header.Tags,
-            Category      = TemplateCategoryClassifier.Classify(snapshot.Definition),
+            Category      = TemplateCategoryClassifier.Classify(normalized),
             Source        = header.Source,
             PreviewSample = header.PreviewSample,
             CurrentRevision =
@@ -53,21 +54,26 @@ public sealed class TemplateDocumentSerializer
             UpdatedAt    = header.UpdatedAt,
             Origin       = header.Origin,
         };
-        RequireValid(_validator.Validate(document));
+        RequireValid(_validator.ValidateLibraryEnvelope(document));
         return document;
     }
 
     public string Serialize(TemplateLibraryDocument document)
     {
+        var validated = ValidateDocument(document);
+        return SerializeValidatedDocument(validated);
+    }
+
+    internal static string SerializeValidatedDocument(TemplateLibraryDocument document)
+    {
         ArgumentNullException.ThrowIfNull(document);
-        RequireValid(_validator.Validate(document));
-        var content = CaptureContent(document.CurrentRevision.Snapshot.Definition);
+        var definition = document.CurrentRevision.Snapshot.Definition;
         var header = new LibraryFileHeader
         {
             Id              = document.TemplateId,
             Name            = document.Name,
             Description     = document.Description,
-            Category        = TemplateCategoryClassifier.Classify(content.Definition),
+            Category        = TemplateCategoryClassifier.Classify(definition),
             Tags            = document.Tags,
             PreviewSample   = document.PreviewSample,
             Source          = document.Source,
@@ -77,12 +83,11 @@ public sealed class TemplateDocumentSerializer
             UpdatedAt       = document.UpdatedAt,
             Origin          = document.Origin,
         };
-        string json;
         try
         {
-            json = Compact.TemplateFileCodec.WriteLibrary(
+            return Compact.TemplateFileCodec.WriteLibrary(
                 JsonSerializer.SerializeToNode(header, Options)!,
-                JsonSerializer.SerializeToNode(content.Definition, Options)!);
+                JsonSerializer.SerializeToNode(definition, Options)!);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
                                               or NotSupportedException)
@@ -90,19 +95,11 @@ public sealed class TemplateDocumentSerializer
             throw new JsonException("$: The in-memory library document cannot be represented by the file schema.",
                 exception);
         }
-
-        _ = Deserialize(json);
-        return json;
     }
 
     public TemplateSnapshot DeserializeSnapshot(string json) => ValidateSnapshot(Read<TemplateSnapshot>(json));
 
-    public string SerializeSnapshot(TemplateSnapshot snapshot)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        RequireValid(_validator.Validate(snapshot.Definition));
-        return Write(DeserializeSnapshot(Write(snapshot)));
-    }
+    public string SerializeSnapshot(TemplateSnapshot snapshot) => Write(ValidateSnapshot(snapshot));
 
     /// <summary>Reads the text of a template file. <paramref name="file"/> names it in error messages.</summary>
     public TemplateDefinition DeserializeDefinition(string json, string? file = null) =>
@@ -129,7 +126,7 @@ public sealed class TemplateDocumentSerializer
     public string SerializeTemplateFile(TemplateFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        var content = CaptureContent(file.Definition);
+        var content = ValidateAndNormalizeContent(file.Definition);
         return Compact.TemplateFileCodec.Write(file.Schema,
             file.Header is null ? null : JsonSerializer.SerializeToNode(file.Header, Options),
             JsonSerializer.SerializeToNode(content.Definition, Options)!);
@@ -148,14 +145,15 @@ public sealed class TemplateDocumentSerializer
 
     public TemplateSnapshot CreateSnapshot(TemplateDefinition definition)
     {
-        var content = CaptureContent(definition);
+        var content = ValidateAndNormalizeContent(definition);
         return new TemplateSnapshot { ContentHash = Hash(content), Definition = content.Definition };
     }
 
-    public string ComputeContentHash(TemplateDefinition definition) => Hash(CaptureContent(definition));
+    public string ComputeContentHash(TemplateDefinition definition) => Hash(ValidateAndNormalizeContent(definition));
 
-    private TemplateSnapshot ValidateSnapshot(TemplateSnapshot snapshot)
+    internal TemplateSnapshot ValidateSnapshot(TemplateSnapshot snapshot)
     {
+        ArgumentNullException.ThrowIfNull(snapshot);
         RequireValid(_validator.Validate(snapshot.Definition));
         var content  = new ContentPayload { Definition = NormalizeDefinition(snapshot.Definition) };
         var expected = Hash(content);
@@ -168,17 +166,44 @@ public sealed class TemplateDocumentSerializer
         return snapshot with { Definition = content.Definition };
     }
 
-    private ContentPayload CaptureContent(TemplateDefinition definition)
+    internal TemplateLibraryDocument ValidateDocument(TemplateLibraryDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var (errors, normalized, expected) = _validator.ValidateAndCapture(document);
+        RequireValid(errors);
+        return document with
+        {
+            Category = TemplateCategoryClassifier.Classify(normalized!),
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = document.CurrentRevision.Snapshot with
+                {
+                    ContentHash = expected!, Definition = normalized!,
+                },
+            },
+        };
+    }
+
+    internal void ValidateLibraryEnvelope(TemplateLibraryDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        RequireValid(_validator.ValidateLibraryEnvelope(document));
+    }
+
+    internal void ValidateMetadata(TemplateEntryMetadata metadata)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
+        RequireValid(_validator.Validate(metadata));
+    }
+
+    private ContentPayload ValidateAndNormalizeContent(TemplateDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         RequireValid(_validator.Validate(definition));
-        // The round trip also rejects invalid in-memory enum values, nulls and Unicode.
-        var captured = Read<ContentPayload>(Write(new ContentPayload { Definition = definition }));
-        RequireValid(_validator.Validate(captured.Definition));
-        return captured with { Definition = NormalizeDefinition(captured.Definition) };
+        return new ContentPayload { Definition = NormalizeDefinition(definition) };
     }
 
-    private static TemplateDefinition NormalizeDefinition(TemplateDefinition definition) =>
+    internal static TemplateDefinition NormalizeDefinition(TemplateDefinition definition) =>
         definition.MapBars(infoBar => infoBar with { Root = NormalizeNode(infoBar.Root, isRoot: true) });
 
     private static DesignNode NormalizeNode(DesignNode node, bool isRoot)
@@ -197,7 +222,13 @@ public sealed class TemplateDocumentSerializer
     // Only callers that have completed structural validation may use this path.
     // It does not re-enter the validator, so library integrity checks are acyclic.
     internal static string ComputeValidatedContentHash(TemplateDefinition definition) =>
-        Hash(new ContentPayload { Definition = NormalizeDefinition(definition) });
+        ComputeNormalizedContentHash(NormalizeDefinition(definition));
+
+    internal static string ComputeNormalizedContentHash(TemplateDefinition normalizedDefinition) =>
+        Hash(new ContentPayload { Definition = normalizedDefinition });
+
+    internal static TemplateSnapshot CreateSnapshotFromNormalized(TemplateDefinition normalizedDefinition) =>
+        new() { ContentHash = ComputeNormalizedContentHash(normalizedDefinition), Definition = normalizedDefinition };
 
     /// <summary>生成已校验定义的规范 JSON 字节流，用于测试与金标准比对。</summary>
     internal static byte[] EncodeValidatedCanonicalJson(TemplateDefinition definition)
@@ -228,9 +259,7 @@ public sealed class TemplateDocumentSerializer
     {
         try
         {
-            var       json      = JsonSerializer.Serialize(value, Options);
-            using var validated = TemplateJsonGuard.Parse(json);
-            return json;
+            return JsonSerializer.Serialize(value, Options);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException
                                               or NotSupportedException)

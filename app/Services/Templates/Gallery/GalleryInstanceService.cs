@@ -16,7 +16,7 @@ public sealed partial class GalleryInstanceService(TemplateDocumentSerializer se
     public GalleryWatermarkInstance Apply(TemplateLibraryDocument document, string photoId)
     {
         ValidatePhotoId(photoId);
-        var captured = _serializer.Deserialize(_serializer.Serialize(document));
+        var captured = _serializer.ValidateDocument(document);
         return new(photoId, captured.CurrentRevision.Snapshot,
             new TemplateOrigin
             {

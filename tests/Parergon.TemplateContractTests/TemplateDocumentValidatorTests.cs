@@ -335,6 +335,42 @@ public sealed class TemplateDocumentValidatorTests
         Assert.Empty(_validator.Validate(validSolid));
     }
 
+    [Fact]
+    public void Node_displayName_rejects_unpaired_unicode_surrogates()
+    {
+        var definition = Example();
+        var root       = Root(definition);
+        var text       = (TextNode)root.Children[0].Node;
+        var invalid = WithRoot(definition,
+            root with { Children = [new ChildSlot { Node = text with { DisplayName = "\ud800" } }] });
+        AssertError(invalid, ".displayName");
+    }
+
+    [Fact]
+    public void Metadata_validation_checks_names_tags_preview_samples_and_origins()
+    {
+        var valid = new TemplateEntryMetadata
+        {
+            Name          = "Valid entry",
+            Description   = "Safe description",
+            Tags          = ["camera", "exif"],
+            Category      = TemplateCategory.Frame,
+            PreviewSample = "default",
+            Origin        = new TemplateOrigin { TemplateId = "builtin.classic-camera", ContentRevision = 1 },
+        };
+        Assert.Empty(_validator.Validate(valid));
+        Assert.Contains(_validator.Validate(valid with { Name = "" }), error => error.Path == "$.name");
+        Assert.Contains(_validator.Validate(valid with { Name = "bad\nname" }), error => error.Path == "$.name");
+        Assert.Contains(_validator.Validate(valid with { Description = "\ud800" }),
+            error => error.Path == "$.description");
+        Assert.Contains(_validator.Validate(valid with { Tags = ["dup", "dup"] }),
+            error => error.Path == "$.tags[1]");
+        Assert.Contains(_validator.Validate(valid with { PreviewSample = "../escape" }),
+            error => error.Path == "$.previewSample");
+        Assert.Contains(_validator.Validate(valid with { Origin = new TemplateOrigin() }),
+            error => error.Path == "$.origin");
+    }
+
     private void AssertError(TemplateDefinition definition, params string[] paths)
     {
         var errors = _validator.Validate(definition);

@@ -115,11 +115,11 @@ public sealed partial class StudioDraft
     {
         ArgumentNullException.ThrowIfNull(capture);
         var snapshot = _serializer.CreateSnapshot(definition);
-        var capturedMetadata = Capture(metadata) with
+        var capturedMetadata = CloneMetadata(metadata) with
         {
             Category = TemplateCategoryClassifier.Classify(snapshot.Definition)
         };
-        ValidateEditMetadata(snapshot, capturedMetadata);
+        _serializer.ValidateMetadata(capturedMetadata);
         if (selectedNodeId is not null && !ContainsNode(snapshot.Definition, selectedNodeId))
         {
             throw new InvalidOperationException("The command selection is not in the resulting design.");
@@ -264,7 +264,8 @@ public sealed partial class StudioDraft
             Tags =
             !_metadata.Tags.SequenceEqual(metadata.Tags, StringComparer.Ordinal) ? revision : _metadataRevisions.Tags,
             Category = _metadata.Category != metadata.Category ? revision : _metadataRevisions.Category,
-            PreviewSample = _metadata.PreviewSample != metadata.PreviewSample ? revision : _metadataRevisions.PreviewSample,
+            PreviewSample =
+            _metadata.PreviewSample != metadata.PreviewSample ? revision : _metadataRevisions.PreviewSample,
             Origin = _metadata.Origin != metadata.Origin ? revision : _metadataRevisions.Origin,
         };
     }
@@ -285,28 +286,6 @@ public sealed partial class StudioDraft
         _lastMergeKey = null;
         _undo.Clear();
         _redo.Clear();
-    }
-
-    private void ValidateEditMetadata(TemplateSnapshot snapshot, TemplateEntryMetadata metadata)
-    {
-        const string id  = "567ef1520c5c4ec4bc728a2a90a3a020";
-        var          now = DateTimeOffset.UnixEpoch.AddDays(1);
-        _serializer.Serialize(new TemplateLibraryDocument
-        {
-            SchemaVersion   = TemplateDocumentSerializer.LibrarySchemaVersion,
-            TemplateId      = id,
-            Name            = metadata.Name,
-            Description     = metadata.Description,
-            Tags            = metadata.Tags,
-            Category        = metadata.Category,
-            PreviewSample   = metadata.PreviewSample,
-            Origin          = metadata.Origin,
-            Source          = TemplateSourceKind.User,
-            EntryVersion    = 1,
-            CurrentRevision = new TemplateRevision { TemplateId = id, ContentRevision = 1, Snapshot = snapshot },
-            CreatedAt       = now,
-            UpdatedAt       = now,
-        });
     }
 
     private static bool ContainsNode(TemplateDefinition definition, string id) =>

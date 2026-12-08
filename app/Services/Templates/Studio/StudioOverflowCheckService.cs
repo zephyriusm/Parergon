@@ -75,7 +75,7 @@ public sealed class StudioOverflowCheckService(
                 cancellationToken.ThrowIfCancellationRequested();
                 var size      = new RasterImageSize(width, height);
                 var output    = new ContainerOutputContext(size, size, OutputPpi);
-                var evaluated = evaluator.Evaluate(snapshot, metadata, output);
+                var evaluated = evaluator.EvaluateValidated(snapshot, metadata, output);
                 results.Add(new(label, lens, plans.InspectFit(evaluated.Document, output)));
             }
         }
