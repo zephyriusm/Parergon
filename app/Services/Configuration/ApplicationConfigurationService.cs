@@ -30,13 +30,12 @@ public sealed class ApplicationConfigurationService
     public ApplicationConfigurationService(string? defaultsPath, string? settingsPath)
     {
         _settingsPath = settingsPath is null ? null : Path.GetFullPath(settingsPath);
-        var warnings         = new List<string>();
-        var builtIn          = new ApplicationConfiguration();
-        var defaultOverrides = ReadOverrides(defaultsPath, builtIn, warnings, out _);
-        _defaults      = Apply(builtIn, defaultOverrides);
-        _userOverrides = ReadOverrides(_settingsPath, _defaults, warnings, out _settingsNeedBackup);
-        Configuration  = Apply(_defaults, _userOverrides);
-        Warnings       = warnings.AsReadOnly();
+        var warnings = new List<string>();
+        var builtIn  = new ApplicationConfiguration();
+        var (_, defaults)               = ReadOverrides(defaultsPath, builtIn, warnings, out _);
+        _defaults                       = defaults;
+        (_userOverrides, Configuration) = ReadOverrides(_settingsPath, _defaults, warnings, out _settingsNeedBackup);
+        Warnings                        = warnings.AsReadOnly();
     }
 
     public ApplicationConfiguration Configuration
@@ -71,35 +70,14 @@ public sealed class ApplicationConfigurationService
     public void SetDeveloperMode(bool enabled) =>
         UpdateGlobal(current => current with { DeveloperMode = enabled });
 
-    private void UpdateGlobal(Func<GlobalConfiguration, GlobalConfiguration> transform)
-    {
-        lock (_sync)
-        {
-            var nextGlobal = transform(Configuration.Global);
-            if (nextGlobal == Configuration.Global)
-            {
-                return;
-            }
-
-            var nextOverrides = (JsonObject)_userOverrides.DeepClone();
-            var global        = BuildGlobalOverrides(nextGlobal, _defaults.Global);
-            if (global.Count == 0)
-            {
-                nextOverrides.Remove("global");
-            }
-            else
-            {
-                nextOverrides["global"] = global;
-            }
-
-            nextOverrides["schemaVersion"] = 1;
-            Save(nextOverrides);
-            _userOverrides = nextOverrides;
-            Configuration  = Configuration with { Global = nextGlobal };
-        }
-
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
+    private void UpdateGlobal(Func<GlobalConfiguration, GlobalConfiguration> transform) =>
+        UpdateSection(
+            "global",
+            static config => config.Global,
+            transform,
+            EqualityComparer<GlobalConfiguration>.Default.Equals,
+            BuildGlobalOverrides,
+            static (config, next) => config with { Global = next });
 
     private static JsonObject BuildGlobalOverrides(GlobalConfiguration next, GlobalConfiguration defaults)
     {
@@ -303,35 +281,14 @@ public sealed class ApplicationConfigurationService
         UpdateUpdateConfiguration(current => current with { SkippedVersion = normalized });
     }
 
-    private void UpdateUpdateConfiguration(Func<UpdateConfiguration, UpdateConfiguration> transform)
-    {
-        lock (_sync)
-        {
-            var nextUpdate = transform(Configuration.Update);
-            if (nextUpdate == Configuration.Update)
-            {
-                return;
-            }
-
-            var nextOverrides = (JsonObject)_userOverrides.DeepClone();
-            var updateNode    = BuildUpdateOverrides(nextUpdate, _defaults.Update);
-            if (updateNode.Count == 0)
-            {
-                nextOverrides.Remove("update");
-            }
-            else
-            {
-                nextOverrides["update"] = updateNode;
-            }
-
-            nextOverrides["schemaVersion"] = 1;
-            Save(nextOverrides);
-            _userOverrides = nextOverrides;
-            Configuration  = Configuration with { Update = nextUpdate };
-        }
-
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
+    private void UpdateUpdateConfiguration(Func<UpdateConfiguration, UpdateConfiguration> transform) =>
+        UpdateSection(
+            "update",
+            static config => config.Update,
+            transform,
+            EqualityComparer<UpdateConfiguration>.Default.Equals,
+            BuildUpdateOverrides,
+            static (config, next) => config with { Update = next });
 
     private static JsonObject BuildUpdateOverrides(UpdateConfiguration next, UpdateConfiguration defaults)
     {
@@ -354,36 +311,14 @@ public sealed class ApplicationConfigurationService
         return update;
     }
 
-    private void UpdateAppearance(Func<AppearanceConfiguration, AppearanceConfiguration> transform)
-    {
-        lock (_sync)
-        {
-            var current        = Configuration.Appearance;
-            var nextAppearance = transform(current);
-            if (AppearanceEquals(current, nextAppearance))
-            {
-                return;
-            }
-
-            var nextOverrides = (JsonObject)_userOverrides.DeepClone();
-            var appearance    = BuildAppearanceOverrides(nextAppearance, _defaults.Appearance);
-            if (appearance.Count == 0)
-            {
-                nextOverrides.Remove("appearance");
-            }
-            else
-            {
-                nextOverrides["appearance"] = appearance;
-            }
-
-            nextOverrides["schemaVersion"] = 1;
-            Save(nextOverrides);
-            _userOverrides = nextOverrides;
-            Configuration  = Configuration with { Appearance = nextAppearance };
-        }
-
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
+    private void UpdateAppearance(Func<AppearanceConfiguration, AppearanceConfiguration> transform) =>
+        UpdateSection(
+            "appearance",
+            static config => config.Appearance,
+            transform,
+            AppearanceEquals,
+            BuildAppearanceOverrides,
+            static (config, next) => config with { Appearance = next });
 
     private static bool AppearanceEquals(AppearanceConfiguration left, AppearanceConfiguration right) =>
         left.Mode == right.Mode &&
@@ -440,31 +375,47 @@ public sealed class ApplicationConfigurationService
         return appearance;
     }
 
-    private void UpdateExport(Func<ExportConfiguration, ExportConfiguration> transform)
+    private void UpdateExport(Func<ExportConfiguration, ExportConfiguration> transform) =>
+        UpdateSection(
+            "export",
+            static config => config.Export,
+            transform,
+            EqualityComparer<ExportConfiguration>.Default.Equals,
+            BuildExportOverrides,
+            static (config, next) => config with { Export = next });
+
+    private void UpdateSection<TSection>(
+        string sectionKey,
+        Func<ApplicationConfiguration, TSection> getSection,
+        Func<TSection, TSection> transform,
+        Func<TSection, TSection, bool> equals,
+        Func<TSection, TSection, JsonObject> buildOverrides,
+        Func<ApplicationConfiguration, TSection, ApplicationConfiguration> withSection)
     {
         lock (_sync)
         {
-            var nextExport = transform(Configuration.Export);
-            if (nextExport == Configuration.Export)
+            var current = getSection(Configuration);
+            var next    = transform(current);
+            if (equals(current, next))
             {
                 return;
             }
 
             var nextOverrides = (JsonObject)_userOverrides.DeepClone();
-            var export        = BuildExportOverrides(nextExport, _defaults.Export);
-            if (export.Count == 0)
+            var sectionNode   = buildOverrides(next, getSection(_defaults));
+            if (sectionNode.Count == 0)
             {
-                nextOverrides.Remove("export");
+                nextOverrides.Remove(sectionKey);
             }
             else
             {
-                nextOverrides["export"] = export;
+                nextOverrides[sectionKey] = sectionNode;
             }
 
             nextOverrides["schemaVersion"] = 1;
             Save(nextOverrides);
             _userOverrides = nextOverrides;
-            Configuration  = Configuration with { Export = nextExport };
+            Configuration  = withSection(Configuration, next);
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
@@ -551,7 +502,7 @@ public sealed class ApplicationConfigurationService
 
     private const string RetiredTemplateDefaults = "templateDefaults";
 
-    private static JsonObject ReadOverrides(
+    private static (JsonObject Overrides, ApplicationConfiguration Applied) ReadOverrides(
         string? path,
         ApplicationConfiguration baseline,
         ICollection<string> warnings,
@@ -560,7 +511,7 @@ public sealed class ApplicationConfigurationService
         needsBackup = false;
         if (path is null)
         {
-            return new JsonObject();
+            return (new JsonObject(), baseline);
         }
 
         try
@@ -582,12 +533,13 @@ public sealed class ApplicationConfigurationService
             // keeps working; the section is dropped the next time settings are saved.
             overrides.Remove(RetiredTemplateDefaults);
 
-            Validate(Apply(baseline, overrides));
-            return overrides;
+            var applied = Apply(baseline, overrides);
+            Validate(applied);
+            return (overrides, applied);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
-            return new JsonObject();
+            return (new JsonObject(), baseline);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
                                               or JsonException or ArgumentException or InvalidOperationException)
@@ -596,7 +548,7 @@ public sealed class ApplicationConfigurationService
             var warning = $"Could not load configuration '{path}': {exception.Message}";
             warnings.Add(warning);
             System.Diagnostics.Trace.TraceWarning(warning);
-            return new JsonObject();
+            return (new JsonObject(), baseline);
         }
     }
 

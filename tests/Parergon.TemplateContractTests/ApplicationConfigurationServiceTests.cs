@@ -367,7 +367,8 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
     [Theory]
     [InlineData("""{"schemaVersion":1,"appearance":{"mode":"invalid"}}""")]
     [InlineData("""{"schemaVersion":1,"appearance":{"activeThemeId":""}}""")]
-    [InlineData("""{"schemaVersion":1,"appearance":{"customThemes":[{"id":"builtin.spoof","name":"Bad","light":{"accent":"#0064FA","background":"#FFFFFF","foreground":"#1C1F23"},"dark":{"accent":"#2575F0","background":"#232429","foreground":"#F4F5F7"}}]}}""")]
+    [InlineData(
+        """{"schemaVersion":1,"appearance":{"customThemes":[{"id":"builtin.spoof","name":"Bad","light":{"accent":"#0064FA","background":"#FFFFFF","foreground":"#1C1F23"},"dark":{"accent":"#2575F0","background":"#232429","foreground":"#F4F5F7"}}]}}""")]
     public void InvalidAppearanceSettingsFallBackToDefaults(string invalidJson)
     {
         var settingsPath = Write("settings.json", invalidJson);
@@ -378,6 +379,34 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
         Assert.Equal(Parergon.App.Services.Appearance.BuiltInThemes.DefaultThemeId,
             service.Configuration.Appearance.ActiveThemeId);
         Assert.Empty(service.Configuration.Appearance.CustomThemes);
+    }
+
+    [Fact]
+    public void UpdateSectionPreferencesPersistSparselyAndNoopDoesNotRaiseChanged()
+    {
+        var settingsPath = Path.Combine(_directory, "settings.json");
+        var service      = new ApplicationConfigurationService(null, settingsPath);
+        var changes      = 0;
+        service.Changed += (_, _) => changes++;
+
+        service.SetUpdateAutoCheck(true);
+        service.SetUpdateAutoCheck(true);
+        service.SetSkippedUpdateVersion("1.2.3");
+        service.SetUpdateMirrorPrefix("https://mirror.example.com/");
+        Assert.Equal(3, changes);
+
+        var reloaded = new ApplicationConfigurationService(null, settingsPath);
+        Assert.True(reloaded.Configuration.Update.AutoCheck);
+        Assert.Equal("1.2.3", reloaded.Configuration.Update.SkippedVersion);
+        Assert.Equal("https://mirror.example.com/", reloaded.Configuration.Update.MirrorPrefix);
+
+        reloaded.SetUpdateAutoCheck(false);
+        reloaded.SetSkippedUpdateVersion(null);
+        reloaded.SetUpdateMirrorPrefix("   ");
+        Assert.Null(JsonNode.Parse(File.ReadAllText(settingsPath))!["update"]);
+
+        var inMemory = new ApplicationConfigurationService(null, null);
+        Assert.Equal(new Parergon.App.Models.Configuration.ApplicationConfiguration(), inMemory.Configuration);
     }
 
     public void Dispose()
