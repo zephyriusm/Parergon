@@ -14,6 +14,44 @@ public sealed class ManagedNativePreviewFrame : IDisposable
     private          SafePreviewFrameHandle? _frameHandle;
 
     internal ManagedNativePreviewFrame(NativePreviewFrameRaw raw, SafePreviewFrameHandle frameHandle)
+        : this(raw, frameHandle, ValidateRawForConstruction(raw, frameHandle))
+    {
+    }
+
+    private ManagedNativePreviewFrame(
+        NativePreviewFrameRaw raw,
+        SafePreviewFrameHandle frameHandle,
+        ulong rowCopyBytes)
+    {
+        ValidateHandle(frameHandle);
+        Width        = raw.Width;
+        Height       = raw.Height;
+        PixelFormat  = raw.PixelFormat;
+        AlphaMode    = raw.AlphaMode;
+        RowStride    = raw.RowStride;
+        DataSize     = raw.DataSize;
+        RowCopyBytes = rowCopyBytes;
+        _data        = raw.Data;
+        _frameHandle = frameHandle;
+    }
+
+    internal static ManagedNativePreviewFrame CreateValidated(
+        NativePreviewFrameRaw raw,
+        SafePreviewFrameHandle frameHandle,
+        ulong rowCopyBytes) => new(raw, frameHandle, rowCopyBytes);
+
+    private static ulong ValidateRawForConstruction(NativePreviewFrameRaw raw, SafePreviewFrameHandle frameHandle)
+    {
+        ValidateHandle(frameHandle);
+        if (!NativePreviewFrameValidator.TryValidate(raw, out var rowCopyBytes, out _, out var error))
+        {
+            throw new ArgumentException($"Native preview frame violates the ABI contract: {error}", nameof(raw));
+        }
+
+        return rowCopyBytes;
+    }
+
+    private static void ValidateHandle(SafePreviewFrameHandle frameHandle)
     {
         ArgumentNullException.ThrowIfNull(frameHandle);
         if (frameHandle.IsInvalid)
@@ -21,15 +59,6 @@ public sealed class ManagedNativePreviewFrame : IDisposable
             throw new ArgumentException("A managed preview frame requires a non-null ownership handle.",
                 nameof(frameHandle));
         }
-
-        Width        = raw.Width;
-        Height       = raw.Height;
-        PixelFormat  = raw.PixelFormat;
-        AlphaMode    = raw.AlphaMode;
-        RowStride    = raw.RowStride;
-        DataSize     = raw.DataSize;
-        _data        = raw.Data;
-        _frameHandle = frameHandle;
     }
 
     public uint Width
@@ -58,6 +87,11 @@ public sealed class ManagedNativePreviewFrame : IDisposable
     }
 
     public ulong DataSize
+    {
+        get;
+    }
+
+    internal ulong RowCopyBytes
     {
         get;
     }

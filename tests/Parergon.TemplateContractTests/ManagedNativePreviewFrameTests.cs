@@ -91,4 +91,24 @@ public sealed class ManagedNativePreviewFrameTests
 
         Assert.Throws<ArgumentException>(() => new ManagedNativePreviewFrame(raw, handle));
     }
+
+    [Fact]
+    public void Constructor_rejects_raw_frame_violating_validator_contract()
+    {
+        var status = NativePreviewFrameInterop.CreateTestFrame(2U, 2U, 0U, out var raw);
+        Assert.Equal(NativePreviewFrameStatus.Success, status);
+        using var handle = new SafePreviewFrameHandle(raw.FrameHandle);
+
+        var invalidStride = raw;
+        invalidStride.RowStride = 7UL;
+        Assert.Throws<ArgumentException>(() => new ManagedNativePreviewFrame(invalidStride, handle));
+
+        var invalidFormat = raw;
+        invalidFormat.PixelFormat = (NativePreviewPixelFormat)99;
+        Assert.Throws<ArgumentException>(() => new ManagedNativePreviewFrame(invalidFormat, handle));
+
+        var nullData = raw;
+        nullData.Data = IntPtr.Zero;
+        Assert.Throws<ArgumentException>(() => new ManagedNativePreviewFrame(nullData, handle));
+    }
 }

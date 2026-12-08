@@ -159,13 +159,13 @@ public static class ManagedNativePreviewFrameFactory
                         : $"Native preview frame creation failed with status '{creationStatus}': {nativeDetail}");
             }
 
-            if (!NativePreviewFrameValidator.TryValidate(raw, out var error))
+            if (!NativePreviewFrameValidator.TryValidate(raw, out var rowCopyBytes, out _, out var error))
             {
                 throw new InvalidOperationException(
                     $"Native preview frame violates the ABI contract: {error}");
             }
 
-            return new ManagedNativePreviewFrame(raw, frameHandle);
+            return ManagedNativePreviewFrame.CreateValidated(raw, frameHandle, rowCopyBytes);
         }
         catch
         {

@@ -314,6 +314,51 @@ public sealed class NativePreviewFrameInteropTests
         Assert.NotNull(error);
     }
 
+    [Fact]
+    public void Managed_validator_rejects_all_invalid_frame_variants_and_reports_exact_sizes()
+    {
+        var valid = new NativePreviewFrameRaw
+        {
+            Width       = 3U,
+            Height      = 2U,
+            PixelFormat = NativePreviewPixelFormat.Bgra8,
+            AlphaMode   = NativePreviewAlphaMode.Premultiplied,
+            RowStride   = 16UL,
+            Data        = new IntPtr(1),
+            DataSize    = 32UL,
+            FrameHandle = new IntPtr(2),
+        };
+
+        Assert.True(NativePreviewFrameValidator.TryValidate(valid, out var rowCopyBytes, out var requiredDataSize,
+            out var okError));
+        Assert.Null(okError);
+        Assert.Equal(12UL, rowCopyBytes);
+        Assert.Equal(32UL, requiredDataSize);
+
+        NativePreviewFrameRaw[] invalids =
+        [
+            valid with { Width = 0U },
+            valid with { Height = 0U },
+            valid with { PixelFormat = (NativePreviewPixelFormat)99 },
+            valid with { AlphaMode = (NativePreviewAlphaMode)99 },
+            valid with { Data = IntPtr.Zero },
+            valid with { FrameHandle = IntPtr.Zero },
+            valid with { Width = uint.MaxValue, RowStride = ulong.MaxValue, DataSize = ulong.MaxValue },
+            valid with { RowStride = 11UL },
+            valid with { RowStride = ulong.MaxValue / 2UL + 1UL, DataSize = ulong.MaxValue },
+            valid with { DataSize = 31UL },
+        ];
+
+        foreach (var invalid in invalids)
+        {
+            Assert.False(NativePreviewFrameValidator.TryValidate(invalid, out var copy, out var required,
+                out var error));
+            Assert.Equal(0UL, copy);
+            Assert.Equal(0UL, required);
+            Assert.False(string.IsNullOrWhiteSpace(error));
+        }
+    }
+
     private static uint OffsetOf(string fieldName)
     {
         return checked((uint)Marshal.OffsetOf<NativePreviewFrameRaw>(fieldName).ToInt64());

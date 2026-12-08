@@ -8,8 +8,18 @@ namespace Parergon.App.Services.Native;
 /// </summary>
 public static class NativePreviewFrameValidator
 {
-    public static bool TryValidate(NativePreviewFrameRaw frame, out string? error)
+    public static bool TryValidate(NativePreviewFrameRaw frame, out string? error) =>
+        TryValidate(frame, out _, out _, out error);
+
+    internal static bool TryValidate(
+        NativePreviewFrameRaw frame,
+        out ulong rowCopyBytes,
+        out ulong requiredDataSize,
+        out string? error)
     {
+        rowCopyBytes     = 0;
+        requiredDataSize = 0;
+
         if (frame.Width == 0 || frame.Height == 0)
         {
             error = "Preview frame dimensions must be positive.";
@@ -43,11 +53,19 @@ public static class NativePreviewFrameValidator
             return false;
         }
 
-        error = null;
+        if (!FitsNativeOffset(minimumDataSize - frame.RowStride))
+        {
+            error = "Preview frame offsets exceed the process address space.";
+            return false;
+        }
+
+        rowCopyBytes     = minimumRowStride;
+        requiredDataSize = minimumDataSize;
+        error            = null;
         return true;
     }
 
-    private static bool TryMultiply(ulong left, ulong right, out ulong result)
+    internal static bool TryMultiply(ulong left, ulong right, out ulong result)
     {
         if (left != 0 && right > ulong.MaxValue / left)
         {
@@ -58,4 +76,7 @@ public static class NativePreviewFrameValidator
         result = left * right;
         return true;
     }
+
+    internal static bool FitsNativeOffset(ulong offset) =>
+        IntPtr.Size == sizeof(long) || offset <= uint.MaxValue;
 }

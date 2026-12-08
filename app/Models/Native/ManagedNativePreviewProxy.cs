@@ -12,24 +12,50 @@ public sealed class ManagedNativePreviewProxy : IDisposable
     private SafePreviewProxyHandle? _proxyHandle;
 
     internal ManagedNativePreviewProxy(NativePreviewProxyRaw raw, SafePreviewProxyHandle proxyHandle)
+        : this(raw, ValidateForConstruction(raw, proxyHandle), default(ValidatedMarker))
     {
-        ArgumentNullException.ThrowIfNull(proxyHandle);
-        if (proxyHandle.IsInvalid)
-        {
-            throw new ArgumentException("The Native preview proxy handle cannot be null.", nameof(proxyHandle));
-        }
+    }
 
-        if (!NativePreviewProxyValidator.TryValidate(raw, out var error))
-        {
-            throw new ArgumentException($"Native preview proxy violates the ABI contract: {error}", nameof(raw));
-        }
-
+    private ManagedNativePreviewProxy(
+        NativePreviewProxyRaw raw,
+        SafePreviewProxyHandle proxyHandle,
+        ValidatedMarker _)
+    {
+        ValidateHandle(proxyHandle);
         Width              = raw.Width;
         Height             = raw.Height;
         SourceImageFormat  = raw.SourceImageFormat;
         ColorConfiguration = raw.ColorConfiguration;
         _proxyHandle       = proxyHandle;
     }
+
+    internal static ManagedNativePreviewProxy CreateValidated(
+        NativePreviewProxyRaw raw,
+        SafePreviewProxyHandle proxyHandle) => new(raw, proxyHandle, default(ValidatedMarker));
+
+    private static SafePreviewProxyHandle ValidateForConstruction(
+        NativePreviewProxyRaw raw,
+        SafePreviewProxyHandle proxyHandle)
+    {
+        ValidateHandle(proxyHandle);
+        if (!NativePreviewProxyValidator.TryValidate(raw, out var error))
+        {
+            throw new ArgumentException($"Native preview proxy violates the ABI contract: {error}", nameof(raw));
+        }
+
+        return proxyHandle;
+    }
+
+    private static void ValidateHandle(SafePreviewProxyHandle proxyHandle)
+    {
+        ArgumentNullException.ThrowIfNull(proxyHandle);
+        if (proxyHandle.IsInvalid)
+        {
+            throw new ArgumentException("The Native preview proxy handle cannot be null.", nameof(proxyHandle));
+        }
+    }
+
+    private readonly struct ValidatedMarker;
 
     public uint Width
     {

@@ -63,40 +63,23 @@ public static class NativePreviewFrameBitmapBridge
         CopyRows(frame, sourceAddress, framebuffer, copyPlan);
     }
 
-    private static CopyPlan CreateCopyPlan(ManagedNativePreviewFrame frame)
-    {
-        if (frame.Width == 0 || frame.Height == 0)
-        {
-            throw new InvalidOperationException("Native preview frame dimensions must be positive.");
-        }
+    private static CopyPlan CreateCopyPlan(ManagedNativePreviewFrame frame) =>
+        CreateCopyPlan(frame.Width, frame.Height, frame.RowCopyBytes);
 
-        if (frame.Width > int.MaxValue || frame.Height > int.MaxValue)
+    internal static CopyPlan CreateCopyPlan(uint width, uint height, ulong rowCopyBytes)
+    {
+        if (width > int.MaxValue || height > int.MaxValue)
         {
             throw new InvalidOperationException("Native preview frame dimensions exceed Avalonia limits.");
         }
 
-        if (frame.PixelFormat != NativePreviewPixelFormat.Bgra8
-            || frame.AlphaMode != NativePreviewAlphaMode.Premultiplied)
+        if (rowCopyBytes > int.MaxValue)
         {
-            throw new InvalidOperationException("Native preview frame format must be BGRA8 premultiplied.");
-        }
-
-        if (!TryMultiply(frame.Width, 4UL, out var rowCopyBytes)
-            || frame.RowStride < rowCopyBytes
-            || !TryMultiply(frame.RowStride, frame.Height, out var requiredSourceBytes)
-            || frame.DataSize < requiredSourceBytes)
-        {
-            throw new InvalidOperationException("Native preview frame stride or data size is invalid.");
-        }
-
-        if (rowCopyBytes > int.MaxValue
-            || !FitsNativeOffset(requiredSourceBytes - frame.RowStride))
-        {
-            throw new InvalidOperationException("Native preview frame offsets exceed the process address space.");
+            throw new InvalidOperationException("Native preview frame row byte count exceeds Avalonia limits.");
         }
 
         return new CopyPlan(
-            new PixelSize(checked((int)frame.Width), checked((int)frame.Height)),
+            new PixelSize((int)width, (int)height),
             rowCopyBytes);
     }
 
@@ -112,8 +95,9 @@ public static class NativePreviewFrameBitmapBridge
             throw new InvalidOperationException("Avalonia framebuffer does not match the preview frame contract.");
         }
 
-        if (!TryMultiply((ulong)framebuffer.RowBytes, (ulong)copyPlan.Size.Height, out var destinationBytes)
-            || !FitsNativeOffset(destinationBytes - (ulong)framebuffer.RowBytes))
+        if (!NativePreviewFrameValidator.TryMultiply((ulong)framebuffer.RowBytes, (ulong)copyPlan.Size.Height,
+                out var destinationBytes)
+            || !NativePreviewFrameValidator.FitsNativeOffset(destinationBytes - (ulong)framebuffer.RowBytes))
         {
             throw new InvalidOperationException("Avalonia framebuffer offsets exceed the process address space.");
         }
@@ -143,24 +127,7 @@ public static class NativePreviewFrameBitmapBridge
         }
     }
 
-    private static bool TryMultiply(ulong left, ulong right, out ulong result)
-    {
-        if (left != 0 && right > ulong.MaxValue / left)
-        {
-            result = 0;
-            return false;
-        }
-
-        result = left * right;
-        return true;
-    }
-
-    private static bool FitsNativeOffset(ulong offset)
-    {
-        return IntPtr.Size == sizeof(long) || offset <= uint.MaxValue;
-    }
-
-    private readonly record struct CopyPlan(
+    internal readonly record struct CopyPlan(
         PixelSize Size,
         ulong RowCopyBytes);
 }

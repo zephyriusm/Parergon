@@ -36,7 +36,7 @@ public static class ManagedNativePreviewProxyFactory
                     $"Native preview proxy violates the ABI contract: {error}");
             }
 
-            return new ManagedNativePreviewProxy(raw, proxyHandle);
+            return ManagedNativePreviewProxy.CreateValidated(raw, proxyHandle);
         }
         catch
         {

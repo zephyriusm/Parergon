@@ -105,6 +105,21 @@ public sealed class NativePreviewFrameBitmapBridgeTests
         Assert.Equal(new Size(4d / renderScaling, 2d / renderScaling), bitmap.Size);
     }
 
+    [Fact]
+    public void CreateCopyPlan_rejects_dimensions_or_row_bytes_exceeding_avalonia_int_limits()
+    {
+        var valid = NativePreviewFrameBitmapBridge.CreateCopyPlan(4U, 2U, 16UL);
+        Assert.Equal(new PixelSize(4, 2), valid.Size);
+        Assert.Equal(16UL, valid.RowCopyBytes);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            NativePreviewFrameBitmapBridge.CreateCopyPlan((uint)int.MaxValue + 1U, 1U, 4UL));
+        Assert.Throws<InvalidOperationException>(() =>
+            NativePreviewFrameBitmapBridge.CreateCopyPlan(1U, (uint)int.MaxValue + 1U, 4UL));
+        Assert.Throws<InvalidOperationException>(() =>
+            NativePreviewFrameBitmapBridge.CreateCopyPlan(0x2000_0000U, 1U, 0x8000_0000UL));
+    }
+
     private static void AssertPixel(WriteableBitmap bitmap, int x, int y, byte blue, byte green, byte red, byte alpha)
     {
         using var framebuffer = bitmap.Lock();
