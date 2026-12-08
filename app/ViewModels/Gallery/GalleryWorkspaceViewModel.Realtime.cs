@@ -46,7 +46,7 @@ public sealed partial class GalleryWorkspaceViewModel
 
     private void InitializePhotoFromSelection(ImageItemViewModel photo)
     {
-        if (_disposed || Session.IsExporting)
+        if (IsDisposed || Session.IsExporting)
         {
             return;
         }
@@ -69,7 +69,7 @@ public sealed partial class GalleryWorkspaceViewModel
     /// </summary>
     private void ActivateSelectedTemplate(bool refresh = true, bool includePeers = false)
     {
-        if (_disposed || Session.IsExporting || Session.SelectedImage is not { } photo ||
+        if (IsDisposed || Session.IsExporting || Session.SelectedImage is not { } photo ||
             SelectedTemplate is not { } entry)
         {
             return;
@@ -145,7 +145,7 @@ public sealed partial class GalleryWorkspaceViewModel
 
     private void ScheduleAutoEdits()
     {
-        if (_disposed || _suppressAutoEdits || _isFlushingEdits || IsBusy || Session.IsExporting)
+        if (IsDisposed || _suppressAutoEdits || _isFlushingEdits || IsBusy || Session.IsExporting)
         {
             return;
         }
@@ -175,7 +175,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
         catch (Exception exception)
         {
-            if (!_disposed && !cancellation.IsCancellationRequested)
+            if (!IsDisposed && !cancellation.IsCancellationRequested)
             {
                 SetExecutionError("Gallery.LiveEdit", exception.Message, exception);
             }
@@ -195,7 +195,7 @@ public sealed partial class GalleryWorkspaceViewModel
     private async Task<bool> CommitLiveInputsAsync(ImageItemViewModel photo, GalleryWatermarkInstance instance,
         CancellationToken cancellationToken, bool requireCurrent)
     {
-        if (_disposed || !Session.Images.Contains(photo) || !ReferenceEquals(photo.WatermarkInstance, instance))
+        if (IsDisposed || !Session.Images.Contains(photo) || !ReferenceEquals(photo.WatermarkInstance, instance))
         {
             return false;
         }
@@ -255,7 +255,7 @@ public sealed partial class GalleryWorkspaceViewModel
             await _renderer.ValidateAsync(input, cancellationToken);
             var peers = await PreparePeerEditsAsync(photo, edits, [], cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (_disposed || !Session.Images.Contains(photo) || photo.Version != version || context != _contextRevision
+            if (IsDisposed || !Session.Images.Contains(photo) || photo.Version != version || context != _contextRevision
                 || !ReferenceEquals(photo.WatermarkInstance, instance) || instance.EditRevision != revision
                 || requireCurrent && !ReferenceEquals(Session.SelectedImage, photo)
                 || !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)
@@ -300,7 +300,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
         catch (Exception exception)
         {
-            if (_disposed || cancellationToken.IsCancellationRequested ||
+            if (IsDisposed || cancellationToken.IsCancellationRequested ||
                 !ReferenceEquals(photo.WatermarkInstance, instance)
                 || requireCurrent && !ReferenceEquals(Session.SelectedImage, photo)
                 || revisions.Any(item => item.Field.InputRevision != item.Revision))
@@ -336,7 +336,7 @@ public sealed partial class GalleryWorkspaceViewModel
 
     private async Task<bool> FlushPendingEditsAsync(IReadOnlyList<ImageItemViewModel> photos)
     {
-        if (_disposed || _isFlushingEdits)
+        if (IsDisposed || _isFlushingEdits)
         {
             return false;
         }

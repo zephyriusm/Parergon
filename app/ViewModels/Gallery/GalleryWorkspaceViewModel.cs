@@ -23,7 +23,7 @@ using Parergon.App.ViewModels.Studio;
 namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Owns captured photo instances while reusing the photo collection and viewport.</summary>
-public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposable
+public sealed partial class GalleryWorkspaceViewModel : DisposableViewModelBase
 {
     private readonly ITemplateLibraryRepository    _repository;
     private readonly GalleryInstanceService        _instances;
@@ -34,7 +34,6 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     private readonly LibraryThumbnailService?      _thumbnailService;
     private readonly CancellationTokenSource       _lifetime = new();
     private          bool                          _initialized;
-    private          bool                          _disposed;
     private          bool                          _isBusy;
     private          bool                          _isExportDialogOpen;
     private          string                        _error = "";
@@ -54,23 +53,23 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         UserTemplateThumbnailStore? thumbnails = null,
         IDiagnosticReporter? diagnostics = null)
     {
-        Session                         =  session ?? throw new ArgumentNullException(nameof(session));
-        _repository                     =  repository ?? throw new ArgumentNullException(nameof(repository));
-        _instances                      =  instances ?? throw new ArgumentNullException(nameof(instances));
-        _renderer                       =  renderer ?? throw new ArgumentNullException(nameof(renderer));
-        _localization                   =  localization ?? LocalizationService.English;
-        _diagnostics                    =  diagnostics ?? AppDiagnosticReporter.Shared;
-        _logos                          =  logos;
-        _thumbnailService               =  thumbnailService ??
-                                           (thumbnails is null
-                                               ? null
-                                               : new LibraryThumbnailService(userThumbnails: thumbnails));
+        Session       = session ?? throw new ArgumentNullException(nameof(session));
+        _repository   = repository ?? throw new ArgumentNullException(nameof(repository));
+        _instances    = instances ?? throw new ArgumentNullException(nameof(instances));
+        _renderer     = renderer ?? throw new ArgumentNullException(nameof(renderer));
+        _localization = localization ?? LocalizationService.English;
+        _diagnostics  = diagnostics ?? AppDiagnosticReporter.Shared;
+        _logos        = logos;
+        _thumbnailService = thumbnailService ??
+                            (thumbnails is null
+                                ? null
+                                : new LibraryThumbnailService(userThumbnails: thumbnails));
         LibraryBrowser                  =  new(LibraryEntries, _localization);
         LibraryBrowser.SelectionChanged += entry => SelectedTemplate = entry;
-        RefreshLibraryCommand           =  new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !_disposed);
+        RefreshLibraryCommand           =  new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !IsDisposed);
         CreateStudioDraftCommand = new RelayCommand(CreateStudioDraft,
             () => ActiveInstance is not null && !IsBusy && !HasPendingInputs && !Session.IsExporting);
-        RefreshPreviewCommand     = new RelayCommand(RefreshPreview, () => HasInstance && !_disposed);
+        RefreshPreviewCommand     = new RelayCommand(RefreshPreview, () => HasInstance && !IsDisposed);
         RequestExportCommand      = new AsyncRelayCommand(RequestExportAsync, () => CanRequestExport);
         ConfirmExportCommand      = new AsyncRelayCommand(ConfirmExportAsync, () => CanExport);
         CancelExportDialogCommand = new RelayCommand(CancelExportDialog);
@@ -138,21 +137,21 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     public string ExportDialogSummary => string.Format(_localization.Culture,
         Text("Output_DialogSelectionSummary", "{0} photo(s) selected for export"), Session.SelectedImageCount);
 
-    public string Error            => _error;
-    public bool   HasError         => Error.Length != 0;
+    public string           Error => _error;
+    public bool             HasError => Error.Length != 0;
     public DiagnosticEntry? WorkspaceDiagnostic => _workspaceDiagnostic;
-    public DiagnosticEntry? PreviewDiagnostic   => _previewDiagnostic;
-    public DiagnosticEntry? ActiveDiagnostic    => _workspaceDiagnostic ?? _previewDiagnostic ?? Session.SessionDiagnostic;
-    public bool HasStatusBarDiagnostic          => ActiveDiagnostic is not null;
-    public string StatusBarDiagnosticText       => ActiveDiagnostic?.SingleLineSummary ?? string.Empty;
-    public bool IsStatusBarError                => ActiveDiagnostic is { IsErrorTone: true };
-    public bool IsStatusBarWarning              => ActiveDiagnostic is { IsWarningTone: true };
-    public bool   HasPendingInputs => Fields.Any(editor => editor.IsDirty);
+    public DiagnosticEntry? PreviewDiagnostic => _previewDiagnostic;
+    public DiagnosticEntry? ActiveDiagnostic => _workspaceDiagnostic ?? _previewDiagnostic ?? Session.SessionDiagnostic;
+    public bool             HasStatusBarDiagnostic => ActiveDiagnostic is not null;
+    public string           StatusBarDiagnosticText => ActiveDiagnostic?.SingleLineSummary ?? string.Empty;
+    public bool             IsStatusBarError => ActiveDiagnostic is { IsErrorTone: true };
+    public bool             IsStatusBarWarning => ActiveDiagnostic is { IsWarningTone: true };
+    public bool             HasPendingInputs => Fields.Any(editor => editor.IsDirty);
 
-    public bool CanApplyDraft => !_disposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting
+    public bool CanApplyDraft => !IsDisposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting
                                  && Session.Images.Any(photo => photo.IsSelected) && !HasPendingInputs;
 
-    public bool CanRequestExport => !_disposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting
+    public bool CanRequestExport => !IsDisposed && !IsBusy && !_isFlushingEdits && !Session.IsExporting
                                     && Session.Images.Any(photo => photo.IsSelected) && Session.Images
                                         .Where(photo => photo.IsSelected)
                                         .All(photo => photo.WatermarkInstance is not null);
@@ -211,7 +210,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        if (_initialized || _disposed)
+        if (_initialized || IsDisposed)
         {
             return;
         }
@@ -222,7 +221,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private async Task RefreshLibraryAsync(CancellationToken cancellationToken)
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -232,7 +231,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         {
             var selectedId = SelectedTemplate?.TemplateId;
             var results    = await _repository.LoadAllAsync(cancellationToken);
-            if (_disposed)
+            if (IsDisposed)
             {
                 return;
             }
@@ -279,7 +278,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         }
         catch (Exception exception)
         {
-            if (!_disposed)
+            if (!IsDisposed)
             {
                 SetExecutionError("Gallery.Library", exception.Message, exception);
             }
@@ -334,7 +333,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         }
         catch (Exception exception)
         {
-            if (!_disposed)
+            if (!IsDisposed)
             {
                 SetExecutionError("Gallery.ApplyDraft", exception.Message, exception);
             }
@@ -389,7 +388,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         }
         catch (Exception exception)
         {
-            if (!_disposed)
+            if (!IsDisposed)
             {
                 SetExecutionError("Gallery.ApplyDraft", exception.Message, exception);
             }
@@ -428,7 +427,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             }
 
             cancellation.Token.ThrowIfCancellationRequested();
-            if (_disposed || contextRevision != _contextRevision || targets.Any(item =>
+            if (IsDisposed || contextRevision != _contextRevision || targets.Any(item =>
                     !Session.Images.Contains(item.Photo)
                     || !ReferenceEquals(item.Photo.WatermarkInstance, item.Previous) ||
                     item.Photo.WatermarkInstance?.EditRevision != item.Revision
@@ -464,7 +463,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
         }
         catch (Exception exception)
         {
-            if (!_disposed)
+            if (!IsDisposed)
             {
                 SetExecutionError("Gallery.ApplyDraft", exception.Message, exception);
             }
@@ -525,7 +524,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
                 return;
             }
 
-            if (_disposed || selected.Any(photo => !Session.Images.Contains(photo) || !photo.IsSelected))
+            if (IsDisposed || selected.Any(photo => !Session.Images.Contains(photo) || !photo.IsSelected))
             {
                 return;
             }
@@ -584,7 +583,7 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
     /// </summary>
     private void OnPhotoMetadataChanged()
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -796,7 +795,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
             return;
         }
 
-        var entry = _diagnostics.ReportWarning(source, message, contextSummary: BuildDiagnosticContext(), exception: exception);
+        var entry = _diagnostics.ReportWarning(source, message, contextSummary: BuildDiagnosticContext(),
+            exception: exception);
         ApplyWorkspaceDiagnostic(entry, message);
     }
 
@@ -866,14 +866,8 @@ public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposab
 
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
         CancelAutoEdits();
         _lifetime.Cancel();
         InvalidatePreview();

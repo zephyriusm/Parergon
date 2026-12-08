@@ -18,7 +18,7 @@ namespace Parergon.App.ViewModels.Studio;
 /// object cards as Gallery. Edits here are a trial on a private instance — they change the preview, never the
 /// template — and start over whenever the template itself changes.
 /// </summary>
-public sealed class StudioGalleryTrialViewModel : ViewModelBase, IDisposable
+public sealed class StudioGalleryTrialViewModel : DisposableViewModelBase
 {
     private const    string                                     TrialPhotoId = "studio-gallery-trial";
     private readonly GalleryInstanceService                     _instances;
@@ -31,7 +31,6 @@ public sealed class StudioGalleryTrialViewModel : ViewModelBase, IDisposable
     private readonly GalleryWatermarkInstance                   _instance;
     private          IReadOnlyList<GalleryFieldEditorViewModel> _fields = [];
     private          CancellationTokenSource?                   _commitDelay;
-    private          bool                                       _disposed;
 
     internal StudioGalleryTrialViewModel(GalleryInstanceService instances, StudioDraft draft,
         ILocalizationService localization,
@@ -130,7 +129,7 @@ public sealed class StudioGalleryTrialViewModel : ViewModelBase, IDisposable
         var delay = _commitDelay = new CancellationTokenSource();
         _ = Task.Delay(250, delay.Token).ContinueWith(_ =>
             {
-                if (!delay.IsCancellationRequested && !_disposed)
+                if (!delay.IsCancellationRequested && !IsDisposed)
                 {
                     _ = CommitDirtyAsync();
                 }
@@ -142,7 +141,7 @@ public sealed class StudioGalleryTrialViewModel : ViewModelBase, IDisposable
     /// <summary>Applies every changed field that validates; a refused one shows its error and keeps its input.</summary>
     internal Task CommitDirtyAsync()
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return Task.CompletedTask;
         }
@@ -220,14 +219,8 @@ public sealed class StudioGalleryTrialViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
         _commitDelay?.Cancel();
         DisposeFields();
     }

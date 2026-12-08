@@ -15,7 +15,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        if (_initialized || IsBusy || IsSaving || _disposed)
+        if (_initialized || IsBusy || IsSaving || IsDisposed)
         {
             return;
         }
@@ -25,7 +25,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     private async Task RefreshLibraryAsync(CancellationToken cancellationToken)
     {
-        if (IsBusy || IsSaving || IsModalOpen || _disposed)
+        if (IsBusy || IsSaving || IsModalOpen || IsDisposed)
         {
             return;
         }
@@ -36,7 +36,7 @@ public sealed partial class StudioWorkspaceViewModel
         {
             var selectedId = SelectedLibraryEntry?.TemplateId;
             var results    = await _repository.LoadAllAsync(linked.Token);
-            if (_disposed)
+            if (IsDisposed)
             {
                 return;
             }
@@ -69,6 +69,7 @@ public sealed partial class StudioWorkspaceViewModel
                     exception: failedResults.FirstOrDefault(result => result.Error is not null)?.Error,
                     details: failures);
             }
+
             _initialized = true;
         }
         catch (OperationCanceledException) when (linked.IsCancellationRequested)
@@ -96,7 +97,7 @@ public sealed partial class StudioWorkspaceViewModel
         try
         {
             var document = await _repository.LoadAsync(selected.TemplateId, linked.Token);
-            if (_disposed)
+            if (IsDisposed)
             {
                 return;
             }
@@ -230,13 +231,13 @@ public sealed partial class StudioWorkspaceViewModel
     private async Task SaveCoreAsync(StudioSaveOperation operation, string? name, CancellationToken cancellationToken)
     {
         var draft = _activeDraft;
-        if (draft is null || draft.IsClosed || IsSaving || _disposed)
+        if (draft is null || draft.IsClosed || IsSaving || IsDisposed)
         {
             _afterSaveCallback = null;
             return;
         }
 
-        using var linked        = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         TemplateLibraryDocument? savedDocument = null;
         SetSaving(true);
         SetError("");
@@ -253,7 +254,7 @@ public sealed partial class StudioWorkspaceViewModel
                 _ => throw new InvalidOperationException("Unknown Studio save operation."),
             };
             // A committed write remains successful even if cancellation arrived after its commit point.
-            if (!_disposed)
+            if (!IsDisposed)
             {
                 UpsertEntry(result.Document);
                 QueueThumbnail(result.Document);
@@ -298,7 +299,7 @@ public sealed partial class StudioWorkspaceViewModel
 
         var callback = _afterSaveCallback;
         _afterSaveCallback = null;
-        if (callback is not null && savedDocument is not null && !_disposed && ReferenceEquals(_activeDraft, draft))
+        if (callback is not null && savedDocument is not null && !IsDisposed && ReferenceEquals(_activeDraft, draft))
         {
             await callback(savedDocument, cancellationToken);
         }
@@ -337,7 +338,7 @@ public sealed partial class StudioWorkspaceViewModel
             var result = await previews.RenderWithMetadataAsync(document.CurrentRevision.Snapshot, samplePath,
                 sampleMetadata, ThumbnailPpi, ThumbnailLongEdge, _lifetime.Token);
             using var bitmap = result.Bitmap;
-            if (!_disposed)
+            if (!IsDisposed)
             {
                 store.Save(document.TemplateId, bitmap);
             }
@@ -384,7 +385,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     private void ReportFailure(Exception exception, bool reveal = true, string source = "Studio.Editing")
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return;
         }

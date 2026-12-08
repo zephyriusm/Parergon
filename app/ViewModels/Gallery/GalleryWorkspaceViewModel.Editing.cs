@@ -15,7 +15,7 @@ public sealed partial class GalleryWorkspaceViewModel
         _fieldFontHints = fontHints;
     }
 
-    private bool CanEditInstanceFields => !_disposed && !IsBusy && !Session.IsExporting && ActiveInstance is not null;
+    private bool CanEditInstanceFields => !IsDisposed && !IsBusy && !Session.IsExporting && ActiveInstance is not null;
 
     private void RefreshInstanceEditingState() => OnPropertyChanged(nameof(HasClosePendingInputs));
 
@@ -38,7 +38,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
         catch (Exception exception)
         {
-            if (!_disposed)
+            if (!IsDisposed)
             {
                 SetExecutionError("Gallery.Editing", exception.Message, exception);
             }
@@ -88,7 +88,7 @@ public sealed partial class GalleryWorkspaceViewModel
             await _renderer.ValidateAsync(input, cancellation.Token);
             var peers = await PreparePeerEditsAsync(photo, edits, resets, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
-            if (_disposed || context != _contextRevision || !Session.Images.Contains(photo) || photo.Version != version
+            if (IsDisposed || context != _contextRevision || !Session.Images.Contains(photo) || photo.Version != version
                 || !ReferenceEquals(photo.WatermarkInstance, instance) ||
                 !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)
                 || inputRevisions.Any(item => item.Editor.InputRevision != item.Revision))
@@ -139,7 +139,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
         catch (Exception exception)
         {
-            if (!_disposed)
+            if (!IsDisposed)
             {
                 SetExecutionError("Gallery.Editing", exception.Message, exception);
             }

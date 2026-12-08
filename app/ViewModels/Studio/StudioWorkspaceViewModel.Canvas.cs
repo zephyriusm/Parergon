@@ -373,7 +373,7 @@ public sealed partial class StudioWorkspaceViewModel
         try
         {
             var cases = await Task.Run(() => check.Check(definition, _lifetime.Token), _lifetime.Token);
-            if (_disposed)
+            if (IsDisposed)
             {
                 return;
             }

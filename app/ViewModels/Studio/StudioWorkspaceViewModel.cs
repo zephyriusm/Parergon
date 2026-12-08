@@ -17,42 +17,41 @@ using Parergon.App.ViewModels.Shell;
 namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>A Studio session owns its inputs, selection, and isolated design draft.</summary>
-public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposable
+public sealed partial class StudioWorkspaceViewModel : DisposableViewModelBase
 {
-    private readonly ITemplateLibraryRepository   _repository;
-    private readonly StudioSaveService            _saveService;
-    private readonly StudioDraftFactory           _factory;
-    private readonly StudioStructureEditor        _structureEditor;
-    private readonly TemplateDocumentSerializer   _serializer;
-    private readonly ILocalizationService         _localization;
-    private readonly LibraryThumbnailService?     _thumbnailService;
-    private readonly UserTemplateThumbnailStore?  _thumbnails;
-    private readonly SamplePhotoRegistry?         _samples;
+    private readonly ITemplateLibraryRepository                              _repository;
+    private readonly StudioSaveService                                       _saveService;
+    private readonly StudioDraftFactory                                      _factory;
+    private readonly StudioStructureEditor                                   _structureEditor;
+    private readonly TemplateDocumentSerializer                              _serializer;
+    private readonly ILocalizationService                                    _localization;
+    private readonly LibraryThumbnailService?                                _thumbnailService;
+    private readonly UserTemplateThumbnailStore?                             _thumbnails;
+    private readonly SamplePhotoRegistry?                                    _samples;
     private readonly Services.Configuration.ApplicationConfigurationService? _configuration;
-    private readonly IDiagnosticReporter          _diagnostics;
-    private readonly CancellationTokenSource      _lifetime = new();
-    private          StudioDraft?                 _activeDraft;
-    private          TemplateDefinition?          _displayedDefinition;
-    private          StudioLibraryEntryViewModel? _selectedLibraryEntry;
-    private          StudioNodeViewModel?         _selectedNode;
-    private          StudioNodeEditorViewModel?   _nodeEditor;
-    private          bool                         _initialized;
-    private          bool                         _disposed;
-    private          bool                         _isBusy;
-    private          bool                         _isSaving;
-    private          string                       _errorMessage        = "";
-    private          string                       _notificationMessage = "";
-    private          DiagnosticEntry?             _errorDiagnostic;
-    private          DiagnosticEntry?             _previewDiagnostic;
-    private          bool                         _isNamingDialogOpen;
-    private          bool                         _isDraftChangeConfirmationOpen;
-    private          string                       _saveName = "";
-    private          StudioSaveOperation          _namingOperation;
-    private          Action?                      _pendingDraftChange;
-    private          bool                         _isRebuildingTree;
-    private          bool                         _isLibraryExpanded;
-    private          CancellationTokenSource?     _liveApplyCancellation;
-    private          long                         _liveSession;
+    private readonly IDiagnosticReporter                                     _diagnostics;
+    private readonly CancellationTokenSource                                 _lifetime = new();
+    private          StudioDraft?                                            _activeDraft;
+    private          TemplateDefinition?                                     _displayedDefinition;
+    private          StudioLibraryEntryViewModel?                            _selectedLibraryEntry;
+    private          StudioNodeViewModel?                                    _selectedNode;
+    private          StudioNodeEditorViewModel?                              _nodeEditor;
+    private          bool                                                    _initialized;
+    private          bool                                                    _isBusy;
+    private          bool                                                    _isSaving;
+    private          string                                                  _errorMessage        = "";
+    private          string                                                  _notificationMessage = "";
+    private          DiagnosticEntry?                                        _errorDiagnostic;
+    private          DiagnosticEntry?                                        _previewDiagnostic;
+    private          bool                                                    _isNamingDialogOpen;
+    private          bool                                                    _isDraftChangeConfirmationOpen;
+    private          string                                                  _saveName = "";
+    private          StudioSaveOperation                                     _namingOperation;
+    private          Action?                                                 _pendingDraftChange;
+    private          bool                                                    _isRebuildingTree;
+    private          bool                                                    _isLibraryExpanded;
+    private          CancellationTokenSource?                                _liveApplyCancellation;
+    private          long                                                    _liveSession;
 
     public StudioWorkspaceViewModel(ITemplateLibraryRepository repository, StudioSaveService saveService,
         StudioDraftFactory factory, StudioStructureEditor structureEditor, TemplateDocumentSerializer serializer,
@@ -79,18 +78,18 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             ? Models.Configuration.AnnotationDensityLevel.Standard
             : _annotationDensity;
         _galleryInstances = galleryInstances;
-        _logos = logos;
-        _fontHints = fontHints;
-        _overflowCheck = overflowCheck;
-        _fonts = fonts;
-        _thumbnails = thumbnails;
-        _samples = samples;
-        _repository = repository;
-        _saveService = saveService;
-        _factory = factory;
-        _structureEditor = structureEditor;
-        _serializer = serializer;
-        _localization = localization;
+        _logos            = logos;
+        _fontHints        = fontHints;
+        _overflowCheck    = overflowCheck;
+        _fonts            = fonts;
+        _thumbnails       = thumbnails;
+        _samples          = samples;
+        _repository       = repository;
+        _saveService      = saveService;
+        _factory          = factory;
+        _structureEditor  = structureEditor;
+        _serializer       = serializer;
+        _localization     = localization;
         _imageDataFormatter = imageDataFormatter ?? new Services.Images.ImageDataFormatter(
             new Services.Images.ImageColorProfileResolver(), localization);
         ImageData = new ImageDataViewModel(
@@ -112,7 +111,7 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         OpenSelectedCommand =
             new AsyncRelayCommand(OpenSelectedAsync, () => CanChangeDraft && SelectedLibraryEntry is not null);
         RefreshLibraryCommand =
-            new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !IsSaving && !IsModalOpen && !_disposed);
+            new AsyncRelayCommand(RefreshLibraryAsync, () => !IsBusy && !IsSaving && !IsModalOpen && !IsDisposed);
         CloseDraftCommand = new RelayCommand(BeginCloseDraft, () => HasDraft && CanChangeDraft);
         DeleteCurrentTemplateCommand = new RelayCommand(BeginDeleteCurrentTemplate, () => CanDeleteCurrentTemplate);
         ApplyInputsCommand = new RelayCommand(() => TryApplyInputs(), () => CanEdit && !IsSaving && HasPendingInputs);
@@ -170,9 +169,9 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     public  bool IsModalOpen => IsNamingDialogOpen || IsDraftChangeConfirmationOpen || IsLibraryDialogOpen;
     public  bool IsNamingDialogOpen => _isNamingDialogOpen;
     public  bool IsDraftChangeConfirmationOpen => _isDraftChangeConfirmationOpen;
-    public  bool CanEdit => HasDraft && !IsBusy && !IsModalOpen && !_disposed;
+    public  bool CanEdit => HasDraft && !IsBusy && !IsModalOpen && !IsDisposed;
     public  bool HasSelectedNode => SelectedNode is not null;
-    private bool CanChangeDraft => !IsBusy && !IsSaving && !IsModalOpen && !_disposed;
+    private bool CanChangeDraft => !IsBusy && !IsSaving && !IsModalOpen && !IsDisposed;
 
     private bool CanSave => HasDraft && CanChangeDraft;
 
@@ -214,20 +213,20 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         get;
     } = [];
 
-    public StudioNodeEditorViewModel? NodeEditor => _nodeEditor;
-    public string ErrorMessage => _errorMessage;
-    public string NotificationMessage => _notificationMessage;
-    public bool HasError => ErrorMessage.Length != 0;
-    public bool HasNotification => NotificationMessage.Length != 0;
-    public bool HasValidationErrors => ValidationErrors.Count != 0;
-    public DiagnosticEntry? ErrorDiagnostic => _errorDiagnostic;
-    public DiagnosticEntry? PreviewDiagnostic => _previewDiagnostic;
-    public DiagnosticEntry? ActiveDiagnostic => _errorDiagnostic ?? _previewDiagnostic;
-    public bool HasStatusBarDiagnostic => ActiveDiagnostic is not null;
-    public string StatusBarDiagnosticText => ActiveDiagnostic?.SingleLineSummary ?? string.Empty;
-    public bool IsStatusBarError => ActiveDiagnostic is { IsErrorTone: true };
-    public bool IsStatusBarWarning => ActiveDiagnostic is { IsWarningTone: true };
-    public bool HasStatusBarNotification => !HasStatusBarDiagnostic && HasNotification;
+    public StudioNodeEditorViewModel? NodeEditor               => _nodeEditor;
+    public string                     ErrorMessage             => _errorMessage;
+    public string                     NotificationMessage      => _notificationMessage;
+    public bool                       HasError                 => ErrorMessage.Length != 0;
+    public bool                       HasNotification          => NotificationMessage.Length != 0;
+    public bool                       HasValidationErrors      => ValidationErrors.Count != 0;
+    public DiagnosticEntry?           ErrorDiagnostic          => _errorDiagnostic;
+    public DiagnosticEntry?           PreviewDiagnostic        => _previewDiagnostic;
+    public DiagnosticEntry?           ActiveDiagnostic         => _errorDiagnostic ?? _previewDiagnostic;
+    public bool                       HasStatusBarDiagnostic   => ActiveDiagnostic is not null;
+    public string                     StatusBarDiagnosticText  => ActiveDiagnostic?.SingleLineSummary ?? string.Empty;
+    public bool                       IsStatusBarError         => ActiveDiagnostic is { IsErrorTone: true };
+    public bool                       IsStatusBarWarning       => ActiveDiagnostic is { IsWarningTone: true };
+    public bool                       HasStatusBarNotification => !HasStatusBarDiagnostic && HasNotification;
 
     public string NamingDialogTitle => _namingOperation switch
     {
@@ -518,7 +517,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
     }
 
     public void ReportCloseBlocked() =>
-        SetWarningError("Studio.Lifecycle", Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
+        SetWarningError("Studio.Lifecycle",
+            Text("Studio_CloseBusy", "Wait for the Studio operation to finish before closing."));
 
     internal void ReportGalleryApplyFailure(string message, Exception? exception = null) =>
         SetExecutionError("Studio.ApplyToGallery", message, exception);
@@ -781,7 +781,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
             return;
         }
 
-        var entry = _diagnostics.ReportWarning(source, message, contextSummary: BuildDiagnosticContext(), exception: exception);
+        var entry = _diagnostics.ReportWarning(source, message, contextSummary: BuildDiagnosticContext(),
+            exception: exception);
         ApplyErrorDiagnostic(entry, message);
     }
 
@@ -894,9 +895,9 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
                      NewCommand, OpenSelectedCommand, RefreshLibraryCommand, CloseDraftCommand,
                      DeleteCurrentTemplateCommand, ApplyInputsCommand, DiscardInputsCommand, SaveCommand,
                      SaveAsCommand, SaveCopyCommand, ConfirmNameCommand, ConfirmDiscardCommand, CancelDialogCommand,
-                     AddTextCommand, AddContainerCommand, AddLogoCommand,
-                     RemoveNodeCommand, MoveUpCommand, MoveDownCommand, UndoCommand, RedoCommand,
-                     RenameLibraryEntryCommand, DeleteLibraryEntryCommand, ConfirmLibraryOperationCommand
+                     AddTextCommand, AddContainerCommand, AddLogoCommand, RemoveNodeCommand, MoveUpCommand,
+                     MoveDownCommand, UndoCommand, RedoCommand, RenameLibraryEntryCommand,
+                     DeleteLibraryEntryCommand, ConfirmLibraryOperationCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -919,14 +920,8 @@ public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposabl
         RefreshErrorCommands();
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
         CancelLiveApply();
         _galleryTrial?.Dispose();
         _pendingDraftChange = null;

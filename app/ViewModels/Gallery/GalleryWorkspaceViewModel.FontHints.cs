@@ -23,7 +23,7 @@ public sealed partial class GalleryWorkspaceViewModel
     private async Task RefreshFontFallbackHintsAsync(ContainerNativePlan plan)
     {
         ClearFontFallbackHints();
-        if (_fieldFonts is null || _fieldFontHints is null || _disposed)
+        if (_fieldFonts is null || _fieldFontHints is null || IsDisposed)
         {
             return;
         }
@@ -56,7 +56,7 @@ public sealed partial class GalleryWorkspaceViewModel
                 }
             }
 
-            if (!_disposed && generation == _fontHintGeneration && !cancellation.IsCancellationRequested)
+            if (!IsDisposed && generation == _fontHintGeneration && !cancellation.IsCancellationRequested)
             {
                 SetFontFallbackHints(string.Join(Environment.NewLine, messages.Distinct(StringComparer.Ordinal)));
             }
@@ -66,7 +66,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
         catch (Exception exception)
         {
-            if (!_disposed && generation == _fontHintGeneration)
+            if (!IsDisposed && generation == _fontHintGeneration)
             {
                 SetFontFallbackHints(exception.Message);
             }

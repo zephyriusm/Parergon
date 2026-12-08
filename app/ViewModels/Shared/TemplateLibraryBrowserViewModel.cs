@@ -23,7 +23,7 @@ public sealed class TemplateLibraryFilterOption(string key, string label) : View
 }
 
 /// <summary>Shared collection browsing for Gallery and Studio; published identities remain independent.</summary>
-public sealed class TemplateLibraryBrowserViewModel : ViewModelBase, IDisposable
+public sealed class TemplateLibraryBrowserViewModel : DisposableViewModelBase
 {
     private readonly ObservableCollection<StudioLibraryEntryViewModel> _entries;
     private readonly ILocalizationService                              _localization;
@@ -223,7 +223,7 @@ public sealed class TemplateLibraryBrowserViewModel : ViewModelBase, IDisposable
         Refresh();
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
         _entries.CollectionChanged   -= OnEntriesChanged;
         _localization.CultureChanged -= OnCultureChanged;

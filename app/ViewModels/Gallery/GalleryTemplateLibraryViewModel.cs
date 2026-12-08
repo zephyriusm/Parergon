@@ -12,7 +12,7 @@ using Parergon.App.ViewModels.Studio;
 namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Projects the existing library browser onto the style strip without owning templates or photo instances.</summary>
-public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
+public sealed class GalleryTemplateLibraryViewModel : DisposableViewModelBase
 {
     /// <summary>Style-strip order of the category chips and cards.</summary>
     private static readonly TemplateCategory[] CategoryOrder =
@@ -164,7 +164,7 @@ public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
         _browser.VisibleEntries.CollectionChanged -= OnVisibleEntriesChanged;
         _browser.PropertyChanged                  -= OnBrowserChanged;

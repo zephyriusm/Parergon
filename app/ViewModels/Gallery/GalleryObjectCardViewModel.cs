@@ -14,7 +14,7 @@ using Parergon.App.ViewModels.Studio;
 namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Projects one stable capability target without cloning its live field editors.</summary>
-public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposable
+public sealed partial class GalleryObjectCardViewModel : DisposableViewModelBase
 {
     private readonly TemplateDefinition?                        _definition;
     private readonly FontRegistry?                              _fonts;
@@ -568,7 +568,7 @@ public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposa
         }
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
         foreach (var editor in _allFields)
         {

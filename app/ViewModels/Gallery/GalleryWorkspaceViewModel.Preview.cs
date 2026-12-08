@@ -32,7 +32,7 @@ public sealed partial class GalleryWorkspaceViewModel
 
     internal void RequestPreview(LoadedImage? source)
     {
-        if (_disposed || source is null || Session.SelectedImage is not { } photo
+        if (IsDisposed || source is null || Session.SelectedImage is not { } photo
             || !string.Equals(source.SourcePath, photo.SourcePath, StringComparison.OrdinalIgnoreCase))
         {
             return;
@@ -75,7 +75,7 @@ public sealed partial class GalleryWorkspaceViewModel
         {
             var input  = PreviewInput(photo, _instances.Materialize(instance).Snapshot);
             var result = await _renderer.PreviewAsync(input, edge, cancellation.Token);
-            if (_disposed || cancellation.IsCancellationRequested || generation != _previewGeneration ||
+            if (IsDisposed || cancellation.IsCancellationRequested || generation != _previewGeneration ||
                 !ReferenceEquals(Session.SelectedImage, photo)
                 || !ReferenceEquals(photo.WatermarkInstance, instance) || instance.EditRevision != _requestedRevision)
             {
@@ -99,7 +99,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
         catch (Exception exception)
         {
-            if (!_disposed && generation == _previewGeneration)
+            if (!IsDisposed && generation == _previewGeneration)
             {
                 Session.ReportPreviewRenderFailure(ActiveTemplateName, exception.Message);
                 ReportPreviewFailure(exception, Session.StatusMessage);

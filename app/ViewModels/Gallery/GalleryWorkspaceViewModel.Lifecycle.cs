@@ -39,7 +39,7 @@ public sealed partial class GalleryWorkspaceViewModel
         IsExportDialogOpen = false;
         Session.DismissImportErrorDialog();
         CancelAutoEdits();
-        if (!_disposed)
+        if (!IsDisposed)
         {
             _lifetime.Cancel();
         }

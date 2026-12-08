@@ -106,7 +106,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     private async Task ConfirmLibraryOperationAsync(CancellationToken cancellationToken)
     {
-        if (IsBusy || IsSaving || _disposed)
+        if (IsBusy || IsSaving || IsDisposed)
         {
             return;
         }
@@ -141,7 +141,7 @@ public sealed partial class StudioWorkspaceViewModel
             {
                 await _repository.DeleteAsync(entry.TemplateId, entry.Document.EntryVersion, linked.Token);
                 _thumbnails?.Delete(entry.TemplateId);
-                if (_disposed)
+                if (IsDisposed)
                 {
                     return;
                 }
@@ -149,20 +149,22 @@ public sealed partial class StudioWorkspaceViewModel
                 LibraryEntries.Remove(entry);
                 SelectedLibraryEntry = LibraryBrowser.SelectedEntry;
                 SetNotification(Text("Library_Deleted", "Template deleted from the library."));
-                _diagnostics.ReportInfo("Studio.Library", $"Template deleted from library (Id={entry.TemplateId}, Name='{entry.Name}').");
+                _diagnostics.ReportInfo("Studio.Library",
+                    $"Template deleted from library (Id={entry.TemplateId}, Name='{entry.Name}').");
             }
             else
             {
                 var document = await _repository.RenameAsync(entry.TemplateId, entry.Document.EntryVersion,
                     LibraryEntryName.Trim(), linked.Token);
-                if (_disposed)
+                if (IsDisposed)
                 {
                     return;
                 }
 
                 UpsertEntry(document);
                 SetNotification(Text("Library_Renamed", "Template renamed."));
-                _diagnostics.ReportInfo("Studio.Library", $"Template renamed (Id={document.TemplateId}, Name='{document.Name}').");
+                _diagnostics.ReportInfo("Studio.Library",
+                    $"Template renamed (Id={document.TemplateId}, Name='{document.Name}').");
             }
 
             _libraryOperationEntry = null;
@@ -204,7 +206,7 @@ public sealed partial class StudioWorkspaceViewModel
         {
             await _repository.DeleteAsync(activeTarget.TemplateId, activeTarget.ExpectedEntryVersion, linked.Token);
             _thumbnails?.Delete(activeTarget.TemplateId);
-            if (_disposed)
+            if (IsDisposed)
             {
                 return;
             }

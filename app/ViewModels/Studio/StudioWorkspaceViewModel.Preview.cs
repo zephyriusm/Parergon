@@ -15,27 +15,27 @@ namespace Parergon.App.ViewModels.Studio;
 
 public sealed partial class StudioWorkspaceViewModel
 {
-    private readonly ITemplatePreviewService?   _previewService;
-    private readonly StudioSamplePhoto?         _samplePhoto;
+    private readonly ITemplatePreviewService?           _previewService;
+    private readonly StudioSamplePhoto?                 _samplePhoto;
     private readonly Services.Images.ImageDataFormatter _imageDataFormatter;
-    private          bool                       _previewIsSample;
-    private          CancellationTokenSource? _previewCancellation;
-    private          long                     _previewGeneration;
-    private          string?                  _previewDraftId;
-    private          TemplateDefinition?      _previewDefinition;
-    private          WriteableBitmap?         _previewBitmap;
-    private          ContainerNativePlan?     _previewPlan;
-    private          LoadedImage?             _previewSource;
-    private          ImageMetadata?           _previewOriginalMetadata;
-    private          StudioRenderedFrame?     _renderedFrame;
-    private          Avalonia.Size            _viewportLogicalSize;
-    private          double                   _viewportRenderScaling = 1d;
-    private          RasterImageSize?         _requestedViewportPhysicalSlot;
-    private          double                   _requestedViewportRenderScaling = 1d;
-    private          CancellationTokenSource? _viewportDebounceCancellation;
-    private          bool                     _isFullRenderInFlight;
-    private          string                   _previewPhotoPath = "";
-    private          ImageMetadataOverride?   _previewMetadataOverride;
+    private          bool                               _previewIsSample;
+    private          CancellationTokenSource?           _previewCancellation;
+    private          long                               _previewGeneration;
+    private          string?                            _previewDraftId;
+    private          TemplateDefinition?                _previewDefinition;
+    private          WriteableBitmap?                   _previewBitmap;
+    private          ContainerNativePlan?               _previewPlan;
+    private          LoadedImage?                       _previewSource;
+    private          ImageMetadata?                     _previewOriginalMetadata;
+    private          StudioRenderedFrame?               _renderedFrame;
+    private          Avalonia.Size                      _viewportLogicalSize;
+    private          double                             _viewportRenderScaling = 1d;
+    private          RasterImageSize?                   _requestedViewportPhysicalSlot;
+    private          double                             _requestedViewportRenderScaling = 1d;
+    private          CancellationTokenSource?           _viewportDebounceCancellation;
+    private          bool                               _isFullRenderInFlight;
+    private          string                             _previewPhotoPath = "";
+    private          ImageMetadataOverride?             _previewMetadataOverride;
 
     private static readonly RasterImageSize DefaultViewportPhysicalSize = new(1280, 780);
 
@@ -64,7 +64,11 @@ public sealed partial class StudioWorkspaceViewModel
     public bool                 HasPreviewBitmap => PreviewBitmap is not null;
     public ContainerNativePlan? PreviewPlan      => _previewPlan;
     public string               PreviewPhotoPath => _previewPhotoPath;
-    public ImageDataViewModel   ImageData        { get; }
+
+    public ImageDataViewModel ImageData
+    {
+        get;
+    }
 
     public string PreviewPhotoName => string.IsNullOrEmpty(_previewPhotoPath) ? ""
         : _previewIsSample ? Text("Studio_SamplePhotoName", "Sample photo · Sony ILCE-7M4")
@@ -76,12 +80,15 @@ public sealed partial class StudioWorkspaceViewModel
     /// <summary>Only an open draft with no photo at all asks the author to choose one.</summary>
     public bool ShowsChoosePhotoHint => HasDraft && string.IsNullOrEmpty(_previewPhotoPath);
 
-    public  string PreviewError          => _previewError;
-    public  bool   HasPreviewError       => PreviewError.Length != 0;
-    public  bool   IsPreviewBusy          => _isPreviewBusy;
-    public  bool   CanChoosePreviewPhoto  => HasDraft && !IsModalOpen && !_disposed && _previewService is not null;
-    public  bool   CanResetToSamplePhoto  => CanChoosePreviewPhoto && _samplePhoto is { IsAvailable: true } && !_previewIsSample;
-    private bool   CanRefreshPreview      => CanChoosePreviewPhoto && !string.IsNullOrEmpty(PreviewPhotoPath);
+    public string PreviewError          => _previewError;
+    public bool   HasPreviewError       => PreviewError.Length != 0;
+    public bool   IsPreviewBusy         => _isPreviewBusy;
+    public bool   CanChoosePreviewPhoto => HasDraft && !IsModalOpen && !IsDisposed && _previewService is not null;
+
+    public bool CanResetToSamplePhoto =>
+        CanChoosePreviewPhoto && _samplePhoto is { IsAvailable: true } && !_previewIsSample;
+
+    private bool CanRefreshPreview => CanChoosePreviewPhoto && !string.IsNullOrEmpty(PreviewPhotoPath);
 
     public AsyncRelayCommand RefreshPreviewCommand
     {
@@ -123,7 +130,7 @@ public sealed partial class StudioWorkspaceViewModel
     /// <summary>A draft opened without a photo is previewed on the sample, so the preview is never empty.</summary>
     private void ShowSampleIfNoPhoto()
     {
-        if (_disposed || !HasDraft || _previewService is null || !string.IsNullOrEmpty(_previewPhotoPath)
+        if (IsDisposed || !HasDraft || _previewService is null || !string.IsNullOrEmpty(_previewPhotoPath)
             || _samplePhoto is not { IsAvailable: true } sample)
         {
             return;
@@ -135,7 +142,7 @@ public sealed partial class StudioWorkspaceViewModel
     private Task SetPreviewPhotoCoreAsync(string path, ImageMetadataOverride? metadataOverride, bool isSample,
         CancellationToken cancellationToken)
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return Task.CompletedTask;
         }
@@ -162,7 +169,8 @@ public sealed partial class StudioWorkspaceViewModel
         {
             ImageData.ConfigureReadOnlyLock(
                 true,
-                Text("Studio_SamplePhotoReadOnlyHint", "Built-in sample photo is read-only. Switch to your own photo to edit EXIF."));
+                Text("Studio_SamplePhotoReadOnlyHint",
+                    "Built-in sample photo is read-only. Switch to your own photo to edit EXIF."));
         }
         else
         {
@@ -248,7 +256,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     public void ReportPreviewSelectionFailure(string message)
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -291,7 +299,7 @@ public sealed partial class StudioWorkspaceViewModel
             ClearPreview();
         }
 
-        if (_disposed || !HasDraft || _previewService is null || string.IsNullOrEmpty(_previewPhotoPath))
+        if (IsDisposed || !HasDraft || _previewService is null || string.IsNullOrEmpty(_previewPhotoPath))
         {
             if (keepImage)
             {
@@ -353,8 +361,8 @@ public sealed partial class StudioWorkspaceViewModel
                 return;
             }
 
-            _previewPlan       = result.Plan;
-            _previewSource     = result.Source;
+            _previewPlan   = result.Plan;
+            _previewSource = result.Source;
             if (metadataOverride is null || _previewOriginalMetadata is null)
             {
                 _previewOriginalMetadata = result.Source.Metadata;
@@ -432,7 +440,7 @@ public sealed partial class StudioWorkspaceViewModel
         _requestedViewportPhysicalSlot  = slot;
         _requestedViewportRenderScaling = effectiveScaling;
 
-        if (_disposed || !HasDraft || _previewService is not { SupportsTargetRendering: true }
+        if (IsDisposed || !HasDraft || _previewService is not { SupportsTargetRendering: true }
             || _previewPlan is null || _previewSource is null
             || _renderedDraftId != _activeDraft!.DraftId || _renderedPhotoPath != _previewPhotoPath)
         {
@@ -445,7 +453,8 @@ public sealed partial class StudioWorkspaceViewModel
     private RasterImageSize CurrentViewportPhysicalSlot()
     {
         if (!double.IsFinite(_viewportLogicalSize.Width) || !double.IsFinite(_viewportLogicalSize.Height)
-            || _viewportLogicalSize.Width <= 0d || _viewportLogicalSize.Height <= 0d)
+                                                         || _viewportLogicalSize.Width <= 0d ||
+                                                         _viewportLogicalSize.Height <= 0d)
         {
             return DefaultViewportPhysicalSize;
         }
@@ -491,7 +500,7 @@ public sealed partial class StudioWorkspaceViewModel
 
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _viewportDebounceCancellation = cts;
-        _ = DebounceViewportRerenderAsync(cts);
+        _                             = DebounceViewportRerenderAsync(cts);
     }
 
     private async Task DebounceViewportRerenderAsync(CancellationTokenSource cts)
@@ -528,7 +537,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     private void QueueViewportRerender()
     {
-        if (_disposed || !HasDraft || _previewService is not { SupportsTargetRendering: true }
+        if (IsDisposed || !HasDraft || _previewService is not { SupportsTargetRendering: true }
             || _previewPlan is not { } plan || _previewSource is not { } source
             || _renderedDraftId != _activeDraft!.DraftId || _renderedPhotoPath != _previewPhotoPath)
         {
@@ -569,7 +578,9 @@ public sealed partial class StudioWorkspaceViewModel
             var slot = target is PreviewRenderTarget.Viewport vp
                 ? vp.MaxPhysicalSize
                 : CurrentViewportPhysicalSlot();
-            var scaling = target is PreviewRenderTarget.Viewport vpScale ? vpScale.RenderScaling : _viewportRenderScaling;
+            var scaling = target is PreviewRenderTarget.Viewport vpScale
+                ? vpScale.RenderScaling
+                : _viewportRenderScaling;
             SetRenderedFrame(new StudioRenderedFrame(
                 result.Bitmap, result.RenderedViewport, requestedRegion, slot, scaling));
         }
@@ -599,16 +610,16 @@ public sealed partial class StudioWorkspaceViewModel
         }
     }
 
-    private bool IsCurrentPreview(string draftId, long generation) => !_disposed && generation == _previewGeneration
+    private bool IsCurrentPreview(string draftId, long generation) => !IsDisposed && generation == _previewGeneration
         && _activeDraft is { IsClosed: false } draft && draft.DraftId == draftId;
 
     private void ClearPreview()
     {
         CancelViewportDebounce();
         CancelPreviewRender();
-        _isFullRenderInFlight = false;
-        _renderedDraftId      = null;
-        _renderedPhotoPath    = null;
+        _isFullRenderInFlight    = false;
+        _renderedDraftId         = null;
+        _renderedPhotoPath       = null;
         _previewPlan             = null;
         _previewSource           = null;
         _previewOriginalMetadata = null;
@@ -616,6 +627,7 @@ public sealed partial class StudioWorkspaceViewModel
         {
             ImageData.Clear();
         }
+
         SetRenderedFrame(null);
         SetPreviewError("");
         SetPreviewBusy(false);

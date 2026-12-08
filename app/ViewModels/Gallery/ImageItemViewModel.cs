@@ -12,7 +12,7 @@ namespace Parergon.App.ViewModels.Gallery;
 /// One collection item. Its thumbnail is a cache lease rather than an owned
 /// UI bitmap, which makes virtualized-container recycling deterministic.
 /// </summary>
-public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
+public sealed partial class ImageItemViewModel : DisposableViewModelBase
 {
     private ThumbnailLease? _thumbnailLease;
 
@@ -181,7 +181,7 @@ public sealed partial class ImageItemViewModel : ViewModelBase, IDisposable
         previousLease?.Dispose();
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
         ClearThumbnail();
     }

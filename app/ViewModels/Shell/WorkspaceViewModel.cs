@@ -19,13 +19,12 @@ public enum ApplicationWorkspace
 }
 
 /// <summary>Coordinates navigation and exit without sharing editor state between workspaces.</summary>
-public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
+public sealed class WorkspaceViewModel : DisposableViewModelBase
 {
-    private          ApplicationWorkspace    _activeWorkspace;
-    private          bool                    _isCloseConfirmationOpen;
-    private          bool                    _discardChangesConfirmed;
-    private          bool                    _disposed;
-    private          bool                    _galleryLibraryDirty;
+    private          ApplicationWorkspace             _activeWorkspace;
+    private          bool                             _isCloseConfirmationOpen;
+    private          bool                             _discardChangesConfirmed;
+    private          bool                             _galleryLibraryDirty;
     private readonly CancellationTokenSource          _lifetime = new();
     private readonly ILocalizationService             _localization;
     private readonly IThemeService?                   _theme;
@@ -123,10 +122,12 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
     }
 
     public bool IsCloseConfirmationOpen => _isCloseConfirmationOpen;
-    public bool IsModalOverlayOpen      => IsCloseConfirmationOpen || Gallery.IsExportDialogOpen || Gallery.IsImportErrorDialogOpen;
+
+    public bool IsModalOverlayOpen =>
+        IsCloseConfirmationOpen || Gallery.IsExportDialogOpen || Gallery.IsImportErrorDialogOpen;
 
     public bool CanSwitchWorkspace =>
-        !_disposed && !IsCloseConfirmationOpen && !Studio.IsModalOpen && !Gallery.IsExportDialogOpen
+        !IsDisposed && !IsCloseConfirmationOpen && !Studio.IsModalOpen && !Gallery.IsExportDialogOpen
         && !Gallery.IsImportErrorDialogOpen;
 
     public string CloseConfirmationMessage => Gallery.HasClosePendingInputs
@@ -138,8 +139,10 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         : _localization.Get("Workspace_ExitMessage",
             "The Studio draft has unsaved changes. Discard them and close Parergon?");
 
-    public bool IsDarkTheme  => (_theme?.Theme ?? Services.Appearance.ThemeService.DefaultTheme) == ApplicationTheme.Dark;
-    public bool IsLightTheme => !IsDarkTheme;
+    public bool IsDarkTheme =>
+        (_theme?.Theme ?? Services.Appearance.ThemeService.DefaultTheme) == ApplicationTheme.Dark;
+
+    public bool           IsLightTheme => !IsDarkTheme;
     public IThemeService? ThemeService => _theme;
 
     public RelayCommand<ApplicationTheme> ChangeThemeCommand
@@ -194,14 +197,14 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
             return false;
         }
 
-        var draft             = Studio.ActiveDraft!;
-        var appliedToGallery  = false;
+        var draft            = Studio.ActiveDraft!;
+        var appliedToGallery = false;
         Studio.ReportGalleryApplyFailure("");
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         var initiated = await Studio.SaveBeforeApplyAsync(async (document, token) =>
         {
             appliedToGallery = await Gallery.ApplyPublishedTemplateAsync(document, token);
-            if (_disposed)
+            if (IsDisposed)
             {
                 return;
             }
@@ -234,7 +237,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         Studio.ReportGalleryApplyFailure("");
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         var       applied      = await Gallery.ApplyDraftAsync(draft, cancellation.Token);
-        if (_disposed)
+        if (IsDisposed)
         {
             return applied;
         }
@@ -493,7 +496,7 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
 
     private void RefreshGalleryLibraryIfNeeded()
     {
-        if (!_galleryLibraryDirty || _disposed || !IsGalleryActive || Studio.IsBusy || Studio.IsSaving
+        if (!_galleryLibraryDirty || IsDisposed || !IsGalleryActive || Studio.IsBusy || Studio.IsSaving
             || Gallery.IsBusy || !Gallery.RefreshLibraryCommand.CanExecute(null))
         {
             return;
@@ -533,14 +536,8 @@ public sealed class WorkspaceViewModel : ViewModelBase, IDisposable
         RefreshApplyDraft();
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
         if (ReferenceEquals(Gallery.LibraryEditInStudioCommand, OpenSelectedTemplateInStudioCommand))
         {
             Gallery.LibraryEditInStudioCommand = null;

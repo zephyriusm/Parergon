@@ -8,14 +8,13 @@ using Parergon.App.ViewModels.Shell;
 
 namespace Parergon.App.ViewModels.Studio;
 
-public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
+public sealed class StudioLibraryEntryViewModel : DisposableViewModelBase
 {
-    private readonly LibraryThumbnailService?  _thumbnails;
-    private readonly ILocalizationService      _localization;
-    private          CancellationTokenSource?  _fallbackCancellation;
-    private          Bitmap?                   _thumbnail;
-    private          bool                      _thumbnailRequested;
-    private          bool                      _disposed;
+    private readonly LibraryThumbnailService? _thumbnails;
+    private readonly ILocalizationService     _localization;
+    private          CancellationTokenSource? _fallbackCancellation;
+    private          Bitmap?                  _thumbnail;
+    private          bool                     _thumbnailRequested;
 
     public StudioLibraryEntryViewModel(TemplateLibraryDocument document,
         LibraryThumbnailService? thumbnails = null, ILocalizationService? localization = null)
@@ -59,7 +58,7 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
     {
         get
         {
-            if (!_thumbnailRequested && !_disposed)
+            if (!_thumbnailRequested && !IsDisposed)
             {
                 _thumbnailRequested = true;
                 _thumbnail          = _thumbnails?.TryLoad(Document);
@@ -81,7 +80,7 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
         _fallbackCancellation?.Dispose();
         var cancellation = new CancellationTokenSource();
         _fallbackCancellation = cancellation;
-        _ = RenderFallbackAsync(cancellation);
+        _                     = RenderFallbackAsync(cancellation);
     }
 
     private async Task RenderFallbackAsync(CancellationTokenSource cancellation)
@@ -100,7 +99,7 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
 
         void ApplyBitmap()
         {
-            if (_disposed || cancellation.IsCancellationRequested)
+            if (IsDisposed || cancellation.IsCancellationRequested)
             {
                 bitmap.Dispose();
                 return;
@@ -124,7 +123,7 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
 
     private void OnThumbnailChanged(string templateId)
     {
-        if (_disposed || templateId != Document.TemplateId)
+        if (IsDisposed || templateId != Document.TemplateId)
         {
             return;
         }
@@ -143,14 +142,8 @@ public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(DetailLabel));
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
         _fallbackCancellation?.Cancel();
         _fallbackCancellation?.Dispose();
         _fallbackCancellation        =  null;

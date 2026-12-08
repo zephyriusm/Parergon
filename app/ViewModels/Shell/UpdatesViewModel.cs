@@ -13,7 +13,7 @@ namespace Parergon.App.ViewModels.Shell;
 /// 桌面端应用更新视图模型：直接对接 <see cref="UpdateManager"/>，不经过 WorkspaceViewModel 透传。
 /// 负责将后台更新状态切换回 UI 线程、管理镜像与自动检查配置、驱动更新弹窗与安装计划请求。
 /// </summary>
-public sealed class UpdatesViewModel : ViewModelBase, IDisposable
+public sealed class UpdatesViewModel : DisposableViewModelBase
 {
     private readonly UpdateManager                   _updateManager;
     private readonly ApplicationConfigurationService _configuration;
@@ -28,7 +28,6 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
     private          string                          _mirrorPrefixSavedMessage = string.Empty;
     private          string                          _installErrorMessage      = string.Empty;
     private          bool                            _isUpdateDialogOpen;
-    private          bool                            _disposed;
 
     public UpdatesViewModel(
         UpdateManager updateManager,
@@ -48,17 +47,17 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
         _snapshot          = _updateManager.State;
         _mirrorPrefixInput = _configuration.Configuration.Update.MirrorPrefix ?? string.Empty;
 
-        CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync, () => !_disposed && !IsBusy);
+        CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync, () => !IsDisposed && !IsBusy);
         DownloadUpdateCommand  = new AsyncRelayCommand(DownloadUpdateAsync, CanDownloadUpdate);
-        CancelDownloadCommand  = new RelayCommand(CancelDownload, () => !_disposed && IsDownloadOrVerifyActive);
-        InstallUpdateCommand   = new RelayCommand(InstallUpdate, () => !_disposed && IsReadyToInstall);
+        CancelDownloadCommand  = new RelayCommand(CancelDownload, () => !IsDisposed && IsDownloadOrVerifyActive);
+        InstallUpdateCommand   = new RelayCommand(InstallUpdate, () => !IsDisposed && IsReadyToInstall);
         SkipVersionCommand =
-            new RelayCommand(SkipCurrentAvailableVersion, () => !_disposed && HasUpdateAvailable && !IsBusy);
+            new RelayCommand(SkipCurrentAvailableVersion, () => !IsDisposed && HasUpdateAvailable && !IsBusy);
         OpenUpdateDialogCommand =
-            new RelayCommand(() => IsUpdateDialogOpen = true, () => !_disposed && HasUpdateAvailable);
+            new RelayCommand(() => IsUpdateDialogOpen = true, () => !IsDisposed && HasUpdateAvailable);
         CloseUpdateDialogCommand = new RelayCommand(() => IsUpdateDialogOpen = false);
-        ApplyMirrorPrefixCommand = new RelayCommand(ApplyMirrorPrefix, () => !_disposed && !IsBusy);
-        ClearMirrorPrefixCommand = new RelayCommand(ClearMirrorPrefix, () => !_disposed && !IsBusy);
+        ApplyMirrorPrefixCommand = new RelayCommand(ApplyMirrorPrefix, () => !IsDisposed && !IsBusy);
+        ClearMirrorPrefixCommand = new RelayCommand(ClearMirrorPrefix, () => !IsDisposed && !IsBusy);
 
         _updateManager.StateChanged  += OnUpdateManagerStateChanged;
         _localization.CultureChanged += OnLocalizationChanged;
@@ -122,7 +121,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
         get => _configuration.Configuration.Update.AutoCheck;
         set
         {
-            if (_disposed || _configuration.Configuration.Update.AutoCheck == value)
+            if (IsDisposed || _configuration.Configuration.Update.AutoCheck == value)
             {
                 return;
             }
@@ -340,7 +339,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
     /// <summary>供应用启动延迟阶段调用的静默更新检查：遵循跳过版本与静默降级策略，不弹出错误提示。</summary>
     public async Task CheckForUpdatesSilentAsync(CancellationToken cancellationToken = default)
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -351,7 +350,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
             .CheckForUpdatesAsync(skippedVersion: skipped, ignoreSkipped: false, cancellationToken)
             .ConfigureAwait(false);
 
-        if (!_disposed && result.Status == UpdateStatus.Failed)
+        if (!IsDisposed && result.Status == UpdateStatus.Failed)
         {
             _diagnostics.ReportWarning("App.Updates", $"Silent update check failed: {result.ErrorMessage}");
             _updateManager.ResetToIdle();
@@ -360,7 +359,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
 
     private async Task CheckForUpdatesAsync()
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -370,20 +369,20 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
         var skipped = _configuration.Configuration.Update.SkippedVersion;
         await _updateManager.CheckForUpdatesAsync(skippedVersion: skipped, ignoreSkipped: true);
 
-        if (!_disposed && Dispatcher.UIThread.CheckAccess())
+        if (!IsDisposed && Dispatcher.UIThread.CheckAccess())
         {
             ApplySnapshot(_updateManager.State);
         }
     }
 
-    private bool CanDownloadUpdate() => !_disposed
+    private bool CanDownloadUpdate() => !IsDisposed
                                         && _snapshot.AvailableRelease is not null
                                         && !IsBusy
                                         && !IsReadyToInstall;
 
     private async Task DownloadUpdateAsync()
     {
-        if (_disposed || !CanDownloadUpdate())
+        if (IsDisposed || !CanDownloadUpdate())
         {
             return;
         }
@@ -404,7 +403,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
             cts.Dispose();
         }
 
-        if (!_disposed && Dispatcher.UIThread.CheckAccess())
+        if (!IsDisposed && Dispatcher.UIThread.CheckAccess())
         {
             ApplySnapshot(_updateManager.State);
         }
@@ -418,7 +417,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
 
     private void InstallUpdate()
     {
-        if (_disposed || !IsReadyToInstall)
+        if (IsDisposed || !IsReadyToInstall)
         {
             return;
         }
@@ -447,7 +446,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
 
     private void SkipCurrentAvailableVersion()
     {
-        if (_disposed || _snapshot.AvailableRelease is not { } release || IsBusy)
+        if (IsDisposed || _snapshot.AvailableRelease is not { } release || IsBusy)
         {
             return;
         }
@@ -464,7 +463,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
 
     private void ApplyMirrorPrefix()
     {
-        if (_disposed || IsBusy)
+        if (IsDisposed || IsBusy)
         {
             return;
         }
@@ -489,7 +488,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
 
     private void ClearMirrorPrefix()
     {
-        if (_disposed || IsBusy)
+        if (IsDisposed || IsBusy)
         {
             return;
         }
@@ -506,7 +505,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
 
     private void OnUpdateManagerStateChanged(UpdateStateSnapshot snapshot)
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -519,7 +518,7 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
         {
             Dispatcher.UIThread.Post(() =>
             {
-                if (!_disposed)
+                if (!IsDisposed)
                 {
                     ApplySnapshot(_updateManager.State);
                 }
@@ -531,14 +530,14 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
 
     private void OnConfigurationChanged(object? sender, EventArgs e)
     {
-        if (_disposed)
+        if (IsDisposed)
         {
             return;
         }
 
         void SyncConfig()
         {
-            if (_disposed)
+            if (IsDisposed)
             {
                 return;
             }
@@ -644,14 +643,8 @@ public sealed class UpdatesViewModel : ViewModelBase, IDisposable
         return string.Create(CultureInfo.InvariantCulture, $"{bytes} B");
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
         var cts = Interlocked.Exchange(ref _downloadCts, null);
         cts?.Cancel();
         cts?.Dispose();

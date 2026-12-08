@@ -107,7 +107,7 @@ public sealed class ThemePresetItemViewModel
 }
 
 /// <summary>独立设置窗口视图模型：统一管理通用（语言）、主题（外观、三色预设与导入导出）以及关于信息。</summary>
-public sealed class SettingsViewModel : ViewModelBase, IDisposable
+public sealed class SettingsViewModel : DisposableViewModelBase
 {
     public const int DeveloperModeTapThreshold = 5;
 
@@ -123,7 +123,6 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
     private          bool                             _isFeedbackError;
     private          int                              _versionTapCount;
     private          DateTimeOffset                   _lastVersionTapAt = DateTimeOffset.MinValue;
-    private          bool                             _disposed;
 
     public SettingsViewModel(
         ILocalizationService? localization = null,
@@ -427,14 +426,8 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
 
     public string ImportFileTypeLabel => _localization.Get("Settings_ThemeImportFileType", "Parergon Theme JSON");
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed                              =  true;
         _localization.CultureChanged           -= OnLocalizationChanged;
         _themeService.ThemeChanged             -= OnThemeChanged;
         _diagnostics.MinimumLogSeverityChanged -= OnMinimumLogSeverityChanged;

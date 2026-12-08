@@ -42,7 +42,7 @@ public sealed partial class GalleryWorkspaceViewModel
     public RelayCommand RestorePhotoCommand => _restorePhotoCommand ??= new(RestoreInitialPhoto,
         () => CanTravelHistory && Session.SelectedImage is { } photo && _initialPhotoStates.ContainsKey(photo.PhotoId));
 
-    private bool CanTravelHistory => !_disposed && !IsBusy && !Session.IsExporting && !_isFlushingEdits;
+    private bool CanTravelHistory => !IsDisposed && !IsBusy && !Session.IsExporting && !_isFlushingEdits;
 
     private int CurrentHistoryIndex(List<PhotoChange> history)
     {

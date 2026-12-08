@@ -74,7 +74,7 @@ public sealed partial class StudioWorkspaceViewModel
     private void ScheduleLiveApply()
     {
         CancelLiveApply();
-        if (!HasPendingInputs || IsSaving || _disposed)
+        if (!HasPendingInputs || IsSaving || IsDisposed)
         {
             return;
         }
@@ -104,7 +104,7 @@ public sealed partial class StudioWorkspaceViewModel
             cancellation.Dispose();
         }
 
-        if (!_disposed && HasDraft && !IsSaving)
+        if (!IsDisposed && HasDraft && !IsSaving)
         {
             ApplyInputs(live: true);
         }
@@ -145,7 +145,7 @@ public sealed partial class StudioWorkspaceViewModel
 
     private bool ApplyInputs(bool live)
     {
-        if (!HasDraft || IsBusy || IsSaving || IsModalOpen || _disposed)
+        if (!HasDraft || IsBusy || IsSaving || IsModalOpen || IsDisposed)
         {
             return false;
         }

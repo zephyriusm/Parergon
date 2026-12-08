@@ -38,7 +38,7 @@ public sealed partial class GalleryPhotoSessionViewModel
 
     private void RequestPreview()
     {
-        if (!_isDisposed)
+        if (!IsDisposed)
         {
             PreviewRequested?.Invoke(_loadedImage);
         }
@@ -72,7 +72,7 @@ public sealed partial class GalleryPhotoSessionViewModel
 
     internal void CommitPreview(TemplatePreviewResult result, string templateName = "")
     {
-        if (_isDisposed)
+        if (IsDisposed)
         {
             result.Bitmap.Dispose();
             return;
@@ -87,7 +87,7 @@ public sealed partial class GalleryPhotoSessionViewModel
 
     internal void ReportPreviewRequiresTemplate()
     {
-        if (_isDisposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -97,7 +97,7 @@ public sealed partial class GalleryPhotoSessionViewModel
 
     internal void ReportPreviewPreparing()
     {
-        if (_isDisposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -107,7 +107,7 @@ public sealed partial class GalleryPhotoSessionViewModel
 
     internal void ReportPreviewRenderFailure(string templateName, string message)
     {
-        if (_isDisposed)
+        if (IsDisposed)
         {
             return;
         }

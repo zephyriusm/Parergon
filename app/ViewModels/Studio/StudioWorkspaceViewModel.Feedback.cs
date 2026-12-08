@@ -16,7 +16,7 @@ public sealed partial class StudioWorkspaceViewModel
         get;
     }
 
-    public bool CanLocateError => HasError && HasDraft && !_disposed && !IsBusy && !IsSaving && !IsModalOpen
+    public bool CanLocateError => HasError && HasDraft && !IsDisposed && !IsBusy && !IsSaving && !IsModalOpen
                                   && _errorDraftId == _activeDraft!.DraftId
                                   && _errorControlName is not null;
 
@@ -162,7 +162,9 @@ public sealed partial class StudioWorkspaceViewModel
         "Studio_InvalidBorder" => "StudioBorderWidthInput",
         "Studio_InvalidRadius" => "StudioRadiusInput",
         "Studio_InvalidFrameThickness" => "StudioEdgeBorderThicknessInput",
-        "Studio_InvalidBarSize" => LayoutPanel?.IsBarFixed == true ? "StudioEdgeBarThicknessInput" : "StudioEdgeBarMinInput",
+        "Studio_InvalidBarSize" => LayoutPanel?.IsBarFixed == true
+            ? "StudioEdgeBarThicknessInput"
+            : "StudioEdgeBarMinInput",
         "Studio_InvalidBarMax" => "StudioEdgeBarMaxInput",
         "Studio_InvalidInset" => "StudioEdgeInsetXInput",
         "Studio_InvalidPhotoRadius" => "StudioPhotoRadiusInput",

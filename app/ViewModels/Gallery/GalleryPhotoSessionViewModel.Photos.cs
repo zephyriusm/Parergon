@@ -21,7 +21,7 @@ public sealed partial class GalleryPhotoSessionViewModel
     private static readonly string[] ImportableExtensions = [".jpg", ".jpeg", ".png"];
 
     /// <summary>Whether dropped files can be imported right now.</summary>
-    public bool CanAcceptDroppedImages => !_isDisposed && !IsExporting;
+    public bool CanAcceptDroppedImages => !IsDisposed && !IsExporting;
 
     /// <summary>Photos among dropped paths: supported files, plus the supported files directly inside dropped folders.</summary>
     internal static IReadOnlyList<string> ExpandImportablePaths(IEnumerable<string> paths) =>
@@ -120,7 +120,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         IReadOnlyList<string> unsupportedDroppedPaths)
     {
         ArgumentNullException.ThrowIfNull(imagePaths);
-        if (_isDisposed || IsExporting)
+        if (IsDisposed || IsExporting)
         {
             return;
         }
@@ -158,7 +158,7 @@ public sealed partial class GalleryPhotoSessionViewModel
                     }
                     catch (Exception exception)
                     {
-                        var fileName = Path.GetFileName(path);
+                        var fileName    = Path.GetFileName(path);
                         var displayName = string.IsNullOrEmpty(fileName) ? path : fileName;
                         failures.Enqueue((displayName, $"{displayName}: {exception.Message}", exception));
                     }
@@ -166,12 +166,12 @@ public sealed partial class GalleryPhotoSessionViewModel
                     return ValueTask.CompletedTask;
                 });
         }
-        catch (OperationCanceledException) when (_isDisposed)
+        catch (OperationCanceledException) when (IsDisposed)
         {
             return;
         }
 
-        if (_isDisposed || IsExporting)
+        if (IsDisposed || IsExporting)
         {
             return;
         }
@@ -338,7 +338,7 @@ public sealed partial class GalleryPhotoSessionViewModel
     [RelayCommand(CanExecute = nameof(CanExportSelected))]
     private Task ExportSelectedAsync() => _export?.Invoke() ?? Task.CompletedTask;
 
-    private bool CanExportSelected() => !_isDisposed && (_canExport?.Invoke() ?? false);
+    private bool CanExportSelected() => !IsDisposed && (_canExport?.Invoke() ?? false);
 
     private bool CanCancelExport()
     {
@@ -352,7 +352,7 @@ public sealed partial class GalleryPhotoSessionViewModel
     public void SelectPhoto(ImageItemViewModel photo, PhotoSelectionMode mode)
     {
         ArgumentNullException.ThrowIfNull(photo);
-        if (_isDisposed || !Images.Contains(photo))
+        if (IsDisposed || !Images.Contains(photo))
         {
             return;
         }
@@ -394,7 +394,7 @@ public sealed partial class GalleryPhotoSessionViewModel
     [RelayCommand(CanExecute = nameof(CanStepPhoto))]
     private void SelectNextPhoto() => StepPhoto(1);
 
-    private bool CanStepPhoto() => !_isDisposed && Images.Count > 1;
+    private bool CanStepPhoto() => !IsDisposed && Images.Count > 1;
 
     private void StepPhoto(int direction)
     {
@@ -491,7 +491,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         SetStatus("Status_ImagesCleared", "Image collection cleared.");
     }
 
-    private bool CanChangeImageCollection() => !_isDisposed && !IsExporting && Images.Count > 0;
+    private bool CanChangeImageCollection() => !IsDisposed && !IsExporting && Images.Count > 0;
 
     private void NotifyCollectionCommands()
     {
@@ -530,7 +530,7 @@ public sealed partial class GalleryPhotoSessionViewModel
 
     private void RefreshThumbnailRequests()
     {
-        if (_isDisposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -760,7 +760,8 @@ public sealed partial class GalleryPhotoSessionViewModel
 
             if (ReferenceEquals(target, SelectedImage) && _originalLoadedImage is not null)
             {
-                var loadedImage = _originalLoadedImage.WithMetadata(mergedOverride.ApplyTo(_originalLoadedImage.Metadata));
+                var loadedImage =
+                    _originalLoadedImage.WithMetadata(mergedOverride.ApplyTo(_originalLoadedImage.Metadata));
                 target.Metadata = loadedImage.Metadata;
                 SetLoadedImage(loadedImage);
                 ImageData.SetImage(
@@ -883,7 +884,7 @@ public sealed partial class GalleryPhotoSessionViewModel
 
     partial void OnSelectedImageChanged(ImageItemViewModel? value)
     {
-        if (_isDisposed)
+        if (IsDisposed)
             return;
         PhotoChanged?.Invoke();
         _selectedImageLoadCancellation?.Cancel();
@@ -914,12 +915,12 @@ public sealed partial class GalleryPhotoSessionViewModel
         {
             var source = await Task.Run(() => _imageService.Open(image.SourcePath), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (_isDisposed || !ReferenceEquals(SelectedImage, image) || !Images.Contains(image))
+            if (IsDisposed || !ReferenceEquals(SelectedImage, image) || !Images.Contains(image))
             {
                 return;
             }
 
-            _originalLoadedImage = source;
+            _originalLoadedImage                        = source;
             _originalMetadataByIdentity[image.Identity] = (image.Version, source.Metadata);
             if (_imageMetadataEdits.TryGetValue(image.Identity, out var edits) && edits.Version == image.Version)
             {
@@ -942,7 +943,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         }
         catch (Exception exception)
         {
-            if (!_isDisposed && ReferenceEquals(SelectedImage, image))
+            if (!IsDisposed && ReferenceEquals(SelectedImage, image))
             {
                 ImageData.SetUnavailable(image.DisplayName);
                 ReportSourceImageLoadFailure(exception.Message, exception);

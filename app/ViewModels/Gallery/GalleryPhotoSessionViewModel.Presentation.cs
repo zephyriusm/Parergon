@@ -46,7 +46,7 @@ public sealed partial class GalleryPhotoSessionViewModel
 
     private void RefreshApplicationConfiguration()
     {
-        if (_isDisposed)
+        if (IsDisposed)
         {
             return;
         }

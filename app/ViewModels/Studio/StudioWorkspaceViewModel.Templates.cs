@@ -49,8 +49,8 @@ public sealed partial class StudioWorkspaceViewModel
     public bool HasMyTemplates            => MyTemplates.Count != 0;
     public bool HasBuiltInTemplates       => BuiltInTemplates.Count != 0;
     public bool HasNoTemplateMatches      => !HasFilteredStarterOptions && !HasMyTemplates && !HasBuiltInTemplates;
-    public bool ShowsStartPage       => !HasDraft;
-    public bool ShowsTemplateDrawer  => HasDraft && IsLibraryExpanded;
+    public bool ShowsStartPage            => !HasDraft;
+    public bool ShowsTemplateDrawer       => HasDraft && IsLibraryExpanded;
 
     public IReadOnlyList<GalleryTemplateFilterViewModel> TemplateFilters
     {
@@ -281,7 +281,7 @@ public sealed partial class StudioWorkspaceViewModel
         try
         {
             var document = await _repository.LoadAsync(entry.TemplateId, linked.Token);
-            if (_disposed)
+            if (IsDisposed)
             {
                 return;
             }
@@ -330,7 +330,7 @@ public sealed partial class StudioWorkspaceViewModel
                 },
             };
             var written = await _repository.CreateAsync(metadata, document.CurrentRevision.Snapshot, linked.Token);
-            if (_disposed)
+            if (IsDisposed)
             {
                 return;
             }

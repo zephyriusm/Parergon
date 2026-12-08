@@ -21,7 +21,7 @@ public sealed partial class GalleryPhotoSessionViewModel
     internal async Task RunExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs,
         IGalleryTemplateRenderService renderer)
     {
-        if (_isDisposed || IsExporting)
+        if (IsDisposed || IsExporting)
         {
             return;
         }
@@ -43,7 +43,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         IsExporting           = true;
         var progress = new Progress<ExportProgress>(value =>
         {
-            if (_isDisposed || !ReferenceEquals(_exportCancellation, cancellation))
+            if (IsDisposed || !ReferenceEquals(_exportCancellation, cancellation))
             {
                 return;
             }
@@ -55,7 +55,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         {
             var result =
                 await renderer.ExportAsync(inputs, folder, format, quality, suffix, progress, cancellation.Token);
-            if (_isDisposed)
+            if (IsDisposed)
             {
                 return;
             }
@@ -97,7 +97,7 @@ public sealed partial class GalleryPhotoSessionViewModel
         }
         catch (Exception exception)
         {
-            if (_isDisposed)
+            if (IsDisposed)
             {
                 return;
             }
@@ -117,7 +117,7 @@ public sealed partial class GalleryPhotoSessionViewModel
                 _exportCancellation = null;
             }
 
-            if (!_isDisposed)
+            if (!IsDisposed)
             {
                 IsCancellingExport = false;
                 IsExporting        = false;

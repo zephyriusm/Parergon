@@ -21,7 +21,7 @@ using Parergon.App.ViewModels.Shell;
 namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Owns photos, metadata, viewport and output state, independently of template editing.</summary>
-public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDisposable
+public sealed partial class GalleryPhotoSessionViewModel : DisposableViewModelBase
 {
     private const int MaxImportErrorDialogItems = 8;
 
@@ -41,11 +41,11 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     private readonly Dictionary<string, ImageMetadataEditSession> _imageMetadataEdits =
         new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly Dictionary<string, (ImageFileVersion Version, ImageMetadata Metadata)> _originalMetadataByIdentity =
-        new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (ImageFileVersion Version, ImageMetadata Metadata)>
+        _originalMetadataByIdentity =
+            new(StringComparer.OrdinalIgnoreCase);
 
     private bool                      _cameraModelSymbolsEnabled;
-    private bool                      _isDisposed;
     private LoadedImage?              _originalLoadedImage;
     private LoadedImage?              _loadedImage;
     private WriteableBitmap?          _previewBitmap;
@@ -254,7 +254,7 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
     public string ExportSelectedLabel => string.Format(_localizationService.Culture,
         _localizationService.Get("Gallery_ExportSelected", "Export {0}"), SelectedImageCount);
 
-    public bool CanImportFromPreview => !_isDisposed && !IsExporting && Images.Count == 0;
+    public bool CanImportFromPreview => !IsDisposed && !IsExporting && Images.Count == 0;
 
     public string SelectAllButtonLabel => AreAllImagesSelected
         ? _localizationService.Get("Images_DeselectAll", "Deselect All")
@@ -438,14 +438,8 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
         }
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
-        if (_isDisposed)
-        {
-            return;
-        }
-
-        _isDisposed = true;
         _lifetime.Cancel();
         _applicationConfiguration.Changed   -= OnApplicationConfigurationChanged;
         _localizationService.CultureChanged -= OnCultureChanged;
@@ -585,9 +579,9 @@ public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDispo
             return [];
         }
 
-        var showReason = error.Entries.Any(static entry => entry.Kind != ImportErrorEntryKind.UnsupportedExtension);
+        var showReason   = error.Entries.Any(static entry => entry.Kind != ImportErrorEntryKind.UnsupportedExtension);
         var visibleCount = Math.Min(MaxImportErrorDialogItems, error.Entries.Count);
-        var items = new List<string>(visibleCount + (error.Entries.Count > MaxImportErrorDialogItems ? 1 : 0));
+        var items        = new List<string>(visibleCount + (error.Entries.Count > MaxImportErrorDialogItems ? 1 : 0));
         for (var index = 0; index < visibleCount; index++)
         {
             var entry = error.Entries[index];
