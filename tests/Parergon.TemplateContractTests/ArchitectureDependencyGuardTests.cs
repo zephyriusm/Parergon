@@ -8,6 +8,7 @@ using System.Reflection.PortableExecutable;
 using Avalonia;
 using Avalonia.Threading;
 using Parergon.App.Models.Diagnostics;
+using Parergon.Updates;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -205,6 +206,42 @@ public sealed class ArchitectureDependencyGuardTests
         Assert.Contains(
             probeType.ExternalReferences,
             ext => IsUiFrameworkAssembly(ext) && ext.FullTypeName == "Avalonia.Point");
+    }
+
+    [Fact]
+    public void Updates_assembly_has_zero_references_to_avalonia_or_app()
+    {
+        var updatesAssembly = typeof(UpdateManager).Assembly;
+        var report          = IlAssemblyDependencyScanner.Scan(updatesAssembly.Location);
+        Assert.NotEmpty(report.Types);
+
+        var violations = new List<string>();
+        foreach (var type in report.Types)
+        {
+            foreach (var ext in type.ExternalReferences)
+            {
+                if (IsUiFrameworkAssembly(ext)
+                    || string.Equals(ext.AssemblyName, "Parergon", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(ext.AssemblyName, "Parergon.App", StringComparison.OrdinalIgnoreCase))
+                {
+                    violations.Add($"{type.FullName} -> [{ext.AssemblyName}] {ext.FullTypeName}");
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Parergon.Updates must stay a pure BCL library with zero Avalonia or Parergon.App dependencies:\n"
+            + string.Join("\n", violations.OrderBy(item => item, StringComparer.Ordinal)));
+
+        var referencedAssemblies = updatesAssembly.GetReferencedAssemblies();
+        Assert.DoesNotContain(
+            referencedAssemblies,
+            asm => asm.Name is not null
+                   && (asm.Name.StartsWith("Avalonia", StringComparison.OrdinalIgnoreCase)
+                       || asm.Name.StartsWith("Semi.Avalonia", StringComparison.OrdinalIgnoreCase)
+                       || string.Equals(asm.Name, "Parergon", StringComparison.OrdinalIgnoreCase)
+                       || string.Equals(asm.Name, "Parergon.App", StringComparison.OrdinalIgnoreCase)));
     }
 
     [Fact]

@@ -120,6 +120,8 @@ set(PARERGON_MANAGED_OUTPUT_DIR
     "${PARERGON_DOTNET_ARTIFACTS_DIR}/bin/Parergon.App/${parergon_configuration}")
 set(PARERGON_TEST_OUTPUT_DIR
     "${PARERGON_DOTNET_ARTIFACTS_DIR}/bin/Parergon.TemplateContractTests/${parergon_configuration}")
+set(PARERGON_UPDATES_TEST_OUTPUT_DIR
+    "${PARERGON_DOTNET_ARTIFACTS_DIR}/bin/Parergon.Updates.Tests/${parergon_configuration}")
 set(PARERGON_MANAGED_PUBLISH_OUTPUT_DIR
     "${CMAKE_BINARY_DIR}/managed-publish/${parergon_configuration}/${PARERGON_RUNTIME_IDENTIFIER}")
 set(PARERGON_APP_OUTPUT_DIR "${PARERGON_OUTPUT_ROOT}/${parergon_configuration}")
@@ -230,6 +232,17 @@ if(BUILD_TESTING)
             --logger trx --results-directory "${CMAKE_BINARY_DIR}/test-results"
     )
     set_tests_properties(parergon_managed_contracts PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    )
+    add_test(NAME parergon_updates_tests
+        COMMAND "${PARERGON_DOTNET_EXECUTABLE}" test
+            "${CMAKE_SOURCE_DIR}/tests/Parergon.Updates.Tests/Parergon.Updates.Tests.csproj"
+            --no-build --no-restore --configuration "$<CONFIG>"
+            --artifacts-path "${PARERGON_DOTNET_ARTIFACTS_DIR}"
+            "-p:PlatformTarget=${PARERGON_DOTNET_PLATFORM_TARGET}"
+            --logger trx --results-directory "${CMAKE_BINARY_DIR}/test-results"
+    )
+    set_tests_properties(parergon_updates_tests PROPERTIES
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     )
     add_test(NAME parergon_package_staging

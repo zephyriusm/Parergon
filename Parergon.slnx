@@ -1,4 +1,6 @@
 <Solution>
     <Project Path="app/Parergon.App.csproj" />
+    <Project Path="updates/Parergon.Updates.csproj" />
     <Project Path="tests/Parergon.TemplateContractTests/Parergon.TemplateContractTests.csproj" />
+    <Project Path="tests/Parergon.Updates.Tests/Parergon.Updates.Tests.csproj" />
 </Solution>

@@ -105,7 +105,7 @@ function(parergon_package_stage output_variable)
         endif()
     endforeach()
     set(required_files
-        Parergon.dll Parergon.deps.json Parergon.runtimeconfig.json
+        Parergon.dll Parergon.Updates.dll Parergon.deps.json Parergon.runtimeconfig.json
         templates/minimal/template.json
         templates/classic_camera/template.json
         config/defaults.json

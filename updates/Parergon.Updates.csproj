@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Parergon.Updates</RootNamespace>
+        <AssemblyName>Parergon.Updates</AssemblyName>
+        <Product>Parergon</Product>
+        <AssemblyTitle>Parergon Updates</AssemblyTitle>
+        <Version>1.0.0</Version>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+        <Authors>zephyriusm</Authors>
+        <Copyright>© 2026 zephyriusm</Copyright>
+        <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Parergon.Updates.Tests" />
+    </ItemGroup>
+</Project>

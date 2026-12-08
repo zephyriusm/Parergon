@@ -18,6 +18,7 @@ if(certificate)
     foreach(binary IN ITEMS
             Parergon.exe
             Parergon.dll
+            Parergon.Updates.dll
             watermark_renderer.dll
             watermark_text_measurement.dll
             parergon-updater.exe)

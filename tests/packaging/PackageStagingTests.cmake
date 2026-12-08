@@ -42,7 +42,7 @@ endfunction()
 
 run_stage("Published application is incomplete")
 set(published_files
-    Parergon.dll Parergon.exe Parergon.deps.json
+    Parergon.dll Parergon.Updates.dll Parergon.exe Parergon.deps.json
     config/defaults.json
     assets/fonts/fonts.json
     assets/logos/logos.json
@@ -156,6 +156,7 @@ foreach(path IN ITEMS LICENSE THIRD_PARTY_NOTICES.md
         templates/minimal/preview.png
         templates/blur_frame/template.json
         templates/blur_frame/preview.png
+        Parergon.Updates.dll
         parergon-updater.exe
         tools/exiftool-13.59/win_x64/exiftool.exe)
     if(NOT EXISTS "${first_stage}/${path}")
@@ -203,6 +204,7 @@ if(CMAKE_HOST_WIN32)
     endif()
     foreach(archive_entry IN ITEMS
             "Parergon/Parergon.exe"
+            "Parergon/Parergon.Updates.dll"
             "Parergon/parergon-updater.exe"
             "Parergon/config/defaults.json")
         if(NOT tar_list_output MATCHES "(^|\r?\n)${archive_entry}(\r?\n|$)")
@@ -325,6 +327,7 @@ function(check_linux_deb_stage)
         foreach(deb_path IN ITEMS
                 DEBIAN/control
                 opt/parergon/Parergon
+                opt/parergon/Parergon.Updates.dll
                 opt/parergon/parergon-updater
                 opt/parergon/libwatermark_renderer.so
                 opt/parergon/tools/exiftool-13.59/perl/exiftool.pl

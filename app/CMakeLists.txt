@@ -63,8 +63,17 @@ if(BUILD_TESTING)
             "-DPARERGON_CLEAN_ROOT=${CMAKE_BINARY_DIR}"
             "-DPARERGON_CLEAN_TARGET=${PARERGON_TEST_OUTPUT_DIR}"
             -P "${CMAKE_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
+        COMMAND "${CMAKE_COMMAND}"
+            "-DPARERGON_CLEAN_ROOT=${CMAKE_BINARY_DIR}"
+            "-DPARERGON_CLEAN_TARGET=${PARERGON_UPDATES_TEST_OUTPUT_DIR}"
+            -P "${CMAKE_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
         COMMAND "${PARERGON_DOTNET_EXECUTABLE}" build
             "${CMAKE_SOURCE_DIR}/tests/Parergon.TemplateContractTests/Parergon.TemplateContractTests.csproj"
+            ${_parergon_dotnet_arguments}
+            --artifacts-path "${PARERGON_DOTNET_ARTIFACTS_DIR}"
+            --no-dependencies
+        COMMAND "${PARERGON_DOTNET_EXECUTABLE}" build
+            "${CMAKE_SOURCE_DIR}/tests/Parergon.Updates.Tests/Parergon.Updates.Tests.csproj"
             ${_parergon_dotnet_arguments}
             --artifacts-path "${PARERGON_DOTNET_ARTIFACTS_DIR}"
             --no-dependencies
