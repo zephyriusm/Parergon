@@ -14,6 +14,7 @@ using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.ViewModels.Gallery;
+using Parergon.App.Views.Shared;
 
 namespace Parergon.App.Views.Gallery;
 
@@ -23,8 +24,8 @@ public partial class GalleryView : UserControl
 
     private readonly PreviewViewportTransformCalculator _previewViewportTransformCalculator = new();
     private readonly PreviewViewportState               _previewViewportState = new() { Mode = PreviewZoomMode.Fit, };
+    private readonly TopLevelScalingObserver            _scalingObserver;
     private          ILocalizationService               _localizationService;
-    private          TopLevel?                          _topLevel;
     private          GalleryPhotoSessionViewModel?      _previewViewModel;
     private          IPointer?                          _previewPanPointer;
     private          bool                               _isPanning;
@@ -44,6 +45,8 @@ public partial class GalleryView : UserControl
     {
         _localizationService = localizationService ?? LocalizationService.English;
         InitializeComponent();
+        _scalingObserver = new TopLevelScalingObserver(this, () => UpdatePreviewViewportTransform(),
+            () => EndPreviewPan());
         DataContextChanged += OnDataContextChanged;
         GalleryDropTarget.AddHandler(DragDrop.DragEnterEvent, OnPhotoDragOver);
         GalleryDropTarget.AddHandler(DragDrop.DragOverEvent, OnPhotoDragOver);
@@ -93,7 +96,7 @@ public partial class GalleryView : UserControl
         }
     }
 
-    private double PreviewRenderScaling => _topLevel?.RenderScaling ?? 1d;
+    private double PreviewRenderScaling => _scalingObserver.RenderScaling;
 
     internal void SetLocalizationService(ILocalizationService localizationService) =>
         _localizationService = localizationService;
@@ -110,34 +113,14 @@ public partial class GalleryView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        _topLevel = TopLevel.GetTopLevel(this);
-        if (_topLevel is not null)
-        {
-            _topLevel.ScalingChanged += OnScalingChanged;
-        }
-
-        if (_topLevel is Window window)
-        {
-            window.Deactivated += OnDeactivated;
-        }
-
+        _scalingObserver.Attach();
         OnDataContextChanged(this, EventArgs.Empty);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         EndPreviewPan();
-        if (_topLevel is not null)
-        {
-            _topLevel.ScalingChanged -= OnScalingChanged;
-        }
-
-        if (_topLevel is Window window)
-        {
-            window.Deactivated -= OnDeactivated;
-        }
-
-        _topLevel = null;
+        _scalingObserver.Detach();
         UnbindObjectLocations();
         if (_previewViewModel is not null)
         {
@@ -219,16 +202,6 @@ public partial class GalleryView : UserControl
             // submit another request or change the user's viewport state.
             UpdatePreviewViewportTransform(notifyQuality: false);
         }
-    }
-
-    private void OnScalingChanged(object? sender, EventArgs e)
-    {
-        UpdatePreviewViewportTransform();
-    }
-
-    private void OnDeactivated(object? sender, EventArgs e)
-    {
-        EndPreviewPan();
     }
 
     private void OnFilmstripSizeChanged(object? sender, SizeChangedEventArgs e)

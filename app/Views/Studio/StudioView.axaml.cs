@@ -10,22 +10,24 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.ViewModels.Studio;
 using Parergon.App.Views.Controls;
+using Parergon.App.Views.Shared;
 
 namespace Parergon.App.Views.Studio;
 
 public partial class StudioView : UserControl
 {
-    private StudioWorkspaceViewModel? _workspace;
-    private IInputElement?            _returnFocus;
-    private TopLevel?                 _attachedTopLevel;
-    private Control?                  _highlightedErrorControl;
-    private object?                   _previousErrorControlToolTip;
-    private bool                      _hasSavedErrorToolTip;
-    private long                      _focusRequest;
+    private readonly TopLevelScalingObserver   _scalingObserver;
+    private          StudioWorkspaceViewModel? _workspace;
+    private          IInputElement?            _returnFocus;
+    private          Control?                  _highlightedErrorControl;
+    private          object?                   _previousErrorControlToolTip;
+    private          bool                      _hasSavedErrorToolTip;
+    private          long                      _focusRequest;
 
     public StudioView()
     {
         InitializeComponent();
+        _scalingObserver   =  new TopLevelScalingObserver(this, OnTopLevelScalingChanged);
         DataContextChanged += OnDataContextChanged;
         InitializeOutline();
         // Leaving a text field publishes what was typed and ends that undo step.
@@ -50,14 +52,14 @@ public partial class StudioView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        AttachTopLevelScaling();
+        _scalingObserver.Attach();
         OnDataContextChanged(this, EventArgs.Empty);
         ReportPreviewViewportMetrics();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        DetachTopLevelScaling();
+        _scalingObserver.Detach();
         DetachWorkspace();
         base.OnDetachedFromVisualTree(e);
     }
@@ -80,32 +82,7 @@ public partial class StudioView : UserControl
         InitializeWhenVisible();
     }
 
-    private void AttachTopLevelScaling()
-    {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (ReferenceEquals(_attachedTopLevel, topLevel))
-        {
-            return;
-        }
-
-        DetachTopLevelScaling();
-        _attachedTopLevel = topLevel;
-        if (_attachedTopLevel is not null)
-        {
-            _attachedTopLevel.ScalingChanged += OnTopLevelScalingChanged;
-        }
-    }
-
-    private void DetachTopLevelScaling()
-    {
-        if (_attachedTopLevel is not null)
-        {
-            _attachedTopLevel.ScalingChanged -= OnTopLevelScalingChanged;
-            _attachedTopLevel                 = null;
-        }
-    }
-
-    private void OnTopLevelScalingChanged(object? sender, EventArgs e)
+    private void OnTopLevelScalingChanged()
     {
         ReportPreviewViewportMetrics();
         UpdatePreviewHighlights();
@@ -127,8 +104,7 @@ public partial class StudioView : UserControl
         var margin = StudioPreviewImage.Margin;
         var slotW  = Math.Max(1d, areaBounds.Width - margin.Left - margin.Right);
         var slotH  = Math.Max(1d, areaBounds.Height - margin.Top - margin.Bottom);
-        var scale  = _attachedTopLevel?.RenderScaling ?? TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d;
-        _workspace.UpdatePreviewViewportMetrics(new Size(slotW, slotH), scale);
+        _workspace.UpdatePreviewViewportMetrics(new Size(slotW, slotH), _scalingObserver.RenderScaling);
     }
 
     private void DetachWorkspace()
