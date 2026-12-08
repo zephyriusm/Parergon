@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -10,13 +9,19 @@ namespace Parergon.App.Services.Appearance;
 /// <summary>三色主题 JSON 严格序列化、白名单校验与导出规范化工具。</summary>
 public static partial class ThemeSerializer
 {
-    public const int CurrentFormatVersion = 1;
-    public const int MaxFileSizeBytes     = 128 * 1024;
-    public const double MinimumPairAbsLc  = 45.0;
+    public const int    CurrentFormatVersion = 1;
+    public const int    MaxFileSizeBytes     = 128 * 1024;
+    public const double MinimumPairAbsLc     = 45.0;
 
     private static readonly HashSet<string> AllowedTopLevelKeys = new(StringComparer.Ordinal)
     {
-        "formatVersion", "id", "name", "author", "description", "light", "dark"
+        "formatVersion",
+        "id",
+        "name",
+        "author",
+        "description",
+        "light",
+        "dark"
     };
 
     private static readonly HashSet<string> AllowedColorKeys = new(StringComparer.Ordinal)
@@ -26,9 +31,28 @@ public static partial class ThemeSerializer
 
     private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "CON", "PRN", "AUX", "NUL",
-        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        "COM1",
+        "COM2",
+        "COM3",
+        "COM4",
+        "COM5",
+        "COM6",
+        "COM7",
+        "COM8",
+        "COM9",
+        "LPT1",
+        "LPT2",
+        "LPT3",
+        "LPT4",
+        "LPT5",
+        "LPT6",
+        "LPT7",
+        "LPT8",
+        "LPT9",
     };
 
     [GeneratedRegex("^[a-z0-9][a-z0-9._-]{2,63}$", RegexOptions.CultureInvariant)]
@@ -44,22 +68,20 @@ public static partial class ThemeSerializer
         var byteCount = Encoding.UTF8.GetByteCount(jsonText);
         if (byteCount > MaxFileSizeBytes)
         {
-            return new ThemeImportResult(false, null, $"Theme file exceeds maximum size of {MaxFileSizeBytes / 1024} KB.");
-        }
-
-        if (HasDuplicatePropertyKeys(jsonText, out var duplicateError))
-        {
-            return new ThemeImportResult(false, null, duplicateError);
+            return new ThemeImportResult(false, null,
+                $"Theme file exceeds maximum size of {MaxFileSizeBytes / 1024} KB.");
         }
 
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(jsonText, new JsonDocumentOptions
-            {
-                AllowTrailingCommas = false,
-                CommentHandling     = JsonCommentHandling.Disallow,
-            });
+            document = JsonDocument.Parse(jsonText,
+                new JsonDocumentOptions
+                {
+                    AllowTrailingCommas      = false,
+                    AllowDuplicateProperties = false,
+                    CommentHandling          = JsonCommentHandling.Disallow,
+                });
         }
         catch (JsonException exception)
         {
@@ -110,7 +132,7 @@ public static partial class ThemeSerializer
                 Name          = name.Trim(),
                 Author        = author?.Trim(),
                 Description   = description?.Trim(),
-                Source        = id.StartsWith("builtin.", StringComparison.OrdinalIgnoreCase)
+                Source = id.StartsWith("builtin.", StringComparison.OrdinalIgnoreCase)
                     ? ThemeSourceKind.BuiltIn
                     : ThemeSourceKind.User,
                 Light = light,
@@ -173,18 +195,15 @@ public static partial class ThemeSerializer
         var validation = Validate(theme, allowBuiltInPrefix: true);
         if (!validation.IsValid)
         {
-            throw new InvalidOperationException("Cannot export an invalid theme: " + string.Join(" ", validation.Errors));
+            throw new InvalidOperationException(
+                "Cannot export an invalid theme: " + string.Join(" ", validation.Errors));
         }
 
         var exportId = theme.Id.StartsWith("builtin.", StringComparison.OrdinalIgnoreCase)
             ? "user." + theme.Id["builtin.".Length..] + "-custom"
             : theme.Id;
 
-        var prepared = Normalize(theme with
-        {
-            Id     = exportId,
-            Source = ThemeSourceKind.User,
-        });
+        var prepared = Normalize(theme with { Id = exportId, Source = ThemeSourceKind.User, });
 
         var exportValidation = Validate(prepared, allowBuiltInPrefix: false);
         if (!exportValidation.IsValid)
@@ -201,11 +220,12 @@ public static partial class ThemeSerializer
         var validation = Validate(theme, allowBuiltInPrefix: true);
         if (!validation.IsValid)
         {
-            throw new InvalidOperationException("Cannot serialize an invalid theme: " + string.Join(" ", validation.Errors));
+            throw new InvalidOperationException("Cannot serialize an invalid theme: " +
+                                                string.Join(" ", validation.Errors));
         }
 
-        var normalized = Normalize(theme);
-        using var stream = new MemoryStream();
+        var       normalized = Normalize(theme);
+        using var stream     = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
         {
             writer.WriteStartObject();
@@ -234,65 +254,43 @@ public static partial class ThemeSerializer
         theme with
         {
             FormatVersion = CurrentFormatVersion,
-            Id            = theme.Id.Trim(),
-            Name          = theme.Name.Trim(),
-            Author        = string.IsNullOrWhiteSpace(theme.Author) ? null : theme.Author.Trim(),
-            Description   = string.IsNullOrWhiteSpace(theme.Description) ? null : theme.Description.Trim(),
-            Light         = NormalizeColorSet(theme.Light),
-            Dark          = NormalizeColorSet(theme.Dark),
+            Id = theme.Id.Trim(),
+            Name = theme.Name.Trim(),
+            Author = string.IsNullOrWhiteSpace(theme.Author) ? null : theme.Author.Trim(),
+            Description = string.IsNullOrWhiteSpace(theme.Description) ? null : theme.Description.Trim(),
+            Light = NormalizeColorSet(theme.Light),
+            Dark = NormalizeColorSet(theme.Dark),
         };
 
-    public static bool TryParseArgb(string? text, out ArgbColor argb)
+    public static bool TryParseArgb(string? text, out ArgbColor argb) =>
+        ArgbColor.TryParse(text, out argb, allowRgb: true, trim: true);
+
+    private static bool TryParseOpaqueArgb(string? text, out ArgbColor argb)
     {
-        argb = default;
-        if (!TryNormalizeHex(text, requireOpaque: false, out var normalized))
+        if (ArgbColor.TryParse(text, out argb, allowRgb: true, trim: true) && argb.Alpha == 255)
         {
-            return false;
+            return true;
         }
 
-        argb = ArgbColor.Parse(normalized);
-        return true;
+        argb = default;
+        return false;
     }
 
     public static bool TryNormalizeHex(string? text, bool requireOpaque, out string normalizedArgb)
     {
-        normalizedArgb = "";
-        if (string.IsNullOrWhiteSpace(text))
+        if (!ArgbColor.TryParse(text, out var argb, allowRgb: true, trim: true)
+            || (requireOpaque && argb.Alpha != 255))
         {
+            normalizedArgb = "";
             return false;
         }
 
-        var raw = text.Trim();
-        if (raw[0] != '#' || raw.Length is not (7 or 9))
-        {
-            return false;
-        }
-
-        if (!uint.TryParse(raw.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value))
-        {
-            return false;
-        }
-
-        if (raw.Length == 7)
-        {
-            normalizedArgb = "#FF" + raw[1..].ToUpperInvariant();
-            return true;
-        }
-
-        var alpha = (byte)(value >> 24);
-        if (requireOpaque && alpha != 255)
-        {
-            return false;
-        }
-
-        normalizedArgb = "#" + raw[1..].ToUpperInvariant();
+        normalizedArgb = argb.ToString();
         return true;
     }
 
     public static string FormatOpaque(string hex) =>
-        TryNormalizeHex(hex, requireOpaque: true, out var argb)
-            ? "#" + argb[3..]
-            : hex;
+        TryParseOpaqueArgb(hex, out var argb) ? argb.ToRgbHexString() : hex;
 
     private static ThemeColorSet NormalizeColorSet(ThemeColorSet set) =>
         new(
@@ -339,19 +337,19 @@ public static partial class ThemeSerializer
             return;
         }
 
-        var accentValid = TryNormalizeHex(set.Accent, requireOpaque: true, out _);
+        var accentValid = TryParseOpaqueArgb(set.Accent, out _);
         if (!accentValid)
         {
             errors.Add($"{variant}.accent must be an opaque #RRGGBB or #FFRRGGBB hex color.");
         }
 
-        var bgValid = TryNormalizeHex(set.Background, requireOpaque: true, out var bgNorm);
+        var bgValid = TryParseOpaqueArgb(set.Background, out var bg);
         if (!bgValid)
         {
             errors.Add($"{variant}.background must be an opaque #RRGGBB or #FFRRGGBB hex color.");
         }
 
-        var fgValid = TryNormalizeHex(set.Foreground, requireOpaque: true, out var fgNorm);
+        var fgValid = TryParseOpaqueArgb(set.Foreground, out var fg);
         if (!fgValid)
         {
             errors.Add($"{variant}.foreground must be an opaque #RRGGBB or #FFRRGGBB hex color.");
@@ -359,8 +357,6 @@ public static partial class ThemeSerializer
 
         if (bgValid && fgValid)
         {
-            var bg   = ArgbColor.Parse(bgNorm);
-            var fg   = ArgbColor.Parse(fgNorm);
             var absLc = Math.Abs(PerceptualColor.ComputeApcaLc(fg, bg));
             if (absLc < MinimumPairAbsLc)
             {
@@ -368,56 +364,6 @@ public static partial class ThemeSerializer
                     $"{variant}.foreground against {variant}.background has insufficient contrast (|Lc|={absLc:F1} < {MinimumPairAbsLc:F0}).");
             }
         }
-    }
-
-    private static bool HasDuplicatePropertyKeys(string jsonText, out string error)
-    {
-        error = "";
-        try
-        {
-            var bytes  = Encoding.UTF8.GetBytes(jsonText);
-            var reader = new Utf8JsonReader(bytes, new JsonReaderOptions
-            {
-                AllowTrailingCommas = false,
-                CommentHandling     = JsonCommentHandling.Disallow,
-            });
-            var stack = new Stack<HashSet<string>?>();
-            while (reader.Read())
-            {
-                switch (reader.TokenType)
-                {
-                    case JsonTokenType.StartObject:
-                        stack.Push(new HashSet<string>(StringComparer.Ordinal));
-                        break;
-                    case JsonTokenType.StartArray:
-                        stack.Push(null);
-                        break;
-                    case JsonTokenType.EndObject:
-                    case JsonTokenType.EndArray:
-                        if (stack.Count > 0)
-                        {
-                            stack.Pop();
-                        }
-
-                        break;
-                    case JsonTokenType.PropertyName:
-                        var name = reader.GetString() ?? "";
-                        if (stack.Count > 0 && stack.Peek() is { } keys && !keys.Add(name))
-                        {
-                            error = $"Duplicate JSON property '{name}'.";
-                            return true;
-                        }
-
-                        break;
-                }
-            }
-        }
-        catch (JsonException)
-        {
-            // 语法错误交给 JsonDocument.Parse 输出明确异常消息。
-        }
-
-        return false;
     }
 
     private static string? ReadOptionalString(JsonElement obj, string key, List<string> errors)
@@ -436,7 +382,8 @@ public static partial class ThemeSerializer
         return prop.GetString();
     }
 
-    private static void ValidateTextField(string field, string? value, bool required, int maxLength, List<string> errors)
+    private static void ValidateTextField(string field, string? value, bool required, int maxLength,
+        List<string> errors)
     {
         if (string.IsNullOrWhiteSpace(value))
         {

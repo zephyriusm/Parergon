@@ -35,6 +35,40 @@ public readonly record struct ArgbColor(byte Alpha, byte Red, byte Green, byte B
             (byte)argb);
     }
 
+    /// <summary>尝试解析 #AARRGGBB 十六进制颜色；当 <paramref name="allowRgb"/> 为 true 时也接受 #RRGGBB（默认不透明）。</summary>
+    public static bool TryParse(string? value, out ArgbColor color, bool allowRgb = false, bool trim = false)
+    {
+        color = default;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var span = trim ? value.AsSpan().Trim() : value.AsSpan();
+        if (span.Length == 0 || span[0] != '#')
+        {
+            return false;
+        }
+
+        var validLength = span.Length == 9 || (allowRgb && span.Length == 7);
+        if (!validLength || !uint.TryParse(
+                span[1..],
+                NumberStyles.AllowHexSpecifier,
+                CultureInfo.InvariantCulture,
+                out var hex))
+        {
+            return false;
+        }
+
+        color = span.Length == 7
+            ? new ArgbColor(255, (byte)(hex >> 16), (byte)(hex >> 8), (byte)hex)
+            : new ArgbColor((byte)(hex >> 24), (byte)(hex >> 16), (byte)(hex >> 8), (byte)hex);
+        return true;
+    }
+
+    /// <summary>返回不透明 #RRGGBB 十六进制字符串。</summary>
+    public string ToRgbHexString() => $"#{Red:X2}{Green:X2}{Blue:X2}";
+
     public override string ToString()
     {
         return $"#{Alpha:X2}{Red:X2}{Green:X2}{Blue:X2}";
