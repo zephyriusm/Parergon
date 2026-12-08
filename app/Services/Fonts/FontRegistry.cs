@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Parergon.App.Models.Fonts;
 using Parergon.App.Models.Native;
+using Parergon.App.Services;
 
 namespace Parergon.App.Services.Fonts;
 
@@ -634,39 +635,18 @@ public sealed class FontRegistry
         }
 
         var relativePath = entry.File.Trim();
-        if (Path.IsPathRooted(relativePath))
+        if (!SafeRelativePathResolver.TryResolve(fontDirectory, relativePath, out var absolutePath, out var failure,
+                out var errorDetail))
         {
-            warning = new FontRegistryWarning(
-                FontRegistryWarningCode.InvalidFontEntry,
-                $"Font entry '{entry.Id}' must use a path relative to the font directory.",
-                relativePath);
-            return false;
-        }
-
-        var normalizedDirectory = Path.GetFullPath(fontDirectory)
-                                      .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                                  + Path.DirectorySeparatorChar;
-        string absolutePath;
-        try
-        {
-            absolutePath = Path.GetFullPath(Path.Combine(fontDirectory, relativePath));
-        }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
-                                              or PathTooLongException)
-        {
-            warning = new FontRegistryWarning(
-                FontRegistryWarningCode.InvalidFontEntry,
-                $"Font entry '{entry.Id}' has an invalid file path: {exception.Message}",
-                relativePath);
-            return false;
-        }
-
-        if (!absolutePath.StartsWith(normalizedDirectory, StringComparison.OrdinalIgnoreCase))
-        {
-            warning = new FontRegistryWarning(
-                FontRegistryWarningCode.InvalidFontEntry,
-                $"Font entry '{entry.Id}' escapes the font directory.",
-                relativePath);
+            var message = failure switch
+            {
+                SafeRelativePathFailure.Rooted =>
+                    $"Font entry '{entry.Id}' must use a path relative to the font directory.",
+                SafeRelativePathFailure.InvalidPath =>
+                    $"Font entry '{entry.Id}' has an invalid file path: {errorDetail}",
+                _ => $"Font entry '{entry.Id}' escapes the font directory.",
+            };
+            warning = new FontRegistryWarning(FontRegistryWarningCode.InvalidFontEntry, message, relativePath);
             return false;
         }
 

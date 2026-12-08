@@ -7,6 +7,7 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Logos;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services;
 using Parergon.App.Services.Images;
 
 namespace Parergon.App.Services.Logos;
@@ -43,8 +44,8 @@ public sealed class LogoRegistry
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(options.LogoDirectory);
 
-        var logoDirectory     = Path.GetFullPath(options.LogoDirectory);
-        var manifestPath      = ResolveManifestPath(logoDirectory, options.ManifestPath);
+        var logoDirectory = Path.GetFullPath(options.LogoDirectory);
+        var manifestPath  = ResolveManifestPath(logoDirectory, options.ManifestPath);
         var userLogoDirectory = string.IsNullOrWhiteSpace(options.UserLogoDirectory)
             ? string.IsNullOrWhiteSpace(options.UserManifestPath)
                 ? null
@@ -56,10 +57,10 @@ public sealed class LogoRegistry
 
         _options = options with
         {
-            LogoDirectory     = logoDirectory,
-            ManifestPath      = manifestPath,
+            LogoDirectory = logoDirectory,
+            ManifestPath = manifestPath,
             UserLogoDirectory = userLogoDirectory,
-            UserManifestPath  = userManifestPath,
+            UserManifestPath = userManifestPath,
         };
 
         var load = Load(_options);
@@ -158,9 +159,9 @@ public sealed class LogoRegistry
                 $"Registered logo file for '{assetId}' is unavailable or invalid: '{resource.AbsolutePath}'.");
         }
 
-        var color = AvailableVariant(resource.ColorVariant);
-        var onDark = AvailableVariant(resource.OnDarkVariant);
-        var mono = AvailableVariant(resource.MonoVariant);
+        var color    = AvailableVariant(resource.ColorVariant);
+        var onDark   = AvailableVariant(resource.OnDarkVariant);
+        var mono     = AvailableVariant(resource.MonoVariant);
         var hasColor = color is not null;
 
         return new ResolvedLogo(
@@ -301,12 +302,9 @@ public sealed class LogoRegistry
         manifest = default!;
         try
         {
-            using var stream   = File.OpenRead(manifestPath);
-            using var document = JsonDocument.Parse(stream, new JsonDocumentOptions
-            {
-                CommentHandling     = JsonCommentHandling.Skip,
-                AllowTrailingCommas = true,
-            });
+            using var stream = File.OpenRead(manifestPath);
+            using var document = JsonDocument.Parse(stream,
+                new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true, });
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
@@ -317,10 +315,10 @@ public sealed class LogoRegistry
                 return false;
             }
 
-            var         version     = 0;
-            var         hasVersion  = false;
-            JsonElement brandsElem  = default;
-            JsonElement sizingElem  = default;
+            var         version    = 0;
+            var         hasVersion = false;
+            JsonElement brandsElem = default;
+            JsonElement sizingElem = default;
             foreach (var prop in root.EnumerateObject())
             {
                 if (string.Equals(prop.Name, "$schema", StringComparison.Ordinal))
@@ -478,14 +476,14 @@ public sealed class LogoRegistry
         out ParsedBrand parsed)
     {
         parsed = default!;
-        string? rawId        = null;
-        string? rawName      = null;
-        string? rawDir       = null;
-        bool    hasMatch     = false;
+        string?                rawId         = null;
+        string?                rawName       = null;
+        string?                rawDir        = null;
+        bool                   hasMatch      = false;
         IReadOnlyList<string>? matchPatterns = null;
-        JsonElement symbolElem   = default;
-        JsonElement wordmarkElem = default;
-        JsonElement extrasElem   = default;
+        JsonElement            symbolElem    = default;
+        JsonElement            wordmarkElem  = default;
+        JsonElement            extrasElem    = default;
 
         foreach (var prop in entry.EnumerateObject())
         {
@@ -801,7 +799,8 @@ public sealed class LogoRegistry
                     return null;
                 }
 
-                return new ParsedSlot(kind, IsAlias: true, AliasTarget: kind == LogoKind.Symbol ? LogoKind.Wordmark : LogoKind.Symbol,
+                return new ParsedSlot(kind, IsAlias: true,
+                    AliasTarget: kind == LogoKind.Symbol ? LogoKind.Wordmark : LogoKind.Symbol,
                     null, null, null);
             }
 
@@ -857,7 +856,7 @@ public sealed class LogoRegistry
         var onDark = LoadVariant(logoDirectory, dirPrefix, assetId, "onDark", onDarkPath, warnings);
         var mono   = LoadVariant(logoDirectory, dirPrefix, assetId, "mono", monoPath, warnings);
         var primary = AvailableVariant(color) ?? AvailableVariant(mono) ?? AvailableVariant(onDark)
-                      ?? color ?? mono ?? onDark;
+            ?? color ?? mono ?? onDark;
         if (primary is null)
         {
             warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry,
@@ -934,7 +933,7 @@ public sealed class LogoRegistry
             foreach (var (assetId, name, isExtra, slot) in concreteSlots)
             {
                 var primary = AvailableVariant(slot.Color) ?? AvailableVariant(slot.Mono)
-                              ?? AvailableVariant(slot.OnDark) ?? slot.Color ?? slot.Mono ?? slot.OnDark!;
+                    ?? AvailableVariant(slot.OnDark) ?? slot.Color ?? slot.Mono ?? slot.OnDark!;
                 var resource = new LogoResource(
                     assetId,
                     primary.RelativePath,
@@ -999,30 +998,16 @@ public sealed class LogoRegistry
         List<LogoRegistryWarning> warnings,
         out string? dirPrefix)
     {
-        dirPrefix = null;
-        if (string.IsNullOrWhiteSpace(rawDir))
+        if (SafeRelativePathResolver.TryValidateRelativeSubdirectory(rawDir, out dirPrefix, out var failure))
         {
             return true;
         }
 
-        var trimmed = rawDir.Trim();
-        if (Path.IsPathRooted(trimmed))
-        {
-            warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry,
-                $"Brand '{brandId}' 'dir' must be a relative path.", manifestPath));
-            return false;
-        }
-
-        var segments = trimmed.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
-        if (segments.Any(static seg => seg == ".."))
-        {
-            warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry,
-                $"Brand '{brandId}' 'dir' cannot escape the logo directory.", manifestPath));
-            return false;
-        }
-
-        dirPrefix = trimmed;
-        return true;
+        var message = failure == SafeRelativePathFailure.Rooted
+            ? $"Brand '{brandId}' 'dir' must be a relative path."
+            : $"Brand '{brandId}' 'dir' cannot escape the logo directory.";
+        warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry, message, manifestPath));
+        return false;
     }
 
     internal static bool TryNormalizeSlug(string? raw, out string slug)
@@ -1042,8 +1027,8 @@ public sealed class LogoRegistry
             }
         }
 
-        var builder       = new StringBuilder(trimmed.Length);
-        var lastWasDash   = true;
+        var builder     = new StringBuilder(trimmed.Length);
+        var lastWasDash = true;
         foreach (var ch in trimmed)
         {
             if (char.IsWhiteSpace(ch) || ch is '-' or '_' or '.')
@@ -1171,28 +1156,13 @@ public sealed class LogoRegistry
         }
 
         var relativePath = string.IsNullOrEmpty(dirPrefix) ? rawFile : Path.Combine(dirPrefix, rawFile);
-        var normalizedDirectory = Path.GetFullPath(logoDirectory)
-                                      .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                                  + Path.DirectorySeparatorChar;
-        string absolutePath;
-        try
+        if (!SafeRelativePathResolver.TryResolve(logoDirectory, relativePath, out var absolutePath, out var failure,
+                out var errorDetail))
         {
-            absolutePath = Path.GetFullPath(Path.Combine(logoDirectory, relativePath));
-        }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
-                                              or PathTooLongException)
-        {
-            warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry,
-                $"Logo '{assetId}' {variantName} variant has an invalid path: {exception.Message}", relativePath));
-            return null;
-        }
-
-        if (!absolutePath.StartsWith(normalizedDirectory, StringComparison.OrdinalIgnoreCase))
-        {
-            warnings.Add(new LogoRegistryWarning(
-                LogoRegistryWarningCode.InvalidLogoEntry,
-                $"Logo '{assetId}' {variantName} variant escapes the logo directory.",
-                relativePath));
+            var message = failure == SafeRelativePathFailure.InvalidPath
+                ? $"Logo '{assetId}' {variantName} variant has an invalid path: {errorDetail}"
+                : $"Logo '{assetId}' {variantName} variant escapes the logo directory.";
+            warnings.Add(new LogoRegistryWarning(LogoRegistryWarningCode.InvalidLogoEntry, message, relativePath));
             return null;
         }
 
@@ -1424,13 +1394,44 @@ public sealed class LogoRegistry
 
     private sealed class MutableBrand(string slug, string brandId, string displayName)
     {
-        public string                Slug         { get; }      = slug;
-        public string                BrandId      { get; }      = brandId;
-        public string                DisplayName  { get; set; } = displayName;
-        public IReadOnlyList<string> MakePatterns { get; set; } = Array.Empty<string>();
-        public ParsedSlot?           SymbolSlot   { get; set; }
-        public ParsedSlot?           WordmarkSlot { get; set; }
-        public List<MutableExtra>    Extras       { get; }      = new();
+        public string Slug
+        {
+            get;
+        } = slug;
+
+        public string BrandId
+        {
+            get;
+        } = brandId;
+
+        public string DisplayName
+        {
+            get;
+            set;
+        } = displayName;
+
+        public IReadOnlyList<string> MakePatterns
+        {
+            get;
+            set;
+        } = Array.Empty<string>();
+
+        public ParsedSlot? SymbolSlot
+        {
+            get;
+            set;
+        }
+
+        public ParsedSlot? WordmarkSlot
+        {
+            get;
+            set;
+        }
+
+        public List<MutableExtra> Extras
+        {
+            get;
+        } = new();
 
         public void MergeExtra(MutableExtra incoming)
         {

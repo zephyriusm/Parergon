@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates;
+using Parergon.App.Services;
 using Parergon.App.Services.Images;
 
 namespace Parergon.App.Services.Templates;
@@ -166,52 +167,16 @@ public sealed class SamplePhotoRegistry
         }
     }
 
-    internal static string? ResolveContainedPath(string directory, string? relativePath)
-    {
-        if (string.IsNullOrWhiteSpace(relativePath) || Path.IsPathRooted(relativePath)
-                                                    || relativePath.Contains(':')
-                                                    || relativePath.Split('/', '\\')
-                                                        .Any(part => part is "" or "." or ".."))
-        {
-            return null;
-        }
-
-        try
-        {
-            var absolutePath = Path.GetFullPath(Path.Combine(directory, relativePath));
-            var prefix       = Path.TrimEndingDirectorySeparator(directory) + Path.DirectorySeparatorChar;
-            var comparison = OperatingSystem.IsWindows()
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal;
-            if (!absolutePath.StartsWith(prefix, comparison))
-            {
-                return null;
-            }
-
-            for (DirectoryInfo? parent = new(Path.GetDirectoryName(absolutePath)!);
-                 parent is not null;
-                 parent = parent.Parent)
-            {
-                if (string.Equals(Path.TrimEndingDirectorySeparator(parent.FullName),
-                        Path.TrimEndingDirectorySeparator(directory), comparison))
-                {
-                    break;
-                }
-
-                if (parent.Exists && (parent.Attributes & FileAttributes.ReparsePoint) != 0)
-                {
-                    return null;
-                }
-            }
-
-            return absolutePath;
-        }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
-                                              or PathTooLongException)
-        {
-            return null;
-        }
-    }
+    internal static string? ResolveContainedPath(string directory, string? relativePath) =>
+        SafeRelativePathResolver.TryResolve(
+            directory,
+            relativePath,
+            out var absolutePath,
+            out _,
+            out _,
+            SafeRelativePathOptions.StrictContained)
+            ? absolutePath
+            : null;
 
     private void AddWarning(string warning)
     {
