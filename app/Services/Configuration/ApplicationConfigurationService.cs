@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Exporting;
+using Parergon.App.Services;
 using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Exporting;
 using Parergon.Updates;
@@ -514,65 +515,39 @@ public sealed class ApplicationConfigurationService
             return;
         }
 
-        var directory = Path.GetDirectoryName(_settingsPath)!;
-        Directory.CreateDirectory(directory);
-        var temporaryPath = Path.Combine(directory, $".settings-{Guid.NewGuid():N}.tmp");
+        AtomicFileWriter.WriteText(
+            _settingsPath,
+            overrides.ToJsonString(JsonOptions),
+            new AtomicFileWriteOptions
+            {
+                ConflictMode          = AtomicWriteConflictMode.Overwrite,
+                CommitMode            = AtomicWriteCommitMode.Move,
+                EnsureParentDirectory = true,
+                FlushToDisk           = true,
+                RetryOnTransientLock  = true,
+                TempFilePrefix        = ".settings-",
+                BeforeCommit          = _settingsNeedBackup ? () => BackupInvalidSettings(_settingsPath) : null,
+            });
+        _settingsNeedBackup = false;
+    }
+
+    private static void BackupInvalidSettings(string settingsPath)
+    {
+        var directory  = Path.GetDirectoryName(settingsPath)!;
+        var backupPath = Path.Combine(directory, $"{Path.GetFileName(settingsPath)}.invalid-{Guid.NewGuid():N}.bak");
         try
         {
-            File.WriteAllText(temporaryPath, overrides.ToJsonString(JsonOptions));
-            if (_settingsNeedBackup)
-            {
-                var backupPath = Path.Combine(directory,
-                    $"{Path.GetFileName(_settingsPath)}.invalid-{Guid.NewGuid():N}.bak");
-                try
-                {
-                    File.Copy(_settingsPath, backupPath, overwrite: false);
-                }
-                catch (FileNotFoundException)
-                {
-                    // A removed invalid settings file no longer needs preservation.
-                }
-            }
-
-            ReplaceWithRetry(temporaryPath, _settingsPath);
-            _settingsNeedBackup = false;
+            File.Copy(settingsPath, backupPath, overwrite: false);
         }
-        finally
+        catch (FileNotFoundException)
         {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
+            // A removed invalid settings file no longer needs preservation.
         }
     }
-
-    // Windows refuses to replace a file while another process (antivirus or search
-    // indexing, typically right after the backup copy reads it) briefly holds it open.
-    private static readonly TimeSpan[] ReplaceRetryDelays =
-    [
-        TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(100),
-        TimeSpan.FromMilliseconds(200)
-    ];
 
     /// <summary>Atomically replaces the settings file, retrying briefly while it is transiently locked.</summary>
-    internal static void ReplaceWithRetry(string sourcePath, string destinationPath)
-    {
-        for (var attempt = 0;; attempt++)
-        {
-            try
-            {
-                File.Move(sourcePath, destinationPath, overwrite: true);
-                return;
-            }
-            catch (Exception exception) when (attempt < ReplaceRetryDelays.Length
-                                              && exception is UnauthorizedAccessException or IOException
-                                              && exception is not (FileNotFoundException or DirectoryNotFoundException
-                                                  or PathTooLongException))
-            {
-                Thread.Sleep(ReplaceRetryDelays[attempt]);
-            }
-        }
-    }
+    internal static void ReplaceWithRetry(string sourcePath, string destinationPath) =>
+        AtomicFileWriter.MoveWithRetry(sourcePath, destinationPath, overwrite: true);
 
     private const string RetiredTemplateDefaults = "templateDefaults";
 

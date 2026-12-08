@@ -1,4 +1,5 @@
 using Avalonia.Media.Imaging;
+using Parergon.App.Services;
 using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.Services.Templates;
@@ -62,21 +63,16 @@ public sealed class UserTemplateThumbnailStore
     {
         ArgumentNullException.ThrowIfNull(bitmap);
         var path = PathFor(templateId);
-        Directory.CreateDirectory(DirectoryPath);
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            bitmap.Save(temporary, PngBitmapEncoderOptions.Default);
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
+        AtomicFileWriter.WriteWithTempFile(
+            path,
+            temporary => bitmap.Save(temporary, PngBitmapEncoderOptions.Default),
+            new AtomicFileWriteOptions
             {
-                File.Delete(temporary);
-            }
-        }
-
+                ConflictMode          = AtomicWriteConflictMode.Overwrite,
+                CommitMode            = AtomicWriteCommitMode.Move,
+                EnsureParentDirectory = true,
+                FlushToDisk           = false,
+            });
         Changed?.Invoke(templateId);
     }
 

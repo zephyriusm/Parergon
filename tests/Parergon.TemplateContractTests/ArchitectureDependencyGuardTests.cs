@@ -253,6 +253,20 @@ public sealed class ArchitectureDependencyGuardTests
     }
 
     [Fact]
+    public void ThemeService_does_not_reference_legacy_migration()
+    {
+        var report = IlAssemblyDependencyScanner.Scan(typeof(DiagnosticEntry).Assembly.Location);
+        var type = Assert.Single(
+            report.Types,
+            item => string.Equals(item.FullName, "Parergon.App.Services.Appearance.ThemeService",
+                StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            type.InternalReferences,
+            target => string.Equals(target.FullTypeName, "Parergon.App.Services.LegacyApplicationDataMigration",
+                StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Il_scanner_detects_method_body_only_and_async_closure_avalonia_references()
     {
         var report = IlAssemblyDependencyScanner.Scan(typeof(ArchitectureDependencyGuardTests).Assembly.Location);

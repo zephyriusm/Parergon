@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services;
 
 namespace Parergon.App.Services.Templates.Documents;
 
@@ -10,21 +11,21 @@ namespace Parergon.App.Services.Templates.Documents;
 /// </summary>
 public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
 {
-    internal const   string                       LockFileName = ".template-library.lock";
-    private readonly TemplateDocumentSerializer   _serializer;
-    private readonly string                       _directoryPath;
-    private readonly TimeProvider                 _timeProvider;
-    private readonly Action<string, string, bool> _commitFile;
-    private readonly Action<FileStream>?          _beforeFlush;
+    internal const   string                        LockFileName = ".template-library.lock";
+    private readonly TemplateDocumentSerializer    _serializer;
+    private readonly string                        _directoryPath;
+    private readonly TimeProvider                  _timeProvider;
+    private readonly Action<string, string, bool>? _commitFile;
+    private readonly Action<FileStream>?           _beforeFlush;
 
     public TemplateLibraryRepository(TemplateDocumentSerializer serializer, TemplateLibraryStoreOptions options,
         TimeProvider? timeProvider = null)
-        : this(serializer, options, CommitFile, null, timeProvider)
+        : this(serializer, options, commitFile: null, beforeFlush: null, timeProvider)
     {
     }
 
     internal TemplateLibraryRepository(TemplateDocumentSerializer serializer, TemplateLibraryStoreOptions options,
-        Action<string, string, bool> commitFile, Action<FileStream>? beforeFlush = null,
+        Action<string, string, bool>? commitFile, Action<FileStream>? beforeFlush = null,
         TimeProvider? timeProvider = null)
     {
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
@@ -32,7 +33,7 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
         ArgumentException.ThrowIfNullOrWhiteSpace(options.DirectoryPath);
         _directoryPath = Path.GetFullPath(options.DirectoryPath);
         _timeProvider  = timeProvider ?? TimeProvider.System;
-        _commitFile    = commitFile ?? throw new ArgumentNullException(nameof(commitFile));
+        _commitFile    = commitFile;
         _beforeFlush   = beforeFlush;
     }
 
@@ -299,43 +300,20 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
                (!OperatingSystem.IsWindows() && (code == 11 || (OperatingSystem.IsMacOS() && code == 35)));
     }
 
-    private async Task WriteAtomicAsync(string path, string json, bool replace, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var temporaryPath = Path.Combine(_directoryPath, $".{Guid.NewGuid():N}.tmp");
-        try
-        {
-            await using (var stream = new FileStream(temporaryPath, new FileStreamOptions
-                         {
-                             Mode    = FileMode.CreateNew,
-                             Access  = FileAccess.Write,
-                             Share   = FileShare.None,
-                             Options = FileOptions.Asynchronous,
-                         }))
+    private Task WriteAtomicAsync(string path, string json, bool replace, CancellationToken cancellationToken) =>
+        AtomicFileWriter.WriteBytesAsync(
+            path,
+            TemplateFileIo.StrictUtf8.GetBytes(json),
+            new AtomicFileWriteOptions
             {
-                await stream.WriteAsync(TemplateFileIo.StrictUtf8.GetBytes(json), cancellationToken)
-                    .ConfigureAwait(false);
-                cancellationToken.ThrowIfCancellationRequested();
-                _beforeFlush?.Invoke(stream);
-                stream.Flush(flushToDisk: true);
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            _commitFile(temporaryPath, path, replace);
-            // Do not check cancellation after this point: the file is committed.
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(temporaryPath);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // An orphan .tmp never appears in the library enumeration.
-            }
-        }
-    }
+                ConflictMode          = replace ? AtomicWriteConflictMode.Overwrite : AtomicWriteConflictMode.CreateNew,
+                CommitMode            = AtomicWriteCommitMode.ReplaceExisting,
+                EnsureParentDirectory = false,
+                FlushToDisk           = true,
+                BeforeFlush           = _beforeFlush,
+                CustomCommit          = _commitFile,
+            },
+            cancellationToken);
 
     private string GetDocumentPath(string templateId)
     {
@@ -404,17 +382,5 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
     {
         var now = _timeProvider.GetUtcNow();
         return now > previous ? now : previous.AddTicks(1);
-    }
-
-    private static void CommitFile(string temporaryPath, string path, bool replace)
-    {
-        if (replace)
-        {
-            File.Replace(temporaryPath, path, destinationBackupFileName: null);
-        }
-        else
-        {
-            File.Move(temporaryPath, path);
-        }
     }
 }

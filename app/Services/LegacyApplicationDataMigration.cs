@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using Parergon.App.Services.Localization;
 
 namespace Parergon.App.Services;
@@ -25,8 +24,9 @@ internal sealed class LegacyApplicationDataMigration(ApplicationDataPaths paths)
                 return null;
             }
 
-            WriteAtomic(paths.LanguagePreferencePath, cultureName, overwrite: false);
-            WriteAtomic(paths.LanguageMigrationMarkerPath, "1", overwrite: false);
+            AtomicFileWriter.WriteText(paths.LanguagePreferencePath, cultureName,
+                AtomicFileWriteOptions.CreateIfAbsent);
+            AtomicFileWriter.WriteText(paths.LanguageMigrationMarkerPath, "1", AtomicFileWriteOptions.CreateIfAbsent);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -36,59 +36,5 @@ internal sealed class LegacyApplicationDataMigration(ApplicationDataPaths paths)
         }
 
         return cultureName;
-    }
-
-    internal static void WriteAtomic(
-        string path,
-        string text,
-        bool overwrite,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!overwrite && File.Exists(path))
-        {
-            return;
-        }
-
-        var directory = Path.GetDirectoryName(path)
-                        ?? throw new InvalidOperationException("Application data path has no parent directory.");
-        Directory.CreateDirectory(directory);
-        var temporaryPath = Path.Combine(directory, $".{Guid.NewGuid():N}.tmp");
-        try
-        {
-            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(Encoding.UTF8.GetBytes(text));
-                stream.Flush(flushToDisk: true);
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            if (overwrite && File.Exists(path))
-            {
-                File.Replace(temporaryPath, path, destinationBackupFileName: null);
-            }
-            else
-            {
-                try
-                {
-                    File.Move(temporaryPath, path);
-                }
-                catch (IOException) when (!overwrite && File.Exists(path))
-                {
-                    // Concurrent creation is already complete; preserve it.
-                }
-            }
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(temporaryPath);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                Trace.WriteLine($"Application data temporary file could not be removed: {exception.Message}");
-            }
-        }
     }
 }

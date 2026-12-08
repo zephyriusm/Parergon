@@ -1,5 +1,6 @@
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
+using Parergon.App.Services;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Rendering;
 
@@ -49,31 +50,19 @@ public sealed class NativeReviewRequestService
         var plan          = _templates.BuildPlan(templatePath, sourceImage, command.OutputPpi);
         var renderRequest = _templates.CreateExportRequest(plan, sourceImage, output);
         var json          = _contractSerializer.SerializeUtf8(renderRequest);
-        var temporaryPath = Path.Combine(Path.GetDirectoryName(requestPath)!, $".{Guid.NewGuid():N}.tmp");
         try
         {
-            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            AtomicFileWriter.WriteBytes(requestPath, json, new AtomicFileWriteOptions
             {
-                stream.Write(json);
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(temporaryPath, requestPath, overwrite: false);
+                ConflictMode          = AtomicWriteConflictMode.CreateNew,
+                CommitMode            = AtomicWriteCommitMode.Move,
+                EnsureParentDirectory = false,
+                FlushToDisk           = true,
+            });
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             throw new IOException($"Unable to create native review request '{requestPath}'.", exception);
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(temporaryPath);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // An orphan temporary file is never advertised as a review request.
-            }
         }
 
         return new NativeReviewRequestGenerationResult(

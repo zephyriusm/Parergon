@@ -6,6 +6,7 @@ using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
@@ -214,27 +215,13 @@ public sealed class TemplatePreviewGenerationService
             return;
         }
 
-        var temporaryPath = Path.Combine(Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
-        try
+        AtomicFileWriter.WriteBytes(path, bytes, new AtomicFileWriteOptions
         {
-            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(bytes);
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(temporaryPath, path, overwrite: true);
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(temporaryPath);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-            }
-        }
+            ConflictMode          = AtomicWriteConflictMode.Overwrite,
+            CommitMode            = AtomicWriteCommitMode.Move,
+            EnsureParentDirectory = false,
+            FlushToDisk           = true,
+        });
     }
 
     private sealed record BundledPreset(

@@ -5,6 +5,7 @@ using Avalonia.Styling;
 using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Templates;
+using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 
 namespace Parergon.App.Services.Appearance;
@@ -174,7 +175,7 @@ public sealed class ThemeService : IThemeService
                      ?? throw new InvalidOperationException($"Theme '{themeId}' was not found.");
         var prepared = ThemeSerializer.PrepareForExport(source);
         var json     = ThemeSerializer.Serialize(prepared);
-        LegacyApplicationDataMigration.WriteAtomic(destinationFilePath, json, overwrite: true);
+        AtomicFileWriter.WriteText(destinationFilePath, json, AtomicFileWriteOptions.OverwriteReplace);
     }
 
     public bool DeleteUserTheme(string themeId)

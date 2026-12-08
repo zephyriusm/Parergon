@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Resources;
 using Avalonia;
 using Avalonia.Threading;
+using Parergon.App.Services;
 using Semi.Avalonia;
 
 namespace Parergon.App.Services.Localization;
@@ -236,7 +237,7 @@ public sealed class LocalizationService : ILocalizationService
 
         try
         {
-            LegacyApplicationDataMigration.WriteAtomic(_preferencePath, Culture.Name, overwrite: true);
+            AtomicFileWriter.WriteText(_preferencePath, Culture.Name, AtomicFileWriteOptions.OverwriteReplace);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
