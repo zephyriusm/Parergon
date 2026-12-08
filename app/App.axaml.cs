@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Models.Diagnostics;
 using Parergon.App.Services;
 using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
@@ -22,6 +23,7 @@ public partial class App : Application
 
     public override void Initialize()
     {
+        DiagnosticEntry.ConfigureUiThreadProbe(static () => Dispatcher.UIThread.CheckAccess());
         AvaloniaXamlLoader.Load(this);
     }
 

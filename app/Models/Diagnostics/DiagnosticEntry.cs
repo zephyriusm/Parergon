@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using Avalonia.Threading;
 
 namespace Parergon.App.Models.Diagnostics;
 
@@ -10,6 +9,14 @@ namespace Parergon.App.Models.Diagnostics;
 /// </summary>
 public sealed record DiagnosticEntry
 {
+    private static Func<bool>? _uiThreadAccessProbe;
+
+    /// <summary>
+    /// 注册或替换宿主环境的 UI 线程判定探针，并返回先前的探针以便测试作用域恢复。
+    /// </summary>
+    public static Func<bool>? ConfigureUiThreadProbe(Func<bool>? isUiThread) =>
+        Interlocked.Exchange(ref _uiThreadAccessProbe, isUiThread);
+
     public DiagnosticEntry(
         DiagnosticSeverity severity,
         DiagnosticCategory category,
@@ -34,8 +41,8 @@ public sealed record DiagnosticEntry
         Timestamp      = timestamp ?? DateTimeOffset.Now;
         ThreadTag      = string.IsNullOrWhiteSpace(threadTag) ? CaptureCurrentThreadTag() : threadTag.Trim();
         Details        = NormalizeDetails(details);
-        TargetPath     = NormalizeTargetPath(targetPath)
-                         ?? ExtractTargetPath(exception, UserSummary, Details);
+        TargetPath = NormalizeTargetPath(targetPath)
+                     ?? ExtractTargetPath(exception, UserSummary, Details);
         CompactStackTrace = category == DiagnosticCategory.InputValidation
             ? null
             : DiagnosticStackFormatter.FormatCompactStackTrace(exception);
@@ -43,27 +50,82 @@ public sealed record DiagnosticEntry
         TechnicalReport   = BuildTechnicalReport();
     }
 
-    public DateTimeOffset       Timestamp         { get; }
-    public string               ThreadTag         { get; }
-    public DiagnosticSeverity   Severity          { get; }
-    public DiagnosticCategory   Category          { get; }
-    public string               Source            { get; }
-    public string               UserSummary       { get; }
-    public string               SingleLineSummary { get; }
-    public string?              TargetPath        { get; }
-    public string?              ControlName       { get; }
-    public string?              ContextSummary    { get; }
-    public IReadOnlyList<string> Details          { get; }
-    public Exception?           Exception         { get; }
-    public string?              CompactStackTrace { get; }
-    public string               TechnicalReport   { get; }
+    public DateTimeOffset Timestamp
+    {
+        get;
+    }
 
-    public bool HasTargetPath      => !string.IsNullOrWhiteSpace(TargetPath);
-    public bool HasContextSummary  => !string.IsNullOrWhiteSpace(ContextSummary);
-    public bool HasTechnicalReport => !string.IsNullOrWhiteSpace(TechnicalReport);
-    public bool IsErrorTone        => Severity >= DiagnosticSeverity.Error || Category == DiagnosticCategory.InputValidation;
-    public bool IsWarningTone      => !IsErrorTone && Severity == DiagnosticSeverity.Warning;
-    public string FormattedTime    => Timestamp.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+    public string ThreadTag
+    {
+        get;
+    }
+
+    public DiagnosticSeverity Severity
+    {
+        get;
+    }
+
+    public DiagnosticCategory Category
+    {
+        get;
+    }
+
+    public string Source
+    {
+        get;
+    }
+
+    public string UserSummary
+    {
+        get;
+    }
+
+    public string SingleLineSummary
+    {
+        get;
+    }
+
+    public string? TargetPath
+    {
+        get;
+    }
+
+    public string? ControlName
+    {
+        get;
+    }
+
+    public string? ContextSummary
+    {
+        get;
+    }
+
+    public IReadOnlyList<string> Details
+    {
+        get;
+    }
+
+    public Exception? Exception
+    {
+        get;
+    }
+
+    public string? CompactStackTrace
+    {
+        get;
+    }
+
+    public string TechnicalReport
+    {
+        get;
+    }
+
+    public bool   HasTargetPath => !string.IsNullOrWhiteSpace(TargetPath);
+    public bool   HasContextSummary => !string.IsNullOrWhiteSpace(ContextSummary);
+    public bool   HasTechnicalReport => !string.IsNullOrWhiteSpace(TechnicalReport);
+    public bool   IsErrorTone => Severity >= DiagnosticSeverity.Error || Category == DiagnosticCategory.InputValidation;
+    public bool   IsWarningTone => !IsErrorTone && Severity == DiagnosticSeverity.Warning;
+    public string FormattedTime => Timestamp.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// 生成一键复制的剪贴板排障文本：输入校验保持精炼，真实运行异常附带路径、上下文与精简异常栈。
@@ -222,16 +284,20 @@ public sealed record DiagnosticEntry
 
     private static string CaptureCurrentThreadTag()
     {
-        try
+        var probe = Volatile.Read(ref _uiThreadAccessProbe);
+        if (probe is not null)
         {
-            if (Dispatcher.UIThread.CheckAccess())
+            try
             {
-                return "UI";
+                if (probe())
+                {
+                    return "UI";
+                }
             }
-        }
-        catch
-        {
-            // 无 Avalonia 调度上下文的纯命令行或早期阶段直接采用托管线程编号。
+            catch
+            {
+                // 宿主调度上下文尚未就绪或已释放时回退为托管线程编号。
+            }
         }
 
         return $"W#{Environment.CurrentManagedThreadId:0000}";
