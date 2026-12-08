@@ -15,8 +15,6 @@ public sealed class TemplateFileRenderService(
     TemplatePreviewService previews,
     ContainerNativeRenderer renderer)
 {
-    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
-
     private readonly TemplateDocumentSerializer _serializer =
         serializer ?? throw new ArgumentNullException(nameof(serializer));
 
@@ -41,15 +39,12 @@ public sealed class TemplateFileRenderService(
     {
         try
         {
-            return deserialize(File.ReadAllText(path, StrictUtf8));
+            return deserialize(TemplateFileIo.ReadStrictUtf8(path,
+                $"Template document '{path}' is not valid UTF-8."));
         }
         catch (JsonException exception)
         {
             throw new JsonException($"Template document '{path}' is invalid: {exception.Message}", exception);
-        }
-        catch (DecoderFallbackException exception)
-        {
-            throw new JsonException($"Template document '{path}' is not valid UTF-8.", exception);
         }
         catch (FileNotFoundException)
         {

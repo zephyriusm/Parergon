@@ -16,7 +16,7 @@ namespace Parergon.App.Services.Templates;
 /// </summary>
 public sealed class LibraryThumbnailService
 {
-    public const string BundledPreviewFileName = "preview.png";
+    public const  string BundledPreviewFileName = "preview.png";
     private const double FallbackRenderPpi      = 300;
     private const int    FallbackRenderLongEdge = 480;
 
@@ -54,7 +54,8 @@ public sealed class LibraryThumbnailService
 
     public event Action<string>? Changed;
 
-    public bool CanRenderFallback => _previewService is not null && (_samples is not null || _fallbackSample is not null);
+    public bool CanRenderFallback =>
+        _previewService is not null && (_samples is not null || _fallbackSample is not null);
 
     public IReadOnlyList<string> Warnings
     {
@@ -170,24 +171,23 @@ public sealed class LibraryThumbnailService
         string[] directories;
         try
         {
-            directories = Directory.GetDirectories(root);
+            directories = TemplateFileIo.EnumerateBundledDirectoryPaths(root);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return map;
         }
 
-        Array.Sort(directories, StringComparer.Ordinal);
         foreach (var directory in directories)
         {
             try
             {
-                if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                if (TemplateFileIo.IsReparsePoint(directory))
                 {
                     continue;
                 }
 
-                var templatePath = Path.Combine(directory, "template.json");
+                var templatePath = TemplateFileIo.GetBundledTemplateFilePath(directory);
                 if (!File.Exists(templatePath))
                 {
                     continue;
@@ -199,7 +199,7 @@ public sealed class LibraryThumbnailService
                     && json.RootElement.TryGetProperty("id", out var idElement)
                     && idElement.ValueKind == JsonValueKind.String
                     && idElement.GetString() is { } id
-                    && id.StartsWith("builtin.", StringComparison.Ordinal))
+                    && TemplateFileIo.IsBundledIdentity(id))
                 {
                     map.TryAdd(id, directory);
                 }
@@ -217,7 +217,7 @@ public sealed class LibraryThumbnailService
         Bitmap? bitmap = null;
         try
         {
-            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            if (TemplateFileIo.IsReparsePoint(path))
             {
                 AddWarning($"Template preview '{templateId}' cannot be a symbolic link: '{path}'.");
                 return null;

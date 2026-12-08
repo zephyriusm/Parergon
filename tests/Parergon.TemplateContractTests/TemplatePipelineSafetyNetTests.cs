@@ -190,14 +190,31 @@ public sealed class TemplatePipelineSafetyNetTests : IDisposable
             Assert.Equal(1, scope.JsonGuardParses);
         }
 
-        // 3. BundledTemplateLibraryRepository.LoadAsync(id)
+        // 3. BundledTemplateLibraryRepository 冷加载与热缓存
+        var coldCatalog = CreateBundledCatalog();
         using (var scope = TemplateValidationObserver.BeginScope())
         {
-            var sw = Stopwatch.StartNew();
-            _ = await catalog.LoadAsync("builtin.classic-camera", TestContext.Current.CancellationToken);
+            var sw     = Stopwatch.StartNew();
+            var loaded = await coldCatalog.LoadAllAsync(TestContext.Current.CancellationToken);
+            sw.Stop();
+            Report("BundledLoadAllAsync(cold)", scope, sw);
+            Assert.Equal(GoldenBuiltInHashes.Count, loaded.Count(item => item.IsSuccess));
+            Assert.Equal(7, scope.DefinitionValidations);
+            Assert.Equal(7, scope.LibraryValidations);
+            Assert.Equal(7, scope.ContentHashes);
+            Assert.Equal(14, scope.JsonGuardParses);
+        }
+
+        using (var scope = TemplateValidationObserver.BeginScope())
+        {
+            var sw     = Stopwatch.StartNew();
+            var cached = await catalog.LoadAsync("builtin.classic-camera", TestContext.Current.CancellationToken);
             sw.Stop();
             Report("BundledLoadAsync(id)", scope, sw);
-            Assert.True(scope.TotalValidations >= 1);
+            Assert.NotSame(builtin.CurrentRevision.Snapshot.Definition, cached.CurrentRevision.Snapshot.Definition);
+            Assert.Equal(0, scope.TotalValidations);
+            Assert.Equal(0, scope.ContentHashes);
+            Assert.Equal(0, scope.JsonGuardParses);
         }
 
         // 4. StudioDraft.CommitEdit (单次编辑)

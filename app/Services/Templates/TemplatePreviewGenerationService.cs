@@ -51,9 +51,10 @@ public sealed class TemplatePreviewGenerationService
         ArgumentException.ThrowIfNullOrWhiteSpace(command.SamplesPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.TemplatesDirectory);
 
-        var samplesPath        = Path.GetFullPath(command.SamplesPath);
-        var samplesDirectory   = Path.GetDirectoryName(samplesPath)
-                                 ?? throw new ArgumentException("A valid samples manifest path is required.", nameof(command));
+        var samplesPath = Path.GetFullPath(command.SamplesPath);
+        var samplesDirectory = Path.GetDirectoryName(samplesPath)
+                               ?? throw new ArgumentException("A valid samples manifest path is required.",
+                                   nameof(command));
         var samplesManifest    = Path.GetFileName(samplesPath);
         var templatesDirectory = Path.GetFullPath(command.TemplatesDirectory);
         if (!File.Exists(samplesPath))
@@ -63,13 +64,13 @@ public sealed class TemplatePreviewGenerationService
 
         if (!Directory.Exists(templatesDirectory))
         {
-            throw new ArgumentException($"The templates directory was not found: '{templatesDirectory}'.", nameof(command));
+            throw new ArgumentException($"The templates directory was not found: '{templatesDirectory}'.",
+                nameof(command));
         }
 
         var sampleRegistry = new SamplePhotoRegistry(new SamplePhotoRegistryOptions
         {
-            DirectoryPath    = samplesDirectory,
-            ManifestFileName = samplesManifest,
+            DirectoryPath = samplesDirectory, ManifestFileName = samplesManifest,
         });
         if (sampleRegistry.Warnings.Count > 0 || sampleRegistry.DefaultSample is null)
         {
@@ -82,7 +83,8 @@ public sealed class TemplatePreviewGenerationService
         var presets = ReadBundledPresets(templatesDirectory);
         if (presets.Length == 0)
         {
-            throw new ArgumentException("The templates directory contains no bundled template.json files.", nameof(command));
+            throw new ArgumentException("The templates directory contains no bundled template.json files.",
+                nameof(command));
         }
 
         var loadedSamples = new Dictionary<string, LoadedImage>(StringComparer.Ordinal);
@@ -137,29 +139,28 @@ public sealed class TemplatePreviewGenerationService
     {
         var presets    = new List<BundledPreset>();
         var identities = new HashSet<string>(StringComparer.Ordinal);
-        var encoding   = new UTF8Encoding(false, true);
-        foreach (var child in Directory.EnumerateDirectories(directory).Order(StringComparer.Ordinal))
+        foreach (var child in TemplateFileIo.EnumerateBundledDirectoryPaths(directory))
         {
             EnsureNotReparsePoint(child);
-            var definitionPath = Path.Combine(child, "template.json");
+            var definitionPath = TemplateFileIo.GetBundledTemplateFilePath(child);
             if (!File.Exists(definitionPath))
             {
                 continue;
             }
 
             EnsureNotReparsePoint(definitionPath);
-            var file = _documents.DeserializeTemplateFile(File.ReadAllText(definitionPath, encoding), definitionPath);
+            var file = _documents.DeserializeTemplateFile(
+                File.ReadAllText(definitionPath, TemplateFileIo.StrictUtf8), definitionPath);
             var header = file.Header ??
                          throw new ArgumentException(
                              $"Bundled template '{definitionPath}' needs id and name at the top of template.json.");
             var id = header.Id;
-            if (string.IsNullOrWhiteSpace(id) || !id.StartsWith("builtin.", StringComparison.Ordinal) ||
-                !identities.Add(id))
+            if (!TemplateFileIo.IsBundledIdentity(id) || !identities.Add(id))
             {
                 throw new ArgumentException($"A bundled template must have a distinct builtin. identity ('{id}').");
             }
 
-            var snapshot = _documents.CreateSnapshot(file.Definition);
+            var snapshot = TemplateDocumentSerializer.CreateSnapshotFromNormalized(file.Definition);
             presets.Add(new BundledPreset(id, header.PreviewSample, snapshot, child));
         }
 
@@ -170,7 +171,7 @@ public sealed class TemplatePreviewGenerationService
     {
         if (File.Exists(path) || Directory.Exists(path))
         {
-            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            if (TemplateFileIo.IsReparsePoint(path))
             {
                 throw new ArgumentException($"Preview asset path cannot be a symbolic link or junction: '{path}'.");
             }

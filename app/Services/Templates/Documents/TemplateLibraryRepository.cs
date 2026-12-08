@@ -10,13 +10,12 @@ namespace Parergon.App.Services.Templates.Documents;
 /// </summary>
 public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
 {
-    internal const          string                       LockFileName = ".template-library.lock";
-    private static readonly UTF8Encoding                 Utf8         = new(false, true);
-    private readonly        TemplateDocumentSerializer   _serializer;
-    private readonly        string                       _directoryPath;
-    private readonly        TimeProvider                 _timeProvider;
-    private readonly        Action<string, string, bool> _commitFile;
-    private readonly        Action<FileStream>?          _beforeFlush;
+    internal const   string                       LockFileName = ".template-library.lock";
+    private readonly TemplateDocumentSerializer   _serializer;
+    private readonly string                       _directoryPath;
+    private readonly TimeProvider                 _timeProvider;
+    private readonly Action<string, string, bool> _commitFile;
+    private readonly Action<FileStream>?          _beforeFlush;
 
     public TemplateLibraryRepository(TemplateDocumentSerializer serializer, TemplateLibraryStoreOptions options,
         TimeProvider? timeProvider = null)
@@ -240,24 +239,11 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
             throw new JsonException("The library filename is not a safe template ID.", exception);
         }
 
-        await using var stream = new FileStream(path, new FileStreamOptions
-        {
-            Mode    = FileMode.Open,
-            Access  = FileAccess.Read,
-            Share   = FileShare.Read | FileShare.Delete,
-            Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
-        });
-        using var buffer = new MemoryStream();
-        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-        string json;
-        try
-        {
-            json = Utf8.GetString(buffer.GetBuffer(), 0, checked((int)buffer.Length));
-        }
-        catch (DecoderFallbackException exception)
-        {
-            throw new JsonException($"Library document '{path}' must be valid UTF-8.", exception);
-        }
+        var json = await TemplateFileIo.ReadStrictUtf8Async(
+            path,
+            $"Library document '{path}' must be valid UTF-8.",
+            cancellationToken,
+            shareDelete: true).ConfigureAwait(false);
 
         var document = _serializer.Deserialize(json, path);
         if (!string.Equals(document.TemplateId, fileId, StringComparison.Ordinal))
@@ -327,7 +313,8 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
                              Options = FileOptions.Asynchronous,
                          }))
             {
-                await stream.WriteAsync(Utf8.GetBytes(json), cancellationToken).ConfigureAwait(false);
+                await stream.WriteAsync(TemplateFileIo.StrictUtf8.GetBytes(json), cancellationToken)
+                    .ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 _beforeFlush?.Invoke(stream);
                 stream.Flush(flushToDisk: true);
@@ -396,7 +383,7 @@ public sealed class TemplateLibraryRepository : ITemplateLibraryRepository
 
         try
         {
-            _ = Utf8.GetBytes(name);
+            _ = TemplateFileIo.StrictUtf8.GetBytes(name);
         }
         catch (EncoderFallbackException exception)
         {

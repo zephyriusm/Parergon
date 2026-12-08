@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-using System.Text;
 using System.Text.Json;
 using Parergon.App.Models.Templates.Documents;
 
@@ -17,10 +15,10 @@ public sealed record BundledTemplateLibraryOptions
 /// <summary>Combines developer-owned, read-only designs with the transactional user library.</summary>
 public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepository
 {
-    private static readonly UTF8Encoding               StrictUtf8 = new(false, true);
-    private readonly        TemplateLibraryRepository  _userStore;
-    private readonly        TemplateDocumentSerializer _serializer;
-    private readonly        string?                    _directory;
+    private readonly TemplateLibraryRepository   _userStore;
+    private readonly TemplateDocumentSerializer  _serializer;
+    private readonly string?                     _directory;
+    private volatile IReadOnlyList<BundledLoad>? _cachedBundled;
 
     public BundledTemplateLibraryRepository(TemplateLibraryRepository userStore,
         TemplateDocumentSerializer serializer, BundledTemplateLibraryOptions options)
@@ -34,8 +32,12 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
     public async Task<IReadOnlyList<TemplateLibraryLoadResult>> LoadAllAsync(
         CancellationToken cancellationToken = default)
     {
-        var bundled = await ReadBundledAsync(cancellationToken).ConfigureAwait(false);
-        var results = bundled.Select(entry => entry.Result).ToList();
+        var bundled = await GetBundledAsync(cancellationToken).ConfigureAwait(false);
+        var results = bundled
+            .Select(entry => entry.Result.Document is { } document
+                ? new TemplateLibraryLoadResult(entry.Result.Path, Detach(document), null)
+                : entry.Result)
+            .ToList();
         IReadOnlyList<TemplateLibraryLoadResult> userEntries;
         try
         {
@@ -70,13 +72,13 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(templateId);
-        var bundled = await ReadBundledAsync(cancellationToken).ConfigureAwait(false);
+        var bundled = await GetBundledAsync(cancellationToken).ConfigureAwait(false);
         var match   = bundled.FirstOrDefault(entry => entry.TemplateId == templateId);
         if (match is not null)
         {
             if (match.Result.Document is { } document)
             {
-                return document;
+                return Detach(document);
             }
 
             throw match.Result.Error ?? new JsonException("The bundled template is invalid.");
@@ -117,11 +119,36 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
     private static void EnsureUserIdentity(string templateId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(templateId);
-        if (templateId.StartsWith("builtin.", StringComparison.Ordinal))
+        if (TemplateFileIo.IsBundledIdentity(templateId))
         {
             throw new InvalidOperationException(
                 "Bundled templates are read-only. Save the design as a new user entry.");
         }
+    }
+
+    private async Task<IReadOnlyList<BundledLoad>> GetBundledAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_cachedBundled is { } cached)
+        {
+            return cached;
+        }
+
+        var loaded = await ReadBundledAsync(cancellationToken).ConfigureAwait(false);
+        _cachedBundled = loaded;
+        return loaded;
+    }
+
+    private static TemplateLibraryDocument Detach(TemplateLibraryDocument document)
+    {
+        var snapshot = document.CurrentRevision.Snapshot;
+        return document with
+        {
+            CurrentRevision = document.CurrentRevision with
+            {
+                Snapshot = snapshot with { Definition = snapshot.Definition with { } },
+            },
+        };
     }
 
     private async Task<IReadOnlyList<BundledLoad>> ReadBundledAsync(CancellationToken cancellationToken)
@@ -136,7 +163,7 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
         string[] directories;
         try
         {
-            directories = Directory.GetDirectories(_directory);
+            directories = TemplateFileIo.EnumerateBundledDirectoryPaths(_directory);
         }
         catch (DirectoryNotFoundException) when (!File.Exists(_directory))
         {
@@ -147,31 +174,31 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
             return [new(null, new(_directory, null, exception))];
         }
 
-        Array.Sort(directories, StringComparer.Ordinal);
         foreach (var directory in directories)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var     templatePath = Path.Combine(directory, "template.json");
+            var     templatePath = TemplateFileIo.GetBundledTemplateFilePath(directory);
             string? identity     = null;
             try
             {
-                if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                if (TemplateFileIo.IsReparsePoint(directory))
                 {
                     throw new IOException("Bundled template directories cannot be symbolic links or junctions.");
                 }
 
-                var file = _serializer.DeserializeTemplateFile(
-                    await ReadTextAsync(templatePath, cancellationToken).ConfigureAwait(false), templatePath);
+                var json = await TemplateFileIo.ReadStrictUtf8Async(templatePath,
+                    "Bundled template files must use valid UTF-8.", cancellationToken).ConfigureAwait(false);
+                var file = _serializer.DeserializeTemplateFile(json, templatePath);
                 var header = file.Header ??
                              throw new JsonException(
                                  "A bundled template needs id and name at the top of template.json.");
                 identity = header.Id;
-                if (!identity.StartsWith("builtin.", StringComparison.Ordinal))
+                if (!TemplateFileIo.IsBundledIdentity(identity))
                 {
                     throw new JsonException("A bundled template ID must use the reserved builtin. namespace.");
                 }
 
-                var snapshot = _serializer.CreateSnapshot(file.Definition);
+                var snapshot = TemplateDocumentSerializer.CreateSnapshotFromNormalized(file.Definition);
                 var document = new TemplateLibraryDocument
                 {
                     SchemaVersion = TemplateDocumentSerializer.LibrarySchemaVersion,
@@ -180,7 +207,7 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
                     Description   = header.Description,
                     PreviewSample = header.PreviewSample,
                     Tags          = header.Tags,
-                    Category      = header.Category ?? TemplateCategory.None,
+                    Category      = TemplateCategoryClassifier.Classify(snapshot.Definition),
                     Source        = TemplateSourceKind.BuiltIn,
                     // A bundled template has no hand-kept revision: its content hash says whether it changed.
                     CurrentRevision =
@@ -189,7 +216,7 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
                     CreatedAt    = BundledTimestamp,
                     UpdatedAt    = BundledTimestamp,
                 };
-                document = _serializer.Deserialize(_serializer.Serialize(document));
+                _serializer.ValidateLibraryEnvelope(document);
                 results.Add(new(identity, new(templatePath, document, null)));
             }
             catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException
@@ -213,19 +240,6 @@ public sealed class BundledTemplateLibraryRepository : ITemplateLibraryRepositor
 
     /// <summary>Bundled templates ship with the application and carry no dates of their own.</summary>
     private static readonly DateTimeOffset BundledTimestamp = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
-    private static async Task<string> ReadTextAsync(string path, CancellationToken cancellationToken)
-    {
-        var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            return StrictUtf8.GetString(bytes);
-        }
-        catch (DecoderFallbackException exception)
-        {
-            throw new JsonException("Bundled template files must use valid UTF-8.", exception);
-        }
-    }
 
     private sealed record BundledLoad(string? TemplateId, TemplateLibraryLoadResult Result);
 }
