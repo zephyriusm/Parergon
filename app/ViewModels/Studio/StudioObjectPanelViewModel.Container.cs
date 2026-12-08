@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// A container's own values: the separator drawn between its objects and, for non-root containers,

@@ -1,13 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:cfg="using:Parergon.App.Models.Configuration"
-             xmlns:vm="using:Parergon.App.ViewModels"
-             xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.StudioView"
+             xmlns:vm="using:Parergon.App.ViewModels.Studio"
+             xmlns:vmGallery="using:Parergon.App.ViewModels.Gallery"
+             xmlns:viewsShared="using:Parergon.App.Views.Shared"
+             xmlns:views="using:Parergon.App.Views.Studio"
+             xmlns:galleryViews="using:Parergon.App.Views.Gallery"
+             x:Class="Parergon.App.Views.Studio.StudioView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <UserControl.DataTemplates>
         <DataTemplate DataType="{x:Type vm:StudioPropertyEditorViewModel}" x:DataType="vm:StudioPropertyEditorViewModel">
-            <views:PropertyValueEditorView />
+            <viewsShared:PropertyValueEditorView />
         </DataTemplate>
     </UserControl.DataTemplates>
     <Grid Background="{DynamicResource Brush.Background.Surface}">
@@ -313,11 +316,11 @@
                                         <TextBlock Text="{DynamicResource Studio_GalleryViewEmpty}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                         <ItemsControl x:Name="StudioGalleryViewCards" ItemsSource="{Binding Groups}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:GalleryObjectCardGroupViewModel">
+                                                <DataTemplate x:DataType="vmGallery:GalleryObjectCardGroupViewModel">
                                                     <StackPanel Classes="gallery-card-group">
                                                         <TextBlock Classes="gallery-card-group-title" Text="{Binding Title}" IsVisible="{Binding ShowTitle}" TextTrimming="CharacterEllipsis" />
                                                         <ItemsControl ItemsSource="{Binding Cards}">
-                                                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate></ItemsControl.ItemTemplate>
+                                                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="vmGallery:GalleryObjectCardViewModel"><galleryViews:GalleryObjectCardView /></DataTemplate></ItemsControl.ItemTemplate>
                                                         </ItemsControl>
                                                     </StackPanel>
                                                 </DataTemplate>
@@ -327,7 +330,7 @@
                                 </ScrollViewer>
                             </TabItem>
                             <TabItem x:Name="StudioPhotoInfoTab" Header="{DynamicResource Gallery_PhotoInformation}">
-                                <views:ImageDataPanelView x:Name="StudioImageDataPanel" DataContext="{Binding ImageData}" />
+                                <viewsShared:ImageDataPanelView x:Name="StudioImageDataPanel" DataContext="{Binding ImageData}" />
                             </TabItem>
                         </TabControl>
                     </Grid>

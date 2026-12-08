@@ -8,8 +8,8 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Images;
 using Parergon.App.Services.Localization;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Shared;
+using Parergon.App.Views.Shared;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

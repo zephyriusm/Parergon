@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.TemplateLibraryFiltersView"
+             xmlns:vm="using:Parergon.App.ViewModels.Shared" x:Class="Parergon.App.Views.Shared.TemplateLibraryFiltersView"
              x:DataType="vm:TemplateLibraryBrowserViewModel">
     <UserControl.DataTemplates>
         <DataTemplate DataType="{x:Type vm:TemplateLibraryFilterOption}" x:DataType="vm:TemplateLibraryFilterOption">

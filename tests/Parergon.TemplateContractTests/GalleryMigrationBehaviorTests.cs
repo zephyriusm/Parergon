@@ -18,12 +18,12 @@ using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Studio;
 using Xunit;
 using ArgbColor = Parergon.App.Models.Templates.ArgbColor;
 using FrameSideType = Parergon.App.Models.Templates.FrameSideType;
 using PixelRect = Parergon.App.Models.Rendering.PixelRect;
-
 namespace Parergon.TemplateContractTests;
 
 public sealed class GalleryMigrationBehaviorTests

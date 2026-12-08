@@ -13,12 +13,11 @@ using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 using Xunit;
 using DesignContainer = Parergon.App.Models.Templates.Documents.ContainerNode;
 using DesignStack = Parergon.App.Models.Templates.Documents.StackLayout;
 using PixelRect = Parergon.App.Models.Rendering.PixelRect;
-
 namespace Parergon.TemplateContractTests;
 
 public sealed class StudioV8PreviewTests

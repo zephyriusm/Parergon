@@ -15,8 +15,10 @@ using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
+using Parergon.App.ViewModels.Shared;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Owns photos, metadata, viewport and output state, independently of template editing.</summary>
 public sealed partial class GalleryPhotoSessionViewModel : ViewModelBase, IDisposable

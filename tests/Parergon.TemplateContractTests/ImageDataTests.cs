@@ -2,7 +2,7 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Localization;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Shared;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

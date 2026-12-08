@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels"
-             xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.StudioCanvasInspectorView"
+             xmlns:vm="using:Parergon.App.ViewModels.Studio"
+             xmlns:views="using:Parergon.App.Views.Controls"
+             x:Class="Parergon.App.Views.Studio.StudioCanvasInspectorView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <!-- 整体布局属性面板：四边配置、画布背景/模糊度/照片圆角、叠加信息栏、文本缺失策略与多比例溢出检查。 -->
     <StackPanel x:Name="StudioCanvasPanel" Spacing="12">

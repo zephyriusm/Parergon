@@ -10,8 +10,9 @@ using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Templates.Documents;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Studio;
+using Parergon.App.Views.Gallery;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

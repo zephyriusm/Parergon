@@ -7,8 +7,8 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Parergon.App.Services.Localization;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.Views.Controls;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

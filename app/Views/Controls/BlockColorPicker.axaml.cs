@@ -11,7 +11,7 @@ using Avalonia.Media;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Appearance;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>A reusable swatch and HEX picker; published colors use the existing ARGB convention.</summary>
 public partial class BlockColorPicker : UserControl

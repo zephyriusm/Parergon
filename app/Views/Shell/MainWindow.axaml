@@ -2,9 +2,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="using:Parergon.App.ViewModels"
-        xmlns:views="using:Parergon.App.Views"
-        x:Class="Parergon.App.Views.MainWindow"
+        xmlns:vm="using:Parergon.App.ViewModels.Shell"
+        xmlns:vmGallery="using:Parergon.App.ViewModels.Gallery"
+        xmlns:vmStudio="using:Parergon.App.ViewModels.Studio"
+        xmlns:galleryViews="using:Parergon.App.Views.Gallery"
+        xmlns:studioViews="using:Parergon.App.Views.Studio"
+        xmlns:views="using:Parergon.App.Views.Shell"
+        x:Class="Parergon.App.Views.Shell.MainWindow"
         x:DataType="vm:WorkspaceViewModel"
         Width="1280"
         Height="800"
@@ -134,15 +138,15 @@
                     </Border>
                 </Grid>
                 <Grid Grid.Row="1">
-                    <views:GalleryView x:Name="GalleryWorkspaceView" DataContext="{Binding Gallery}"
+                    <galleryViews:GalleryView x:Name="GalleryWorkspaceView" DataContext="{Binding Gallery}"
                                        IsVisible="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).IsGalleryActive}" />
-                    <views:StudioView x:Name="StudioWorkspaceView" DataContext="{Binding Studio}"
+                    <studioViews:StudioView x:Name="StudioWorkspaceView" DataContext="{Binding Studio}"
                                       IsVisible="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).IsStudioActive}" />
                 </Grid>
                 <Border Grid.Row="2" x:Name="WorkspaceStatusBar" Classes="workspace-status-bar">
                     <Grid>
                         <Grid IsVisible="{Binding IsGalleryActive}">
-                            <Grid x:Name="GalleryStatusBar" DataContext="{Binding Gallery}" x:DataType="vm:GalleryWorkspaceViewModel"
+                            <Grid x:Name="GalleryStatusBar" DataContext="{Binding Gallery}" x:DataType="vmGallery:GalleryWorkspaceViewModel"
                                   ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
                                     <Ellipse Grid.Column="0" Classes="status-bar-dot"
@@ -215,7 +219,7 @@
                             </Grid>
                         </Grid>
                         <Grid IsVisible="{Binding IsStudioActive}">
-                            <Grid x:Name="StudioStatusBar" DataContext="{Binding Studio}" x:DataType="vm:StudioWorkspaceViewModel"
+                            <Grid x:Name="StudioStatusBar" DataContext="{Binding Studio}" x:DataType="vmStudio:StudioWorkspaceViewModel"
                                   ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
                                     <Ellipse Grid.Column="0" Classes="status-bar-dot"
@@ -537,8 +541,8 @@
                             <ContentControl Margin="20,14,20,12"
                                             Content="{Binding Gallery.ActiveExportDialogEditor}">
                                 <ContentControl.ContentTemplate>
-                                    <DataTemplate x:DataType="vm:OutputEditorViewModel">
-                                        <views:ExportSettingsFormView x:Name="ExportDialogSettingsForm" />
+                                    <DataTemplate x:DataType="vmGallery:OutputEditorViewModel">
+                                        <galleryViews:ExportSettingsFormView x:Name="ExportDialogSettingsForm" />
                                     </DataTemplate>
                                 </ContentControl.ContentTemplate>
                             </ContentControl>

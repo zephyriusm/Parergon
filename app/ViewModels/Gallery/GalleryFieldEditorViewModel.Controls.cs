@@ -3,8 +3,9 @@ using System.Text.Json;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed partial class GalleryFieldEditorViewModel
 {

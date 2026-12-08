@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 public sealed class StudioNodeViewModel
 {

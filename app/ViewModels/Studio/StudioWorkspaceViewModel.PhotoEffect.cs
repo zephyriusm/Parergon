@@ -1,7 +1,7 @@
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 public sealed partial class StudioWorkspaceViewModel
 {

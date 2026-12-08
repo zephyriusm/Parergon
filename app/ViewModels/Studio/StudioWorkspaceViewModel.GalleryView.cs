@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// The preview's “Picture / Gallery view” switch. The Gallery view shows the template's Gallery cards beside the

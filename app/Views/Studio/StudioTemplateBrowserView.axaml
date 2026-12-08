@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels"
-             xmlns:views="using:Parergon.App.Views" x:Class="Parergon.App.Views.StudioTemplateBrowserView"
+             xmlns:vm="using:Parergon.App.ViewModels.Studio"
+             xmlns:vmGallery="using:Parergon.App.ViewModels.Gallery"
+             xmlns:views="using:Parergon.App.Views.Studio" x:Class="Parergon.App.Views.Studio.StudioTemplateBrowserView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <!-- The Studio template grid: “My templates” first (most recent), then the built-in templates. -->
     <UserControl.Styles>
@@ -95,7 +96,7 @@
                         <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:GalleryTemplateFilterViewModel">
+                        <DataTemplate x:DataType="vmGallery:GalleryTemplateFilterViewModel">
                             <Button Classes="studio-filter" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" Content="{Binding Label}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

@@ -4,7 +4,9 @@ using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

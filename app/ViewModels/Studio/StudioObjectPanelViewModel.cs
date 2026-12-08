@@ -6,8 +6,9 @@ using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// The short panel for one selected object: the values an author sets for its kind. A logo has its

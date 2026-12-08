@@ -7,8 +7,9 @@ using Parergon.App.Models.Native;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Exporting;
 using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed class OutputEditorViewModel : ViewModelBase
 {

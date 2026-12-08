@@ -15,8 +15,12 @@ using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.Views.Controls;
+using Parergon.App.Views.Gallery;
+using Parergon.App.Views.Shared;
+using Parergon.App.Views.Shell;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -67,7 +71,7 @@ public sealed class WorkspaceLifecycleTests
 
                 foreach (var typeName in new[] { "TemplateBrowserView", "TemplateDialogView", "TemplateThumbnailView" })
                 {
-                    Assert.Null(typeof(MainWindow).Assembly.GetType("Parergon.App.Views." + typeName));
+                    Assert.DoesNotContain(typeof(MainWindow).Assembly.GetTypes(), type => type.Name == typeName && type.Namespace?.StartsWith("Parergon.App.Views", StringComparison.Ordinal) == true);
                     Assert.DoesNotContain(gallery.GetLogicalDescendants(),
                         control => control.GetType().Name == typeName);
                 }

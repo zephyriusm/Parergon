@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>
 /// A horizontal stack whose children are all logos ("brand group") is edited as one Logo card:

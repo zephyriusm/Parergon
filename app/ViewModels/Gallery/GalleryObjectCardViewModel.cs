@@ -8,8 +8,10 @@ using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Projects one stable capability target without cloning its live field editors.</summary>
 public sealed partial class GalleryObjectCardViewModel : ViewModelBase, IDisposable

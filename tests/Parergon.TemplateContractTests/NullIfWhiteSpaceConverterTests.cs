@@ -9,8 +9,11 @@ using Parergon.App.Services;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates.Documents;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
+using Parergon.App.Views.Shared;
+using Parergon.App.Views.Shell;
+using Parergon.App.Views.Studio;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

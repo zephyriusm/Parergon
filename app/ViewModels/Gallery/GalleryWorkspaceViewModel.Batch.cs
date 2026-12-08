@@ -4,7 +4,7 @@ using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>
 /// Batch editing: while the previewed photo is selected, every field change, reset and

@@ -11,8 +11,10 @@ using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Gallery;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.Views.Gallery;
+using Parergon.App.Views.Shell;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -39,7 +41,7 @@ public sealed class GallerySessionArchitectureTests
         var registrations = new ServiceCollection().AddWatermarkApplication();
         foreach (var name in RetiredHostsAndEditors)
         {
-            Assert.DoesNotContain(types, type => type.Namespace == "Parergon.App.ViewModels" && type.Name == name);
+            Assert.DoesNotContain(types, type => (type.Namespace == "Parergon.App.ViewModels" || (type.Namespace?.StartsWith("Parergon.App.ViewModels.", StringComparison.Ordinal) == true)) && type.Name == name);
             Assert.DoesNotContain(registrations, service => service.ServiceType.Name == name);
         }
 

@@ -6,8 +6,10 @@ using Parergon.App.Models.Fonts;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.Views.Controls;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// The text style of one text or container, as the values actually used: font, weight, italic, size,

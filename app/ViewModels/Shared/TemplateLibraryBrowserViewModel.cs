@@ -3,8 +3,10 @@ using System.Collections.Specialized;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Shared;
 
 public sealed class TemplateLibraryFilterOption(string key, string label) : ViewModelBase
 {

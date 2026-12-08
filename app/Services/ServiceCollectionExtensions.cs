@@ -14,7 +14,9 @@ using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
 using Parergon.App.Services.Templates.Studio;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 using Parergon.Updates;
 
 namespace Parergon.App.Services;

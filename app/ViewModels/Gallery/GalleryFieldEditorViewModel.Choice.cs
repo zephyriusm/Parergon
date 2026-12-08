@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>One segment of a small fixed choice, such as "Rows" or "Center".</summary>
 public sealed class GalleryChoiceOption(string value, string label) : ViewModelBase

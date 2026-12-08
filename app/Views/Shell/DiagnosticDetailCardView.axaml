@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:diag="using:Parergon.App.Models.Diagnostics"
-             x:Class="Parergon.App.Views.DiagnosticDetailCardView"
+             x:Class="Parergon.App.Views.Shell.DiagnosticDetailCardView"
              x:DataType="diag:DiagnosticEntry"
              Width="460"
              MaxWidth="520">

@@ -4,7 +4,7 @@ using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

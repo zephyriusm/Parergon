@@ -15,7 +15,7 @@ using Parergon.App.Services.Images;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed partial class GalleryPhotoSessionViewModel
 {

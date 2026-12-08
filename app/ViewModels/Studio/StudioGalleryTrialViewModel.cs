@@ -8,8 +8,10 @@ using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Templates.Gallery;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// Studio's Gallery view: the draft as a Gallery user will meet it, built from the same field editors and

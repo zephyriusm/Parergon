@@ -3,7 +3,7 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed partial class GalleryWorkspaceViewModel
 {

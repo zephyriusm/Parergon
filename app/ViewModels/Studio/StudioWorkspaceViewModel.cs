@@ -11,8 +11,10 @@ using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
+using Parergon.App.ViewModels.Shared;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>A Studio session owns its inputs, selection, and isolated design draft.</summary>
 public sealed partial class StudioWorkspaceViewModel : ViewModelBase, IDisposable

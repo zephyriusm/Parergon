@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Data;
-using Parergon.App.Views;
+using Parergon.App.Views.Controls;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

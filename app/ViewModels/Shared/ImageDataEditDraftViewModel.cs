@@ -3,8 +3,9 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Shared;
 
 /// <summary>
 /// 照片信息（EXIF）编辑草稿：支持单张编辑与独立批量修改（留空不变 / 输入覆写 / 显式清除），
@@ -641,18 +642,66 @@ public sealed class ImageDataEditDraftViewModel : ViewModelBase
             }
 
             var count = 0;
-            if (IsArtistDirty) count++;
-            if (IsGpsCoordinatesDirty) count++;
-            if (IsCameraMakeDirty) count++;
-            if (IsCameraModelDirty) count++;
-            if (IsLensMakeDirty) count++;
-            if (IsLensModelDirty) count++;
-            if (IsFocalLengthDirty) count++;
-            if (IsFocalLength35mmDirty) count++;
-            if (IsApertureDirty) count++;
-            if (IsShutterDirty) count++;
-            if (IsIsoDirty) count++;
-            if (IsCapturedDirty) count++;
+            if (IsArtistDirty)
+            {
+                count++;
+            }
+
+            if (IsGpsCoordinatesDirty)
+            {
+                count++;
+            }
+
+            if (IsCameraMakeDirty)
+            {
+                count++;
+            }
+
+            if (IsCameraModelDirty)
+            {
+                count++;
+            }
+
+            if (IsLensMakeDirty)
+            {
+                count++;
+            }
+
+            if (IsLensModelDirty)
+            {
+                count++;
+            }
+
+            if (IsFocalLengthDirty)
+            {
+                count++;
+            }
+
+            if (IsFocalLength35mmDirty)
+            {
+                count++;
+            }
+
+            if (IsApertureDirty)
+            {
+                count++;
+            }
+
+            if (IsShutterDirty)
+            {
+                count++;
+            }
+
+            if (IsIsoDirty)
+            {
+                count++;
+            }
+
+            if (IsCapturedDirty)
+            {
+                count++;
+            }
+
             return count;
         }
     }

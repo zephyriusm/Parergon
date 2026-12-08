@@ -1,9 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Gallery;
 
 public partial class ExportSettingsFormView : UserControl
 {

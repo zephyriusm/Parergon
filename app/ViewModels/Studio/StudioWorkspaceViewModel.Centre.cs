@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Rendering.Containers;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// The centre has two states. “Info bar” shows only the info bar of the selected object, large enough to click

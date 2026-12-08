@@ -6,9 +6,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Parergon.App.Services.Rendering;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>
 /// 尺寸模式一体化控件：非固定态展示模式标签；选择“固定”后优先以布局实际测得的整数 du 回填并全选，

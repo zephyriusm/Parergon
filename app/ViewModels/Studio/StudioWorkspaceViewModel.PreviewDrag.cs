@@ -3,7 +3,7 @@ using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>Moving a whole info bar: an overlay's new anchor and offset, or a frame bar's new edge.</summary>
 public sealed record StudioPlacementDrop(

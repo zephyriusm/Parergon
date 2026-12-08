@@ -2,7 +2,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>A container marked "as card" gathers the objects inside it into one Gallery card.</summary>
 public static class GalleryCompositeCard

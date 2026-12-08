@@ -5,7 +5,7 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Gallery;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed partial class GalleryWorkspaceViewModel
 {

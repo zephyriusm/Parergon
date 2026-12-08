@@ -7,8 +7,10 @@ using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Shell;
 
 public enum ApplicationWorkspace
 {

@@ -5,9 +5,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Services.Templates.Studio;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Studio;
 
 /// <summary>
 /// Dragging in the preview. A spacing handle of the selected stack changes its gap or padding; an object moves

@@ -4,7 +4,7 @@ using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

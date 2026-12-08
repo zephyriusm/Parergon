@@ -16,8 +16,11 @@ using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
+using Parergon.App.ViewModels.Shared;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Owns captured photo instances while reusing the photo collection and viewport.</summary>
 public sealed partial class GalleryWorkspaceViewModel : ViewModelBase, IDisposable

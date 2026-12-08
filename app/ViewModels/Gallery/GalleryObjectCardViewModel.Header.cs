@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>
 /// The card heading (name, one-line summary, modified mark, object reset, visibility)

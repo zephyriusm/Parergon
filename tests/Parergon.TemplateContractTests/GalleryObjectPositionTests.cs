@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Localization;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

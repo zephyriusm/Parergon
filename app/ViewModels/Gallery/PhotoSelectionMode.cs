@@ -1,4 +1,4 @@
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>How a thumbnail click changes the Gallery photo selection.</summary>
 public enum PhotoSelectionMode

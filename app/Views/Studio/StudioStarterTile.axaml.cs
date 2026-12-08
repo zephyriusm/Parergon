@@ -1,8 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Studio;
 
 public partial class StudioStarterTile : UserControl
 {

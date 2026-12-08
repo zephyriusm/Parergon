@@ -7,9 +7,9 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Images;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Shared;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Shared;
 
 /// <summary>可复用的照片信息查看、单张/批量 EXIF 编辑与恢复原图面板。</summary>
 public partial class ImageDataPanelView : UserControl

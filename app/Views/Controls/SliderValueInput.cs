@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>Numeric draft and whole-value rules shared by inline slider editors.</summary>
 public static class SliderValueInput

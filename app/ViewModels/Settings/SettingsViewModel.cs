@@ -8,8 +8,9 @@ using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Settings;
 
 public enum SettingsSection
 {

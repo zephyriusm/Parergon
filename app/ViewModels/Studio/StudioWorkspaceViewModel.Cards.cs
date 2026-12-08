@@ -2,8 +2,10 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates.Studio;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>An object beside the selected one that can join it in a new card.</summary>
 public sealed class StudioCardSiblingOption(string nodeId, string name, bool isChecked, bool canJoin) : ViewModelBase

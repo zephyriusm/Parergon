@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>
 /// 预设输入文本归一化委托：校验并转换为目标单位/标记字符串。

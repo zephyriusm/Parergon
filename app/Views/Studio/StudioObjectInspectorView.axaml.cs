@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Studio;
 
 public partial class StudioObjectInspectorView : UserControl
 {

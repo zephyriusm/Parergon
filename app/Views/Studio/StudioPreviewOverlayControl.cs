@@ -10,9 +10,9 @@ using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Appearance;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Studio;
 
 /// <summary>Studio 预览自绘辅助层渲染快照。</summary>
 internal sealed record StudioPreviewOverlaySnapshot(

@@ -2,7 +2,7 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Fonts;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed partial class GalleryWorkspaceViewModel
 {

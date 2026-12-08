@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels"
-             x:Class="Parergon.App.Views.SizeModeEditor"
+             xmlns:vm="using:Parergon.App.ViewModels.Studio"
+             x:Class="Parergon.App.Views.Controls.SizeModeEditor"
              x:CompileBindings="False"
              MinWidth="0" Height="32" MinHeight="32"
              HorizontalAlignment="Stretch" VerticalAlignment="Center">

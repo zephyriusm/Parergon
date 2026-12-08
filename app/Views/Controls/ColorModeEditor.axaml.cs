@@ -4,9 +4,9 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>
 /// 通用“模式 + 颜色”一体化控件：非纯色模式显示选项文本，纯色模式原位内嵌左色块与可编辑 HEX，右侧保留模式切换下拉。

@@ -1,6 +1,6 @@
 using System.Windows.Input;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed partial class GalleryWorkspaceViewModel
 {

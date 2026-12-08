@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Parergon.App.Views.FontSizeEditor"
+             x:Class="Parergon.App.Views.Controls.FontSizeEditor"
              x:CompileBindings="False"
              MinWidth="0" Height="32" MinHeight="32"
              HorizontalAlignment="Stretch" VerticalAlignment="Center">

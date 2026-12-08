@@ -9,8 +9,8 @@ using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.Views.Shell;
 using Parergon.Updates;
 
 namespace Parergon.App;

@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.ColorField"
+             xmlns:views="using:Parergon.App.Views.Controls"
+             x:Class="Parergon.App.Views.Controls.ColorField"
              x:CompileBindings="False">
     <UserControl.Styles>
         <!-- 主题会把输入框内部文字固定在标准字号，因此仅对窄定宽（非 .fill）色值框缩小字号，保证 CCCCCC 不被裁切。 -->

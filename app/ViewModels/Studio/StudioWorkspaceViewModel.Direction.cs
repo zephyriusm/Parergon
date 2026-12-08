@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// An info bar's main direction follows its long edge: top and bottom bars run horizontally,

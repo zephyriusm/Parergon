@@ -5,9 +5,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Gallery;
 
 public partial class GalleryFieldEditorView : UserControl
 {

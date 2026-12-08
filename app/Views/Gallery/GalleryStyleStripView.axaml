@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.GalleryStyleStripView"
+             xmlns:vm="using:Parergon.App.ViewModels.Gallery"
+             xmlns:vmShell="using:Parergon.App.ViewModels.Shell" x:Class="Parergon.App.Views.Gallery.GalleryStyleStripView"
              x:DataType="vm:GalleryWorkspaceViewModel">
     <!-- The style strip under the preview: category chips, search, and a horizontal card row. -->
     <Grid RowDefinitions="44,*,Auto">
@@ -68,7 +69,7 @@
                 <TextBlock Classes="style-strip-empty" Text="{DynamicResource Gallery_SearchEmpty}"
                            IsVisible="{Binding GalleryLibrary.IsEmpty}" />
                 <Button x:Name="GalleryCustomizeInStudioButton" Classes="gallery-customize"
-                        Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenSelectedTemplateInStudioCommand}">
+                        Command="{Binding $parent[Window].((vmShell:WorkspaceViewModel)DataContext).OpenSelectedTemplateInStudioCommand}">
                     <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <PathIcon Classes="lucide" Width="16" Height="16" HorizontalAlignment="Center" Data="{StaticResource Geometry.Edit}" />
                         <TextBlock Classes="gallery-template-name" HorizontalAlignment="Center" TextAlignment="Center"

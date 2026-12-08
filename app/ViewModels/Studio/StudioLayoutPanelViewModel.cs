@@ -5,8 +5,9 @@ using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>One edge in the whole layout's diagram: what sits there, and a click to edit it.</summary>
 public sealed record StudioLayoutEdge(

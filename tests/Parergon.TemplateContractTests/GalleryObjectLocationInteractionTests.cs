@@ -7,11 +7,9 @@ using Avalonia.VisualTree;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Rendering;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.Views.Gallery;
 using Xunit;
 using Pointer = Avalonia.Input.Pointer;
-
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]

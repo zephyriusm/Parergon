@@ -10,8 +10,9 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Templates.Studio;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.Views.Controls;
+using Parergon.App.Views.Studio;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

@@ -8,7 +8,8 @@ using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Rendering;
-using Parergon.App.Views;
+using Parergon.App.Views.Shell;
+using Parergon.App.Views.Studio;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

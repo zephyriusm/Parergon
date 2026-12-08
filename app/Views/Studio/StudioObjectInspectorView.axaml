@@ -1,8 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels"
-             xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.StudioObjectInspectorView"
+             xmlns:vm="using:Parergon.App.ViewModels.Studio"
+             xmlns:galleryViews="using:Parergon.App.Views.Gallery"
+             xmlns:controls="using:Parergon.App.Views.Controls"
+             x:Class="Parergon.App.Views.Studio.StudioObjectInspectorView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <!-- 选中对象属性面板：单列统一 72px 标签宽，双列区块采用上小标题 + *,* 均分；无“更多”抽屉，按需显示底框样式。 -->
     <StackPanel Spacing="14">
@@ -37,7 +38,7 @@
         <StackPanel Margin="6,0" Spacing="8" IsVisible="{Binding HasContentGroup}">
             <Border Classes="inspector-section-divider" />
             <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupContent}" HorizontalAlignment="Left" />
-            <views:GalleryFieldEditorView x:Name="StudioContentChips" DataContext="{Binding ContentEditor}" />
+            <galleryViews:GalleryFieldEditorView x:Name="StudioContentChips" DataContext="{Binding ContentEditor}" />
         </StackPanel>
         <!-- 对象自身参数：文本标签（上提直达）、Logo、Spacer 单轴与线条，统一 72px 单列标签宽 -->
         <StackPanel x:Name="StudioObjectPanel" Margin="6,0" Spacing="8" DataContext="{Binding ObjectPanel}" x:DataType="vm:StudioObjectPanelViewModel"
@@ -82,18 +83,18 @@
                 </Grid>
                 <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
                     <TextBlock Grid.Row="0" Text="{DynamicResource Studio_PanelTint}" VerticalAlignment="Center" />
-                    <views:ColorModeEditor x:Name="StudioLogoTintInput" Grid.Row="0" Grid.Column="1"
+                    <controls:ColorModeEditor x:Name="StudioLogoTintInput" Grid.Row="0" Grid.Column="1"
                                            Options="{Binding TintOptions}"
                                            SelectedOption="{Binding Tint, Mode=TwoWay}"
                                            ColorText="{Binding TintPickerColor, Mode=TwoWay}"
                                            EmptyColor="#FF000000"
                                            ModeAutomationName="{DynamicResource Studio_PanelTint}" />
                     <TextBlock Grid.Row="1" Text="{DynamicResource Studio_PanelOpacity}" VerticalAlignment="Center" />
-                    <views:UnitNumberField x:Name="StudioLogoOpacityInput" Grid.Row="1" Grid.Column="1"
+                    <controls:UnitNumberField x:Name="StudioLogoOpacityInput" Grid.Row="1" Grid.Column="1"
                                            Text="{Binding Opacity, Mode=TwoWay}" Unit="%" NormalizationMode="Percentage"
                                            AutomationProperties.Name="{DynamicResource Studio_PanelOpacity}" />
                     <TextBlock Grid.Row="2" Text="{DynamicResource Studio_PanelSize}" VerticalAlignment="Center" />
-                    <views:LogoSizeEditor x:Name="StudioLogoSizeInput" Grid.Row="2" Grid.Column="1"
+                    <controls:LogoSizeEditor x:Name="StudioLogoSizeInput" Grid.Row="2" Grid.Column="1"
                                           Text="{Binding LogoSize, Mode=TwoWay}"
                                           AutoLabel="{DynamicResource Studio_LogoSizeAuto}" />
                 </Grid>
@@ -113,7 +114,7 @@
                               HorizontalAlignment="Stretch" ToolTip.Tip="{Binding WeightHint}" AutomationProperties.Name="{DynamicResource Studio_FieldWeight}">
                         <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
-                    <views:FontSizeEditor x:Name="StudioStyleFontSize" Grid.Column="1" Unit="Du" Text="{Binding FontSize, Mode=TwoWay}"
+                    <controls:FontSizeEditor x:Name="StudioStyleFontSize" Grid.Column="1" Unit="Du" Text="{Binding FontSize, Mode=TwoWay}"
                                           ToolTip.Tip="{DynamicResource Studio_FieldFontSize}" AutomationProperties.Name="{DynamicResource Studio_FieldFontSize}" />
                 </Grid>
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
@@ -121,7 +122,7 @@
                     <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_FieldColor}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                     <TextBox x:Name="StudioStyleLineHeight" Grid.Row="1" MinWidth="0" Text="{Binding LineHeight, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
                              AutomationProperties.Name="{DynamicResource Studio_FieldLineHeight}" />
-                    <views:ColorField x:Name="StudioStyleColor" Grid.Row="1" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch" ColorText="{Binding Color, Mode=TwoWay}"
+                    <controls:ColorField x:Name="StudioStyleColor" Grid.Row="1" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch" ColorText="{Binding Color, Mode=TwoWay}"
                                       AllowsAutoContrast="True"
                                       PlaceholderText="{DynamicResource Studio_AutoPlaceholder}" AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
                 </Grid>
@@ -172,7 +173,7 @@
                                      IsChecked="{Binding IsVerticalStack, Mode=OneWay}" Command="{Binding SetVerticalCommand}" />
                     </UniformGrid>
                 </Border>
-                <views:UnitNumberField x:Name="StudioStackGapInput" Grid.Row="1" Grid.Column="1"
+                <controls:UnitNumberField x:Name="StudioStackGapInput" Grid.Row="1" Grid.Column="1"
                                        Text="{Binding StackGap, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
                                        AutomationProperties.Name="{DynamicResource Studio_StackGap}" />
                 <TextBlock Grid.Row="2" Classes="panel-subtitle" Text="{DynamicResource Studio_AlignHorizontal}" HorizontalAlignment="Left" Margin="0,8,0,4" />
@@ -322,14 +323,14 @@
             </Grid>
             <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsLineSeparator}">
                 <TextBlock Text="{DynamicResource Studio_PanelThickness}" VerticalAlignment="Center" />
-                <views:UnitNumberField x:Name="StudioSeparatorThicknessInput" Grid.Column="1"
+                <controls:UnitNumberField x:Name="StudioSeparatorThicknessInput" Grid.Column="1"
                                        Text="{Binding SeparatorThickness, Mode=TwoWay}" Unit="du"
                                        NormalizationMode="StrokeDu" AllowZero="False"
                                        AutomationProperties.Name="{DynamicResource Studio_PanelThickness}" />
             </Grid>
             <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsLineSeparator}">
                 <TextBlock Text="{DynamicResource Studio_PanelLength}" VerticalAlignment="Center" />
-                <views:UnitNumberField x:Name="StudioSeparatorLineLengthInput" Grid.Column="1"
+                <controls:UnitNumberField x:Name="StudioSeparatorLineLengthInput" Grid.Column="1"
                                        Text="{Binding SeparatorLineLength, Mode=TwoWay}" Unit="%"
                                        NormalizationMode="Percentage" AllowZero="False"
                                        PlaceholderText="{DynamicResource Studio_SizeCustom}"
@@ -337,14 +338,14 @@
             </Grid>
             <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsCrossOrDotSeparator}">
                 <TextBlock Text="{DynamicResource Studio_PanelSeparatorScale}" VerticalAlignment="Center" />
-                <views:UnitNumberField x:Name="StudioSeparatorScaleInput" Grid.Column="1"
+                <controls:UnitNumberField x:Name="StudioSeparatorScaleInput" Grid.Column="1"
                                        Text="{Binding SeparatorScale, Mode=TwoWay}" Unit="%"
                                        NormalizationMode="Percentage" AllowZero="False"
                                        AutomationProperties.Name="{DynamicResource Studio_PanelSeparatorScale}" />
             </Grid>
             <Grid ColumnDefinitions="72,*" ColumnSpacing="8" IsVisible="{Binding IsGeometricSeparator}">
                 <TextBlock Text="{DynamicResource Studio_FieldColor}" VerticalAlignment="Center" />
-                <views:ColorField x:Name="StudioSeparatorColor" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch"
+                <controls:ColorField x:Name="StudioSeparatorColor" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch"
                                   ColorText="{Binding SeparatorColor, Mode=TwoWay}"
                                   AllowsAutoContrast="True"
                                   PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
@@ -375,17 +376,17 @@
                 </Button>
             </Grid>
             <StackPanel x:Name="StudioBoxStyleContent" Margin="6,0" Spacing="8" IsVisible="{Binding IsBoxStyleExpanded}"
-                        views:RevealIntoViewBehavior.IsEnabled="True">
+                        controls:RevealIntoViewBehavior.IsEnabled="True">
                 <StackPanel Spacing="4">
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelPadding}" HorizontalAlignment="Left" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <views:UnitNumberField x:Name="StudioPaddingXInput"
+                        <controls:UnitNumberField x:Name="StudioPaddingXInput"
                                                Text="{Binding PaddingX, Mode=TwoWay}"
                                                PrefixIcon="{StaticResource Geometry.MoveHorizontal}"
                                                Unit="du" NormalizationMode="WholeDu" AllowZero="True"
                                                IsEnabled="{Binding CanEditPadding}"
                                                AutomationProperties.Name="{DynamicResource Studio_PanelPaddingX}" />
-                        <views:UnitNumberField x:Name="StudioPaddingYInput" Grid.Column="1"
+                        <controls:UnitNumberField x:Name="StudioPaddingYInput" Grid.Column="1"
                                                Text="{Binding PaddingY, Mode=TwoWay}"
                                                PrefixIcon="{StaticResource Geometry.MoveVertical}"
                                                Unit="du" NormalizationMode="WholeDu" AllowZero="True"
@@ -398,26 +399,26 @@
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBackground}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                     <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_PanelBorder}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <views:ColorModeEditor x:Name="StudioBackgroundInput" Grid.Row="1"
+                    <controls:ColorModeEditor x:Name="StudioBackgroundInput" Grid.Row="1"
                                            Options="{Binding BackgroundOptions}"
                                            SelectedOption="{Binding Background, Mode=TwoWay}"
                                            ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}"
                                            EmptyColor="#FFFFFFFF"
                                            ModeAutomationName="{DynamicResource Studio_PanelBackground}" />
-                    <views:UnitNumberField x:Name="StudioBorderWidthInput" Grid.Row="1" Grid.Column="1"
+                    <controls:UnitNumberField x:Name="StudioBorderWidthInput" Grid.Row="1" Grid.Column="1"
                                            Text="{Binding BorderWidth, Mode=TwoWay}" Unit="du" NormalizationMode="StrokeDu" AllowZero="True" AllowEmpty="True"
                                            PlaceholderText="{DynamicResource Studio_PanelBorderHint}"
                                            AutomationProperties.Name="{DynamicResource Studio_PanelBorder}">
-                        <views:UnitNumberField.TrailingContent>
-                            <views:BlockColorPicker x:Name="StudioBorderColor" ColorText="{Binding BorderColor, Mode=TwoWay}" AllowsAutoContrast="True" IsVisible="{Binding HasBorder}" />
-                        </views:UnitNumberField.TrailingContent>
-                    </views:UnitNumberField>
+                        <controls:UnitNumberField.TrailingContent>
+                            <controls:BlockColorPicker x:Name="StudioBorderColor" ColorText="{Binding BorderColor, Mode=TwoWay}" AllowsAutoContrast="True" IsVisible="{Binding HasBorder}" />
+                        </controls:UnitNumberField.TrailingContent>
+                    </controls:UnitNumberField>
                 </Grid>
                 <Grid x:Name="StudioRadiusGroup" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8"
                       IsVisible="{Binding ShowsRadius}"
-                      views:RevealIntoViewBehavior.IsEnabled="True">
+                      controls:RevealIntoViewBehavior.IsEnabled="True">
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_PanelRadius}" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                    <views:UnitNumberField x:Name="StudioRadiusInput" Grid.Row="1"
+                    <controls:UnitNumberField x:Name="StudioRadiusInput" Grid.Row="1"
                                            Text="{Binding Radius, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
                                            AutomationProperties.Name="{DynamicResource Studio_PanelRadius}" />
                 </Grid>

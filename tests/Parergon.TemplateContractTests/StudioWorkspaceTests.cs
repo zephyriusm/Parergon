@@ -1,5 +1,4 @@
 using Parergon.App.Models.Templates.Studio;
-using Parergon.App.ViewModels;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

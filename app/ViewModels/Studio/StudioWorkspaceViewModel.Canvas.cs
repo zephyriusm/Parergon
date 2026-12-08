@@ -3,7 +3,7 @@ using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>One lens name across the checked aspect ratios.</summary>
 public sealed record StudioOverflowRow(string LensModel, IReadOnlyList<StudioOverflowCell> Cells);

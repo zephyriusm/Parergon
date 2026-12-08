@@ -2,8 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:models="using:Parergon.App.Models.Images"
              xmlns:themes="using:Parergon.App.Themes"
-             xmlns:vm="using:Parergon.App.ViewModels"
-             x:Class="Parergon.App.Views.ImageDataPanelView"
+             xmlns:vm="using:Parergon.App.ViewModels.Shared"
+             x:Class="Parergon.App.Views.Shared.ImageDataPanelView"
              x:DataType="vm:ImageDataViewModel">
     <Border x:Name="ImageDataSection" Classes="metadata">
         <Border.Resources>

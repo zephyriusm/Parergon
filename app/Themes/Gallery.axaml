@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:views="using:Parergon.App.Views">
+        xmlns:galleryViews="using:Parergon.App.Views.Gallery"
+        xmlns:controls="using:Parergon.App.Views.Controls">
     <Style Selector=".gallery-workspace TextBlock">
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
@@ -469,7 +470,7 @@
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
-    <Style Selector="views|GalleryObjectCardView.located Border.gallery-object-card">
+    <Style Selector="galleryViews|GalleryObjectCardView.located Border.gallery-object-card">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
     <Style Selector="Border.gallery-object-card.hidden-object">
@@ -518,7 +519,7 @@
     <Style Selector="Button.gallery-card-reset">
         <Setter Property="Opacity" Value="0" />
     </Style>
-    <Style Selector="views|GalleryObjectCardView:pointerover Button.gallery-card-reset, Button.gallery-card-reset:focus-visible">
+    <Style Selector="galleryViews|GalleryObjectCardView:pointerover Button.gallery-card-reset, Button.gallery-card-reset:focus-visible">
         <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="ToggleButton.gallery-visibility-toggle, ToggleButton.gallery-visibility-toggle:checked">
@@ -571,7 +572,7 @@
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
     </Style>
-    <Style Selector="views|LogoThumbnail.gallery-logo-image">
+    <Style Selector="controls|LogoThumbnail.gallery-logo-image">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />

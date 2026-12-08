@@ -8,8 +8,10 @@ using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Logos;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <param name="Detail">Optional secondary text, such as the value a metadata field has on the current photo.</param>
 public sealed record GalleryFieldOption(string Value, string Label, string? Detail = null)

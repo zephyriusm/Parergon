@@ -6,7 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Parergon.App.Services.Rendering;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>
 /// The font size box shared by Studio and Gallery: the value at the left, its unit, and a list of common

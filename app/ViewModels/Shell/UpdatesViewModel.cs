@@ -7,7 +7,7 @@ using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
 using Parergon.Updates;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Shell;
 
 /// <summary>
 /// 桌面端应用更新视图模型：直接对接 <see cref="UpdateManager"/>，不经过 WorkspaceViewModel 透传。

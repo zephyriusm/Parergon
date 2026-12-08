@@ -10,10 +10,14 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Diagnostics;
 using Parergon.App.Services.Localization;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Settings;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.Views.Controls;
+using Parergon.App.Views.Settings;
 using Parergon.Updates;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Shell;
 
 public partial class MainWindow : Window
 {
@@ -151,7 +155,7 @@ public partial class MainWindow : Window
 
     private void OnUpdatesPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(ViewModels.UpdatesViewModel.IsUpdateDialogOpen))
+        if (e.PropertyName != nameof(Parergon.App.ViewModels.Shell.UpdatesViewModel.IsUpdateDialogOpen))
         {
             return;
         }

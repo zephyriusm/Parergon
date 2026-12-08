@@ -2,7 +2,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 public sealed partial class StudioWorkspaceViewModel
 {

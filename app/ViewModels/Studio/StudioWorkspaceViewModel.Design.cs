@@ -2,8 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.ViewModels.Gallery;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// The inspector for the selected object, grouped like a Gallery card: content, text style,

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>
 /// A card that holds a logo and other objects still offers its stack separator. The card has only one

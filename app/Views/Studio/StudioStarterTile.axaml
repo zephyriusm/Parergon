@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels"
-             x:Class="Parergon.App.Views.StudioStarterTile"
+             xmlns:vm="using:Parergon.App.ViewModels.Studio"
+             x:Class="Parergon.App.Views.Studio.StudioStarterTile"
              x:DataType="vm:StudioStarterOption">
     <!--
         A starting layout as a small proof print on a 160 × 110 tile: a dusk landscape stands in for the photo, the

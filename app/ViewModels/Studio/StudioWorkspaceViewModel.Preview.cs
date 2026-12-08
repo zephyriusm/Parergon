@@ -9,8 +9,9 @@ using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Studio;
+using Parergon.App.ViewModels.Shared;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 public sealed partial class StudioWorkspaceViewModel
 {

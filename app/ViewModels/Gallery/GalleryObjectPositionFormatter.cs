@@ -1,7 +1,7 @@
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Describes declared layout slots, independently of metadata visibility and text wrapping.</summary>
 internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definition, ILocalizationService localization)

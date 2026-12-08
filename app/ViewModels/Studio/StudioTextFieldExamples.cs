@@ -1,6 +1,7 @@
 using Parergon.App.Models.Images;
+using Parergon.App.ViewModels.Gallery;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>Fixed explanations for Studio's field menu, independent of the preview photo.</summary>
 internal static class StudioTextFieldExamples

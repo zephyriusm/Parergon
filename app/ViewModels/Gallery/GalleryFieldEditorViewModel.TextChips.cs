@@ -3,8 +3,10 @@ using System.Text.Json;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>One piece of a text card's content: a photo field, or a short custom text the user types.</summary>
 public sealed class GalleryTextChip : ViewModelBase

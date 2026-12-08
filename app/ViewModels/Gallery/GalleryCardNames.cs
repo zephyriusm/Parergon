@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>
 /// How Gallery names an object's card. Studio's card preview uses the same names, so the author

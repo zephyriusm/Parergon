@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// A starting layout offered for a new template, named like the template category it belongs to. Its small picture

@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>One InfoBar offered in the composition panel, named by where it sits.</summary>
 public sealed record StudioPlacementOption(string InfoBarId, string DisplayName);

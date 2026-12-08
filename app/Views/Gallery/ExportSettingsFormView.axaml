@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels"
-             xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.ExportSettingsFormView"
+             xmlns:vm="using:Parergon.App.ViewModels.Gallery"
+             xmlns:views="using:Parergon.App.Views.Controls"
+             x:Class="Parergon.App.Views.Gallery.ExportSettingsFormView"
              x:Name="ExportFormRoot"
              x:DataType="vm:OutputEditorViewModel">
     <StackPanel HorizontalAlignment="Stretch"

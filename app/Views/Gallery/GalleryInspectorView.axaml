@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.GalleryInspectorView"
+             xmlns:vm="using:Parergon.App.ViewModels.Gallery" xmlns:views="using:Parergon.App.Views.Gallery"
+             x:Class="Parergon.App.Views.Gallery.GalleryInspectorView"
              x:DataType="vm:GalleryWorkspaceViewModel">
     <UserControl.DataTemplates>
         <DataTemplate DataType="{x:Type vm:GalleryFieldEditorViewModel}">

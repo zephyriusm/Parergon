@@ -12,8 +12,9 @@ using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Studio;
+using Parergon.App.Views.Gallery;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -475,16 +476,16 @@ public sealed class StudioDesignTabTests
     [Fact]
     public void A_colour_field_takes_short_long_and_translucent_values_and_shows_opaque_ones_in_six_digits()
     {
-        Assert.False(Parergon.App.Views.ColorField.TryNormalize("12345", out _) ||
-                     Parergon.App.Views.ColorField.TryNormalize("GGGGGG", out _)
-                     || Parergon.App.Views.ColorField.TryNormalize("", out _));
-        Assert.True(Parergon.App.Views.ColorField.TryNormalize("#0a0", out var shortForm));
-        Assert.True(Parergon.App.Views.ColorField.TryNormalize("111111", out var opaque));
-        Assert.True(Parergon.App.Views.ColorField.TryNormalize("80ff0000", out var translucent));
+        Assert.False(Parergon.App.Views.Controls.ColorField.TryNormalize("12345", out _) ||
+                     Parergon.App.Views.Controls.ColorField.TryNormalize("GGGGGG", out _)
+                     || Parergon.App.Views.Controls.ColorField.TryNormalize("", out _));
+        Assert.True(Parergon.App.Views.Controls.ColorField.TryNormalize("#0a0", out var shortForm));
+        Assert.True(Parergon.App.Views.Controls.ColorField.TryNormalize("111111", out var opaque));
+        Assert.True(Parergon.App.Views.Controls.ColorField.TryNormalize("80ff0000", out var translucent));
         Assert.Equal(("#FF00AA00", "#FF111111", "#80FF0000"), (shortForm, opaque, translucent));
-        Assert.Equal(("00AA00", "111111", "80FF0000", ""), (Parergon.App.Views.ColorField.Shorten(shortForm),
-            Parergon.App.Views.ColorField.Shorten(opaque), Parergon.App.Views.ColorField.Shorten(translucent),
-            Parergon.App.Views.ColorField.Shorten("")));
+        Assert.Equal(("00AA00", "111111", "80FF0000", ""), (Parergon.App.Views.Controls.ColorField.Shorten(shortForm),
+            Parergon.App.Views.Controls.ColorField.Shorten(opaque), Parergon.App.Views.Controls.ColorField.Shorten(translucent),
+            Parergon.App.Views.Controls.ColorField.Shorten("")));
     }
 
     [Fact]

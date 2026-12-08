@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 public sealed partial class StudioWorkspaceViewModel
 {

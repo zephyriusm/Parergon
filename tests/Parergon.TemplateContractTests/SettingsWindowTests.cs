@@ -7,8 +7,8 @@ using Parergon.App.Models.Templates;
 using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Settings;
+using Parergon.App.Views.Settings;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

@@ -4,7 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>Resets on the second press before the Slider or its Thumb can change the value.</summary>
 public sealed class SliderResetBehavior : AvaloniaObject

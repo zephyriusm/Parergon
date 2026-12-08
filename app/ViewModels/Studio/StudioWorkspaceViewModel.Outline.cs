@@ -4,7 +4,7 @@ using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>Where a dragged object lands relative to the object under the pointer.</summary>
 public enum StudioDropPosition

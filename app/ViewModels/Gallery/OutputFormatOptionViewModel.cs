@@ -1,8 +1,9 @@
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed class OutputFormatOptionViewModel : ViewModelBase
 {

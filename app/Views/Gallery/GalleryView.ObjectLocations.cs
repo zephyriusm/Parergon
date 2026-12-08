@@ -6,9 +6,9 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Rendering;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Gallery;
 
 public partial class GalleryView
 {

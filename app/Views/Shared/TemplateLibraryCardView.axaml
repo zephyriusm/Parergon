@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" x:Class="Parergon.App.Views.TemplateLibraryCardView"
+             xmlns:vm="using:Parergon.App.ViewModels.Studio" x:Class="Parergon.App.Views.Shared.TemplateLibraryCardView"
              x:DataType="vm:StudioLibraryEntryViewModel">
     <StackPanel Spacing="5" Margin="2,6"
                 ToolTip.Tip="{Binding Description, Converter={StaticResource NullIfWhiteSpaceConverter}}">

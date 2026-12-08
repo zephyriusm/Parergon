@@ -1,8 +1,9 @@
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Rendering;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// One overlay in the whole layout's list, in paint order (later ones on top). A row is kept while the list keeps

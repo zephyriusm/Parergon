@@ -12,11 +12,10 @@ using Parergon.App.Services;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.Views.Gallery;
 using Xunit;
 using Pointer = Avalonia.Input.Pointer;
-
 namespace Parergon.TemplateContractTests;
 
 public sealed class PreviewViewportInteractionTests

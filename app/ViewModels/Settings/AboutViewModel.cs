@@ -1,6 +1,7 @@
 using System.Reflection;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Settings;
 
 public sealed class AboutViewModel : ViewModelBase
 {

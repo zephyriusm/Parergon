@@ -4,8 +4,9 @@ using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 public sealed class StudioLibraryEntryViewModel : ViewModelBase, IDisposable
 {

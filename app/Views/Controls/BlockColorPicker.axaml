@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Parergon.App.Views.BlockColorPicker"
+             x:Class="Parergon.App.Views.Controls.BlockColorPicker"
              x:CompileBindings="False" Width="28" Height="32">
     <UserControl.Resources>
         <ResourceDictionary>

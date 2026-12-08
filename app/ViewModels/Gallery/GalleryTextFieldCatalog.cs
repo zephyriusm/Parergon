@@ -1,7 +1,7 @@
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>The choices shown by the shared photo text editor; other authored bindings remain supported.</summary>
 internal static class GalleryTextFieldCatalog

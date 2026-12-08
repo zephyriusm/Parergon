@@ -10,7 +10,6 @@ using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Images;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
-using Parergon.App.ViewModels;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

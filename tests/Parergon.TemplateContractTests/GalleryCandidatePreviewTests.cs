@@ -15,10 +15,11 @@ using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 using Xunit;
 using PixelRect = Parergon.App.Models.Rendering.PixelRect;
-
 namespace Parergon.TemplateContractTests;
 
 public sealed class GalleryCandidatePreviewTests

@@ -8,7 +8,7 @@ using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Studio;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -217,7 +217,7 @@ public sealed class StudioPreviewDragTests
             Assert.Equal(2, guides.Count(guide => guide.Kind == StudioLayoutGuideKind.AlignedGuide));
             if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY")))
             {
-                var view = new Parergon.App.Views.StudioView { DataContext = workspace };
+                var view = new Parergon.App.Views.Studio.StudioView { DataContext = workspace };
                 var window = new Avalonia.Controls.Window
                 {
                     Content = view, Width = 1280, Height = 780, ShowInTaskbar = false
@@ -285,7 +285,7 @@ public sealed class StudioPreviewDragTests
             Assert.InRange(Math.Abs(bitmapRatio - viewportRatio), 0d, 0.01d);
             if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY")))
             {
-                var view = new Parergon.App.Views.StudioView { DataContext = workspace };
+                var view = new Parergon.App.Views.Studio.StudioView { DataContext = workspace };
                 var window = new Avalonia.Controls.Window
                 {
                     Content = view, Width = 1280, Height = 780, ShowInTaskbar = false
@@ -333,7 +333,7 @@ public sealed class StudioPreviewDragTests
         Classic(), async workspace =>
         {
             await workspace.PreviewWork;
-            var view = new Parergon.App.Views.StudioView { DataContext = workspace };
+            var view = new Parergon.App.Views.Studio.StudioView { DataContext = workspace };
             var window = new Avalonia.Controls.Window
             {
                 Content = view, Width = 1280, Height = 780, ShowInTaskbar = false
@@ -401,7 +401,7 @@ public sealed class StudioPreviewDragTests
             Assert.NotNull(workspace.PreviewPlan);
             if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PARERGON_STUDIO_REVIEW_DIRECTORY")))
             {
-                var view = new Parergon.App.Views.StudioView { DataContext = workspace };
+                var view = new Parergon.App.Views.Studio.StudioView { DataContext = workspace };
                 var window = new Avalonia.Controls.Window
                 {
                     Content = view, Width = 1280, Height = 780, ShowInTaskbar = false

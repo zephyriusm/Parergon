@@ -3,7 +3,7 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Images;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>
 /// Short, human-readable photo values for inspector hints ("ILCE-7M4", "f/2.8", "1/250s").

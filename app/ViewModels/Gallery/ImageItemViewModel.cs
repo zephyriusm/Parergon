@@ -4,8 +4,9 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Images;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>
 /// One collection item. Its thumbnail is a cache lease rather than an owned

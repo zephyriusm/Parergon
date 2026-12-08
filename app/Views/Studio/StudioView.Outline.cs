@@ -5,9 +5,9 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Studio;
 
 /// <summary>
 /// The outline's multi-selection and drag-to-move, and the preview's hover outline and click-to-select.

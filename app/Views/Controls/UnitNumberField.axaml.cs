@@ -7,7 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Parergon.App.Services.Rendering;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>
 /// <see cref="UnitNumberField"/> 提交时的前端归一化模式。

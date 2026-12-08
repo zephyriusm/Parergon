@@ -1,7 +1,8 @@
 using System.ComponentModel;
 using Parergon.App.Models.Templates.Gallery;
+using Parergon.App.ViewModels.Shared;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed partial class GalleryWorkspaceViewModel
 {

@@ -2,7 +2,7 @@ using Parergon.App.Models.Native;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 public sealed partial class GalleryWorkspaceViewModel
 {

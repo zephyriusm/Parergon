@@ -19,8 +19,10 @@ using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Settings;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.Views.Settings;
+using Parergon.App.Views.Shell;
 using Parergon.Updates;
 using Xunit;
 

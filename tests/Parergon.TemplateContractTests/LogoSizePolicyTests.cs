@@ -13,8 +13,8 @@ using Parergon.App.Services.Logos;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Documents;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.Views.Controls;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

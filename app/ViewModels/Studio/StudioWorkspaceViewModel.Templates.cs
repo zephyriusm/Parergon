@@ -3,8 +3,10 @@ using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>
 /// The template grid: the start page while no draft is open, and the drawer over the outline while editing.

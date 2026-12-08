@@ -10,11 +10,12 @@ using Avalonia.VisualTree;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Localization;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.ViewModels.Studio;
+using Parergon.App.Views.Controls;
+using Parergon.App.Views.Gallery;
 using Xunit;
 using Path = Avalonia.Controls.Shapes.Path;
-
 namespace Parergon.TemplateContractTests;
 
 [Collection(LocalizationTestCollection.Name)]

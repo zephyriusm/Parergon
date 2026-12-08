@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.GalleryFieldEditorView"
+             xmlns:vm="using:Parergon.App.ViewModels.Gallery" xmlns:viewsShared="using:Parergon.App.Views.Shared" xmlns:controls="using:Parergon.App.Views.Controls"
+             x:Class="Parergon.App.Views.Gallery.GalleryFieldEditorView"
              Classes="gallery-field-editor"
              x:DataType="vm:GalleryFieldEditorViewModel">
     <Border x:Name="GalleryFieldEditorRoot" Padding="0,2" IsVisible="{Binding IsCardSeparatorVisible}">
@@ -123,8 +123,8 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
                 <CheckBox x:Name="GalleryFieldSpecifyValueToggle" Content="{DynamicResource Gallery_FieldSpecify}" IsChecked="{Binding UseTypedValue}" IsVisible="{Binding ShowSpecifyValueToggle}" />
-                <StackPanel IsVisible="{Binding ShowGeneralTypedEditor}" IsEnabled="{Binding CanEditTypedValue}"><views:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></StackPanel>
-                <views:UnitNumberField x:Name="GalleryExplicitFontSizeInput"
+                <StackPanel IsVisible="{Binding ShowGeneralTypedEditor}" IsEnabled="{Binding CanEditTypedValue}"><viewsShared:PropertyValueEditorView DataContext="{Binding TypedEditor}" /></StackPanel>
+                <controls:UnitNumberField x:Name="GalleryExplicitFontSizeInput"
                                        Text="{Binding FontSizeText, Mode=TwoWay}" Unit="du"
                                        NormalizationMode="None"
                                        IsVisible="{Binding IsExplicitFontSize}"
@@ -134,7 +134,7 @@
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                         <Border Classes="gallery-logo-swatch">
                             <Panel>
-                                <views:LogoThumbnail Classes="gallery-logo-image" Width="48" Height="20" Source="{Binding SelectedLogo.Thumbnail}" />
+                                <controls:LogoThumbnail Classes="gallery-logo-image" Width="48" Height="20" Source="{Binding SelectedLogo.Thumbnail}" />
                                 <PathIcon Classes="lucide gallery-logo-none" Data="{StaticResource Geometry.Ban}" IsVisible="{Binding SelectedLogo.IsNone}" />
                             </Panel>
                         </Border>
@@ -174,7 +174,7 @@
                                                     <Panel>
                                                         <StackPanel Spacing="4">
                                                             <Panel Height="28">
-                                                                <views:LogoThumbnail Classes="gallery-logo-image" Width="60" Height="24" Source="{Binding Thumbnail}" />
+                                                                <controls:LogoThumbnail Classes="gallery-logo-image" Width="60" Height="24" Source="{Binding Thumbnail}" />
                                                                 <PathIcon Classes="lucide gallery-logo-none" Data="{StaticResource Geometry.Ban}" IsVisible="{Binding IsNone}" />
                                                             </Panel>
                                                             <TextBlock Classes="gallery-logo-caption" Text="{Binding TileCaption}" />

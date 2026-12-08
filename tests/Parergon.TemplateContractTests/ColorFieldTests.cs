@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
-using Parergon.App.Views;
+using Parergon.App.Views.Controls;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

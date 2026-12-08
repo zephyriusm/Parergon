@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.PropertyValueEditorView" x:DataType="vm:StudioPropertyEditorViewModel">
+             xmlns:vm="using:Parergon.App.ViewModels.Studio" xmlns:views="using:Parergon.App.Views.Shared"
+             x:Class="Parergon.App.Views.Shared.PropertyValueEditorView" x:DataType="vm:StudioPropertyEditorViewModel">
     <UserControl.Styles>
         <Style Selector="Border.studio-property">
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />

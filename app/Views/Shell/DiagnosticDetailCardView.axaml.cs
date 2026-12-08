@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Parergon.App.Models.Diagnostics;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Shell;
 
 /// <summary>
 /// 状态栏诊断详情弹层卡片：支持全文自由选中与一键复制完整排障报告。

@@ -13,9 +13,9 @@ using Parergon.App.Models.Images;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Gallery;
 
 public partial class GalleryView : UserControl
 {

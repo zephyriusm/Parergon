@@ -91,7 +91,7 @@ public sealed class StudioEdgeDirectionTests
         throw new InvalidOperationException("The fixture has no frame info bar.");
     }
 
-    private static void MoveBar(Parergon.App.ViewModels.StudioWorkspaceViewModel workspace, StudioDraft draft,
+    private static void MoveBar(Parergon.App.ViewModels.Studio.StudioWorkspaceViewModel workspace, StudioDraft draft,
         FrameSide from, FrameSide to)
     {
         var capture = draft.CaptureEdit();

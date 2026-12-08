@@ -8,9 +8,10 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
+using Parergon.App.Views.Controls;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Studio;
 
 public partial class StudioView : UserControl
 {

@@ -13,8 +13,10 @@ using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Rendering;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Gallery;
+using Parergon.App.Views.Controls;
+using Parergon.App.Views.Gallery;
+using Parergon.App.Views.Shared;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

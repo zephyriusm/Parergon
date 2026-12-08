@@ -3,9 +3,10 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:models="using:Parergon.App.Models.Images"
-        xmlns:vm="using:Parergon.App.ViewModels"
-        xmlns:views="using:Parergon.App.Views"
-        x:Class="Parergon.App.Views.GalleryView"
+        xmlns:vm="using:Parergon.App.ViewModels.Gallery"
+        xmlns:views="using:Parergon.App.Views.Gallery"
+        xmlns:viewsShared="using:Parergon.App.Views.Shared"
+        x:Class="Parergon.App.Views.Gallery.GalleryView"
         Classes="gallery-workspace"
         x:DataType="vm:GalleryWorkspaceViewModel"
         d:DesignWidth="1280" d:DesignHeight="740">
@@ -315,7 +316,7 @@
                             </ScrollViewer>
                         </TabItem>
                         <TabItem Header="{DynamicResource Gallery_PhotoInformation}">
-                            <views:ImageDataPanelView x:Name="GalleryImageDataPanel" DataContext="{Binding Session.ImageData}" />
+                            <viewsShared:ImageDataPanelView x:Name="GalleryImageDataPanel" DataContext="{Binding Session.ImageData}" />
                         </TabItem>
                         <TabItem Header="{DynamicResource Gallery_ExportSettings}">
                             <ScrollViewer x:Name="GalleryExportSettingsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">

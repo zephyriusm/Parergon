@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels" xmlns:views="using:Parergon.App.Views"
-             x:Class="Parergon.App.Views.GalleryObjectCardView" x:DataType="vm:GalleryObjectCardViewModel">
+             xmlns:vm="using:Parergon.App.ViewModels.Gallery" xmlns:views="using:Parergon.App.Views.Gallery" xmlns:controls="using:Parergon.App.Views.Controls"
+             x:Class="Parergon.App.Views.Gallery.GalleryObjectCardView" x:DataType="vm:GalleryObjectCardViewModel">
     <UserControl.DataTemplates>
         <DataTemplate DataType="{x:Type vm:GalleryFieldEditorViewModel}"><views:GalleryFieldEditorView /></DataTemplate>
     </UserControl.DataTemplates>
@@ -129,26 +129,26 @@
                                 <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding WeightField.ResetCommand}" /></ContextMenu></ComboBox.ContextMenu>
                             </ComboBox>
                             <!-- On a composite card the size is the first row's, and changing it scales every row alike. -->
-                            <views:FontSizeEditor x:Name="GalleryCompactFontSize" Grid.Column="1" Unit="{Binding FontSizeUnit}"
+                            <controls:FontSizeEditor x:Name="GalleryCompactFontSize" Grid.Column="1" Unit="{Binding FontSizeUnit}"
                                      Text="{Binding FontSizeText, Mode=TwoWay}" ValueCommitted="OnFontSizeValueCommitted"
                                      IsVisible="{Binding HasFontSizeControl}" IsEnabled="{Binding CanEditFontSize}"
                                      ToolTip.Tip="{Binding FontSizeHint}" ToolTip.ShowOnDisabled="True"
                                      AutomationProperties.Name="{DynamicResource Gallery_FieldFontSize}">
-                                <views:FontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ResetFontSizeCommand}" /></ContextMenu></views:FontSizeEditor.ContextMenu>
-                            </views:FontSizeEditor>
+                                <controls:FontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ResetFontSizeCommand}" /></ContextMenu></controls:FontSizeEditor.ContextMenu>
+                            </controls:FontSizeEditor>
                         </Grid>
                         <Grid x:Name="GalleryTypographyColorRow" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" SizeChanged="OnColorRowSizeChanged">
                             <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldColor}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding HasColorControl}" />
                             <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_FieldStyle}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding HasSlantControl}" />
                             <!-- The swatch opens the block palette; the value beside it can be typed directly. -->
-                            <views:ColorField x:Name="GalleryTextColorField" Grid.Row="1" Classes="fill" HorizontalAlignment="Stretch"
+                            <controls:ColorField x:Name="GalleryTextColorField" Grid.Row="1" Classes="fill" HorizontalAlignment="Stretch"
                                               ColorText="{Binding ForegroundColor, Mode=TwoWay}"
                                               AllowsAutoContrast="True"
                                               PlaceholderText="{DynamicResource Gallery_FieldAutomatic}"
                                               IsVisible="{Binding HasColorControl}" IsEnabled="{Binding ForegroundField.IsEditable}"
                                               ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_FieldColor}">
-                                <views:ColorField.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ForegroundField.ResetCommand}" /></ContextMenu></views:ColorField.ContextMenu>
-                            </views:ColorField>
+                                <controls:ColorField.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ForegroundField.ResetCommand}" /></ContextMenu></controls:ColorField.ContextMenu>
+                            </controls:ColorField>
                             <!-- Italic is always available: a font without an italic face is slanted. -->
                             <Border x:Name="GalleryFontStyleTrack" Grid.Row="1" Grid.Column="1" Classes="segment-track" HorizontalAlignment="Left" IsVisible="{Binding HasSlantControl}">
                                 <ToggleButton x:Name="GalleryItalicButton" Classes="gallery-typography-button" IsChecked="{Binding IsItalic, Mode=OneWay}" Command="{Binding ToggleItalicCommand}" ToolTip.Tip="{Binding ItalicHint}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Gallery_TextItalic}">

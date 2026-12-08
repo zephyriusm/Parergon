@@ -4,9 +4,9 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Parergon.App.Models.Logos;
 using Parergon.App.Services.Logos;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>
 /// Draws a registered logo fitted inside its bounds. Monochrome logos take <see cref="Foreground"/>

@@ -17,10 +17,9 @@ using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Studio;
 using Xunit;
 using ArgbColor = Parergon.App.Models.Templates.ArgbColor;
-
 namespace Parergon.TemplateContractTests;
 
 public sealed class V8TemplatePreviewIntegrationTests

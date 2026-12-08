@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Parergon.App.ViewModels"
-             x:Class="Parergon.App.Views.StudioOutlinePaneView"
+             xmlns:vm="using:Parergon.App.ViewModels.Studio"
+             x:Class="Parergon.App.Views.Studio.StudioOutlinePaneView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0"
             Background="{DynamicResource Brush.Background.Panel}" Padding="12">

@@ -2,8 +2,7 @@ using Avalonia.Controls;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services.Templates.Documents;
-using Parergon.App.ViewModels;
-using Parergon.App.Views;
+using Parergon.App.ViewModels.Studio;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

@@ -8,7 +8,7 @@ using Parergon.App.Services.Exporting;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Native;
 using Parergon.App.Services.Rendering;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

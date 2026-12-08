@@ -3,8 +3,9 @@ using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Rendering;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Studio;
 
 /// <summary>Input intent for one stable node; changes are applied as a complete candidate.</summary>
 public sealed class StudioNodeEditorViewModel : ViewModelBase

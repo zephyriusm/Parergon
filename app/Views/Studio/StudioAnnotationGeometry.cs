@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Studio;
 
 /// <summary>外部尺寸圆角标签的定位结果（含自动翻转与视口安全边距钳位）。</summary>
 public readonly record struct ExternalBadgePlacement(

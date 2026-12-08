@@ -1,7 +1,8 @@
 using Parergon.App.Models.Logos;
 using Parergon.App.Models.Templates.Documents;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Which file a logo thumbnail draws, and whether it is a single-color design that follows the theme text color.</summary>
 /// <param name="DarkPath">

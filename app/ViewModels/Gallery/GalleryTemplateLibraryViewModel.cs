@@ -5,8 +5,11 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels.Shared;
+using Parergon.App.ViewModels.Shell;
+using Parergon.App.ViewModels.Studio;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>Projects the existing library browser onto the style strip without owning templates or photo instances.</summary>
 public sealed class GalleryTemplateLibraryViewModel : ViewModelBase, IDisposable

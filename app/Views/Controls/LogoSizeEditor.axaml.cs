@@ -7,7 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Parergon.App.Services.Rendering;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>
 /// Logo 大小输入与预设下拉控件：支持“自动”档位、预设列表选择，以及 [16, 240] du 自定义数值输入。

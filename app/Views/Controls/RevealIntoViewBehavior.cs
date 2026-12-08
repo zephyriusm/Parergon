@@ -4,7 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
-namespace Parergon.App.Views;
+namespace Parergon.App.Views.Controls;
 
 /// <summary>
 /// 通用“显露自动滚入视口”附加行为：当挂载控件在同一上下文（默认 <see cref="StyledElement.DataContext"/>，

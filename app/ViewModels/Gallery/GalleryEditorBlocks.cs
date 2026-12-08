@@ -1,6 +1,7 @@
 using Parergon.App.Services.Localization;
+using Parergon.App.ViewModels.Shell;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>The editor blocks an inspector card is composed of, in display order.</summary>
 public enum GalleryEditorBlockKind

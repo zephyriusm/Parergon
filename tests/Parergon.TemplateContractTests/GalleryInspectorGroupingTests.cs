@@ -11,7 +11,7 @@ using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
-using Parergon.App.ViewModels;
+using Parergon.App.ViewModels.Gallery;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;

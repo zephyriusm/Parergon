@@ -1,6 +1,6 @@
 using Parergon.App.Models.Templates.Documents;
 
-namespace Parergon.App.ViewModels;
+namespace Parergon.App.ViewModels.Gallery;
 
 /// <summary>
 /// Groups a template's Gallery fields into object cards exactly as Gallery shows them: a brand group's logos
