@@ -101,7 +101,7 @@ public sealed partial class TemplateDefinitionEvaluator
                     return new(new LayoutLeaf(id) { EmptyBehavior = empty }, true,
                         !string.IsNullOrWhiteSpace(content.Value));
                 case LogoNode logo:
-                    string? assetId = null;
+                    string? assetId    = null;
                     string? cameraMake = null;
                     if (logo.Source is DesignRegisteredLogoSource registered)
                     {
@@ -219,7 +219,8 @@ public sealed partial class TemplateDefinitionEvaluator
             if (outlined)
             {
                 _decorations.Add(boxId,
-                    new ContainerDecoration(null, DecorationStroke(style.Foreground, boxId, infoBarId), em * LabelStroke,
+                    new ContainerDecoration(null, DecorationStroke(style.Foreground, boxId, infoBarId),
+                        em * LabelStroke,
                         em * LabelRadius));
             }
 
@@ -285,7 +286,7 @@ public sealed partial class TemplateDefinitionEvaluator
                 var own         = Cascade(style, text.StyleId, text.TextStyle);
                 var captionPath = path + ".children[" + index + "].node.label";
                 var paint = TextPaint(labelText, CaptionStyle(own, style), Key(infoBarId, text.NodeId, 'c'), infoBarId,
-                    captionPath);
+                    captionPath, recordAutomatic: false);
                 widest = Math.Max(widest,
                     TextWidthDu(paint, labelText, captionPath) + 2 * own.FontSize.Value * LabelPaddingX);
                 count++;
@@ -320,11 +321,11 @@ public sealed partial class TemplateDefinitionEvaluator
         private EvaluatedNode Graphic(DesignNode source, string id, string infoBarId, ResolvedStyle style,
             ResolvedLogo resource, GraphicTint tint, double opacity, string path)
         {
-            var activeResource        = resource;
-            TemplateModels.ArgbColor? color = null;
-            var preserveColor         = false;
-            var useNativeAutoFg       = false;
-            var switchOnDarkByBg      = false;
+            var                       activeResource   = resource;
+            TemplateModels.ArgbColor? color            = null;
+            var                       preserveColor    = false;
+            var                       useNativeAutoFg  = false;
+            var                       switchOnDarkByBg = false;
 
             switch (tint)
             {
@@ -336,7 +337,7 @@ public sealed partial class TemplateDefinitionEvaluator
                         {
                             if (style.Foreground is AutoContrastForeground)
                             {
-                                _ = Foreground(style.Foreground, id, infoBarId);
+                                _                = Foreground(style.Foreground, id, infoBarId);
                                 switchOnDarkByBg = true;
                             }
                             else if (style.Foreground is SolidForeground solidFg
@@ -344,8 +345,8 @@ public sealed partial class TemplateDefinitionEvaluator
                             {
                                 activeResource = resource with
                                 {
-                                    AbsolutePath  = onDark.AbsolutePath,
-                                    Format        = onDark.Format,
+                                    AbsolutePath = onDark.AbsolutePath,
+                                    Format = onDark.Format,
                                     IntrinsicSize = onDark.IntrinsicSize,
                                 };
                             }
@@ -363,8 +364,8 @@ public sealed partial class TemplateDefinitionEvaluator
                     {
                         activeResource = resource with
                         {
-                            AbsolutePath  = monoForFg.AbsolutePath,
-                            Format        = monoForFg.Format,
+                            AbsolutePath = monoForFg.AbsolutePath,
+                            Format = monoForFg.Format,
                             IntrinsicSize = monoForFg.IntrinsicSize,
                         };
                     }
@@ -380,8 +381,8 @@ public sealed partial class TemplateDefinitionEvaluator
                     {
                         activeResource = resource with
                         {
-                            AbsolutePath  = monoForSolid.AbsolutePath,
-                            Format        = monoForSolid.Format,
+                            AbsolutePath = monoForSolid.AbsolutePath,
+                            Format = monoForSolid.Format,
                             IntrinsicSize = monoForSolid.IntrinsicSize,
                         };
                     }
@@ -567,9 +568,9 @@ public sealed partial class TemplateDefinitionEvaluator
                 _separatorColors.Add(id, Foreground(line.Foreground, id, infoBarId));
                 _separatorKinds.Add(id, LayoutSeparatorKind.Line);
                 var lineLength = line.Length is RelativeLength
-                    {
-                        Reference: LengthReference.ParentHeight or LengthReference.ParentWidth
-                    } relative
+                {
+                    Reference: LengthReference.ParentHeight or LengthReference.ParentWidth
+                } relative
                     ? relative with
                     {
                         Reference = stack.Direction == StackDirection.Horizontal

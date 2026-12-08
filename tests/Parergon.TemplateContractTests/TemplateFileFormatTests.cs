@@ -98,7 +98,8 @@ public sealed class TemplateFileFormatTests
         "[{ \"kind\": \"field\", \"field\": \"camera.model\" }]")]
     [InlineData("\"formatVersion\": 10,",
         "\"$schema\": \"./template.schema.json\", \"formatVersion\": 10, \"canvas\": { \"photoCornerRadius\": 0 }, \"overlays\": [], \"textStyles\": [],")]
-    [InlineData("\"id\": \"root\", \"layout\": \"horizontal\", \"children\": [ { \"kind\": \"logo\", \"id\": \"l\", \"source\": \"auto\" },",
+    [InlineData(
+        "\"id\": \"root\", \"layout\": \"horizontal\", \"children\": [ { \"kind\": \"logo\", \"id\": \"l\", \"source\": \"auto\" },",
         "\"id\": \"root\", \"layout\": \"horizontal\", \"children\": [ { \"kind\": \"logo\", \"id\": \"l\", \"source\": { \"kind\": \"auto\", \"prefer\": \"symbol\", \"fallback\": \"otherKind\" } },",
         true, "\"id\": \"root\", \"layout\": \"horizontal\", \"children\": [")]
     public void A_short_form_and_its_long_form_are_the_same_template(string shortForm, string longForm,
@@ -131,8 +132,11 @@ public sealed class TemplateFileFormatTests
     [InlineData("\"id\": \"bar\"", "\"id\": \"bar\", \"emptyBehavior\": \"Keep\"", "\"Keep\" is not allowed here",
         "Did you mean \"keep\"")]
     [InlineData("\"id\": \"bar\"", "\"id\": \"bar\", \"styleId\": null", "null is not allowed", "")]
-    [InlineData("\"id\": \"bar\"", "\"id\": \"bar\", \"background\": \"#FFFFFFFF\"", "\"background\" is not a property", "")]
-    [InlineData("\"bottom\": {", "\"top\": { \"kind\": \"border\", \"thickness\": 20, \"color\": \"#FFFFFFFF\" },\n      \"bottom\": {", "\"color\" is not a property", "")]
+    [InlineData("\"id\": \"bar\"", "\"id\": \"bar\", \"background\": \"#FFFFFFFF\"", "\"background\" is not a property",
+        "")]
+    [InlineData("\"bottom\": {",
+        "\"top\": { \"kind\": \"border\", \"thickness\": 20, \"color\": \"#FFFFFFFF\" },\n      \"bottom\": {",
+        "\"color\" is not a property", "")]
     [InlineData("\"background\": \"#FFFFFFFF\",\n  \"textStyle\"", "\"background\": \"white\",\n  \"textStyle\"",
         "Expected a colour", "\"blurredPhoto\"")]
     [InlineData("\"kind\": \"text\", ", "", "\"kind\" is required", "\"container\"")]
@@ -344,10 +348,10 @@ public sealed class TemplateFileFormatTests
 
         SeparatorSpec? Separator() => random.Next(5) switch
         {
-            0 => new GlyphSeparator { Text = Pick("|", "·", "line", "glyph") },
-            1 => new LineSeparator { Width = 1, Length = Length(), Foreground = Fore() },
+            0 => new GlyphSeparator { Text  = Pick("|", "·", "line", "glyph") },
+            1 => new LineSeparator { Width  = 1, Length                   = Length(), Foreground = Fore() },
             2 => new CrossSeparator { Scale = Pick(0.32, 0.4), Foreground = Fore() },
-            3 => new DotSeparator { Scale = Pick(0.12, 0.2), Foreground = Fore() },
+            3 => new DotSeparator { Scale   = Pick(0.12, 0.2), Foreground = Fore() },
             _ => null,
         };
 
@@ -369,8 +373,9 @@ public sealed class TemplateFileFormatTests
                     {
                         0 => new AutoLogoSource
                         {
-                            Prefer   = Pick(LogoPreference.Symbol, LogoPreference.Wordmark),
-                            Fallback = Pick(AutoLogoFallback.OtherKind, AutoLogoFallback.Text, AutoLogoFallback.Hide),
+                            Prefer = Pick(LogoPreference.Symbol, LogoPreference.Wordmark),
+                            Fallback = Pick(AutoLogoFallback.OtherKind, AutoLogoFallback.Text,
+                                AutoLogoFallback.Hide),
                         },
                         1 => new NoLogoSource(),
                         _ => new RegisteredLogoSource { AssetId = Pick("brand.nikon.symbol", "auto", "none") }
@@ -449,7 +454,7 @@ public sealed class TemplateFileFormatTests
                     },
                 AsCard     = depth == 2 && !grid && Chance(40),
                 Padding    = Inset(),
-                Background = Chance(25) ? Back() : null,
+                Background = Chance(25) ? new SolidBackground { Color = Colour() } : null,
                 Border     = Chance(25) ? new ContainerBorder { Width = 1.5, Foreground = Fore() } : null,
                 Radius     = Pick(0d, 6),
                 Overflow   = Pick(Enum.GetValues<OverflowMode>()),
@@ -497,14 +502,14 @@ public sealed class TemplateFileFormatTests
             .Where(item => item.Item2 is InfoBarFrameEdge).Select(item => item.Item1).ToArray();
         var overlays = Enumerable.Range(0, random.Next(0, 3)).Select(index => new OverlayInfoBar
         {
-            Id        = "overlay" + index,
-            Root      = Container(0, true),
-            Inset      = Inset(),
-            Width      = Axis(),
-            Height     = Axis(),
-            Clip       = Pick(Enum.GetValues<OverlayClip>()),
-            Anchor     = Pick(Enum.GetValues<OverlayAnchor>()),
-            Offset     = Chance() ? new DesignOffset() : new DesignOffset { X = Length(), Y = Length() },
+            Id     = "overlay" + index,
+            Root   = Container(0, true),
+            Inset  = Inset(),
+            Width  = Axis(),
+            Height = Axis(),
+            Clip   = Pick(Enum.GetValues<OverlayClip>()),
+            Anchor = Pick(Enum.GetValues<OverlayAnchor>()),
+            Offset = Chance() ? new DesignOffset() : new DesignOffset { X = Length(), Y = Length() },
             Reference = sides.Length != 0 && Chance(40) ? new FrameSideOverlayReference { Side = Pick(sides) }
                 : Chance() ? new PhotoOverlayReference() : new CanvasOverlayReference(),
         });

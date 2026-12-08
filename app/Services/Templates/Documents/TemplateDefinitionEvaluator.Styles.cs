@@ -52,7 +52,8 @@ public sealed partial class TemplateDefinitionEvaluator
             return shared is null || shared.Inherit ? parent : shared.Value!;
         }
 
-        private ContainerTextPaint TextPaint(string text, ResolvedStyle style, string id, string infoBarId, string path)
+        private ContainerTextPaint TextPaint(string text, ResolvedStyle style, string id, string infoBarId,
+            string path, bool recordAutomatic = true)
         {
             var primary = Font(style.FamilyId, style.Weight, style.Slant, path + ".font");
             var fallbacks = style.FallbackFamilyIds.Select(family => Font(family, style.Weight, style.Slant,
@@ -61,7 +62,12 @@ public sealed partial class TemplateDefinitionEvaluator
                     font.SyntheticItalic, font.SyntheticBold)).ToArray();
             var size = new ContainerFontSize(style.FontSize.Value, ContainerFontSizeUnit.Du);
             _ = _output.ResolveFontSizeDu(size, path + ".fontSize");
-            return new ContainerTextPaint(text, primary.Face.Id, size, Foreground(style.Foreground, id, infoBarId))
+            var foreground = recordAutomatic
+                ? Foreground(style.Foreground, id, infoBarId)
+                : style.Foreground is SolidForeground solidForeground
+                    ? Color(solidForeground.Color)
+                    : new TemplateModels.ArgbColor(255, 0, 0, 0);
+            return new ContainerTextPaint(text, primary.Face.Id, size, foreground)
             {
                 ResolvedFont = primary.Face,
                 SyntheticBold = primary.SyntheticBold,

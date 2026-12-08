@@ -19,7 +19,7 @@ internal static class ContainerPreviewPlanProjector
         NativeCompositionPlan Composition,
         DuRect ActualViewportDu,
         RasterImageSize OutputSize,
-        RasterImageSize RequiredPhotoSize);
+        RasterImageSize? RequiredPhotoSize);
 
     public static NativeCompositionPlan ProjectFullCanvas(ContainerNativePlan plan, int maximumLongEdge,
         RasterImageSize proxySize)
@@ -138,8 +138,8 @@ internal static class ContainerPreviewPlanProjector
         }
 
         static bool IsSubPixelLogo(NativeInfoBarItem item) => item is NativeLogoInfoBarItem logo &&
-                                                               (Math.Round(logo.Bounds.Width) < 1 ||
-                                                                Math.Round(logo.Bounds.Height) < 1);
+                                                              (Math.Round(logo.Bounds.Width) < 1 ||
+                                                               Math.Round(logo.Bounds.Height) < 1);
 
         NativeInfoBarItem Item(NativeInfoBarItem item) => item switch
         {
@@ -203,12 +203,12 @@ internal static class ContainerPreviewPlanProjector
         var actualYDu      = regionDu.Y - (actualHeightDu - regionDu.Height) / 2d;
         var actualViewport = new DuRect(actualXDu, actualYDu, actualWidthDu, actualHeightDu);
 
-        var k0              = plan.OutputContext.PixelsPerDu;
-        var lengthScale     = pxPerDu / k0;
-        var virtualCanvasW  = canvasDu.Width * pxPerDu;
-        var virtualCanvasH  = canvasDu.Height * pxPerDu;
-        var photoDu         = plan.Layout.Photo;
-        var photoBoundsPx   = new ContentPixelRect(
+        var k0             = plan.OutputContext.PixelsPerDu;
+        var lengthScale    = pxPerDu / k0;
+        var virtualCanvasW = canvasDu.Width * pxPerDu;
+        var virtualCanvasH = canvasDu.Height * pxPerDu;
+        var photoDu        = plan.Layout.Photo;
+        var photoBoundsPx = new ContentPixelRect(
             (photoDu.X - canvasDu.X) * pxPerDu,
             (photoDu.Y - canvasDu.Y) * pxPerDu,
             photoDu.Width * pxPerDu,
@@ -274,21 +274,17 @@ internal static class ContainerPreviewPlanProjector
             : null;
 
         var projectedComposition = new NativeCompositionPlan(layout, projectedBars, composition.Background,
-            projectedPhoto)
-        {
-            ForegroundPalette = composition.ForegroundPalette,
-            Viewport          = viewport,
-        };
+            projectedPhoto) { ForegroundPalette = composition.ForegroundPalette, Viewport = viewport, };
 
         var intersectsPhoto = projectedPhotoInViewport.X < outputWidth
                               && projectedPhotoInViewport.Y < outputHeight
                               && projectedPhotoInViewport.X + projectedPhotoInViewport.Width > 0
                               && projectedPhotoInViewport.Y + projectedPhotoInViewport.Height > 0;
-        var requiredPhotoSize = intersectsPhoto
+        RasterImageSize? requiredPhotoSize = intersectsPhoto
             ? new RasterImageSize(
                 Math.Max(1, (int)Math.Ceiling(photoBoundsPx.Width)),
                 Math.Max(1, (int)Math.Ceiling(photoBoundsPx.Height)))
-            : new RasterImageSize(0, 0);
+            : null;
 
         return new ViewportProjection(projectedComposition, actualViewport, outputSize, requiredPhotoSize);
 
@@ -302,30 +298,29 @@ internal static class ContainerPreviewPlanProjector
         {
             NativeTextInfoBarItem text => text with
             {
-                Bounds     = ProjectRect(text.Bounds),
+                Bounds = ProjectRect(text.Bounds),
                 ClipBounds = ProjectRect(text.ClipBounds),
                 FontSizePx = text.FontSizePx * lengthScale,
             },
             NativeLogoInfoBarItem logo => logo with
             {
-                Bounds     = ProjectRect(logo.Bounds),
-                ClipBounds = ProjectRect(logo.ClipBounds),
+                Bounds = ProjectRect(logo.Bounds), ClipBounds = ProjectRect(logo.ClipBounds),
             },
             NativeDividerInfoBarItem divider => divider with
             {
-                Bounds     = ProjectRect(divider.Bounds),
+                Bounds = ProjectRect(divider.Bounds),
                 ClipBounds = ProjectRect(divider.ClipBounds),
                 Decoration = divider.Decoration is { } decoration
                     ? decoration with
                     {
                         CornerRadiusPx = decoration.CornerRadiusPx * lengthScale,
-                        StrokeWidthPx  = decoration.StrokeWidthPx * lengthScale,
+                        StrokeWidthPx = decoration.StrokeWidthPx * lengthScale,
                     }
                     : null,
             },
             NativeConnectorInfoBarItem connector => connector with
             {
-                Bounds     = ProjectRect(connector.Bounds),
+                Bounds = ProjectRect(connector.Bounds),
                 ClipBounds = ProjectRect(connector.ClipBounds),
                 FontSizePx = connector.FontSizePx * lengthScale,
             },

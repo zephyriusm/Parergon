@@ -321,6 +321,20 @@ public sealed class TemplateDocumentValidatorTests
             new NumberFormatter { Format = "F1", Unit = "mm" })));
     }
 
+    [Fact]
+    public void Container_background_rejects_blurred_photo_while_canvas_still_supports_it()
+    {
+        var definition = Example();
+        Assert.Empty(_validator.Validate(definition with { Background = new BlurredPhotoBackground { Blur = 50d }, }));
+
+        var root          = Root(definition);
+        var invalidCanvas = WithRoot(definition, root with { Background = new BlurredPhotoBackground { Blur = 40d } });
+        AssertError(invalidCanvas, ".background");
+
+        var validSolid = WithRoot(definition, root with { Background = new SolidBackground { Color = "#FF112233" } });
+        Assert.Empty(_validator.Validate(validSolid));
+    }
+
     private void AssertError(TemplateDefinition definition, params string[] paths)
     {
         var errors = _validator.Validate(definition);

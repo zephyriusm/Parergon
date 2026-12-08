@@ -10,13 +10,12 @@ namespace Parergon.App.ViewModels.Studio;
 /// </summary>
 public sealed partial class StudioObjectPanelViewModel
 {
-    public const string None    = "none";
-    public const string Glyph   = "glyph";
-    public const string Line    = "line";
-    public const string Cross   = "cross";
-    public const string Dot     = "dot";
-    public const string Solid   = "solid";
-    public const string Blurred = "blurred";
+    public const string None  = "none";
+    public const string Glyph = "glyph";
+    public const string Line  = "line";
+    public const string Cross = "cross";
+    public const string Dot   = "dot";
+    public const string Solid = "solid";
 
     private InfoBar? _bar;
     private bool     _boxStyleExpanded;
@@ -25,10 +24,16 @@ public sealed partial class StudioObjectPanelViewModel
     public bool IsStack     => _source is ContainerNode { Layout: StackLayout };
 
     /// <summary>横向堆叠容器（分隔符按竖向连接线展示）。</summary>
-    public bool IsHorizontalStack => _source is ContainerNode { Layout: StackLayout { Direction: StackDirection.Horizontal } };
+    public bool IsHorizontalStack => _source is ContainerNode
+    {
+        Layout: StackLayout { Direction: StackDirection.Horizontal }
+    };
 
     /// <summary>纵向堆叠容器（分隔符按横向连接线展示）。</summary>
-    public bool IsVerticalStack => _source is ContainerNode { Layout: StackLayout { Direction: StackDirection.Vertical } };
+    public bool IsVerticalStack => _source is ContainerNode
+    {
+        Layout: StackLayout { Direction: StackDirection.Vertical }
+    };
 
     /// <summary>仅当容器存在 2 个及以上子项，或已设定分隔符时显示分隔符设置区。</summary>
     public bool CanShowSeparator =>
@@ -113,13 +118,13 @@ public sealed partial class StudioObjectPanelViewModel
         set => Choose("separator", value);
     }
 
-    public bool IsNoneSeparator      => _current["separator"] == None;
-    public bool IsLineSeparator      => _current["separator"] == Line;
-    public bool IsCrossSeparator     => _current["separator"] == Cross;
-    public bool IsDotSeparator       => _current["separator"] == Dot;
-    public bool IsGlyphSeparator     => _current["separator"] == Glyph;
+    public bool IsNoneSeparator       => _current["separator"] == None;
+    public bool IsLineSeparator       => _current["separator"] == Line;
+    public bool IsCrossSeparator      => _current["separator"] == Cross;
+    public bool IsDotSeparator        => _current["separator"] == Dot;
+    public bool IsGlyphSeparator      => _current["separator"] == Glyph;
     public bool IsCrossOrDotSeparator => IsCrossSeparator || IsDotSeparator;
-    public bool IsGeometricSeparator => IsLineSeparator || IsCrossSeparator || IsDotSeparator;
+    public bool IsGeometricSeparator  => IsLineSeparator || IsCrossSeparator || IsDotSeparator;
 
     public string SeparatorText
     {
@@ -281,16 +286,11 @@ public sealed partial class StudioObjectPanelViewModel
         ];
         BackgroundOptions =
             [new(None, T("Studio_BackgroundNone", "None")), new(Solid, T("Studio_BackgroundSolid", "Colour"))];
-        if (_original["background"] == Blurred)
-        {
-            BackgroundOptions =
-                [.. BackgroundOptions, new(Blurred, T("Studio_SizeCustom", "Defined in the template file"))];
-        }
     }
 
     private static void ReadContainer(Dictionary<string, string> fields, DesignNode node, InfoBar? bar)
     {
-        _ = bar;
+        _                             = bar;
         fields["separator"]           = None;
         fields["separatorText"]       = "|";
         fields["separatorThickness"]  = "1";
@@ -321,12 +321,12 @@ public sealed partial class StudioObjectPanelViewModel
                     fields["separator"] = None;
                     break;
                 case LineSeparator line:
-                    fields["separator"]           = Line;
-                    fields["separatorThickness"]  = Number(line.Width);
+                    fields["separator"]          = Line;
+                    fields["separatorThickness"] = Number(line.Width);
                     fields["separatorLineLength"] = line.Length is RelativeLength rel
                         ? Number(Math.Round(rel.Ratio * 100, 2))
                         : "";
-                    fields["separatorColor"]      = SeparatorColorValue(line.Foreground);
+                    fields["separatorColor"] = SeparatorColorValue(line.Foreground);
                     break;
                 case CrossSeparator cross:
                     fields["separator"]           = Cross;
@@ -353,12 +353,7 @@ public sealed partial class StudioObjectPanelViewModel
                 fields["paddingCustom"] = "true";
             }
 
-            fields["background"] = container.Background switch
-            {
-                SolidBackground => Solid,
-                BlurredPhotoBackground => Blurred,
-                _ => None
-            };
+            fields["background"]      = container.Background is SolidBackground ? Solid : None;
             fields["backgroundColor"] = (container.Background as SolidBackground)?.Color ?? "";
             if (container.Border is { } border)
             {
@@ -402,7 +397,10 @@ public sealed partial class StudioObjectPanelViewModel
                     Width = StrokeDu(_current["separatorThickness"], "Studio_InvalidThickness",
                         "Enter a thickness greater than zero.", allowZero: false),
                     Length = _current["separatorLineLength"].Length == 0 && !Changed("separatorLineLength")
-                             && stack.Separator is LineSeparator { Width: > 0 } existingLine
+                                                                         && stack.Separator is LineSeparator
+                                                                         {
+                                                                             Width: > 0
+                                                                         } existingLine
                         ? existingLine.Length
                         : new RelativeLength(
                             PercentageRatio(_current["separatorLineLength"], "Studio_InvalidSeparatorLength",
@@ -448,7 +446,6 @@ public sealed partial class StudioObjectPanelViewModel
                             ? "#FFFFFFFF"
                             : _current["backgroundColor"])
                     },
-                    Blurred => container.Background,
                     _ => null,
                 }
             };
@@ -479,7 +476,8 @@ public sealed partial class StudioObjectPanelViewModel
         {
             container = container with
             {
-                Radius = WholeDu(_current["radius"], "Studio_InvalidRadius", "Enter a corner radius of zero or more.")
+                Radius = WholeDu(_current["radius"], "Studio_InvalidRadius",
+                    "Enter a corner radius of zero or more.")
             };
         }
 

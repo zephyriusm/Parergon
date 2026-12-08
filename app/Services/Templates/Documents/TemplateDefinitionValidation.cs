@@ -249,7 +249,15 @@ public sealed partial class TemplateDocumentValidator
                         Insets(container.Padding, item.Path + ".padding");
                         if (container.Background is not null)
                         {
-                            Background(container.Background, item.Path + ".background");
+                            if (container.Background is SolidBackground)
+                            {
+                                Background(container.Background, item.Path + ".background");
+                            }
+                            else
+                            {
+                                Error(item.Path + ".background",
+                                    "Only a solid background is supported on a container.");
+                            }
                         }
 
                         if (container.Border is not null)

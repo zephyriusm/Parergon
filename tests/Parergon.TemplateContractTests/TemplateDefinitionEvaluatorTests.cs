@@ -407,10 +407,7 @@ public sealed class TemplateDefinitionEvaluatorTests
         definition = WithRoot(definition, root);
         definition = definition with
         {
-            Frame = definition.Frame with
-            {
-                Top = new BorderFrameEdge { Thickness = new AbsoluteLength(12) },
-            }
+            Frame = definition.Frame with { Top = new BorderFrameEdge { Thickness = new AbsoluteLength(12) }, }
         };
         var result = Evaluate(definition, new ImageMetadata { CameraModel = "Camera" });
         var mapped = result.Document.Layout.InfoBars[0].Root;
@@ -457,7 +454,8 @@ public sealed class TemplateDefinitionEvaluatorTests
         Assert.DoesNotContain(Ids(single, "classic-brand"), single.Document.SeparatorColors.ContainsKey);
         Assert.Single(Ids(single, "classic-logo"));
         Assert.Contains(Ids(single, "classic-capture"),
-            id => Assert.IsType<LayoutContainer>(FindLayout(single.Document.Layout.InfoBars[0].Root, id)).Separator is not null);
+            id => Assert.IsType<LayoutContainer>(FindLayout(single.Document.Layout.InfoBars[0].Root, id))
+                .Separator is not null);
 
         // When both primary and secondary logos are "none", classic-capture has no orphan divider left behind.
         var noLogo = Evaluator().Evaluate(_serializer.CreateSnapshot(classic with
@@ -479,7 +477,7 @@ public sealed class TemplateDefinitionEvaluatorTests
         Assert.Contains(Ids(pair, "classic-logo-secondary"), pair.Document.Leaves.ContainsKey);
 
         var crossed = Run(new RegisteredLogoSource { AssetId = "brand.zeiss.symbol" },
-            new CrossSeparator { Foreground = new SolidForeground { Color = "#FF888888" } });
+            new CrossSeparator { Foreground                  = new SolidForeground { Color = "#FF888888" } });
         group = Assert.Single(Ids(crossed, "classic-brand"));
         Assert.Equal(LayoutSeparatorKind.Cross, crossed.Document.SeparatorKinds[group]);
         Assert.Equal(new Shared.ArgbColor(255, 136, 136, 136), crossed.Document.SeparatorColors[group]);
@@ -492,8 +490,9 @@ public sealed class TemplateDefinitionEvaluatorTests
                 .. classic.InfoBars.Select(bar => bar with { Root = FlipContainer(bar.Root, "classic-capture") })
             ]
         }), metadata, Output);
-        var captureId    = Assert.Single(Ids(flipped, "classic-capture"));
-        var captureGroup = Assert.IsType<LayoutContainer>(FindLayout(flipped.Document.Layout.InfoBars[0].Root, captureId));
+        var captureId = Assert.Single(Ids(flipped, "classic-capture"));
+        var captureGroup =
+            Assert.IsType<LayoutContainer>(FindLayout(flipped.Document.Layout.InfoBars[0].Root, captureId));
         Assert.Equal(LayoutLengthReference.ParentWidth, captureGroup.Separator!.CrossLength!.Reference);
 
         // Plain space is a zero-width line: the gap stays, nothing is drawn in it.
@@ -510,7 +509,8 @@ public sealed class TemplateDefinitionEvaluatorTests
     private static LayoutContainer? FindLayout(LayoutNode node, string id) => node switch
     {
         LayoutContainer c when c.Id == id => c,
-        LayoutContainer c => c.Children.Select(slot => FindLayout(slot.Node, id)).FirstOrDefault(found => found is not null),
+        LayoutContainer c => c.Children.Select(slot => FindLayout(slot.Node, id))
+            .FirstOrDefault(found => found is not null),
         _ => null,
     };
 
@@ -533,10 +533,11 @@ public sealed class TemplateDefinitionEvaluatorTests
     private static DesignNode FlipContainer(DesignNode node, string id) =>
         node switch
         {
-            ContainerNode container when container.NodeId == id && container.Layout is StackLayout stack => container with
-            {
-                Layout = stack with { Direction = StackDirection.Vertical }
-            },
+            ContainerNode container when container.NodeId == id && container.Layout is StackLayout stack => container
+                with
+                {
+                    Layout = stack with { Direction = StackDirection.Vertical }
+                },
             ContainerNode container => container with
             {
                 Children =
@@ -646,19 +647,20 @@ public sealed class TemplateDefinitionEvaluatorTests
         Assert.Equal("ℤ 6",
             TextPaint(Evaluate(definition,
                     new ImageMetadata
-                        {
-                            CameraMake = "NIKON", CameraModel = "Z6", ReadError = "ExifTool unavailable",
-                        }))
+                    {
+                        CameraMake = "NIKON", CameraModel = "Z6", ReadError = "ExifTool unavailable",
+                    }))
                 .Text);
     }
 
     [Fact]
     public void Local_blur_reports_a_context_diagnostic()
     {
-        var definition = WithRoot(Source, Root(Source) with { Background = new BlurredPhotoBackground() });
-        Assert.Contains("background",
-            Assert.Throws<ContainerLayoutException>(() =>
-                Evaluate(definition, new ImageMetadata { CameraModel = "Camera" })).Path);
+        var definition      = WithRoot(Source, Root(Source) with { Background = new BlurredPhotoBackground() });
+        // 校验层提前拒绝容器级 BlurredPhotoBackground，并在路径中明确指出 .background。
+        var validationError = Assert.Throws<JsonException>(() => _serializer.CreateSnapshot(definition));
+        Assert.Contains("background", validationError.Message);
+        Assert.Contains("Only a solid background is supported on a container", validationError.Message);
     }
 
     [Theory]
@@ -706,7 +708,7 @@ public sealed class TemplateDefinitionEvaluatorTests
     {
         var definition = _serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "templates", templateId, "template.json")));
-        var result = Evaluate(definition, new ImageMetadata { CameraMake = cameraMake });
+        var result       = Evaluate(definition, new ImageMetadata { CameraMake = cameraMake });
         var occurrenceId = Assert.Single(result.Occurrences, pair => pair.Value.NodeId == nodeId).Key;
         var graphic      = Assert.IsType<ContainerGraphicPaint>(result.Document.Leaves[occurrenceId]);
         Assert.Equal(expectedAssetId, graphic.AssetId);
@@ -737,6 +739,52 @@ public sealed class TemplateDefinitionEvaluatorTests
         var emptyCard    = Evaluate(cardDefinition, new ImageMetadata { CameraMake = " " });
         var emptyCardOcc = Assert.Single(emptyCard.Occurrences, pair => pair.Value.NodeId == "card-logo").Key;
         Assert.DoesNotContain(emptyCardOcc, emptyCard.Document.Leaves.Keys);
+    }
+
+    [Fact]
+    public void LabelColumn_does_not_leak_orphan_automatic_foregrounds_for_hidden_outlined_labels()
+    {
+        var baseDef = Source with
+        {
+            RootTextStyle = Source.RootTextStyle with
+            {
+                Foreground = StyleValue<ForegroundSpec>.Explicit(new SolidForeground { Color = "#FF111111" }),
+            },
+        };
+        var root = Root(baseDef) with
+        {
+            Layout = new StackLayout { Direction = StackDirection.Vertical },
+            Children =
+            [
+                new ChildSlot
+                {
+                    Node = new TextNode
+                    {
+                        NodeId     = "hidden-labeled",
+                        Enabled    = true,
+                        Visibility = new MetadataPresentVisibility(MetadataFieldNames.CameraModel),
+                        Label      = new TextLabel { Text = "CAM", Box = TextLabelBox.Outline },
+                        TextStyle = new TextStyle
+                        {
+                            Foreground = StyleValue<ForegroundSpec>.Explicit(new AutoContrastForeground
+                            {
+                                Reference = ContrastReference.PlacementBackground,
+                            }),
+                        },
+                        Content = new DesignTextContent
+                        {
+                            Segments = [new MetadataBinding { Field = MetadataFieldNames.CameraModel }],
+                        },
+                    },
+                },
+            ],
+        };
+        var definition = WithRoot(baseDef, root);
+
+        var result = Evaluate(definition, new ImageMetadata());
+
+        Assert.Empty(result.AutomaticForegrounds);
+        Assert.All(result.AutomaticForegrounds.Keys, key => Assert.True(result.Document.Leaves.ContainsKey(key)));
     }
 
     private TemplateDefinitionEvaluator Evaluator() =>

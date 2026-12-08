@@ -36,11 +36,11 @@ public sealed class ContainerNativeRenderer(
     private readonly PreviewLevelSelector _levelSelector =
         levelSelector ?? new PreviewLevelSelector(new PreviewQualitySettings());
 
-    private readonly object                         _proxyLock = new();
-    private readonly LinkedList<CachedProxyEntry>   _proxyLru  = new();
-    private          long                           _cachedProxyBytes;
-    private          int                            _proxyCreationCount;
-    private          bool                           _disposed;
+    private readonly object                       _proxyLock = new();
+    private readonly LinkedList<CachedProxyEntry> _proxyLru  = new();
+    private          long                         _cachedProxyBytes;
+    private          int                          _proxyCreationCount;
+    private          bool                         _disposed;
 
     internal bool? LayeredPreviewOverride
     {
@@ -120,13 +120,12 @@ public sealed class ContainerNativeRenderer(
         if (target is PreviewRenderTarget.Viewport viewportTarget)
         {
             var projection = ContainerPreviewPlanProjector.ProjectViewport(plan, viewportTarget);
-            var reqSize    = projection.RequiredPhotoSize;
-            var reqLong    = Math.Max(reqSize.Width, reqSize.Height);
-            if (reqLong <= 0)
+            if (projection.RequiredPhotoSize is not { } reqSize)
             {
                 return PreviewProxyLevel.LongEdge1024;
             }
 
+            var reqLong    = Math.Max(reqSize.Width, reqSize.Height);
             var cappedLong = Math.Min(reqLong, sourceLongEdge);
             var vpReq = new PreviewResolutionRequirement(true, (double)cappedLong / sourceLongEdge,
                 cappedLong, cappedLong, cappedLong);
@@ -170,7 +169,7 @@ public sealed class ContainerNativeRenderer(
             EnsureViewportNativeContract();
         }
         else if (plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
-            .OfType<NativeLogoInfoBarItem>().Any(item => item.Logo.Opacity is { } opacity && opacity != 1))
+                 .OfType<NativeLogoInfoBarItem>().Any(item => item.Logo.Opacity is { } opacity && opacity != 1))
         {
             EnsureTemplateNativeContract();
         }
@@ -184,8 +183,7 @@ public sealed class ContainerNativeRenderer(
             throw new ArgumentOutOfRangeException(nameof(target));
         }
 
-        var collectDiagnostics = recordDiagnostics && (_diagnostics.Enabled || PreviewTimingOperation.HasCurrent)
-                                 && PreviewTimingOperation.HasCurrent;
+        var collectDiagnostics = recordDiagnostics && PreviewTimingOperation.HasCurrent;
 
         var effectiveLevel = (target is PreviewRenderTarget.FullCanvas { MaximumLongEdge: <= 0 }
                               || plan.Composition.Photo is null)
@@ -195,7 +193,7 @@ public sealed class ContainerNativeRenderer(
         using var lease = AcquireProxyForRender(source, effectiveLevel, collectDiagnostics);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var proxySize = new RasterImageSize(checked((int)lease.Proxy.Width), checked((int)lease.Proxy.Height));
+        var    proxySize = new RasterImageSize(checked((int)lease.Proxy.Width), checked((int)lease.Proxy.Height));
         byte[] composition;
         double renderScaling;
         using (collectDiagnostics ? PreviewTimingOperation.MeasureCurrent("composition_scale_serialize") : default)
@@ -328,15 +326,11 @@ public sealed class ContainerNativeRenderer(
         var created = CreateOrientedProxy(source, requestedLevel);
         if (!file.Exists)
         {
-            var transientEntry = new CachedProxyEntry(default, created, 0)
-            {
-                ActiveRentals = 1,
-                Evicted       = true,
-            };
+            var transientEntry = new CachedProxyEntry(default, created, 0) { ActiveRentals = 1, Evicted = true, };
             return new ProxyLease(this, transientEntry, reused: false);
         }
 
-        var                              entryKey       = new ProxyCacheKey(fullPath, file.Length, file.LastWriteTimeUtc.Ticks,
+        var entryKey = new ProxyCacheKey(fullPath, file.Length, file.LastWriteTimeUtc.Ticks,
             source.Format, orientation, requestedLevel);
         var                              estimatedBytes = EstimateProxyBytes(created);
         CachedProxyEntry?                selectedEntry  = null;
@@ -350,8 +344,7 @@ public sealed class ContainerNativeRenderer(
             {
                 selectedEntry = new CachedProxyEntry(entryKey, created, estimatedBytes)
                 {
-                    ActiveRentals = 1,
-                    Evicted       = true,
+                    ActiveRentals = 1, Evicted = true,
                 };
             }
             else
@@ -368,13 +361,10 @@ public sealed class ContainerNativeRenderer(
                 }
                 else
                 {
-                    var entry = new CachedProxyEntry(entryKey, created, estimatedBytes)
-                    {
-                        ActiveRentals = 1,
-                    };
+                    var entry = new CachedProxyEntry(entryKey, created, estimatedBytes) { ActiveRentals = 1, };
                     _proxyLru.AddFirst(entry);
                     _cachedProxyBytes += estimatedBytes;
-                    selectedEntry      = entry;
+                    selectedEntry     =  entry;
 
                     while (_proxyLru.Count > MaxCachedProxies || _cachedProxyBytes > MaxCachedProxyBytes)
                     {
@@ -386,7 +376,7 @@ public sealed class ContainerNativeRenderer(
 
                         _proxyLru.RemoveLast();
                         _cachedProxyBytes  -= tail.Value.EstimatedBytes;
-                        tail.Value.Evicted  = true;
+                        tail.Value.Evicted =  true;
                         if (tail.Value.ActiveRentals == 0)
                         {
                             evictedProxies ??= [];
@@ -405,11 +395,7 @@ public sealed class ContainerNativeRenderer(
     private ProxyLease CreateEphemeralLease(LoadedImage source, PreviewProxyLevel level)
     {
         var proxy = CreateOrientedProxy(source, level);
-        var entry = new CachedProxyEntry(default, proxy, 0)
-        {
-            ActiveRentals = 1,
-            Evicted       = true,
-        };
+        var entry = new CachedProxyEntry(default, proxy, 0) { ActiveRentals = 1, Evicted = true, };
         return new ProxyLease(this, entry, reused: false);
     }
 
@@ -482,7 +468,7 @@ public sealed class ContainerNativeRenderer(
             {
                 _proxyLru.Remove(node);
                 _cachedProxyBytes  -= node.Value.EstimatedBytes;
-                node.Value.Evicted  = true;
+                node.Value.Evicted =  true;
                 if (node.Value.ActiveRentals == 0)
                 {
                     toDispose ??= [];
@@ -729,7 +715,7 @@ public sealed class ContainerNativeRenderer(
     {
         private int _released;
 
-        public ManagedNativePreviewProxy Proxy => entry.Proxy;
+        public ManagedNativePreviewProxy Proxy  => entry.Proxy;
         public bool                      Reused => reused;
 
         public void Dispose()

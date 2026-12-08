@@ -389,6 +389,31 @@ public sealed class TemplateLibraryRepositoryTests : IDisposable
         Assert.False(Directory.Exists(_directoryPath));
     }
 
+    [Fact]
+    public async Task Container_blurred_photo_background_failure_stays_isolated_to_single_entry_on_LoadAll()
+    {
+        var repository = Repository();
+        var valid      = await repository.CreateAsync(Metadata(), Snapshot(), TestContext.Current.CancellationToken);
+
+        var badId     = Guid.NewGuid().ToString("N");
+        var validJson = File.ReadAllText(DocumentPath(valid.TemplateId));
+        var badJson = validJson
+            .Replace(valid.TemplateId, badId, StringComparison.Ordinal)
+            .Replace("\"camera-root\",", "\"camera-root\", \"background\": \"blurredPhoto\",",
+                StringComparison.Ordinal);
+        Assert.Contains("\"blurredPhoto\"", badJson, StringComparison.Ordinal);
+        await File.WriteAllTextAsync(DocumentPath(badId), badJson, TestContext.Current.CancellationToken);
+
+        var results = await repository.LoadAllAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, results.Count);
+        var loadedValid = Assert.Single(results, item => item.IsSuccess);
+        Assert.Equal(valid.TemplateId, loadedValid.Document!.TemplateId);
+        var failed = Assert.Single(results, item => !item.IsSuccess);
+        Assert.IsType<JsonException>(failed.Error);
+        Assert.Contains("Only a solid background is supported on a container", failed.Error!.Message);
+    }
+
     private TemplateLibraryRepository Repository(Action<string, string, bool>? commit = null,
         Action<FileStream>? flush = null) =>
         new(_serializer, new TemplateLibraryStoreOptions { DirectoryPath = _directoryPath }, commit ?? Commit, flush);
