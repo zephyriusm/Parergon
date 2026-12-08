@@ -14,6 +14,7 @@ using Parergon.App.Services.Templates;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
 using Parergon.App.Services.Templates.Studio;
+using Parergon.App.Themes;
 using Parergon.App.ViewModels.Gallery;
 using Parergon.App.ViewModels.Shell;
 using Parergon.App.ViewModels.Studio;
@@ -34,6 +35,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ApplicationLogOptions>();
         services.AddSingleton<ApplicationLogService>();
         services.AddSingleton<NativeDiagnosticBridge>();
+        services.AddSingleton<IThemeResourceApplier, AvaloniaThemeResourceApplier>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<TemplateDocumentSerializer>();
         services.AddSingleton(new TemplateLibraryStoreOptions

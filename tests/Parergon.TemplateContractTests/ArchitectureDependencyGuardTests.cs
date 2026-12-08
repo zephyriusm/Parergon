@@ -18,6 +18,7 @@ public sealed class ArchitectureDependencyGuardTests
 {
     private static readonly string[] PureServiceNamespaces =
     [
+        "Parergon.App.Services.Appearance",
         "Parergon.App.Services.Configuration",
         "Parergon.App.Services.Diagnostics",
         "Parergon.App.Services.Exporting",
@@ -35,7 +36,6 @@ public sealed class ArchitectureDependencyGuardTests
     /// </summary>
     private static readonly HashSet<string> AllowedAvaloniaServiceBridgeTypes = new(StringComparer.Ordinal)
     {
-        "Parergon.App.Services.Appearance.ThemeService",
         "Parergon.App.Services.Images.ThumbnailCache",
         "Parergon.App.Services.Images.ThumbnailLease",
         "Parergon.App.Services.Images.ThumbnailScheduler",

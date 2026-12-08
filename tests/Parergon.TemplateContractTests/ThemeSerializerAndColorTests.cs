@@ -1,5 +1,7 @@
+using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Appearance;
+using Parergon.App.Services.Configuration;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -67,5 +69,38 @@ public sealed class ThemeSerializerAndColorTests
         var casingResult = ThemeSerializer.ParseAndValidate(differentCasing, allowBuiltInPrefix: false);
         Assert.False(casingResult.Success);
         Assert.Contains("Unsupported property 'Id'", casingResult.ErrorMessage!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ThemeService_operates_headless_with_injected_resource_applier()
+    {
+        var config  = new ApplicationConfigurationService(null, null);
+        var applier = new SpyThemeResourceApplier();
+        var service = new ThemeService(config, applier);
+
+        service.Initialize();
+        Assert.Single(applier.Applications);
+        Assert.Equal((BuiltInThemes.DefaultThemeId, ApplicationTheme.Dark), applier.Applications[0]);
+
+        service.SetTheme(ApplicationTheme.Light);
+        Assert.Equal(2, applier.Applications.Count);
+        Assert.Equal((BuiltInThemes.DefaultThemeId, ApplicationTheme.Light), applier.Applications[1]);
+
+        var alternateTheme =
+            BuiltInThemes.All.First(t => !string.Equals(t.Id, BuiltInThemes.DefaultThemeId, StringComparison.Ordinal));
+        Assert.True(service.SetActiveTheme(alternateTheme.Id));
+        Assert.Equal(3, applier.Applications.Count);
+        Assert.Equal((alternateTheme.Id, ApplicationTheme.Light), applier.Applications[2]);
+    }
+
+    private sealed class SpyThemeResourceApplier : IThemeResourceApplier
+    {
+        public List<(string ThemeId, ApplicationTheme Mode)> Applications
+        {
+            get;
+        } = [];
+
+        public void Apply(ThemeDefinition theme, ApplicationTheme mode) =>
+            Applications.Add((theme.Id, mode));
     }
 }

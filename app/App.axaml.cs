@@ -9,6 +9,7 @@ using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
+using Parergon.App.Themes;
 using Parergon.App.ViewModels.Shell;
 using Parergon.App.Views.Shell;
 using Parergon.Updates;
@@ -28,6 +29,7 @@ public partial class App : Application
     public override void Initialize()
     {
         DiagnosticEntry.ConfigureUiThreadProbe(static () => Dispatcher.UIThread.CheckAccess());
+        ThemeService.ConfigureDefaultResourceApplierFactory(static () => new AvaloniaThemeResourceApplier());
         AvaloniaXamlLoader.Load(this);
     }
 
