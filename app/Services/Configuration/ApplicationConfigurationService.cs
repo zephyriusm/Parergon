@@ -6,6 +6,7 @@ using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Exporting;
+using Parergon.Updates;
 
 namespace Parergon.App.Services.Configuration;
 
@@ -222,8 +223,7 @@ public sealed class ApplicationConfigurationService
 
             return current with
             {
-                CustomThemes  = list.AsReadOnly(),
-                ActiveThemeId = activate ? stored.Id : current.ActiveThemeId,
+                CustomThemes = list.AsReadOnly(), ActiveThemeId = activate ? stored.Id : current.ActiveThemeId,
             };
         });
     }
@@ -252,11 +252,7 @@ public sealed class ApplicationConfigurationService
             var nextActive = string.Equals(current.ActiveThemeId, normalizedId, StringComparison.Ordinal)
                 ? fallbackThemeId
                 : current.ActiveThemeId;
-            return current with
-            {
-                CustomThemes  = list.AsReadOnly(),
-                ActiveThemeId = nextActive,
-            };
+            return current with { CustomThemes = list.AsReadOnly(), ActiveThemeId = nextActive, };
         });
         return removed;
     }
@@ -266,9 +262,95 @@ public sealed class ApplicationConfigurationService
     {
         UpdateAppearance(current => current with
         {
-            Mode          = _defaults.Appearance.Mode,
-            ActiveThemeId = _defaults.Appearance.ActiveThemeId,
+            Mode = _defaults.Appearance.Mode, ActiveThemeId = _defaults.Appearance.ActiveThemeId,
         });
+    }
+
+    /// <summary>原子更新启动时是否自动静默检查更新（默认为 false，关闭时稀疏移除）。</summary>
+    public void SetUpdateAutoCheck(bool enabled) =>
+        UpdateUpdateConfiguration(current => current with { AutoCheck = enabled });
+
+    /// <summary>原子更新下载镜像前缀至 settings.json update 节点，空字符串视为恢复直连 GitHub。</summary>
+    public void SetUpdateMirrorPrefix(string? mirrorPrefix)
+    {
+        var normalized = string.IsNullOrWhiteSpace(mirrorPrefix) ? null : mirrorPrefix.Trim();
+        if (normalized is not null)
+        {
+            GitHubReleaseClient.ApplyMirrorPrefix(
+                "https://github.com/zephyriusm/Parergon/releases/download/v1.0.0/asset",
+                normalized);
+        }
+
+        UpdateUpdateConfiguration(current => current with { MirrorPrefix = normalized });
+    }
+
+    /// <summary>原子更新用户跳过的更新版本号（规范化为三段语义版本或 null）。</summary>
+    public void SetSkippedUpdateVersion(string? version)
+    {
+        string? normalized = null;
+        if (!string.IsNullOrWhiteSpace(version))
+        {
+            if (!AppVersion.TryParse(version, out var parsed))
+            {
+                throw new ArgumentException("Skipped version must be a valid MAJOR.MINOR.PATCH version.",
+                    nameof(version));
+            }
+
+            normalized = parsed.ToString();
+        }
+
+        UpdateUpdateConfiguration(current => current with { SkippedVersion = normalized });
+    }
+
+    private void UpdateUpdateConfiguration(Func<UpdateConfiguration, UpdateConfiguration> transform)
+    {
+        lock (_sync)
+        {
+            var nextUpdate = transform(Configuration.Update);
+            if (nextUpdate == Configuration.Update)
+            {
+                return;
+            }
+
+            var nextOverrides = (JsonObject)_userOverrides.DeepClone();
+            var updateNode    = BuildUpdateOverrides(nextUpdate, _defaults.Update);
+            if (updateNode.Count == 0)
+            {
+                nextOverrides.Remove("update");
+            }
+            else
+            {
+                nextOverrides["update"] = updateNode;
+            }
+
+            nextOverrides["schemaVersion"] = 1;
+            Save(nextOverrides);
+            _userOverrides = nextOverrides;
+            Configuration  = Configuration with { Update = nextUpdate };
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static JsonObject BuildUpdateOverrides(UpdateConfiguration next, UpdateConfiguration defaults)
+    {
+        var update = new JsonObject();
+        if (next.AutoCheck != defaults.AutoCheck)
+        {
+            update["autoCheck"] = next.AutoCheck;
+        }
+
+        if (!string.Equals(next.SkippedVersion, defaults.SkippedVersion, StringComparison.Ordinal))
+        {
+            update["skippedVersion"] = next.SkippedVersion;
+        }
+
+        if (!string.Equals(next.MirrorPrefix, defaults.MirrorPrefix, StringComparison.Ordinal))
+        {
+            update["mirrorPrefix"] = next.MirrorPrefix;
+        }
+
+        return update;
     }
 
     private void UpdateAppearance(Func<AppearanceConfiguration, AppearanceConfiguration> transform)
@@ -325,11 +407,7 @@ public sealed class ApplicationConfigurationService
             var array = new JsonArray();
             foreach (var theme in next.CustomThemes)
             {
-                var node = new JsonObject
-                {
-                    ["id"]   = theme.Id,
-                    ["name"] = theme.Name,
-                };
+                var node = new JsonObject { ["id"] = theme.Id, ["name"] = theme.Name, };
                 if (!string.IsNullOrWhiteSpace(theme.Author))
                 {
                     node["author"] = theme.Author;
@@ -594,6 +672,27 @@ public sealed class ApplicationConfigurationService
         }
 
         ValidateAppearance(configuration.Appearance);
+        ValidateUpdate(configuration.Update);
+    }
+
+    private static void ValidateUpdate(UpdateConfiguration update)
+    {
+        if (!string.IsNullOrWhiteSpace(update.MirrorPrefix))
+        {
+            try
+            {
+                GitHubReleaseClient.ApplyMirrorPrefix("https://example.invalid/asset", update.MirrorPrefix);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new JsonException($"Configuration update.mirrorPrefix is invalid: {exception.Message}");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(update.SkippedVersion) && !AppVersion.TryParse(update.SkippedVersion, out _))
+        {
+            throw new JsonException("Configuration update.skippedVersion is invalid.");
+        }
     }
 
     private static void ValidateAppearance(AppearanceConfiguration appearance)

@@ -11,15 +11,19 @@ using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels;
 using Parergon.App.Views;
+using Parergon.Updates;
 
 namespace Parergon.App;
 
 public partial class App : Application
 {
-    private ServiceProvider?        _serviceProvider;
-    private IDiagnosticReporter?    _diagnostics;
-    private ApplicationLogService?  _logService;
-    private NativeDiagnosticBridge? _nativeDiagnosticBridge;
+    private ServiceProvider?         _serviceProvider;
+    private IDiagnosticReporter?     _diagnostics;
+    private ApplicationLogService?   _logService;
+    private NativeDiagnosticBridge?  _nativeDiagnosticBridge;
+    private UpdatesViewModel?        _updatesViewModel;
+    private CancellationTokenSource? _appLifetimeCts;
+    private UpdateInstallPlan?       _approvedInstallPlan;
 
     public override void Initialize()
     {
@@ -33,6 +37,7 @@ public partial class App : Application
         {
             _serviceProvider = new ServiceCollection()
                 .AddWatermarkApplication()
+                .AddWatermarkDesktopServices()
                 .BuildServiceProvider();
 
             var configService = _serviceProvider.GetRequiredService<ApplicationConfigurationService>();
@@ -69,11 +74,36 @@ public partial class App : Application
                 $"Application initialized (Theme={themeService.Theme}/{themeService.ActiveThemeId}, Culture={localizationService.Culture.Name}, DevMode={configService.Configuration.Global.DeveloperMode}).");
 
             var workspace = _serviceProvider.GetRequiredService<WorkspaceViewModel>();
-            desktop.MainWindow =  new MainWindow(localizationService) { DataContext = workspace, };
+            _updatesViewModel = _serviceProvider.GetRequiredService<UpdatesViewModel>();
+            _appLifetimeCts   = new CancellationTokenSource();
+
+            var mainWindow = new MainWindow(localizationService, _updatesViewModel) { DataContext = workspace, };
+            mainWindow.InstallPlanApprovedForExit += plan => _approvedInstallPlan = plan;
+            if (configService.Configuration.Update.AutoCheck)
+            {
+                var lifetimeToken = _appLifetimeCts.Token;
+                mainWindow.Opened += (_, _) => _ = RunDelayedSilentUpdateCheckAsync(_updatesViewModel, lifetimeToken);
+            }
+
+            desktop.MainWindow =  mainWindow;
             desktop.Exit       += OnDesktopExit;
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static async Task RunDelayedSilentUpdateCheckAsync(
+        UpdatesViewModel updatesViewModel,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
+            await updatesViewModel.CheckForUpdatesSilentAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private void AttachGlobalExceptionHandlers()
@@ -112,12 +142,33 @@ public partial class App : Application
 
     private void OnDesktopExit(object? sender, ControlledApplicationLifetimeExitEventArgs e)
     {
+        var pendingInstall = _approvedInstallPlan;
+        _approvedInstallPlan = null;
+
+        _appLifetimeCts?.Cancel();
+        _appLifetimeCts?.Dispose();
+        _appLifetimeCts = null;
+
         _diagnostics?.ReportInfo("App.Lifecycle", $"Application exiting normally (ExitCode={e.ApplicationExitCode}).");
+        _logService?.Flush();
         DetachGlobalExceptionHandlers();
         _nativeDiagnosticBridge = null;
         _logService             = null;
         _diagnostics            = null;
+        _updatesViewModel       = null;
         _serviceProvider?.Dispose();
         _serviceProvider = null;
+
+        if (pendingInstall is not null)
+        {
+            try
+            {
+                PlatformUpdateLauncher.ExecuteInstallPlan(pendingInstall);
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceError($"Failed to launch update installer on exit: {exception}");
+            }
+        }
     }
 }

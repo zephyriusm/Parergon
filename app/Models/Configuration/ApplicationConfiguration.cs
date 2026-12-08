@@ -32,6 +32,12 @@ public sealed record ApplicationConfiguration
         get;
         init;
     } = new();
+
+    public UpdateConfiguration Update
+    {
+        get;
+        init;
+    } = new();
 }
 
 /// <summary>Studio 预览画布尺寸标注的繁杂度档位。</summary>
@@ -131,12 +137,41 @@ public sealed record AppearanceConfiguration
 /// <summary>存储在 settings.json appearance.customThemes 中的单个用户三色主题。</summary>
 public sealed record StoredCustomTheme
 {
-    public required string Id { get; init; }
-    public required string Name { get; init; }
-    public string? Author { get; init; }
-    public string? Description { get; init; }
-    public required ThemeColorSet Light { get; init; }
-    public required ThemeColorSet Dark { get; init; }
+    public required string Id
+    {
+        get;
+        init;
+    }
+
+    public required string Name
+    {
+        get;
+        init;
+    }
+
+    public string? Author
+    {
+        get;
+        init;
+    }
+
+    public string? Description
+    {
+        get;
+        init;
+    }
+
+    public required ThemeColorSet Light
+    {
+        get;
+        init;
+    }
+
+    public required ThemeColorSet Dark
+    {
+        get;
+        init;
+    }
 
     public ThemeDefinition ToDefinition() => new()
     {
@@ -162,5 +197,27 @@ public sealed record StoredCustomTheme
             Light       = normalized.Light,
             Dark        = normalized.Dark,
         };
+    }
+}
+
+/// <summary>持久化至 settings.json update 节点的应用升级偏好配置。</summary>
+public sealed record UpdateConfiguration
+{
+    public bool AutoCheck
+    {
+        get;
+        init;
+    }
+
+    public string? SkippedVersion
+    {
+        get;
+        init;
+    }
+
+    public string? MirrorPrefix
+    {
+        get;
+        init;
     }
 }

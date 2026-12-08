@@ -1471,4 +1471,44 @@
   <data name="Gallery_ImportErrorReason_UnsupportedFormat" xml:space="preserve"><value>不支持的格式</value></data>
   <data name="Gallery_ImportErrorReason_InvalidSignature" xml:space="preserve"><value>文件内容不是有效的 JPEG 或 PNG</value></data>
   <data name="Gallery_ImportErrorMoreFiles" xml:space="preserve"><value>……以及另外 {0} 个文件</value></data>
+  <data name="Settings_UpdatesGroup" xml:space="preserve"><value>应用更新</value></data>
+  <data name="Settings_UpdateAutoCheck" xml:space="preserve"><value>启动时自动检查更新</value></data>
+  <data name="Settings_UpdateAutoCheckDesc" xml:space="preserve"><value>启用后将在启动桌面窗口 5 秒后静默查询 GitHub Releases；默认关闭。</value></data>
+  <data name="Settings_UpdateMirrorTitle" xml:space="preserve"><value>下载镜像前缀（可选）</value></data>
+  <data name="Settings_UpdateMirrorDesc" xml:space="preserve"><value>留空则直连 GitHub；也可填写 HTTP/HTTPS 镜像加速前缀地址。</value></data>
+  <data name="Settings_UpdateMirrorPlaceholder" xml:space="preserve"><value>https://mirror.example.com/ 或留空直连</value></data>
+  <data name="Settings_UpdateMirrorApply" xml:space="preserve"><value>保存</value></data>
+  <data name="Settings_UpdateMirrorSaved" xml:space="preserve"><value>镜像设置已保存。</value></data>
+  <data name="Settings_UpdateMirrorInvalid" xml:space="preserve"><value>镜像前缀必须为有效的 http:// 或 https:// 绝对 URL。</value></data>
+  <data name="Settings_UpdateStatusTitle" xml:space="preserve"><value>版本状态</value></data>
+  <data name="Updates_CheckNow" xml:space="preserve"><value>检查更新</value></data>
+  <data name="Updates_Checking" xml:space="preserve"><value>正在检查更新…</value></data>
+  <data name="Updates_ViewUpdate" xml:space="preserve"><value>查看更新</value></data>
+  <data name="Updates_StatusIdle" xml:space="preserve"><value>当前版本 {0} · 点击检查更新</value></data>
+  <data name="Updates_StatusUpToDate" xml:space="preserve"><value>已是最新版本（{0}）</value></data>
+  <data name="Updates_StatusAvailable" xml:space="preserve"><value>发现新版本：{0}</value></data>
+  <data name="Updates_StatusDownloading" xml:space="preserve"><value>正在下载更新包…</value></data>
+  <data name="Updates_StatusDownloadingPercent" xml:space="preserve"><value>正在下载更新包（{0}）…</value></data>
+  <data name="Updates_StatusVerifying" xml:space="preserve"><value>正在校验 SHA-256 完整性…</value></data>
+  <data name="Updates_StatusReady" xml:space="preserve"><value>更新包 {0} 已就绪</value></data>
+  <data name="Updates_StatusFailed" xml:space="preserve"><value>检查更新失败。</value></data>
+  <data name="Updates_StatusFailedReason" xml:space="preserve"><value>更新失败：{0}</value></data>
+  <data name="Updates_BadgeTip" xml:space="preserve"><value>发现新版本 {0}（点击查看更新日志并下载）</value></data>
+  <data name="Updates_BadgeTipReady" xml:space="preserve"><value>新版本 {0} 已下载并校验通过（点击立即安装）</value></data>
+  <data name="Updates_DialogTitle" xml:space="preserve"><value>软件更新</value></data>
+  <data name="Updates_ReleaseNotesHeader" xml:space="preserve"><value>更新日志</value></data>
+  <data name="Updates_NoReleaseNotes" xml:space="preserve"><value>该发行版未附带更新说明。</value></data>
+  <data name="Updates_ViewOnGitHub" xml:space="preserve"><value>在 GitHub Releases 中查看</value></data>
+  <data name="Updates_Download" xml:space="preserve"><value>下载更新</value></data>
+  <data name="Updates_CancelDownload" xml:space="preserve"><value>取消下载</value></data>
+  <data name="Updates_InstallAndRestart" xml:space="preserve"><value>安装并重启</value></data>
+  <data name="Updates_OpenDmg" xml:space="preserve"><value>打开磁盘映像</value></data>
+  <data name="Updates_OpenPackageFolder" xml:space="preserve"><value>打开安装包目录</value></data>
+  <data name="Updates_LinuxCommandHint" xml:space="preserve"><value>请在终端执行以下命令安装已下载的 .deb 安装包：</value></data>
+  <data name="Updates_CopyCommand" xml:space="preserve"><value>复制命令</value></data>
+  <data name="Updates_SkipVersion" xml:space="preserve"><value>跳过此版本</value></data>
+  <data name="Updates_Later" xml:space="preserve"><value>稍后</value></data>
+  <data name="Updates_Retry" xml:space="preserve"><value>重新下载</value></data>
+  <data name="Updates_ProgressBytes" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Updates_ProgressReceivedOnly" xml:space="preserve"><value>已下载 {0}</value></data>
 </root>

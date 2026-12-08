@@ -1471,4 +1471,44 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_ImportErrorReason_UnsupportedFormat" xml:space="preserve"><value>Unsupported format</value></data>
   <data name="Gallery_ImportErrorReason_InvalidSignature" xml:space="preserve"><value>File content is not a valid JPEG or PNG</value></data>
   <data name="Gallery_ImportErrorMoreFiles" xml:space="preserve"><value>…and {0} more file(s)</value></data>
+  <data name="Settings_UpdatesGroup" xml:space="preserve"><value>Application Updates</value></data>
+  <data name="Settings_UpdateAutoCheck" xml:space="preserve"><value>Check for updates automatically</value></data>
+  <data name="Settings_UpdateAutoCheckDesc" xml:space="preserve"><value>When enabled, check GitHub Releases silently 5 seconds after startup. Default is off.</value></data>
+  <data name="Settings_UpdateMirrorTitle" xml:space="preserve"><value>Download mirror prefix (optional)</value></data>
+  <data name="Settings_UpdateMirrorDesc" xml:space="preserve"><value>Leave empty to connect to GitHub directly, or enter an HTTP/HTTPS proxy prefix URL.</value></data>
+  <data name="Settings_UpdateMirrorPlaceholder" xml:space="preserve"><value>https://mirror.example.com/ or empty for direct GitHub</value></data>
+  <data name="Settings_UpdateMirrorApply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Settings_UpdateMirrorSaved" xml:space="preserve"><value>Mirror setting saved.</value></data>
+  <data name="Settings_UpdateMirrorInvalid" xml:space="preserve"><value>Mirror prefix must be an absolute http:// or https:// URL.</value></data>
+  <data name="Settings_UpdateStatusTitle" xml:space="preserve"><value>Version status</value></data>
+  <data name="Updates_CheckNow" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="Updates_Checking" xml:space="preserve"><value>Checking for updates…</value></data>
+  <data name="Updates_ViewUpdate" xml:space="preserve"><value>View update</value></data>
+  <data name="Updates_StatusIdle" xml:space="preserve"><value>Current {0} · Click to check for updates</value></data>
+  <data name="Updates_StatusUpToDate" xml:space="preserve"><value>Up to date ({0})</value></data>
+  <data name="Updates_StatusAvailable" xml:space="preserve"><value>Update available: {0}</value></data>
+  <data name="Updates_StatusDownloading" xml:space="preserve"><value>Downloading update…</value></data>
+  <data name="Updates_StatusDownloadingPercent" xml:space="preserve"><value>Downloading update ({0})…</value></data>
+  <data name="Updates_StatusVerifying" xml:space="preserve"><value>Verifying SHA-256 checksum…</value></data>
+  <data name="Updates_StatusReady" xml:space="preserve"><value>Ready to install {0}</value></data>
+  <data name="Updates_StatusFailed" xml:space="preserve"><value>Update check failed.</value></data>
+  <data name="Updates_StatusFailedReason" xml:space="preserve"><value>Update failed: {0}</value></data>
+  <data name="Updates_BadgeTip" xml:space="preserve"><value>New version {0} available (click for release notes and download)</value></data>
+  <data name="Updates_BadgeTipReady" xml:space="preserve"><value>Update {0} downloaded and verified (click to install)</value></data>
+  <data name="Updates_DialogTitle" xml:space="preserve"><value>Software Update</value></data>
+  <data name="Updates_ReleaseNotesHeader" xml:space="preserve"><value>Release Notes</value></data>
+  <data name="Updates_NoReleaseNotes" xml:space="preserve"><value>No release notes were published for this version.</value></data>
+  <data name="Updates_ViewOnGitHub" xml:space="preserve"><value>View on GitHub Releases</value></data>
+  <data name="Updates_Download" xml:space="preserve"><value>Download Update</value></data>
+  <data name="Updates_CancelDownload" xml:space="preserve"><value>Cancel Download</value></data>
+  <data name="Updates_InstallAndRestart" xml:space="preserve"><value>Install &amp; Restart</value></data>
+  <data name="Updates_OpenDmg" xml:space="preserve"><value>Open Disk Image</value></data>
+  <data name="Updates_OpenPackageFolder" xml:space="preserve"><value>Open Package Folder</value></data>
+  <data name="Updates_LinuxCommandHint" xml:space="preserve"><value>Run the following command in Terminal to install the downloaded .deb package:</value></data>
+  <data name="Updates_CopyCommand" xml:space="preserve"><value>Copy command</value></data>
+  <data name="Updates_SkipVersion" xml:space="preserve"><value>Skip this version</value></data>
+  <data name="Updates_Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Updates_Retry" xml:space="preserve"><value>Retry Download</value></data>
+  <data name="Updates_ProgressBytes" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Updates_ProgressReceivedOnly" xml:space="preserve"><value>{0} downloaded</value></data>
 </root>

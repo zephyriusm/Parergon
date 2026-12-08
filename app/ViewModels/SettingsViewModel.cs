@@ -47,18 +47,62 @@ public sealed class ThemePresetItemViewModel
         DeleteCommand   = deleteCommand;
     }
 
-    public string                Id              { get; }
-    public string                DisplayName     { get; }
-    public string                Description     { get; }
-    public string?               BadgeText       { get; }
-    public bool                  HasBadge        => !string.IsNullOrEmpty(BadgeText);
-    public IBrush                AccentBrush     { get; }
-    public IBrush                BackgroundBrush { get; }
-    public IBrush                ForegroundBrush { get; }
-    public bool                  IsSelected      { get; }
-    public bool                  IsUserTheme     { get; }
-    public IRelayCommand<string> SelectCommand   { get; }
-    public IRelayCommand<string> DeleteCommand   { get; }
+    public string Id
+    {
+        get;
+    }
+
+    public string DisplayName
+    {
+        get;
+    }
+
+    public string Description
+    {
+        get;
+    }
+
+    public string? BadgeText
+    {
+        get;
+    }
+
+    public bool HasBadge => !string.IsNullOrEmpty(BadgeText);
+
+    public IBrush AccentBrush
+    {
+        get;
+    }
+
+    public IBrush BackgroundBrush
+    {
+        get;
+    }
+
+    public IBrush ForegroundBrush
+    {
+        get;
+    }
+
+    public bool IsSelected
+    {
+        get;
+    }
+
+    public bool IsUserTheme
+    {
+        get;
+    }
+
+    public IRelayCommand<string> SelectCommand
+    {
+        get;
+    }
+
+    public IRelayCommand<string> DeleteCommand
+    {
+        get;
+    }
 }
 
 /// <summary>独立设置窗口视图模型：统一管理通用（语言）、主题（外观、三色预设与导入导出）以及关于信息。</summary>
@@ -86,16 +130,18 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         SettingsSection initialSection = SettingsSection.Theme,
         ApplicationConfigurationService? configuration = null,
         IDiagnosticReporter? diagnostics = null,
-        ApplicationLogService? logService = null)
+        ApplicationLogService? logService = null,
+        UpdatesViewModel? updates = null)
     {
         _localization  = localization ?? LocalizationService.English;
         _themeService  = themeService ?? ThemeService.CreateInMemory();
         _configuration = configuration;
         _diagnostics   = diagnostics ?? AppDiagnosticReporter.Shared;
         _logService    = logService;
+        Updates        = updates;
         _activeSection = initialSection;
 
-        SelectSectionCommand  = new RelayCommand<SettingsSection>(SelectSection);
+        SelectSectionCommand = new RelayCommand<SettingsSection>(SelectSection);
         ChangeLanguageCommand = new RelayCommand<string?>(culture =>
         {
             if (!string.IsNullOrWhiteSpace(culture))
@@ -127,8 +173,8 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         });
         TapVersionCommand = new RelayCommand(RegisterVersionTap);
 
-        _localization.CultureChanged          += OnLocalizationChanged;
-        _themeService.ThemeChanged            += OnThemeChanged;
+        _localization.CultureChanged           += OnLocalizationChanged;
+        _themeService.ThemeChanged             += OnThemeChanged;
         _diagnostics.MinimumLogSeverityChanged += OnMinimumLogSeverityChanged;
         if (_configuration is not null)
         {
@@ -138,9 +184,22 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         RefreshPresets();
     }
 
-    public AboutViewModel About { get; } = new();
+    public AboutViewModel About
+    {
+        get;
+    } = new();
 
-    public ObservableCollection<ThemePresetItemViewModel> ThemePresets { get; } = [];
+    public UpdatesViewModel? Updates
+    {
+        get;
+    }
+
+    public bool HasUpdates => Updates is not null;
+
+    public ObservableCollection<ThemePresetItemViewModel> ThemePresets
+    {
+        get;
+    } = [];
 
     public SettingsSection ActiveSection
     {
@@ -209,13 +268,40 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _isFeedbackError, value);
     }
 
-    public IRelayCommand<SettingsSection>  SelectSectionCommand  { get; }
-    public IRelayCommand<string?>          ChangeLanguageCommand { get; }
-    public IRelayCommand<ApplicationTheme> ChangeThemeCommand    { get; }
-    public IRelayCommand<string>           SelectThemeCommand    { get; }
-    public IRelayCommand<string>           DeleteThemeCommand    { get; }
-    public IRelayCommand                   ResetThemeCommand     { get; }
-    public IRelayCommand                   TapVersionCommand     { get; }
+    public IRelayCommand<SettingsSection> SelectSectionCommand
+    {
+        get;
+    }
+
+    public IRelayCommand<string?> ChangeLanguageCommand
+    {
+        get;
+    }
+
+    public IRelayCommand<ApplicationTheme> ChangeThemeCommand
+    {
+        get;
+    }
+
+    public IRelayCommand<string> SelectThemeCommand
+    {
+        get;
+    }
+
+    public IRelayCommand<string> DeleteThemeCommand
+    {
+        get;
+    }
+
+    public IRelayCommand ResetThemeCommand
+    {
+        get;
+    }
+
+    public IRelayCommand TapVersionCommand
+    {
+        get;
+    }
 
     /// <summary>当前会话是否已启用 DEBUG 详细日志（仅当前运行会话有效，除非开启了持久化开发者模式）。</summary>
     public bool IsDebugLoggingEnabled
@@ -348,8 +434,8 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
         }
 
         _disposed                              =  true;
-        _localization.CultureChanged          -= OnLocalizationChanged;
-        _themeService.ThemeChanged            -= OnThemeChanged;
+        _localization.CultureChanged           -= OnLocalizationChanged;
+        _themeService.ThemeChanged             -= OnThemeChanged;
         _diagnostics.MinimumLogSeverityChanged -= OnMinimumLogSeverityChanged;
         if (_configuration is not null)
         {
@@ -435,21 +521,21 @@ public sealed class SettingsViewModel : ViewModelBase, IDisposable
 
     private string LocalizeThemeName(ThemeDefinition theme) => theme.Id switch
     {
-        BuiltInThemes.ClassicThemeId  => _localization.Get("ThemePreset_Classic_Name", theme.Name),
+        BuiltInThemes.ClassicThemeId => _localization.Get("ThemePreset_Classic_Name", theme.Name),
         BuiltInThemes.ObsidianThemeId => _localization.Get("ThemePreset_Obsidian_Name", theme.Name),
-        BuiltInThemes.AmberThemeId    => _localization.Get("ThemePreset_Amber_Name", theme.Name),
-        BuiltInThemes.SlateThemeId    => _localization.Get("ThemePreset_Slate_Name", theme.Name),
-        BuiltInThemes.CrimsonThemeId  => _localization.Get("ThemePreset_Crimson_Name", theme.Name),
-        _                             => theme.Name,
+        BuiltInThemes.AmberThemeId => _localization.Get("ThemePreset_Amber_Name", theme.Name),
+        BuiltInThemes.SlateThemeId => _localization.Get("ThemePreset_Slate_Name", theme.Name),
+        BuiltInThemes.CrimsonThemeId => _localization.Get("ThemePreset_Crimson_Name", theme.Name),
+        _ => theme.Name,
     };
 
     private string LocalizeThemeDescription(ThemeDefinition theme) => theme.Id switch
     {
-        BuiltInThemes.ClassicThemeId  => _localization.Get("ThemePreset_Classic_Desc", theme.Description ?? ""),
+        BuiltInThemes.ClassicThemeId => _localization.Get("ThemePreset_Classic_Desc", theme.Description ?? ""),
         BuiltInThemes.ObsidianThemeId => _localization.Get("ThemePreset_Obsidian_Desc", theme.Description ?? ""),
-        BuiltInThemes.AmberThemeId    => _localization.Get("ThemePreset_Amber_Desc", theme.Description ?? ""),
-        BuiltInThemes.SlateThemeId    => _localization.Get("ThemePreset_Slate_Desc", theme.Description ?? ""),
-        BuiltInThemes.CrimsonThemeId  => _localization.Get("ThemePreset_Crimson_Desc", theme.Description ?? ""),
-        _                             => theme.Description ?? "",
+        BuiltInThemes.AmberThemeId => _localization.Get("ThemePreset_Amber_Desc", theme.Description ?? ""),
+        BuiltInThemes.SlateThemeId => _localization.Get("ThemePreset_Slate_Desc", theme.Description ?? ""),
+        BuiltInThemes.CrimsonThemeId => _localization.Get("ThemePreset_Crimson_Desc", theme.Description ?? ""),
+        _ => theme.Description ?? "",
     };
 }

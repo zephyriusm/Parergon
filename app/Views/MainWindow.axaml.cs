@@ -11,32 +11,68 @@ using Avalonia.VisualTree;
 using Parergon.App.Models.Diagnostics;
 using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels;
+using Parergon.Updates;
 
 namespace Parergon.App.Views;
 
 public partial class MainWindow : Window
 {
     private readonly ILocalizationService _localizationService;
+    private readonly UpdatesViewModel?    _updates;
     private          WorkspaceViewModel?  _workspace;
     private          SettingsWindow?      _settingsWindow;
     private          IInputElement?       _returnFocus;
     private          long                 _copyFeedbackVersion;
+    private          UpdateInstallPlan?   _pendingInstallPlan;
+    private          bool                 _installCloseAttempt;
+    private          bool                 _awaitingInstallCloseConfirmation;
+    private          bool                 _hasClosed;
 
     /// <summary>供自动化测试拦截并断言剪贴板写入内容的覆写委托。</summary>
-    internal Func<string, Task>? ClipboardWriterOverride { get; set; }
+    internal Func<string, Task>? ClipboardWriterOverride
+    {
+        get;
+        set;
+    }
 
     /// <summary>当前打开的独立设置窗口实例（供测试检查导航状态）。</summary>
     internal SettingsWindow? ActiveSettingsWindow => _settingsWindow;
 
-    public MainWindow() : this(null)
+    /// <summary>桌面更新视图模型（headless 或未接入更新器场景下可能为 null）。</summary>
+    internal UpdatesViewModel? UpdatesViewModel => _updates;
+
+    /// <summary>当窗口因需要退出的更新计划完成关闭流程时触发，交由 App 在退出阶段启动更新器。</summary>
+    internal event Action<UpdateInstallPlan>? InstallPlanApprovedForExit;
+
+    public MainWindow() : this(null, null)
     {
     }
 
-    public MainWindow(ILocalizationService? localizationService = null)
+    public MainWindow(
+        ILocalizationService? localizationService = null,
+        UpdatesViewModel? updatesViewModel = null)
     {
         _localizationService = localizationService ?? LocalizationService.English;
+        _updates             = updatesViewModel;
         InitializeComponent();
         GalleryWorkspaceView.SetLocalizationService(_localizationService);
+
+        if (_updates is null)
+        {
+            UpdateAvailableBadgeHost.DataContext = null;
+            UpdateAvailableBadgeHost.IsVisible   = false;
+            UpdateDialogOverlay.DataContext      = null;
+            UpdateDialogOverlay.IsVisible        = false;
+        }
+        else
+        {
+            UpdateAvailableBadgeHost.DataContext =  _updates;
+            UpdateDialogOverlay.DataContext      =  _updates;
+            _updates.HostExitInstallRequested    += OnHostExitInstallRequested;
+            _updates.PropertyChanged             += OnUpdatesPropertyChanged;
+            WorkspaceShellHost.IsEnabled         =  !_updates.IsUpdateDialogOpen;
+        }
+
         DataContextChanged += OnDataContextChanged;
         Opened             += OnOpened;
         Closing            += OnClosing;
@@ -89,6 +125,60 @@ public partial class MainWindow : Window
             }, DispatcherPriority.Input);
         }
         else
+        {
+            if (_pendingInstallPlan is not null)
+            {
+                // DiscardAndClose 会先关闭确认弹层再同步调用 CloseRequested；
+                // 使用 Background 优先级延后清理，避免误清即将被 CloseRequested 消费的安装计划。
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!_hasClosed && _workspace?.IsCloseConfirmationOpen != true && _awaitingInstallCloseConfirmation)
+                    {
+                        _pendingInstallPlan               = null;
+                        _awaitingInstallCloseConfirmation = false;
+                    }
+                }, DispatcherPriority.Background);
+            }
+
+            if (_updates?.IsUpdateDialogOpen != true)
+            {
+                var returnFocus = _returnFocus;
+                _returnFocus = null;
+                Dispatcher.UIThread.Post(() => returnFocus?.Focus(), DispatcherPriority.Input);
+            }
+        }
+    }
+
+    private void OnUpdatesPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ViewModels.UpdatesViewModel.IsUpdateDialogOpen))
+        {
+            return;
+        }
+
+        var isOpen = _updates?.IsUpdateDialogOpen == true;
+        WorkspaceShellHost.IsEnabled = !isOpen;
+        if (isOpen)
+        {
+            _returnFocus ??= FocusManager?.GetFocusedElement();
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_updates?.IsUpdateDialogOpen != true)
+                {
+                    return;
+                }
+
+                Control target = UpdateInstallButton.IsVisible
+                    ? UpdateInstallButton
+                    : UpdateDownloadButton.IsVisible
+                        ? UpdateDownloadButton
+                        : UpdateDialogLaterButton.IsVisible
+                            ? UpdateDialogLaterButton
+                            : UpdateCancelDownloadButton;
+                target.Focus();
+            }, DispatcherPriority.Input);
+        }
+        else if (_workspace?.IsModalOverlayOpen != true)
         {
             var returnFocus = _returnFocus;
             _returnFocus = null;
@@ -159,17 +249,102 @@ public partial class MainWindow : Window
         if (_workspace is not null && !_workspace.RequestClose())
         {
             e.Cancel = true;
+            if (_installCloseAttempt && _workspace.IsCloseConfirmationOpen)
+            {
+                _awaitingInstallCloseConfirmation = true;
+            }
+            else
+            {
+                _pendingInstallPlan               = null;
+                _awaitingInstallCloseConfirmation = false;
+            }
+
+            _installCloseAttempt = false;
+            return;
+        }
+
+        if (!_installCloseAttempt)
+        {
+            _pendingInstallPlan               = null;
+            _awaitingInstallCloseConfirmation = false;
+        }
+
+        _installCloseAttempt = false;
+    }
+
+    private void OnCloseRequested()
+    {
+        if (_awaitingInstallCloseConfirmation && _pendingInstallPlan is not null)
+        {
+            _installCloseAttempt = true;
+            try
+            {
+                Close();
+            }
+            finally
+            {
+                if (!_hasClosed)
+                {
+                    _pendingInstallPlan               = null;
+                    _awaitingInstallCloseConfirmation = false;
+                    _installCloseAttempt              = false;
+                }
+            }
+
+            return;
+        }
+
+        Close();
+    }
+
+    private void OnHostExitInstallRequested(UpdateInstallPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        if (_hasClosed)
+        {
+            return;
+        }
+
+        _pendingInstallPlan               = plan;
+        _awaitingInstallCloseConfirmation = false;
+        _installCloseAttempt              = true;
+        try
+        {
+            Close();
+        }
+        finally
+        {
+            if (!_hasClosed && !_awaitingInstallCloseConfirmation)
+            {
+                _pendingInstallPlan  = null;
+                _installCloseAttempt = false;
+            }
         }
     }
 
-    private void OnCloseRequested() => Close();
-
     private void OnClosed(object? sender, EventArgs e)
     {
+        _hasClosed = true;
+        var approvedPlan = _pendingInstallPlan;
+        _pendingInstallPlan               = null;
+        _awaitingInstallCloseConfirmation = false;
+        _installCloseAttempt              = false;
+
+        if (_updates is not null)
+        {
+            _updates.HostExitInstallRequested -= OnHostExitInstallRequested;
+            _updates.PropertyChanged          -= OnUpdatesPropertyChanged;
+        }
+
         _settingsWindow?.Close();
         _settingsWindow = null;
         _workspace?.CompleteClose();
         DetachWorkspace();
+
+        if (approvedPlan is not null)
+        {
+            InstallPlanApprovedForExit?.Invoke(approvedPlan);
+        }
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -179,6 +354,11 @@ public partial class MainWindow : Window
             if (_workspace?.IsCloseConfirmationOpen == true)
             {
                 _workspace.CancelCloseCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (_updates?.IsUpdateDialogOpen == true)
+            {
+                _updates.CloseUpdateDialogCommand.Execute(null);
                 e.Handled = true;
             }
             else if (_workspace?.Gallery.IsExportDialogOpen == true)
@@ -198,8 +378,10 @@ public partial class MainWindow : Window
 
     private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_workspace?.CanSwitchWorkspace == false || e.Handled
-                                                    || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        if (_workspace?.CanSwitchWorkspace == false
+            || _updates?.IsUpdateDialogOpen == true
+            || e.Handled
+            || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             return;
         }
@@ -247,7 +429,8 @@ public partial class MainWindow : Window
             initialSection ?? SettingsSection.Theme,
             _workspace?.ConfigurationService,
             _workspace?.Diagnostics,
-            _workspace?.LogService);
+            _workspace?.LogService,
+            _updates);
         _settingsWindow.Closed += (_, _) =>
         {
             _settingsWindow = null;
@@ -261,6 +444,31 @@ public partial class MainWindow : Window
 
     private async void OnCopyStudioDiagnosticClick(object? sender, RoutedEventArgs e) =>
         await CopyDiagnosticAsync(_workspace?.Studio.ActiveDiagnostic, StudioCopyDiagnosticButton);
+
+    private async void OnCopyUpdateCommandClick(object? sender, RoutedEventArgs e)
+    {
+        var commandText = _updates?.ManualInstallCommand;
+        if (string.IsNullOrWhiteSpace(commandText))
+        {
+            return;
+        }
+
+        try
+        {
+            if (ClipboardWriterOverride is { } writer)
+            {
+                await writer(commandText);
+            }
+            else if (Clipboard is { } clipboard)
+            {
+                await clipboard.SetValueAsync(DataFormat.Text, commandText);
+            }
+        }
+        catch (Exception exception)
+        {
+            Trace.WriteLine($"Update command clipboard copy failed: {exception}");
+        }
+    }
 
     private async void OnGalleryDiagnosticCardCopyRequested(object? sender, DiagnosticEntry entry) =>
         await CopyDiagnosticAsync(entry, GalleryCopyDiagnosticButton, (sender as DiagnosticDetailCardView)?.CopyButton);

@@ -24,7 +24,8 @@ public partial class SettingsWindow : Window
         SettingsSection initialSection = SettingsSection.Theme,
         ApplicationConfigurationService? configuration = null,
         IDiagnosticReporter? diagnostics = null,
-        ApplicationLogService? logService = null)
+        ApplicationLogService? logService = null,
+        UpdatesViewModel? updates = null)
     {
         InitializeComponent();
         var viewModel = new SettingsViewModel(
@@ -33,15 +34,20 @@ public partial class SettingsWindow : Window
             initialSection,
             configuration,
             diagnostics,
-            logService);
-        DataContext = viewModel;
+            logService,
+            updates);
+        DataContext =  viewModel;
         Closed      += (_, _) => viewModel.Dispose();
     }
 
     public SettingsViewModel ViewModel => (SettingsViewModel)DataContext!;
 
     /// <summary>供自动化测试拦截并断言“打开日志目录”请求的覆写委托。</summary>
-    internal Action<string>? OpenFolderOverride { get; set; }
+    internal Action<string>? OpenFolderOverride
+    {
+        get;
+        set;
+    }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -56,6 +62,21 @@ public partial class SettingsWindow : Window
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    private void OnViewUpdateClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Updates is not { HasUpdateAvailable: true } updates)
+        {
+            return;
+        }
+
+        updates.OpenUpdateDialogCommand.Execute(null);
+        if (Owner is MainWindow owner)
+        {
+            Close();
+            owner.Activate();
+        }
+    }
 
     private void OnTitlePointerPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -118,10 +139,7 @@ public partial class SettingsWindow : Window
             Title         = ViewModel.ImportFileTypeLabel,
             FileTypeFilter =
             [
-                new FilePickerFileType(ViewModel.ImportFileTypeLabel)
-                {
-                    Patterns = ["*.json"],
-                }
+                new FilePickerFileType(ViewModel.ImportFileTypeLabel) { Patterns = ["*.json"], }
             ],
         });
 
@@ -146,10 +164,7 @@ public partial class SettingsWindow : Window
             DefaultExtension  = "json",
             FileTypeChoices =
             [
-                new FilePickerFileType(ViewModel.ImportFileTypeLabel)
-                {
-                    Patterns = ["*.json"],
-                }
+                new FilePickerFileType(ViewModel.ImportFileTypeLabel) { Patterns = ["*.json"], }
             ],
         });
 

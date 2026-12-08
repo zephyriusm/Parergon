@@ -24,7 +24,8 @@
         d:DesignHeight="780">
     <Border Classes="window-root" PointerPressed="OnWindowPointerPressed">
         <Grid>
-            <Grid RowDefinitions="74,*,27" IsEnabled="{Binding !IsModalOverlayOpen}">
+            <Panel x:Name="WorkspaceShellHost">
+                <Grid x:Name="WorkspaceShellGrid" RowDefinitions="74,*,27" IsEnabled="{Binding !IsModalOverlayOpen}">
                 <Grid x:Name="WorkspaceHeader" Grid.Row="0" Classes="workspace-header" RowDefinitions="32,42">
                     <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" Margin="14,0" VerticalAlignment="Center">
@@ -39,6 +40,26 @@
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
+                                <Panel x:Name="UpdateAvailableBadgeHost"
+                                       x:DataType="vm:UpdatesViewModel"
+                                       VerticalAlignment="Center">
+                                    <Button x:Name="UpdateAvailableBadgeButton"
+                                            Classes="window-update-badge"
+                                            IsVisible="{Binding ShowHeaderUpdateBadge}"
+                                            Command="{Binding OpenUpdateDialogCommand}"
+                                            ToolTip.Tip="{Binding HeaderUpdateBadgeToolTip}"
+                                            AutomationProperties.Name="{Binding HeaderUpdateBadgeToolTip}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <PathIcon Classes="lucide" Width="11" Height="11"
+                                                      Data="{StaticResource Geometry.Download}" />
+                                            <TextBlock Text="{Binding HeaderUpdateBadgeText}"
+                                                       FontFamily="{DynamicResource Font.Monospace}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Panel>
                                 <Button x:Name="DeveloperModeBadgeButton"
                                         Classes="window-dev-badge"
                                         IsVisible="{Binding IsDeveloperMode}"
@@ -275,7 +296,189 @@
                         </Grid>
                     </Grid>
                 </Border>
-            </Grid>
+                </Grid>
+            </Panel>
+            <Border x:Name="UpdateDialogOverlay"
+                    x:DataType="vm:UpdatesViewModel"
+                    Background="#99000000"
+                    IsVisible="{Binding IsUpdateDialogOpen}">
+                <Border x:Name="UpdateDialogCard"
+                        Width="480"
+                        Margin="24"
+                        CornerRadius="8"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource Brush.Background.Surface}"
+                        BorderBrush="{DynamicResource Brush.Border.Default}"
+                        BorderThickness="1">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <Border Padding="20,14"
+                                BorderBrush="{DynamicResource Brush.Divider}"
+                                BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Classes="inspector-group-title"
+                                               Text="{DynamicResource Updates_DialogTitle}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock x:Name="UpdateDialogVersionTransition"
+                                                   FontFamily="{DynamicResource Font.Monospace}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource Brush.Accent.Default}"
+                                                   Text="{Binding VersionTransitionText}" />
+                                        <TextBlock FontSize="12"
+                                                   Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                                   IsVisible="{Binding HasPackageSize}"
+                                                   Text="{Binding PackageSizeText}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Classes="ghost toolbar-icon"
+                                        VerticalAlignment="Center"
+                                        ToolTip.Tip="{DynamicResource Updates_Later}"
+                                        Command="{Binding CloseUpdateDialogCommand}">
+                                    <PathIcon Classes="ui-icon small lucide" Data="{StaticResource Geometry.Close}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <ScrollViewer Grid.Row="1"
+                                      MaxHeight="340"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="20,14,20,14" Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Brush.Text.Secondary}"
+                                               VerticalAlignment="Center"
+                                               Text="{DynamicResource Updates_ReleaseNotesHeader}" />
+                                    <HyperlinkButton Grid.Column="1"
+                                                     Padding="0"
+                                                     FontSize="12"
+                                                     IsVisible="{Binding HasReleasePageUri}"
+                                                     Content="{DynamicResource Updates_ViewOnGitHub}"
+                                                     NavigateUri="{Binding ReleasePageUri}" />
+                                </Grid>
+                                <Border Classes="diagnostic-code-well"
+                                        Padding="12,10"
+                                        MaxHeight="180">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <TextBlock x:Name="UpdateDialogReleaseNotes"
+                                                   FontSize="12.5"
+                                                   LineHeight="19"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource Brush.Text.Primary}"
+                                                   Text="{Binding ReleaseNotesText}" />
+                                    </ScrollViewer>
+                                </Border>
+                                <StackPanel x:Name="UpdateProgressPanel"
+                                            Spacing="6"
+                                            IsVisible="{Binding IsDownloadOrVerifyActive}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock FontSize="12"
+                                                   Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                   Text="{Binding StatusSummaryText}" />
+                                        <TextBlock Grid.Column="1"
+                                                   FontFamily="{DynamicResource Font.Monospace}"
+                                                   FontSize="11.5"
+                                                   Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                                   Text="{Binding DownloadProgressText}" />
+                                    </Grid>
+                                    <ProgressBar Minimum="0"
+                                                 Maximum="100"
+                                                 Height="6"
+                                                 Value="{Binding DownloadProgressValue}"
+                                                 IsIndeterminate="{Binding IsDownloadProgressIndeterminate}" />
+                                </StackPanel>
+                                <Border x:Name="UpdateManualCommandBorder"
+                                        Classes="diagnostic-code-well"
+                                        Padding="10,8"
+                                        IsVisible="{Binding HasManualInstallCommand}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock FontSize="11.5"
+                                                   Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                   TextWrapping="Wrap"
+                                                   Text="{DynamicResource Updates_LinuxCommandHint}" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <SelectableTextBlock x:Name="UpdateManualCommandText"
+                                                                 FontFamily="{DynamicResource Font.Monospace}"
+                                                                 FontSize="11.5"
+                                                                 VerticalAlignment="Center"
+                                                                 Text="{Binding ManualInstallCommand}" />
+                                            <Button x:Name="CopyUpdateCommandButton"
+                                                    Grid.Column="1"
+                                                    Classes="secondary"
+                                                    Height="26"
+                                                    MinHeight="26"
+                                                    Padding="8,0"
+                                                    FontSize="11.5"
+                                                    Click="OnCopyUpdateCommandClick"
+                                                    Content="{DynamicResource Updates_CopyCommand}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="UpdateErrorBanner"
+                                        CornerRadius="6"
+                                        Padding="10,8"
+                                        Background="{DynamicResource Brush.Background.Panel}"
+                                        BorderBrush="{DynamicResource Brush.Status.Error}"
+                                        BorderThickness="1"
+                                        IsVisible="{Binding HasError}">
+                                    <TextBlock x:Name="UpdateErrorText"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Brush.Status.Error}"
+                                               Text="{Binding ErrorMessage}" />
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Border Grid.Row="2"
+                                Padding="20,14"
+                                BorderBrush="{DynamicResource Brush.Divider}"
+                                BorderThickness="0,1,0,0">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <Button x:Name="UpdateSkipVersionButton"
+                                        Grid.Column="0"
+                                        Classes="ghost"
+                                        Content="{DynamicResource Updates_SkipVersion}"
+                                        IsVisible="{Binding ShowSkipVersionButton}"
+                                        Command="{Binding SkipVersionCommand}" />
+                                <StackPanel Grid.Column="2"
+                                            Orientation="Horizontal"
+                                            HorizontalAlignment="Right"
+                                            Spacing="8"
+                                            VerticalAlignment="Center">
+                                    <Button x:Name="UpdateDialogLaterButton"
+                                            Classes="secondary"
+                                            Content="{DynamicResource Updates_Later}"
+                                            IsVisible="{Binding !ShowCancelDownloadButton}"
+                                            Command="{Binding CloseUpdateDialogCommand}" />
+                                    <Button x:Name="UpdateCancelDownloadButton"
+                                            Classes="secondary"
+                                            Content="{DynamicResource Updates_CancelDownload}"
+                                            IsVisible="{Binding ShowCancelDownloadButton}"
+                                            Command="{Binding CancelDownloadCommand}" />
+                                    <Button x:Name="UpdateDownloadButton"
+                                            Classes="primary"
+                                            Content="{DynamicResource Updates_Download}"
+                                            IsVisible="{Binding ShowDownloadButton}"
+                                            Command="{Binding DownloadUpdateCommand}" />
+                                    <Button x:Name="UpdateRetryButton"
+                                            Classes="primary"
+                                            Content="{DynamicResource Updates_Retry}"
+                                            IsVisible="{Binding ShowRetryButton}"
+                                            Command="{Binding DownloadUpdateCommand}" />
+                                    <Button x:Name="UpdateInstallButton"
+                                            Classes="primary"
+                                            Content="{Binding InstallActionLabel}"
+                                            IsVisible="{Binding ShowInstallButton}"
+                                            Command="{Binding InstallUpdateCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Border>
             <Border x:Name="StudioExitConfirmation" Background="#99000000"
                     IsVisible="{Binding IsCloseConfirmationOpen}">
                 <Border MaxWidth="440" Padding="24" CornerRadius="8" HorizontalAlignment="Center" VerticalAlignment="Center"

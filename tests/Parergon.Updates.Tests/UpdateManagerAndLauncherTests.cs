@@ -192,6 +192,66 @@ public sealed class UpdateManagerAndLauncherTests : IDisposable
         Assert.Contains(Path.GetFullPath(debPath), debPlan.ManualCommand);
     }
 
+    [Fact]
+    public async Task MirrorPrefix_can_be_updated_at_runtime_and_applies_to_next_check()
+    {
+        var zipBytes = BuildPortableZipBytes();
+        var sha256   = Convert.ToHexStringLower(SHA256.HashData(zipBytes));
+
+        using var http = CreateMockReleaseServer("v1.2.0", "Parergon-1.2.0-win-x64.zip", zipBytes, sha256);
+        using var manager = new UpdateManager(
+            new AppVersion(1, 0, 0),
+            new UpdateOptions
+            {
+                UpdatesDirectory          = Path.Combine(_root, "updates"),
+                ApplicationDirectory      = Path.Combine(_root, "app"),
+                RuntimeIdentifierOverride = "win-x64",
+            },
+            http);
+
+        manager.MirrorPrefix = "https://mirror.example.invalid/";
+        var state = await manager.CheckForUpdatesAsync(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(UpdateStatus.UpdateAvailable, state.Status);
+        Assert.StartsWith("https://mirror.example.invalid/https://example.invalid/download/",
+            state.AvailableRelease!.PackageAsset.DownloadUrl,
+            StringComparison.Ordinal);
+
+        manager.MirrorPrefix = "   ";
+        var resetState = await manager.CheckForUpdatesAsync(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.StartsWith("https://example.invalid/download/",
+            resetState.AvailableRelease!.PackageAsset.DownloadUrl,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ResetToIdle_clears_available_release_and_errors_without_disturbing_version()
+    {
+        var zipBytes = BuildPortableZipBytes();
+        var sha256   = Convert.ToHexStringLower(SHA256.HashData(zipBytes));
+
+        using var http = CreateMockReleaseServer("v1.2.0", "Parergon-1.2.0-win-x64.zip", zipBytes, sha256);
+        using var manager = new UpdateManager(
+            new AppVersion(1, 0, 0),
+            new UpdateOptions
+            {
+                UpdatesDirectory          = Path.Combine(_root, "updates"),
+                ApplicationDirectory      = Path.Combine(_root, "app"),
+                RuntimeIdentifierOverride = "win-x64",
+            },
+            http);
+
+        var discovered = await manager.CheckForUpdatesAsync(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(UpdateStatus.UpdateAvailable, discovered.Status);
+        Assert.NotNull(discovered.AvailableRelease);
+
+        manager.ResetToIdle();
+        Assert.Equal(UpdateStatus.Idle, manager.State.Status);
+        Assert.Null(manager.State.AvailableRelease);
+        Assert.Null(manager.State.DownloadedPackagePath);
+        Assert.Null(manager.State.ErrorMessage);
+        Assert.Equal(new AppVersion(1, 0, 0), manager.State.CurrentVersion);
+    }
+
     private byte[] BuildPortableZipBytes()
     {
         var tempZip = Path.Combine(_root, "fixture-" + Guid.NewGuid().ToString("N") + ".zip");

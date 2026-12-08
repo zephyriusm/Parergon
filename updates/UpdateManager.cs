@@ -10,6 +10,7 @@ public sealed class UpdateManager : IDisposable
     private readonly PackageDownloader   _downloader;
     private readonly SemaphoreSlim       _operationGate = new(1, 1);
     private readonly HttpClient?         _ownedHttpClient;
+    private          string?             _mirrorPrefix;
     private          UpdateStateSnapshot _state;
     private          bool                _disposed;
 
@@ -31,6 +32,7 @@ public sealed class UpdateManager : IDisposable
 
         _releaseClient = new GitHubReleaseClient(currentVersion, effectiveClient);
         _downloader    = new PackageDownloader(currentVersion, effectiveClient);
+        _mirrorPrefix  = string.IsNullOrWhiteSpace(options.MirrorPrefix) ? null : options.MirrorPrefix.Trim();
         _state = new UpdateStateSnapshot(
             UpdateStatus.Idle,
             currentVersion,
@@ -42,6 +44,12 @@ public sealed class UpdateManager : IDisposable
     }
 
     public UpdateStateSnapshot State => Volatile.Read(ref _state);
+
+    public string? MirrorPrefix
+    {
+        get => Volatile.Read(ref _mirrorPrefix);
+        set => Volatile.Write(ref _mirrorPrefix, string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    }
 
     public event Action<UpdateStateSnapshot>? StateChanged;
 
@@ -71,7 +79,7 @@ public sealed class UpdateManager : IDisposable
                 _options.RepositoryOwner,
                 _options.RepositoryName,
                 rid,
-                _options.MirrorPrefix,
+                MirrorPrefix,
                 cancellationToken).ConfigureAwait(false);
 
             var checkedAt = DateTimeOffset.UtcNow;
@@ -215,6 +223,27 @@ public sealed class UpdateManager : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         PlatformUpdateLauncher.ExecuteInstallPlan(plan);
+    }
+
+    /// <summary>在非忙碌状态下清空暂存的可用更新并回到空闲状态（用于跳过版本或静默检查失败恢复）。</summary>
+    public void ResetToIdle()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        var current = State;
+        if (current.Status is UpdateStatus.Checking or UpdateStatus.Downloading or UpdateStatus.Verifying)
+        {
+            return;
+        }
+
+        PublishState(current with
+        {
+            Status = UpdateStatus.Idle,
+            AvailableRelease = null,
+            Progress = null,
+            DownloadedPackagePath = null,
+            ErrorMessage = null,
+        });
     }
 
     public void Dispose()

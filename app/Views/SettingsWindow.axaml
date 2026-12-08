@@ -439,6 +439,129 @@
                                     </Grid>
                                 </Border>
                             </StackPanel>
+
+                            <!-- 应用更新 -->
+                            <StackPanel x:Name="SettingsUpdatesSection"
+                                        Spacing="8"
+                                        IsVisible="{Binding HasUpdates}">
+                                <TextBlock Classes="inspector-group-title"
+                                           Text="{DynamicResource Settings_UpdatesGroup}" />
+                                <Border x:Name="SettingsUpdatesCard"
+                                        DataContext="{Binding Updates}"
+                                        x:DataType="vm:UpdatesViewModel"
+                                        CornerRadius="8"
+                                        ClipToBounds="True"
+                                        Background="{DynamicResource Brush.Background.Panel}"
+                                        BorderBrush="{DynamicResource Brush.Border.Default}"
+                                        BorderThickness="1">
+                                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                        <!-- 第一行：自动检查更新开关（默认关闭） -->
+                                        <Grid Grid.Row="0" Margin="14,12" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                                <TextBlock FontSize="13"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource Brush.Text.Primary}"
+                                                           Text="{DynamicResource Settings_UpdateAutoCheck}" />
+                                                <TextBlock Classes="inspector-help"
+                                                           TextWrapping="Wrap"
+                                                           Text="{DynamicResource Settings_UpdateAutoCheckDesc}" />
+                                            </StackPanel>
+                                            <ToggleSwitch x:Name="UpdateAutoCheckToggleSwitch"
+                                                          Grid.Column="1"
+                                                          VerticalAlignment="Center"
+                                                          IsChecked="{Binding AutoCheckEnabled, Mode=TwoWay}"
+                                                          AutomationProperties.Name="{DynamicResource Settings_UpdateAutoCheck}" />
+                                        </Grid>
+
+                                        <Border Grid.Row="1" Height="1" Background="{DynamicResource Brush.Divider}" />
+
+                                        <!-- 第二行：镜像加速前缀配置 -->
+                                        <StackPanel Grid.Row="2" Margin="14,12" Spacing="6">
+                                            <TextBlock FontSize="13"
+                                                       FontWeight="Medium"
+                                                       Foreground="{DynamicResource Brush.Text.Primary}"
+                                                       Text="{DynamicResource Settings_UpdateMirrorTitle}" />
+                                            <TextBlock Classes="inspector-help"
+                                                       TextWrapping="Wrap"
+                                                       Text="{DynamicResource Settings_UpdateMirrorDesc}" />
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <TextBox x:Name="UpdateMirrorPrefixTextBox"
+                                                         Grid.Column="0"
+                                                         FontFamily="{DynamicResource Font.Monospace}"
+                                                         FontSize="12"
+                                                         PlaceholderText="{DynamicResource Settings_UpdateMirrorPlaceholder}"
+                                                         Text="{Binding MirrorPrefixInput, Mode=TwoWay}" />
+                                                <Button x:Name="UpdateMirrorApplyButton"
+                                                        Grid.Column="1"
+                                                        Classes="secondary"
+                                                        Height="32"
+                                                        MinHeight="32"
+                                                        Padding="12,0"
+                                                        FontSize="12"
+                                                        Content="{DynamicResource Settings_UpdateMirrorApply}"
+                                                        Command="{Binding ApplyMirrorPrefixCommand}" />
+                                            </Grid>
+                                            <TextBlock x:Name="UpdateMirrorErrorText"
+                                                       FontSize="11.5"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource Brush.Status.Error}"
+                                                       IsVisible="{Binding HasMirrorPrefixError}"
+                                                       Text="{Binding MirrorPrefixError}" />
+                                            <TextBlock x:Name="UpdateMirrorSavedText"
+                                                       FontSize="11.5"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource Brush.Accent.Default}"
+                                                       IsVisible="{Binding HasMirrorPrefixSavedMessage}"
+                                                       Text="{Binding MirrorPrefixSavedMessage}" />
+                                        </StackPanel>
+
+                                        <Border Grid.Row="3" Height="1" Background="{DynamicResource Brush.Divider}" />
+
+                                        <!-- 第三行：当前版本状态与检查更新操作 -->
+                                        <Grid Grid.Row="4" Margin="14,10" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock FontSize="13"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource Brush.Text.Primary}"
+                                                           Text="{DynamicResource Settings_UpdateStatusTitle}" />
+                                                <TextBlock x:Name="SettingsUpdateStatusText"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Text="{Binding StatusSummaryText}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1"
+                                                        Orientation="Horizontal"
+                                                        Spacing="6"
+                                                        VerticalAlignment="Center">
+                                                <Button x:Name="SettingsViewUpdateButton"
+                                                        Classes="primary"
+                                                        Height="28"
+                                                        MinHeight="28"
+                                                        Padding="10,0"
+                                                        FontSize="12"
+                                                        IsVisible="{Binding HasUpdateAvailable}"
+                                                        Content="{DynamicResource Updates_ViewUpdate}"
+                                                        Click="OnViewUpdateClick" />
+                                                <Button x:Name="SettingsCheckUpdatesButton"
+                                                        Classes="secondary"
+                                                        Height="28"
+                                                        MinHeight="28"
+                                                        Padding="10,0"
+                                                        FontSize="12"
+                                                        Command="{Binding CheckForUpdatesCommand}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <PathIcon Classes="lucide" Width="13" Height="13"
+                                                                  Data="{StaticResource Geometry.Refresh}" />
+                                                        <TextBlock VerticalAlignment="Center"
+                                                                   Text="{DynamicResource Updates_CheckNow}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
                         </StackPanel>
 
                         <!-- 2. 主题页 -->
@@ -736,6 +859,48 @@
                                     </StackPanel>
                                 </StackPanel>
                             </StackPanel>
+                            <Panel IsVisible="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).HasUpdates}">
+                                <Border x:Name="AboutUpdatesBar"
+                                        DataContext="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).Updates}"
+                                        x:DataType="vm:UpdatesViewModel"
+                                        CornerRadius="8"
+                                        Padding="12,10"
+                                        Background="{DynamicResource Brush.Background.Panel}"
+                                        BorderBrush="{DynamicResource Brush.Border.Default}"
+                                        BorderThickness="1">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <TextBlock x:Name="AboutUpdateStatusText"
+                                                   Grid.Column="0"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding StatusSummaryText}" />
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    Spacing="6"
+                                                    VerticalAlignment="Center">
+                                            <Button x:Name="AboutViewUpdateButton"
+                                                    Classes="primary"
+                                                    Height="28"
+                                                    MinHeight="28"
+                                                    Padding="10,0"
+                                                    FontSize="12"
+                                                    IsVisible="{Binding HasUpdateAvailable}"
+                                                    Content="{DynamicResource Updates_ViewUpdate}"
+                                                    Click="OnViewUpdateClick" />
+                                            <Button x:Name="AboutCheckUpdatesButton"
+                                                    Classes="secondary"
+                                                    Height="28"
+                                                    MinHeight="28"
+                                                    Padding="10,0"
+                                                    FontSize="12"
+                                                    Command="{Binding CheckForUpdatesCommand}"
+                                                    Content="{DynamicResource Updates_CheckNow}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Panel>
                             <TextBlock Text="{DynamicResource About_Description}" TextWrapping="Wrap" />
                             <Border Height="1" Background="{DynamicResource Brush.Divider}" />
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
