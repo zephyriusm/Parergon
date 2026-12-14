@@ -60,12 +60,6 @@ public sealed record LogoResource(
         init;
     }
 
-    public LogoSizingRule? SizingRule
-    {
-        get;
-        init;
-    }
-
     public LogoVariantResource? ColorVariant
     {
         get;
@@ -161,12 +155,6 @@ public sealed record ResolvedLogo(
     }
 
     public bool IsMonochromeOnly
-    {
-        get;
-        init;
-    }
-
-    public LogoSizingRule? SizingRule
     {
         get;
         init;

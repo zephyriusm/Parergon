@@ -422,6 +422,44 @@ public sealed class LogoRegistryTests
         Assert.Empty(registry.Warnings);
     }
 
+    [Fact]
+    public void Legacy_sizingRules_in_user_manifest_is_silently_ignored_without_affecting_brands()
+    {
+        var builtInDir = CreateTempDirectory();
+        WriteSvg(Path.Combine(builtInDir, "builtin.svg"), 120, 40);
+        File.WriteAllText(Path.Combine(builtInDir, "logos.json"),
+            """
+            {
+              "version": 4,
+              "brands": [
+                { "name": "BuiltInBrand", "wordmark": "builtin.svg" }
+              ]
+            }
+            """);
+
+        var userDir = CreateTempDirectory();
+        WriteSvg(Path.Combine(userDir, "custom.svg"), 160, 40);
+        File.WriteAllText(Path.Combine(userDir, "logos.json"),
+            """
+            {
+              "version": 4,
+              "sizingRules": [
+                { "id": "compact", "minAspectRatio": 0, "widthLogical": 48, "heightLogical": 48 },
+                { "id": "wide", "minAspectRatio": 1.8, "widthLogical": 80, "heightLogical": 20 }
+              ],
+              "brands": [
+                { "name": "UserBrand", "wordmark": "custom.svg" }
+              ]
+            }
+            """);
+
+        var registry = new LogoRegistry(new LogoRegistryOptions(builtInDir, null, userDir));
+
+        Assert.Empty(registry.Warnings);
+        Assert.NotNull(registry.TryGet("brand.builtinbrand.wordmark"));
+        Assert.NotNull(registry.TryGet("brand.userbrand.wordmark"));
+    }
+
     private static string CreateTempDirectory()
     {
         return Directory.CreateTempSubdirectory("ParergonLogoRegistryTests-").FullName;

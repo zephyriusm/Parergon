@@ -174,7 +174,6 @@ public sealed class LogoRegistry
             PreserveColor    = hasColor,
             HasColor         = hasColor,
             IsMonochromeOnly = !hasColor && mono is not null,
-            SizingRule       = resource.SizingRule,
             OnDarkVariant    = onDark,
             MonoVariant      = mono,
         };
@@ -216,7 +215,6 @@ public sealed class LogoRegistry
         var warnings     = new List<LogoRegistryWarning>();
         var brands       = new List<MutableBrand>();
         var brandsBySlug = new Dictionary<string, MutableBrand>(IdComparer);
-        var sizingRules  = LogoSizingRule.DefaultRules;
 
         var builtInManifestPath = options.ManifestPath!;
         if (!File.Exists(builtInManifestPath))
@@ -234,23 +232,6 @@ public sealed class LogoRegistry
 
         if (TryReadManifest(builtInManifestPath, warnings, isUserManifest: false, out var builtInManifest))
         {
-            if (TryReadSizingRules(builtInManifest.SizingRules, out var customSizingRules))
-            {
-                sizingRules = customSizingRules;
-            }
-            else
-            {
-                warnings.Add(new LogoRegistryWarning(
-                    LogoRegistryWarningCode.ManifestInvalid,
-                    "Logo sizingRules must be a non-empty array with unique ids, a first minAspectRatio of zero, strictly increasing thresholds, and positive container dimensions.",
-                    builtInManifestPath));
-                return new LoadResult(
-                    new Dictionary<string, LogoResource>(IdComparer),
-                    Array.Empty<LogoResource>(),
-                    Array.Empty<BrandEntry>(),
-                    warnings.AsReadOnly());
-            }
-
             MergeManifestBrands(options.LogoDirectory, builtInManifestPath, builtInManifest.Brands, brands,
                 brandsBySlug, warnings, isUserManifest: false);
         }
@@ -270,27 +251,12 @@ public sealed class LogoRegistry
         {
             if (TryReadManifest(options.UserManifestPath, warnings, isUserManifest: true, out var userManifest))
             {
-                if (userManifest.SizingRules.ValueKind != JsonValueKind.Undefined)
-                {
-                    if (TryReadSizingRules(userManifest.SizingRules, out var userSizingRules))
-                    {
-                        sizingRules = userSizingRules;
-                    }
-                    else
-                    {
-                        warnings.Add(new LogoRegistryWarning(
-                            LogoRegistryWarningCode.ManifestInvalid,
-                            "User logo sizingRules is invalid and ignored.",
-                            options.UserManifestPath));
-                    }
-                }
-
                 MergeManifestBrands(options.UserLogoDirectory, options.UserManifestPath, userManifest.Brands, brands,
                     brandsBySlug, warnings, isUserManifest: true);
             }
         }
 
-        return FinalizeBrands(brands, sizingRules, warnings);
+        return FinalizeBrands(brands, warnings);
     }
 
     private static bool TryReadManifest(
@@ -318,7 +284,6 @@ public sealed class LogoRegistry
             var         version    = 0;
             var         hasVersion = false;
             JsonElement brandsElem = default;
-            JsonElement sizingElem = default;
             foreach (var prop in root.EnumerateObject())
             {
                 if (string.Equals(prop.Name, "$schema", StringComparison.Ordinal))
@@ -340,7 +305,8 @@ public sealed class LogoRegistry
                 }
                 else if (string.Equals(prop.Name, "sizingRules", StringComparison.OrdinalIgnoreCase))
                 {
-                    sizingElem = prop.Value.Clone();
+                    // 兼容旧版用户清单中遗留的 sizingRules 字段，静默忽略。
+                    continue;
                 }
                 else
                 {
@@ -361,7 +327,7 @@ public sealed class LogoRegistry
                 return false;
             }
 
-            manifest = new ParsedManifest(brandsElem, sizingElem);
+            manifest = new ParsedManifest(brandsElem);
             return true;
         }
         catch (JsonException exception)
@@ -872,7 +838,6 @@ public sealed class LogoRegistry
 
     private static LoadResult FinalizeBrands(
         List<MutableBrand> builders,
-        IReadOnlyList<LogoSizingRule> sizingRules,
         List<LogoRegistryWarning> warnings)
     {
         var resources        = new Dictionary<string, LogoResource>(IdComparer);
@@ -949,12 +914,9 @@ public sealed class LogoRegistry
                     HasMultipleBrandLogos = hasMultiple,
                     Kind                  = slot.Kind,
                     IsExtra               = isExtra,
-                    SizingRule = primary.IntrinsicSize is { } intrinsicSize
-                        ? LogoSizingRule.Select(intrinsicSize, sizingRules)
-                        : null,
-                    ColorVariant  = slot.Color,
-                    OnDarkVariant = slot.OnDark,
-                    MonoVariant   = slot.Mono,
+                    ColorVariant          = slot.Color,
+                    OnDarkVariant         = slot.OnDark,
+                    MonoVariant           = slot.Mono,
                 };
                 resources.Add(assetId, resource);
                 orderedResources.Add(resource);
@@ -1057,52 +1019,6 @@ public sealed class LogoRegistry
         }
 
         slug = builder.ToString();
-        return true;
-    }
-
-    private static bool TryReadSizingRules(
-        JsonElement configuration,
-        out IReadOnlyList<LogoSizingRule> sizingRules)
-    {
-        sizingRules = LogoSizingRule.DefaultRules;
-        if (configuration.ValueKind == JsonValueKind.Undefined)
-        {
-            return true;
-        }
-
-        if (configuration.ValueKind != JsonValueKind.Array || configuration.GetArrayLength() == 0)
-        {
-            return false;
-        }
-
-        IReadOnlyList<LogoRegistrySizingRule?> entries;
-        try
-        {
-            entries = configuration.Deserialize<List<LogoRegistrySizingRule?>>(JsonOptions)!;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-
-        var rules = new List<LogoSizingRule>(entries.Count);
-        var ids   = new HashSet<string>(IdComparer);
-        foreach (var entry in entries)
-        {
-            if (entry is null || string.IsNullOrWhiteSpace(entry.Id)
-                              || entry.MinAspectRatio is not { } minAspectRatio
-                              || entry.WidthLogical is not > 0m || entry.HeightLogical is not > 0m
-                              || !ids.Add(entry.Id.Trim())
-                              || (rules.Count == 0 ? minAspectRatio != 0m : minAspectRatio <= rules[^1].MinAspectRatio))
-            {
-                return false;
-            }
-
-            rules.Add(new LogoSizingRule(entry.Id.Trim(), minAspectRatio,
-                entry.WidthLogical.Value, entry.HeightLogical.Value));
-        }
-
-        sizingRules = rules.AsReadOnly();
         return true;
     }
 
@@ -1364,13 +1280,7 @@ public sealed class LogoRegistry
         }
     }
 
-    private sealed record ParsedManifest(JsonElement Brands, JsonElement SizingRules);
-
-    private sealed record LogoRegistrySizingRule(
-        string? Id,
-        decimal? MinAspectRatio,
-        decimal? WidthLogical,
-        decimal? HeightLogical);
+    private sealed record ParsedManifest(JsonElement Brands);
 
     private sealed record ParsedSlot(
         LogoKind Kind,

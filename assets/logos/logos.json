@@ -6,20 +6,6 @@
     // - 变体支持字符串简写（等价于 { "color": "..." }）或 { "color", "onDark", "mono" } 对象；
     // - 用户自定义 Logo 请放到 %LOCALAPPDATA%\Parergon\logos\logos.json（与此处格式完全一致，软件更新不会被覆盖）。
     "version": 4,
-    "sizingRules": [
-        {
-            "id": "compact",
-            "minAspectRatio": 0,
-            "widthLogical": 48,
-            "heightLogical": 48
-        },
-        {
-            "id": "wide",
-            "minAspectRatio": 1.8,
-            "widthLogical": 80,
-            "heightLogical": 20
-        }
-    ],
     "brands": [
         {
             "name": "Apple",
