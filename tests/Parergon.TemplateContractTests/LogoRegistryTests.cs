@@ -460,6 +460,40 @@ public sealed class LogoRegistryTests
         Assert.NotNull(registry.TryGet("brand.userbrand.wordmark"));
     }
 
+    [Fact]
+    public void Malformed_brand_or_extra_is_isolated_without_discarding_valid_brands()
+    {
+        var directory = CreateTempDirectory();
+        WriteSvg(Path.Combine(directory, "good.svg"), 120, 40);
+        File.WriteAllText(Path.Combine(directory, "logos.json"),
+            """
+            {
+              "version": 4,
+              "brands": [
+                { "name": 123, "wordmark": "good.svg" },
+                { "name": "BadMatch", "match": null, "wordmark": "good.svg" },
+                {
+                  "name": "GoodBrand",
+                  "match": [],
+                  "wordmark": "good.svg",
+                  "extras": [
+                    { "name": 999, "symbol": "good.svg" },
+                    { "name": "ValidExtra", "symbol": "good.svg" }
+                  ]
+                }
+              ]
+            }
+            """);
+
+        var registry = new LogoRegistry(new LogoRegistryOptions(directory));
+
+        Assert.NotNull(registry.TryGet("brand.goodbrand.wordmark"));
+        Assert.NotNull(registry.TryGet("brand.goodbrand.validextra"));
+        Assert.Null(registry.TryResolveAssetIdByMake("GOODBRAND"));
+        Assert.DoesNotContain(registry.Warnings, w => w.Code == LogoRegistryWarningCode.ManifestInvalid);
+        Assert.True(registry.Warnings.Count(w => w.Code == LogoRegistryWarningCode.InvalidLogoEntry) >= 3);
+    }
+
     private static string CreateTempDirectory()
     {
         return Directory.CreateTempSubdirectory("ParergonLogoRegistryTests-").FullName;
