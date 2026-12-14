@@ -7,7 +7,6 @@ namespace Parergon.App.Services.Images;
 /// caller that opened an actual image file, which external tools require.
 /// </summary>
 public sealed record ImageMetadataReadRequest(
-    ReadOnlyMemory<byte> ImageData,
     ImageFileFormat Format,
     string SourceName,
     string? SourcePath);

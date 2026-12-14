@@ -85,7 +85,6 @@ public sealed class ExifToolImageMetadataSourceTests
         {
             File.Copy(GetPhotoPath("DSC_0411-3.jpg"), targetPath);
             var metadata = new ExifToolImageMetadataSource().Read(new ImageMetadataReadRequest(
-                ReadOnlyMemory<byte>.Empty,
                 ImageFileFormat.Jpeg,
                 targetPath,
                 targetPath));
@@ -103,7 +102,6 @@ public sealed class ExifToolImageMetadataSourceTests
     public void Exiftool_returns_warning_and_empty_metadata_for_anonymous_stream_requests()
     {
         var metadata = new ExifToolImageMetadataSource().Read(new ImageMetadataReadRequest(
-            ReadOnlyMemory<byte>.Empty,
             ImageFileFormat.Png,
             "memory.png",
             SourcePath: null));
@@ -119,7 +117,6 @@ public sealed class ExifToolImageMetadataSourceTests
     {
         var path = GetPhotoPath(fileName);
         return new ExifToolImageMetadataSource().Read(new ImageMetadataReadRequest(
-            ReadOnlyMemory<byte>.Empty,
             format,
             path,
             path));

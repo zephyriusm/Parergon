@@ -49,7 +49,7 @@ Gallery 实例预览/导出、Studio 样片预览、离线 `render` 与模板预
 
 ### 托管图像快照与交接
 
-`ImageService` 读取标准 `FileStream` / `MemoryStream` 时直接复用私有读缓冲；自定义或派生流仍防御性复制。`IccProfileReader` 的非空结果通过内部 `EmbeddedIccProfile.FromOwnedBytes` 独占交接给 `ImageService`（公开构造仍保持防御性复制）。
+`ImageService` 与 `ImageProbeService` 统一通过 `ImageBinaryHeaderReader` 从当前流位置单遍顺序读取 JPEG/PNG 容器头（魔数、尺寸、EXIF 方向与内嵌 ICC 字节），遇到图像像素数据段（JPEG `SOS` / PNG `IDAT`）即提前停止，不缓冲整文件像素负载。非空 ICC 字节通过内部 `EmbeddedIccProfile.FromOwnedBytes` 独占交接给 `ImageService`（公开构造仍保持防御性复制）。
 
 ## 原生与托管元数据
 

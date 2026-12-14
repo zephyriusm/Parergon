@@ -3,7 +3,8 @@ using Parergon.App.Models.Images;
 namespace Parergon.App.Services.Images;
 
 /// <summary>
-/// Opens JPEG and PNG files and returns their decoded pixels, dimensions, ICC profile, and metadata.
+/// Opens JPEG and PNG files and returns their dimensions, embedded ICC profile, and metadata
+/// via single-pass container header streaming without buffering pixel payloads.
 /// </summary>
 public sealed class ImageService
 {
@@ -57,21 +58,47 @@ public sealed class ImageService
             throw new ArgumentException("The image stream must be readable.", nameof(stream));
         }
 
-        var imageData = ReadImageData(stream, sourceName);
-        var format    = DetectFormat(imageData.Span, sourceName);
+        ImageContainerHeader header;
         try
         {
-            var pixelSize = ImageDimensionReader.Read(imageData.Span, format);
+            header = ImageBinaryHeaderReader.Read(
+                stream,
+                ImageHeaderReadOptions.Dimensions | ImageHeaderReadOptions.IccProfile);
+        }
+        catch (UnsupportedImageFormatException)
+        {
+            throw new ImageLoadException(
+                sourceName,
+                "Only JPEG and PNG source images are supported in this phase.");
+        }
+        catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
+        {
+            throw new ImageLoadException(
+                sourceName,
+                $"Image file '{sourceName}' could not be decoded.",
+                exception);
+        }
+        catch (Exception exception) when (exception is IOException or NotSupportedException)
+        {
+            throw new ImageLoadException(
+                sourceName,
+                $"Unable to read image stream '{sourceName}'.",
+                exception);
+        }
+
+        try
+        {
+            var pixelSize = header.Dimensions
+                            ?? throw new InvalidDataException("Image dimensions could not be determined.");
             var metadata = _metadataSource.Read(new ImageMetadataReadRequest(
-                imageData,
-                format,
+                header.Format,
                 sourceName,
                 sourcePath));
-            var iccProfile = CreateIccProfile(imageData.Span, format, metadata);
+            var iccProfile = CreateIccProfile(header.IccProfileBytes, metadata);
 
             return new LoadedImage(
                 sourceName,
-                format,
+                header.Format,
                 pixelSize,
                 iccProfile,
                 metadata);
@@ -89,53 +116,10 @@ public sealed class ImageService
         }
     }
 
-    private static ReadOnlyMemory<byte> ReadImageData(Stream stream, string sourceName)
-    {
-        try
-        {
-            using var output = new MemoryStream();
-            stream.CopyTo(output);
-            var sourceType = stream.GetType();
-            if (sourceType == typeof(FileStream) || sourceType == typeof(MemoryStream))
-            {
-                return output.GetBuffer().AsMemory(0, checked((int)output.Length));
-            }
-
-            // Custom CopyTo overrides can retain the destination buffer, so isolate their snapshot.
-            return output.ToArray();
-        }
-        catch (Exception exception) when (exception is IOException or NotSupportedException)
-        {
-            throw new ImageLoadException(
-                sourceName,
-                $"Unable to read image stream '{sourceName}'.",
-                exception);
-        }
-    }
-
-    private static ImageFileFormat DetectFormat(ReadOnlySpan<byte> imageData, string sourceName)
-    {
-        if (imageData.Length >= 3 && imageData[..3].SequenceEqual(new byte[] { 0xFF, 0xD8, 0xFF }))
-        {
-            return ImageFileFormat.Jpeg;
-        }
-
-        if (imageData.Length >= 8 && imageData[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
-        {
-            return ImageFileFormat.Png;
-        }
-
-        throw new ImageLoadException(
-            sourceName,
-            "Only JPEG and PNG source images are supported in this phase.");
-    }
-
     private static EmbeddedIccProfile? CreateIccProfile(
-        ReadOnlySpan<byte> imageData,
-        ImageFileFormat format,
+        byte[]? profileData,
         ImageMetadata metadata)
     {
-        var profileData = IccProfileReader.Extract(imageData, format);
         if (profileData is null || profileData.Length == 0)
         {
             return null;
@@ -146,14 +130,11 @@ public sealed class ImageService
             FindMetadataValue(
                 metadata.RawTags,
                 "ICC_Profile:ProfileDescription",
-                "ICC_Profile:ProfileDescriptionML",
-                "ICC Profile.Profile Description"),
+                "ICC_Profile:ProfileDescriptionML"),
             FindMetadataValue(
                 metadata.RawTags,
                 "ICC-header:ColorSpaceData",
-                "ICC_Profile:ColorSpaceData",
-                "ICC Profile.Profile Color Space",
-                "ICC Profile.Color Space"));
+                "ICC_Profile:ColorSpaceData"));
     }
 
     private static string? FindMetadataValue(

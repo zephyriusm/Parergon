@@ -58,7 +58,7 @@ public sealed class ExifToolProcessTests
         var source      = new ExifToolImageMetadataSource(new ExifToolProcess(missingPath));
 
         var metadata = source.Read(new ImageMetadataReadRequest(
-            ReadOnlyMemory<byte>.Empty, ImageFileFormat.Jpeg, "photo.jpg", Path.GetFullPath("photo.jpg")));
+            ImageFileFormat.Jpeg, "photo.jpg", Path.GetFullPath("photo.jpg")));
 
         Assert.Null(metadata.CameraModel);
         Assert.Null(metadata.Iso);
