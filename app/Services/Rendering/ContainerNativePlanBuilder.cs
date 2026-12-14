@@ -20,7 +20,8 @@ public sealed partial class ContainerNativePlanBuilder(
     ContainerPlacementResolver placementResolver,
     FontRegistry fonts,
     LogoRegistry logos,
-    ITextMeasurementService textMeasurement)
+    ITextMeasurementService textMeasurement,
+    LogoContentBoundsReader? logoContentBounds = null)
 {
     // Legacy evaluated fixtures omit fallback declarations. Preserve their
     // explicit empty policy; v8 carries its resolved ordered faces in paint.
@@ -34,6 +35,11 @@ public sealed partial class ContainerNativePlanBuilder(
 
     private readonly ITextMeasurementService _text =
         textMeasurement ?? throw new ArgumentNullException(nameof(textMeasurement));
+
+    private LogoContentBoundsReader? _logoContentBounds = logoContentBounds;
+
+    private LogoContentBoundsReader LogoContentBounds =>
+        LazyInitializer.EnsureInitialized(ref _logoContentBounds, static () => new LogoContentBoundsReader());
 
     public ContainerNativePlan Build(ContainerPaintDocument document, ContainerOutputContext output)
     {
@@ -122,13 +128,12 @@ public sealed partial class ContainerNativePlanBuilder(
                 }
                 else if (content is ContainerGraphicPaint graphic)
                 {
-                    var logo   = measurer.Graphics[box.NodeId];
-                    var ratio  = (double)logo.IntrinsicSize.WidthPx / (double)logo.IntrinsicSize.HeightPx;
-                    var width  = Math.Min(box.Bounds.Width, box.Bounds.Height * ratio);
-                    var height = width / ratio;
-                    var image = new DuRect(box.Bounds.X + (box.Bounds.Width - width) / 2,
-                        box.Bounds.Y + (box.Bounds.Height - height) / 2, width, height);
-                    if (image.HasArea)
+                    var logo  = measurer.Graphics[box.NodeId];
+                    var ratio = (double)logo.IntrinsicSize.WidthPx / (double)logo.IntrinsicSize.HeightPx;
+                    var contentBounds = logo.Format is LogoFormat.Png or LogoFormat.Jpeg
+                        ? LogoContentBounds.Read(logo)
+                        : LogoVerticalContentBounds.Full;
+                    if (ResolveGraphicImageRect(box.Bounds, box.Clip, ratio, k, contentBounds) is { HasArea: true } image)
                     {
                         var preserveColor = graphic.PreserveColor || graphic.TintColor is null;
                         commands.Add(new NativeLogoInfoBarItem(CommandId(), ToPixels(image, k), clip,
@@ -326,6 +331,103 @@ public sealed partial class ContainerNativePlanBuilder(
             commands.Add(new NativeDividerInfoBarItem(CommandId(), physical, ToPixels(clip, k), color,
                 new NativeRectangleDecoration()));
         }
+    }
+
+    internal static DuRect? ResolveGraphicImageRect(
+        DuRect boxBounds,
+        DuRect boxClip,
+        double ratio,
+        double pixelsPerDu,
+        LogoVerticalContentBounds contentBounds)
+    {
+        var width  = Math.Min(boxBounds.Width, boxBounds.Height * ratio);
+        var height = width / ratio;
+        var defaultImage = new DuRect(
+            boxBounds.X + (boxBounds.Width - width) / 2d,
+            boxBounds.Y + (boxBounds.Height - height) / 2d,
+            width,
+            height);
+        if (!defaultImage.HasArea)
+        {
+            return null;
+        }
+
+        var center = contentBounds.Center;
+        if (!double.IsFinite(pixelsPerDu) || pixelsPerDu <= 0d
+            || !double.IsFinite(center) || Math.Abs(center - 0.5d) <= 1e-4d
+            || center is <= 0d or >= 1d)
+        {
+            return defaultImage;
+        }
+
+        // 以槽位与裁剪盒的交集作为安全包络，确保不透明白底不会越出自身槽位遮挡相邻节点。
+        var available = boxBounds.Intersect(boxClip);
+        if (!available.HasArea)
+        {
+            return defaultImage;
+        }
+
+        var availTopPx    = Math.Ceiling(available.Y * pixelsPerDu);
+        var availBottomPx = Math.Floor(available.Bottom * pixelsPerDu);
+        var availHeightPx = availBottomPx - availTopPx;
+        if (availHeightPx < 1d)
+        {
+            return defaultImage;
+        }
+
+        var availTopDu    = availTopPx / pixelsPerDu;
+        var availBottomDu = availBottomPx / pixelsPerDu;
+        var boxCenterY    = boxBounds.Y + boxBounds.Height / 2d;
+        var targetCenterY = boxCenterY > availTopDu && boxCenterY < availBottomDu
+            ? boxCenterY
+            : (availTopPx + availBottomPx) / (2d * pixelsPerDu);
+
+        var upperDu   = targetCenterY - availTopDu;
+        var lowerDu   = availBottomDu - targetCenterY;
+        var maxHeight = Math.Min(upperDu / center, lowerDu / (1d - center));
+        if (height > maxHeight)
+        {
+            var scale = maxHeight / height;
+            width  *= scale;
+            height *= scale;
+        }
+
+        var wPx = Math.Round(width * pixelsPerDu, MidpointRounding.AwayFromZero);
+        var hPx = Math.Round(height * pixelsPerDu, MidpointRounding.AwayFromZero);
+        if (wPx < 1d || hPx < 1d)
+        {
+            return null;
+        }
+
+        if (hPx > availHeightPx)
+        {
+            var scale = availHeightPx / (height * pixelsPerDu);
+            width  *= scale;
+            height *= scale;
+            wPx     = Math.Round(width * pixelsPerDu, MidpointRounding.AwayFromZero);
+            hPx     = Math.Round(height * pixelsPerDu, MidpointRounding.AwayFromZero);
+            if (wPx < 1d || hPx < 1d)
+            {
+                return null;
+            }
+        }
+
+        var heightPx      = height * pixelsPerDu;
+        var maxLogicTopPx = Math.Max(availTopPx, availBottomPx - heightPx);
+        var topPx         = Math.Clamp((targetCenterY - height * center) * pixelsPerDu, availTopPx, maxLogicTopPx);
+
+        // 严格对齐 C++ resolve_raster_bounds 的中心锚定取整规则，防止光栅化结果溢出安全边界 1 px。
+        var halfDelta  = (heightPx - hPx) * 0.5d;
+        var yPx        = Math.Round(topPx + halfDelta, MidpointRounding.AwayFromZero);
+        var clampedYPx = Math.Clamp(yPx, availTopPx, Math.Max(availTopPx, availBottomPx - hPx));
+        if (clampedYPx != yPx)
+        {
+            topPx = Math.Clamp(clampedYPx - halfDelta, availTopPx, maxLogicTopPx);
+        }
+
+        var left = boxBounds.X + (boxBounds.Width - width) / 2d;
+        var top  = topPx / pixelsPerDu;
+        return new DuRect(left, top, width, height);
     }
 
     private static ContentPixelRect ToPixels(DuRect rect, double k) =>

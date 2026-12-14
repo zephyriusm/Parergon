@@ -108,7 +108,7 @@
 
 - **自动派生与标识**：仅需书写自然大小写 `"name"`，系统自动规范化派生全小写品牌 ID（`brand.<slug>`）、主槽位 ID（`brand.<slug>.symbol` / `brand.<slug>.wordmark`）、系列额外 ID（`brand.<slug>.<extraSlug>`）以及默认全大写 EXIF 匹配词；`"wordmark": "@symbol"` 或 `"symbol": "@wordmark"` 可复用同品牌另一主槽位而不在选择器中产生重复条目。查找对大小写不敏感，规范输出恒为小写。
 - **自动匹配**：去除首尾空白并转不变大写后执行 `Ordinal` 子串匹配，最长匹配词优先（`extras` 仅用于手动选择，绝不参与自动识别）；按模板 `LogoPreference`（`symbol` 或 `wordmark`）选取主槽位，若缺少则按 `AutoLogoFallback`（`otherKind` / `text` / `hide`）处理，不再使用全局伪造兜底品牌。
-- **渲染约束**：同槽位多变体（`color` / `onDark` / `mono`）须保持一致宽高比与视觉重心；模板 `tint: "none"` 下彩色Logo保留原始品牌色（若声明了 `onDark`，深色背景自动切换为 `onDark` 彩色变体），纯单色 `mono` 自动跟随容器前景色；显式 `tint: "foreground"` / `"solid"` 时优先选用 `mono` 变体。Logo 尺寸与适配由模板显式设计盒与光学面积平衡（宽幅 `wordmark` 软压缩宽度上限放宽至 `6.5×` 高度）决定。
+- **渲染约束**：同槽位多变体（`color` / `onDark` / `mono`）须保持一致宽高比与视觉重心；模板 `tint: "none"` 下彩色Logo保留原始品牌色（若声明了 `onDark`，深色背景自动切换为 `onDark` 彩色变体），纯单色 `mono` 自动跟随容器前景色；显式 `tint: "foreground"` / `"solid"` 时优先选用 `mono` 变体。Logo 尺寸与适配由模板显式设计盒与光学面积平衡（宽幅 `wordmark` 软压缩宽度上限放宽至 `6.5×` 高度）决定。内置规范 SVG 依资产本身保证视觉重心并直通几何居中快路径；用户自定义 PNG/JPEG 光栅 Logo 在运行期自动启用垂直可见内容中线对齐与槽位安全包络防溢出保护。
 
 ## 模板预览资产
 

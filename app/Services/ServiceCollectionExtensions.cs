@@ -87,7 +87,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(provider => new ContainerNativePlanBuilder(
             provider.GetRequiredService<ContainerPlacementResolver>(),
             provider.GetRequiredService<FontRegistry>(), provider.GetRequiredService<LogoRegistry>(),
-            provider.GetRequiredService<ITextMeasurementService>()) { FitsText = true });
+            provider.GetRequiredService<ITextMeasurementService>(),
+            provider.GetRequiredService<LogoContentBoundsReader>()) { FitsText = true });
         services.AddSingleton<ContainerNativeRenderer>();
         services.AddSingleton<TemplateDefinitionEvaluator>();
         services.AddSingleton<TemplatePreviewService>();
