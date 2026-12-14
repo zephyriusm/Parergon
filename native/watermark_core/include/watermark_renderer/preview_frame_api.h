@@ -331,7 +331,6 @@ typedef struct NativePreviewDiagnostics {
     uint64_t                     border_render_microseconds;
     uint64_t                     shadow_microseconds;
     uint64_t                     content_render_microseconds;
-    uint64_t                     auto_foreground_microseconds;
     uint64_t                     text_measure_microseconds;
     uint64_t                     text_rasterize_microseconds;
     uint64_t                     text_composite_microseconds;
@@ -375,8 +374,8 @@ typedef struct NativePreviewPhotoCompositeStatistics {
     uint64_t mixed_rows;
 } NativePreviewPhotoCompositeStatistics;
 
-// Independent V2 entry: V1 remains exactly 288 bytes / version 1. The V2
-// preview prefix reports sizeof(NativePreviewDiagnosticsV2) / version 2.
+// Independent V2 entry: V1 remains exactly 280 bytes / version 1. The V2
+// preview prefix reports sizeof(NativePreviewDiagnosticsV2) (368 bytes) / version 2.
 typedef struct NativePreviewDiagnosticsV2 {
     NativePreviewDiagnostics              preview;
     NativePreviewPhotoCompositeStatistics photo_composite;

@@ -1725,52 +1725,6 @@ preserves_a_prophoto_profile_and_rgba16_alpha(const std::vector<std::byte> &prof
            && std::to_integer<unsigned char>(final_image.value().pixels().row(0)[0]) >= 245;
 }
 
-[[nodiscard]] bool resolves_one_color_before_rendering_separate_info_bars()
-{
-    PixelBuffer pixels(32, 8, PixelFormat::Rgba8);
-    for (std::size_t y = 0; y < 8; ++y) {
-        for (std::size_t x = 0; x < 32; ++x) {
-            const auto tone = static_cast<unsigned char>(x == 31 ? 255 : x < 16 ? 32 : 180);
-            set_rgba8(pixels, x, y, {tone, tone, tone, 255});
-        }
-    }
-    auto composition            = make_no_frame_plan(32, 8);
-    composition.layout.overlays = {
-        {.id = "first", .bounds = {0, 0, 32, 8}, .info_bar_id = "first"},
-        {.id = "second", .bounds = {0, 0, 32, 8}, .info_bar_id = "second"},
-    };
-    const auto connector = [](const char *id, double x) {
-        return NativeConnectorInfoBarItem{.id          = id,
-                                          .bounds      = {x, 1, 2, 6},
-                                          .clip_bounds = {0, 0, 32, 8},
-                                          .render_kind =
-                                              NativeConnectorRenderKind::PrimitiveVerticalLine,
-                                          .color           = {255, 255, 0, 0},
-                                          .auto_foreground = true};
-    };
-    composition.info_bars = {
-        {.id = "first", .items = {connector("left", 2)}},
-        {.id = "second", .items = {connector("right", 24)}},
-        {.id    = "unplaced",
-         .items = {NativeTextInfoBarItem{.id              = "ignored",
-                                         .bounds          = {31, 0, 1, 8},
-                                         .clip_bounds     = {0, 0, 32, 8},
-                                         .text            = "unused",
-                                         .font_path       = "unused",
-                                         .color           = {255, 0, 0, 0},
-                                         .font_size_px    = 8,
-                                         .auto_foreground = true}}},
-    };
-    RasterFrameRenderer renderer;
-    const auto          rendered =
-        renderer.render(DecodedImage(std::move(pixels), ImageFormat::Png), composition);
-    return rendered.succeeded()
-           && get_rgba8(rendered.value().pixels(), 2, 2)
-                  == std::array<unsigned char, 4>{255, 255, 255, 255}
-           && get_rgba8(rendered.value().pixels(), 24, 2)
-                  == std::array<unsigned char, 4>{255, 255, 255, 255};
-}
-
 [[nodiscard]] bool preserves_primitive_rounding_and_rejects_unsafe_integer_boundaries()
 {
     using watermark::core::NativeContentPixelRect;
@@ -2233,9 +2187,6 @@ int main(int argument_count, char *arguments[])
 
     if (!renders_padded_rgb8_with_structural_regions()) {
         return 3;
-    }
-    if (!resolves_one_color_before_rendering_separate_info_bars()) {
-        return 21;
     }
     if (!preserves_primitive_rounding_and_rejects_unsafe_integer_boundaries()) {
         return 22;

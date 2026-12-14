@@ -57,9 +57,8 @@ using namespace watermark::core;
         .clip_bounds     = {0, 69, 116, 21},
         .text            = "NIKON Z50_2",
         .font_path       = font,
-        .color           = {255, 0, 0, 0},
-        .font_size_px    = 9,
-        .auto_foreground = true,
+        .color        = {255, 0, 0, 0},
+        .font_size_px = 9,
     };
     NativeDividerInfoBarItem divider{
         .id          = "divider",
@@ -148,9 +147,6 @@ exercise(PixelFormat format, const std::optional<ColorProfile> &profile, const s
     text.synthetic_italic = true;
     text.bounds.x         = 8;
     if (!verify(layered, source, plan, true, "content and font"))
-        return false;
-    plan.foreground_palette.dark = {255, 12, 34, 56};
-    if (!verify(layered, source, plan, true, "foreground palette"))
         return false;
     plan.info_bars[0].background_color = NativeArgbColor{255, 12, 34, 56};
     if (!verify(layered, source, plan, false, "bar background"))

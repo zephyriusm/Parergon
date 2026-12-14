@@ -90,7 +90,7 @@ internal static class ContainerPreviewPlanProjector
                     CornerRadiusPx = Math.Min(photo.CornerRadiusPx * scale,
                         Math.Min(photoBounds.Width, photoBounds.Height) / 2d),
                 }
-                : null) { ForegroundPalette = composition.ForegroundPalette, };
+                : null);
 
         PixelRect Pixel(PixelRect rect)
         {
@@ -268,7 +268,7 @@ internal static class ContainerPreviewPlanProjector
             : null;
 
         var projectedComposition = new NativeCompositionPlan(layout, projectedBars, composition.Background,
-            projectedPhoto) { ForegroundPalette = composition.ForegroundPalette, Viewport = viewport, };
+            projectedPhoto) { Viewport = viewport, };
 
         var intersectsPhoto = projectedPhotoInViewport.X < outputWidth
                               && projectedPhotoInViewport.Y < outputHeight

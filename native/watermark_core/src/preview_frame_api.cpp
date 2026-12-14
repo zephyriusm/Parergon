@@ -87,7 +87,6 @@ void copy_raster_diagnostics(const watermark::core::RasterFrameRenderTiming &tim
     statistics.border_render_microseconds       = timing.border_render_microseconds;
     statistics.shadow_microseconds              = timing.shadow_microseconds;
     statistics.content_render_microseconds      = timing.content_render_microseconds;
-    statistics.auto_foreground_microseconds     = timing.auto_foreground_microseconds;
     statistics.text_measure_microseconds        = timing.text_measure_microseconds;
     statistics.text_rasterize_microseconds      = timing.text_rasterize_microseconds;
     statistics.text_composite_microseconds      = timing.text_composite_microseconds;
@@ -1378,10 +1377,10 @@ create_diagnostic_preview_frame_from_proxy(const NativePreviewProxyRenderRequest
                                            NativePreviewDiagnostics              *statistics,
                                            uint32_t statistics_size) noexcept
 {
-    static_assert(sizeof(NativePreviewDiagnostics) == 288);
+    static_assert(sizeof(NativePreviewDiagnostics) == 280);
     static_assert(offsetof(NativePreviewDiagnostics, layers) == 8);
     static_assert(offsetof(NativePreviewDiagnostics, total_microseconds) == 40);
-    static_assert(offsetof(NativePreviewDiagnostics, frame_publish_microseconds) == 280);
+    static_assert(offsetof(NativePreviewDiagnostics, frame_publish_microseconds) == 272);
     diag::clear_last_error();
     if (output != nullptr) {
         *output = {};
@@ -1409,8 +1408,8 @@ create_diagnostic_preview_frame_v2_from_proxy(const NativePreviewProxyRenderRequ
                                               NativePreviewDiagnosticsV2            *statistics,
                                               uint32_t statistics_size) noexcept
 {
-    static_assert(sizeof(NativePreviewDiagnosticsV2) == 376);
-    static_assert(offsetof(NativePreviewDiagnosticsV2, photo_composite) == 288);
+    static_assert(sizeof(NativePreviewDiagnosticsV2) == 368);
+    static_assert(offsetof(NativePreviewDiagnosticsV2, photo_composite) == 280);
     static_assert(offsetof(NativePreviewPhotoCompositeStatistics, mixed_rows) == 80);
     diag::clear_last_error();
     if (output != nullptr) {

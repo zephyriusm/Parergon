@@ -532,16 +532,16 @@ public sealed class V8AutomaticForegroundTests
         var fujiItem   = Assert.Single(fujiPlan.Composition.InfoBarPlacements.SelectMany(p => p.Items).OfType<NativeLogoInfoBarItem>());
         Assert.Equal("brand.fujifilm.wordmark", fujiItem.Logo.AssetId);
         Assert.EndsWith("wordmark_on_dark.svg", fujiItem.Logo.ResourcePath, StringComparison.Ordinal);
+        Assert.True(fujiItem.Logo.PreserveColor);
         Assert.Null(fujiItem.Logo.TintColor);
-        Assert.False(fujiItem.Logo.AutoForeground);
 
         // 2. Sony 单色 wordmark 在深色背景下随自动前景色重着色为 #FFF8FAFC
         var sonySource = baseSource.WithMetadata(new() { Orientation = 1, CameraMake = "SONY" });
         var sonyPlan   = V8PipelineTestFixtures.Plan(services, sonySource, serializer.CreateSnapshot(darkCardFrame));
         var sonyItem   = Assert.Single(sonyPlan.Composition.InfoBarPlacements.SelectMany(p => p.Items).OfType<NativeLogoInfoBarItem>());
         Assert.Equal("brand.sony.wordmark", sonyItem.Logo.AssetId);
+        Assert.False(sonyItem.Logo.PreserveColor);
         Assert.Equal(ArgbColor.Parse("#FFF8FAFC"), sonyItem.Logo.TintColor);
-        Assert.False(sonyItem.Logo.AutoForeground);
 
         // 3. Canon 彩色标志在深色背景下保留原始品牌色（不着色）
         var canonSource = baseSource.WithMetadata(new() { Orientation = 1, CameraMake = "Canon" });
@@ -549,29 +549,46 @@ public sealed class V8AutomaticForegroundTests
         var canonItem   = Assert.Single(canonPlan.Composition.InfoBarPlacements.SelectMany(p => p.Items).OfType<NativeLogoInfoBarItem>());
         Assert.Equal("brand.canon.wordmark", canonItem.Logo.AssetId);
         Assert.EndsWith("wordmark_color.svg", canonItem.Logo.ResourcePath, StringComparison.Ordinal);
+        Assert.True(canonItem.Logo.PreserveColor);
         Assert.Null(canonItem.Logo.TintColor);
-        Assert.False(canonItem.Logo.AutoForeground);
 
         // 4. OPPO：tint=none 保留彩色，tint=foreground 使用单色副本并跟随自动前景色
-        var oppoSource    = baseSource.WithMetadata(new() { Orientation = 1, CameraMake = "OPPO" });
-        var oppoNonePlan  = V8PipelineTestFixtures.Plan(services, oppoSource, serializer.CreateSnapshot(darkCardFrame));
-        var oppoNoneItem  = Assert.Single(oppoNonePlan.Composition.InfoBarPlacements.SelectMany(p => p.Items).OfType<NativeLogoInfoBarItem>());
+        var oppoSource   = baseSource.WithMetadata(new() { Orientation = 1, CameraMake = "OPPO" });
+        var oppoNonePlan = V8PipelineTestFixtures.Plan(services, oppoSource, serializer.CreateSnapshot(darkCardFrame));
+        var oppoNoneItem = Assert.Single(oppoNonePlan.Composition.InfoBarPlacements.SelectMany(p => p.Items).OfType<NativeLogoInfoBarItem>());
         Assert.EndsWith("wordmark_color.svg", oppoNoneItem.Logo.ResourcePath, StringComparison.Ordinal);
+        Assert.True(oppoNoneItem.Logo.PreserveColor);
         Assert.Null(oppoNoneItem.Logo.TintColor);
 
         var classicCamera = serializer.DeserializeDefinition(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "templates", "classic_camera", "template.json")));
-        var root = Assert.IsType<ContainerNode>(classicCamera.InfoBars[0].Root);
+        var root        = Assert.IsType<ContainerNode>(classicCamera.InfoBars[0].Root);
         var updatedRoot = RewriteFirstLogoTint(root, new ForegroundGraphicTint());
         var darkTintedClassic = classicCamera with
         {
             Background = new SolidBackground { Color = "#FF101820" },
             InfoBars   = classicCamera.InfoBars.SetItem(0, classicCamera.InfoBars[0] with { Root = updatedRoot }),
         };
-        var oppoTintPlan = V8PipelineTestFixtures.Plan(services, oppoSource, serializer.CreateSnapshot(darkTintedClassic));
+        var darkTintedSnapshot = serializer.CreateSnapshot(darkTintedClassic);
+
+        var oppoTintPlan = V8PipelineTestFixtures.Plan(services, oppoSource, darkTintedSnapshot);
         var oppoTintItem = Assert.Single(oppoTintPlan.Composition.InfoBarPlacements.SelectMany(p => p.Items).OfType<NativeLogoInfoBarItem>());
         Assert.EndsWith("wordmark.svg", oppoTintItem.Logo.ResourcePath, StringComparison.Ordinal);
+        Assert.False(oppoTintItem.Logo.PreserveColor);
         Assert.Equal(ArgbColor.Parse("#FFF8FAFC"), oppoTintItem.Logo.TintColor);
+
+        // 5. 无 mono 变体的彩色 Logo 在 tint=foreground 下保护品牌原色；有 onDark 变体（Fujifilm）在深底自动切换 onDark
+        var canonTintPlan = V8PipelineTestFixtures.Plan(services, canonSource, darkTintedSnapshot);
+        var canonTintItem = Assert.Single(canonTintPlan.Composition.InfoBarPlacements.SelectMany(p => p.Items).OfType<NativeLogoInfoBarItem>());
+        Assert.EndsWith("wordmark_color.svg", canonTintItem.Logo.ResourcePath, StringComparison.Ordinal);
+        Assert.True(canonTintItem.Logo.PreserveColor);
+        Assert.Null(canonTintItem.Logo.TintColor);
+
+        var fujiTintPlan = V8PipelineTestFixtures.Plan(services, fujiSource, darkTintedSnapshot);
+        var fujiTintItem = Assert.Single(fujiTintPlan.Composition.InfoBarPlacements.SelectMany(p => p.Items).OfType<NativeLogoInfoBarItem>());
+        Assert.EndsWith("wordmark_on_dark.svg", fujiTintItem.Logo.ResourcePath, StringComparison.Ordinal);
+        Assert.True(fujiTintItem.Logo.PreserveColor);
+        Assert.Null(fujiTintItem.Logo.TintColor);
     }
 
     private static ContainerNode RewriteFirstLogoTint(ContainerNode container, GraphicTint tint)

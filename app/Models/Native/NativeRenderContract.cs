@@ -99,13 +99,6 @@ public sealed record NativeCompositionPlan
     }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public AutoForegroundPalette? ForegroundPalette
-    {
-        get;
-        init;
-    }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public NativeRenderViewport? Viewport
     {
         get;
@@ -207,8 +200,6 @@ public sealed record NativeTextInfoBarItem(
     bool SyntheticItalic = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     bool SyntheticBold = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    bool AutoForeground = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     NativeFontFallbacks? FontFallbacks = null)
     : NativeInfoBarItem(Id, Bounds, ClipBounds);
@@ -263,13 +254,6 @@ public sealed record NativeResolvedLogo(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArgbColor? TintColor
-    {
-        get;
-        init;
-    }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool AutoForeground
     {
         get;
         init;

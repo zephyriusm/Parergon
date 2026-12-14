@@ -29,7 +29,6 @@
 - `composition.background`：背景模式、`blurIntensity`、`shadowIntensity` 与可选不透明 `solidColor`。
 - `composition.photo`：可选照片计划（如 `cornerRadiusPx`）；存在时原生按比例重采样放入 `imageBounds` 并应用圆角。
 - `composition.infoBarPlacements`：按放置组织的最终绘制项（每个放置含 `id`、可选背景色与 `items`；每个项目均自带最终 `bounds` 与 `clipBounds`）。
-- `composition.foregroundPalette`：可选 `dark` / `light` 不透明候选色板。
 
 | `type` | 专用参数 |
 | --- | --- |
@@ -46,4 +45,4 @@
 
 - **字体成员与样式**：`fontFaceIndex`（非负，默认 `0`）低 `16` 位为集合成员、高 `15` 位为可变字体命名实例，托管与原生共享缓存键。`syntheticItalic` / `syntheticBold` 缺省 `false`。
 - **回退队列与测量**：可选 `fontFallbacks` 提供有序 `chinese` / `latin` 候选字体（含各自路径、成员与合成标记），主字体缺字簇时依次尝试，耗尽报错。文本测量正式入口为 `watermark_measure_text_fallback_v5_utf8`（同步返回成功回退的字体路径与成员 JSON），测量与绘制严格使用相同字体度量与裁切边界。
-- **图形与颜色**：颜色均使用 `sRGB` 解释的 `#AARRGGBB`。`preserveColor: true` 的厂商彩色 Logo 跳过自动前景投票与着色；`autoForeground: true` 的选色与单色变体选择算法见[色彩管理](color.md#自动前景色)。
+- **图形与颜色**：颜色均使用 `sRGB` 解释的 `#AARRGGBB`。自动前景色完全在托管侧由 APCA-W3 引擎单点求解后作为确定 `color` / `tintColor` 传入原生；`preserveColor: true` 的厂商彩色 Logo 保留原色不着色，详见[色彩管理](color.md#自动前景色)。

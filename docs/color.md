@@ -46,7 +46,8 @@
 显式文字色与显式图形 `tint` 优先：
 - 彩色 Logo 在 `tint: "none"` 下恒保留品牌原色（`PreserveColor: true`）；若品牌声明了 `onDark` 变体（如 `Fujifilm`），在深色背景解析前景色亮度偏高时自动切换至 `onDark` 彩色素材并继续保留原色；
 - 纯单色 `mono` 素材在 `tint: "none"` 下自动跟随容器级联前景色（含 `autoContrast` 黑/白结果）；
-- 显式 `tint: "foreground"` 或 `"solid"` 时，若槽位提供 `mono` 副本则优先切用 `mono` 进行重着色，不修改源资源缓存。
+- 显式 `tint: "foreground"` 时，若槽位提供 `mono` 副本则切用 `mono` 按解析前景色重着色；无 `mono` 变体的彩色 Logo 按品牌原色保护策略保持原色（`PreserveColor: true`、`TintColor: null`），若声明了 `onDark` 变体（如 `Fujifilm`）则在深色背景下自动切换至 `onDark` 彩色素材并继续保留原色；
+- 显式 `tint: "solid"` 时，若槽位提供 `mono` 副本则优先切用 `mono` 进行重着色，不修改源资源缓存。
 
 ## 自动验证与人工审核
 

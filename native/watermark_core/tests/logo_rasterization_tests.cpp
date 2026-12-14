@@ -13,9 +13,9 @@
 #include <string>
 #include <string_view>
 
-#include "watermark_core/auto_foreground.h"
 #include "watermark_core/decoded_image.h"
 #include "watermark_core/info_bar_logo_renderer.h"
+#include "watermark_core/jpeg_encoder.h"
 #include "watermark_core/native_render_request.h"
 #include "watermark_core/png_encoder.h"
 #include "watermark_core/raster_frame_renderer.h"
@@ -415,14 +415,6 @@ rgb16_channel_at(const DecodedImage &image, std::size_t x, std::size_t y, std::s
                 || result.error().message != expected_message
                 || !same_logo_pixels(destination, untouched)) {
                 return false;
-            }
-            if (!coordinate.is_clip) {
-                const auto classification = InfoBarLogoRenderer::supports_auto_foreground(logo);
-                if (classification.succeeded()
-                    || classification.error().code != ImageErrorCode::InvalidInput
-                    || classification.error().message != expected_message) {
-                    return false;
-                }
             }
         }
     }
@@ -850,40 +842,30 @@ rgb16_channel_at(const DecodedImage &image, std::size_t x, std::size_t y, std::s
         .clip_bounds = {0, 0, 12, 4},
         .logo =
             {
-                .asset_id        = "brand.test.paired",
-                .resource_path   = black.path().string(),
-                .format          = NativeLogoFormat::Svg,
-                .intrinsic_size  = {120, 40},
-                .tint_color      = NativeArgbColor{255, 0, 0, 0},
-                .auto_foreground = true,
+                .asset_id       = "brand.test.paired",
+                .resource_path  = black.path().string(),
+                .format         = NativeLogoFormat::Svg,
+                .intrinsic_size = {120, 40},
+                .tint_color     = NativeArgbColor{255, 0, 0, 0},
                 .black_variant =
                     NativeLogoResource{black.path().string(), NativeLogoFormat::Svg, {120, 40}},
                 .white_variant =
                     NativeLogoResource{white.path().string(), NativeLogoFormat::Svg, {240, 80}},
             },
     };
-    const auto supported = InfoBarLogoRenderer::supports_auto_foreground(logo);
-    if (!supported.succeeded() || !supported.value()) {
-        return false;
-    }
     // A small brand accent is retained in both versions, rather than tinting
     // the entire logo. Different intrinsic units still use identical bounds.
     const auto renders_version = [&logo](bool light, bool cached) {
-        logo.logo.tint_color.reset();
+        logo.logo.tint_color =
+            light ? NativeArgbColor{255, 255, 255, 255} : NativeArgbColor{255, 0, 0, 0};
         auto canvas = make_white_canvas({12, 4});
         for (std::size_t y = 0; y < 4; ++y) {
             std::fill(canvas.pixels().row(y).begin(),
                       canvas.pixels().row(y).end(),
                       std::byte{static_cast<unsigned char>(light ? 0 : 255)});
         }
-        const NativeInfoBarPlan plan{.id = "test", .items = {logo}};
-        const auto foreground = watermark::core::resolve_auto_foreground(canvas, plan, {});
-        if (!foreground.succeeded()) {
-            return false;
-        }
-        const auto &resolved_logo = std::get<NativeLogoInfoBarItem>(foreground.value().items[0]);
         watermark::core::InfoBarLogoRenderTiming timing;
-        const auto rendered = InfoBarLogoRenderer::render(canvas, resolved_logo, &timing);
+        const auto rendered = InfoBarLogoRenderer::render(canvas, logo, &timing);
         const auto main     = rgb_at(canvas, 3, 2);
         const auto accent   = rgb_at(canvas, 10, 2);
         return rendered.succeeded() && main[0] == (light ? 255 : 0) && main[1] == main[0]
@@ -923,33 +905,26 @@ rgb16_channel_at(const DecodedImage &image, std::size_t x, std::size_t y, std::s
         .clip_bounds = {0, 0, 12, 4},
         .logo =
             {
-                .asset_id        = "brand.test.color",
-                .resource_path   = color.path().string(),
-                .format          = NativeLogoFormat::Svg,
-                .intrinsic_size  = {120, 40},
-                .tint_color      = NativeArgbColor{255, 0, 0, 0},
-                .auto_foreground = true,
-                .preserve_color  = true,
+                .asset_id       = "brand.test.color",
+                .resource_path  = color.path().string(),
+                .format         = NativeLogoFormat::Svg,
+                .intrinsic_size = {120, 40},
+                .tint_color     = NativeArgbColor{255, 0, 0, 0},
+                .preserve_color = true,
                 .black_variant =
                     NativeLogoResource{mono.path().string(), NativeLogoFormat::Svg, {120, 40}},
             },
     };
-    for (const auto automatic : {false, true}) {
-        logo.logo.auto_foreground = automatic;
-        auto       canvas         = make_white_canvas({12, 4});
-        const auto result         = InfoBarLogoRenderer::render(canvas, logo);
-        const auto pixel          = rgb_at(canvas, 6, 2);
+    {
+        auto       canvas = make_white_canvas({12, 4});
+        const auto result = InfoBarLogoRenderer::render(canvas, logo);
+        const auto pixel  = rgb_at(canvas, 6, 2);
         if (!result.succeeded() || pixel[0] < 250 || pixel[1] > 5 || pixel[2] > 5) {
             return false;
         }
     }
-    const auto supports = InfoBarLogoRenderer::supports_auto_foreground(logo);
-    if (!supports.succeeded() || supports.value()) {
-        return false;
-    }
-    logo.logo.preserve_color  = false;
-    logo.logo.auto_foreground = true;
-    logo.logo.resource_path   = mono.path().string();
+    logo.logo.preserve_color = false;
+    logo.logo.resource_path  = mono.path().string();
     // White is absent: tint the same shape instead of selecting another asset.
     logo.logo.tint_color = NativeArgbColor{255, 255, 255, 255};
     auto canvas          = make_white_canvas({12, 4});
@@ -1207,18 +1182,13 @@ rgb16_channel_at(const DecodedImage &image, std::size_t x, std::size_t y, std::s
             .id          = "opaque-mono",
             .bounds      = {0, 0, 20, 20},
             .clip_bounds = {0, 0, 20, 20},
-            .logo        = {.asset_id        = "test.opaque.mono",
-                            .resource_path   = opaque_mono_fixture.path().string(),
-                            .format          = NativeLogoFormat::Svg,
-                            .intrinsic_size  = {20.0, 20.0},
-                            .tint_color      = NativeArgbColor{255, 0, 0, 255},
-                            .auto_foreground = true,
-                            .preserve_color  = false},
+            .logo        = {.asset_id       = "test.opaque.mono",
+                            .resource_path  = opaque_mono_fixture.path().string(),
+                            .format         = NativeLogoFormat::Svg,
+                            .intrinsic_size = {20.0, 20.0},
+                            .tint_color     = NativeArgbColor{255, 0, 0, 255},
+                            .preserve_color = false},
         };
-        const auto supports = InfoBarLogoRenderer::supports_auto_foreground(logo);
-        if (!supports.succeeded() || !supports.value()) {
-            return false;
-        }
         auto black_canvas = make_white_canvas({20, 20});
         for (std::size_t y = 0; y < black_canvas.pixels().height(); ++y) {
             std::fill(black_canvas.pixels().row(y).begin(),
@@ -1241,6 +1211,121 @@ rgb16_channel_at(const DecodedImage &image, std::size_t x, std::size_t y, std::s
                          center[1],
                          center[2]);
             return false;
+        }
+
+        // Partial clip_bounds inside the dark square must still use the uncropped corner matte.
+        logo.clip_bounds = {4, 4, 12, 12};
+        auto clipped_canvas = make_white_canvas({20, 20});
+        for (std::size_t y = 0; y < clipped_canvas.pixels().height(); ++y) {
+            std::fill(clipped_canvas.pixels().row(y).begin(),
+                      clipped_canvas.pixels().row(y).end(),
+                      std::byte{0});
+        }
+        if (!InfoBarLogoRenderer::render(clipped_canvas, logo).succeeded()) {
+            return false;
+        }
+        const auto clipped_white_bg = rgb_at(clipped_canvas, 5, 5);
+        const auto clipped_center   = rgb_at(clipped_canvas, 10, 10);
+        if (clipped_white_bg[0] > 10 || clipped_white_bg[1] > 10 || clipped_white_bg[2] > 10
+            || clipped_center[0] > 10 || clipped_center[1] > 10 || clipped_center[2] < 245) {
+            std::fprintf(stderr,
+                         "Case C clipped failed: bg=(%u,%u,%u) center=(%u,%u,%u)\n",
+                         clipped_white_bg[0],
+                         clipped_white_bg[1],
+                         clipped_white_bg[2],
+                         clipped_center[0],
+                         clipped_center[1],
+                         clipped_center[2]);
+            return false;
+        }
+
+        // Verify opaque white RGBA8 PNG and alpha-free white JPEG both tint cleanly via corner matte.
+        TemporaryPngLogo opaque_png("watermark_logo_opaque_white.png");
+        TemporaryPngLogo opaque_jpg("watermark_logo_opaque_white.jpg");
+        PixelBuffer      png_pixels(20, 20, PixelFormat::Rgba8);
+        PixelBuffer      jpg_pixels(20, 20, PixelFormat::Rgb8);
+        for (std::size_t y = 0; y < 20; ++y) {
+            auto png_row = png_pixels.row(y);
+            auto jpg_row = jpg_pixels.row(y);
+            for (std::size_t x = 0; x < 20; ++x) {
+                const bool inside  = x >= 6 && x < 14 && y >= 6 && y < 14;
+                const auto tone    = static_cast<std::byte>(inside ? 0 : 255);
+                png_row[x * 4 + 0] = tone;
+                png_row[x * 4 + 1] = tone;
+                png_row[x * 4 + 2] = tone;
+                png_row[x * 4 + 3] = std::byte{255};
+                jpg_row[x * 3 + 0] = tone;
+                jpg_row[x * 3 + 1] = tone;
+                jpg_row[x * 3 + 2] = tone;
+            }
+        }
+        watermark::core::PngEncoder  png_encoder;
+        watermark::core::JpegEncoder jpg_encoder;
+        const auto                   encoded_png = png_encoder.encode(
+            DecodedImage(std::move(png_pixels), watermark::core::ImageFormat::Png),
+            watermark::core::PngEncodeOptions{});
+        const auto encoded_jpg = jpg_encoder.encode(
+            DecodedImage(std::move(jpg_pixels), watermark::core::ImageFormat::Jpeg),
+            watermark::core::JpegEncodeOptions{});
+        if (!encoded_png.succeeded() || !encoded_jpg.succeeded()) {
+            return false;
+        }
+        {
+            std::ofstream png_out(opaque_png.path(), std::ios::binary);
+            png_out.write(reinterpret_cast<const char *>(encoded_png.value().data.data()),
+                          static_cast<std::streamsize>(encoded_png.value().data.size()));
+            std::ofstream jpg_out(opaque_jpg.path(), std::ios::binary);
+            jpg_out.write(reinterpret_cast<const char *>(encoded_jpg.value().data.data()),
+                          static_cast<std::streamsize>(encoded_jpg.value().data.size()));
+            if (!png_out.good() || !jpg_out.good()) {
+                return false;
+            }
+        }
+        struct OpaqueRasterCase {
+            std::string      path;
+            NativeLogoFormat format;
+            const char      *label;
+        };
+        const std::array<OpaqueRasterCase, 2> raster_cases = {
+            OpaqueRasterCase{opaque_png.path().string(), NativeLogoFormat::Png, "opaque-png"},
+            OpaqueRasterCase{opaque_jpg.path().string(), NativeLogoFormat::Jpeg, "opaque-jpg"},
+        };
+        for (const auto &rc : raster_cases) {
+            NativeLogoInfoBarItem raster_logo{
+                .id          = rc.label,
+                .bounds      = {0, 0, 20, 20},
+                .clip_bounds = {4, 4, 12, 12},
+                .logo        = {.asset_id       = rc.label,
+                                .resource_path  = rc.path,
+                                .format         = rc.format,
+                                .intrinsic_size = {20.0, 20.0},
+                                .tint_color     = NativeArgbColor{255, 0, 0, 255},
+                                .preserve_color = false},
+            };
+            auto canvas = make_white_canvas({20, 20});
+            for (std::size_t y = 0; y < canvas.pixels().height(); ++y) {
+                std::fill(canvas.pixels().row(y).begin(),
+                          canvas.pixels().row(y).end(),
+                          std::byte{0});
+            }
+            if (!InfoBarLogoRenderer::render(canvas, raster_logo).succeeded()) {
+                return false;
+            }
+            const auto bg = rgb_at(canvas, 5, 5);
+            const auto fg = rgb_at(canvas, 10, 10);
+            if (bg[0] > 20 || bg[1] > 20 || bg[2] > 20 || fg[0] > 20 || fg[1] > 20
+                || fg[2] < 235) {
+                std::fprintf(stderr,
+                             "Case C %s failed: bg=(%u,%u,%u) fg=(%u,%u,%u)\n",
+                             rc.label,
+                             bg[0],
+                             bg[1],
+                             bg[2],
+                             fg[0],
+                             fg[1],
+                             fg[2]);
+                return false;
+            }
         }
     }
 

@@ -136,12 +136,6 @@ public sealed record ResolvedLogo(
         init;
     }
 
-    public bool AutoForeground
-    {
-        get;
-        init;
-    }
-
     public bool PreserveColor
     {
         get;

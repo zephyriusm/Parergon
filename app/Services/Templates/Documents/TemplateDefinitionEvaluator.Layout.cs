@@ -324,7 +324,6 @@ public sealed partial class TemplateDefinitionEvaluator
             var                       activeResource   = resource;
             TemplateModels.ArgbColor? color            = null;
             var                       preserveColor    = false;
-            var                       useNativeAutoFg  = false;
             var                       switchOnDarkByBg = false;
 
             switch (tint)
@@ -332,25 +331,8 @@ public sealed partial class TemplateDefinitionEvaluator
                 case NoGraphicTint:
                     if (!resource.IsMonochromeOnly)
                     {
-                        preserveColor = true;
-                        if (resource.OnDarkVariant is { IsAvailable: true, IntrinsicSize: not null } onDark)
-                        {
-                            if (style.Foreground is AutoContrastForeground)
-                            {
-                                _                = Foreground(style.Foreground, id, infoBarId);
-                                switchOnDarkByBg = true;
-                            }
-                            else if (style.Foreground is SolidForeground solidFg
-                                     && PerceptualColor.ComputeApcaLuminance(Color(solidFg.Color)) > 0.5)
-                            {
-                                activeResource = resource with
-                                {
-                                    AbsolutePath = onDark.AbsolutePath,
-                                    Format = onDark.Format,
-                                    IntrinsicSize = onDark.IntrinsicSize,
-                                };
-                            }
-                        }
+                        ApplyPreserveColorAndOnDark(resource, id, infoBarId, style,
+                            ref activeResource, out preserveColor, out switchOnDarkByBg);
                     }
                     else
                     {
@@ -368,13 +350,15 @@ public sealed partial class TemplateDefinitionEvaluator
                             Format = monoForFg.Format,
                             IntrinsicSize = monoForFg.IntrinsicSize,
                         };
+                        color = Foreground(style.Foreground, id, infoBarId);
                     }
                     else
                     {
-                        useNativeAutoFg = true;
+                        // 无 mono 变体的彩色 Logo 按品牌原色保护策略保持原色，并在声明了 onDark 变体时于深底自动切换。
+                        ApplyPreserveColorAndOnDark(resource, id, infoBarId, style,
+                            ref activeResource, out preserveColor, out switchOnDarkByBg);
                     }
 
-                    color = Foreground(style.Foreground, id, infoBarId);
                     break;
                 case SolidGraphicTint solid:
                     if (resource.MonoVariant is { IsAvailable: true, IntrinsicSize: not null } monoForSolid)
@@ -405,12 +389,44 @@ public sealed partial class TemplateDefinitionEvaluator
                     ResolvedResource         = activeResource,
                     TintColor                = color,
                     PreserveColor            = preserveColor,
-                    UseNativeAutoForeground  = useNativeAutoFg,
                     SwitchOnDarkByBackground = switchOnDarkByBg,
                     Opacity                  = opacity,
                 });
             return new(new LayoutLeaf(id) { IntrinsicAspectRatio = ratio, EmptyBehavior = Empty(source.EmptyBehavior) },
                 true, true, ratio, activeResource.Kind);
+        }
+
+        private void ApplyPreserveColorAndOnDark(
+            ResolvedLogo resource,
+            string id,
+            string infoBarId,
+            ResolvedStyle style,
+            ref ResolvedLogo activeResource,
+            out bool preserveColor,
+            out bool switchOnDarkByBg)
+        {
+            preserveColor    = true;
+            switchOnDarkByBg = false;
+            if (resource.OnDarkVariant is not { IsAvailable: true, IntrinsicSize: not null } onDark)
+            {
+                return;
+            }
+
+            if (style.Foreground is AutoContrastForeground)
+            {
+                _                = Foreground(style.Foreground, id, infoBarId);
+                switchOnDarkByBg = true;
+            }
+            else if (style.Foreground is SolidForeground solidFg
+                     && PerceptualColor.ComputeApcaLuminance(Color(solidFg.Color)) > 0.5)
+            {
+                activeResource = resource with
+                {
+                    AbsolutePath = onDark.AbsolutePath,
+                    Format = onDark.Format,
+                    IntrinsicSize = onDark.IntrinsicSize,
+                };
+            }
         }
 
         private static ResolvedLogo ResolveGraphic(Func<ResolvedLogo> resolve, string path)

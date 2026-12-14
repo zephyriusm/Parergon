@@ -18,7 +18,6 @@
 #include <utility>
 #include <vector>
 
-#include "watermark_core/auto_foreground.h"
 #include "watermark_core/color_compositor.h"
 #include "watermark_core/info_bar_logo_renderer.h"
 #include "watermark_core/pixel_buffer.h"
@@ -66,7 +65,7 @@ accounted_render_microseconds(const RasterFrameRenderTiming &timing) noexcept
            + timing.background_cover_microseconds + timing.background_blur_microseconds
            + timing.source_place_microseconds + timing.border_render_microseconds
            + timing.shadow_microseconds + timing.infobar_layout_microseconds
-           + timing.auto_foreground_microseconds + timing.text_measure_microseconds
+           + timing.text_measure_microseconds
            + timing.text_rasterize_microseconds + timing.text_composite_microseconds
            + timing.logo_decode_microseconds + timing.logo_resize_microseconds
            + timing.logo_composite_microseconds + timing.connector_render_microseconds
@@ -3166,16 +3165,6 @@ RasterFrameRenderer::render_content(DecodedImage                  destination,
                 return contains_raster_items(*target);
             });
         if (has_raster_content) {
-            const auto foreground_started =
-                timing != nullptr ? SteadyClock::now() : SteadyClock::time_point{};
-            const auto resolved = resolve_auto_foreground(
-                destination, content_targets, composition.foreground_palette);
-            if (timing != nullptr) {
-                timing->auto_foreground_microseconds = elapsed_microseconds(foreground_started);
-            }
-            if (!resolved.succeeded()) {
-                return ImageRenderResult::failure(resolved.error());
-            }
             InfoBarTextRenderDiagnostics discarded_diagnostics;
             auto                        &diagnostics =
                 text_diagnostics == nullptr ? discarded_diagnostics : *text_diagnostics;
@@ -3194,14 +3183,14 @@ RasterFrameRenderer::render_content(DecodedImage                  destination,
 
                 text_renderer = std::move(created.value());
             }
-            for (const auto &target : resolved.value()) {
-                if (!contains_raster_items(target)) {
+            for (const auto *target : content_targets) {
+                if (!contains_raster_items(*target)) {
                     continue;
                 }
 
                 const auto content_result =
                     render_info_bar_items(destination,
-                                          target,
+                                          *target,
                                           text_renderer.has_value() ? &*text_renderer : nullptr,
                                           diagnostics,
                                           timing);

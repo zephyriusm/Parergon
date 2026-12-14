@@ -715,9 +715,6 @@ parse_resolved_logo(const Json &value, const std::string &path, ParseContext &co
     if (!parse_optional_color_member(value, "tintColor", path, context, logo.tint_color)) {
         return std::nullopt;
     }
-    if (!parse_optional_bool_member(value, "autoForeground", path, context, logo.auto_foreground)) {
-        return std::nullopt;
-    }
     if (!parse_optional_bool_member(value, "preserveColor", path, context, logo.preserve_color)) {
         return std::nullopt;
     }
@@ -1069,8 +1066,7 @@ parse_text_info_bar_item(const Json               &value,
     double                             font_size_px     = 0.0;
     std::int32_t                       font_face_index  = 0;
     bool                               synthetic_italic = false;
-    bool                               synthetic_bold   = false;
-    bool                               auto_foreground  = false;
+    bool                               synthetic_bold = false;
     std::optional<NativeFontFallbacks> font_fallbacks;
     if (!parse_final_text_fields(value,
                                  path,
@@ -1083,7 +1079,6 @@ parse_text_info_bar_item(const Json               &value,
                                  synthetic_italic,
                                  synthetic_bold,
                                  allow_blank_text)
-        || !parse_optional_bool_member(value, "autoForeground", path, context, auto_foreground)
         || !parse_font_fallbacks(value, path, context, font_fallbacks)) {
         return std::nullopt;
     }
@@ -1099,7 +1094,6 @@ parse_text_info_bar_item(const Json               &value,
         .font_face_index  = font_face_index,
         .synthetic_italic = synthetic_italic,
         .synthetic_bold   = synthetic_bold,
-        .auto_foreground  = auto_foreground,
         .font_fallbacks   = std::move(font_fallbacks),
     });
 }
@@ -1119,10 +1113,8 @@ parse_connector_info_bar_item(const Json               &value,
     const auto render_kind =
         parse_connector_render_kind(*render_kind_value, property_path(path, "renderKind"), context);
     NativeArgbColor color{};
-    bool            auto_foreground = false;
     if (!render_kind.has_value()
-        || !parse_argb_color(*color_value, property_path(path, "color"), context, color)
-        || !parse_optional_bool_member(value, "autoForeground", path, context, auto_foreground)) {
+        || !parse_argb_color(*color_value, property_path(path, "color"), context, color)) {
         return std::nullopt;
     }
 
@@ -1141,12 +1133,11 @@ parse_connector_info_bar_item(const Json               &value,
         }
 
         return NativeInfoBarItem(NativeConnectorInfoBarItem{
-            .id              = std::move(geometry.id),
-            .bounds          = geometry.bounds,
-            .clip_bounds     = geometry.clip_bounds,
-            .render_kind     = *render_kind,
-            .color           = color,
-            .auto_foreground = auto_foreground,
+            .id          = std::move(geometry.id),
+            .bounds      = geometry.bounds,
+            .clip_bounds = geometry.clip_bounds,
+            .render_kind = *render_kind,
+            .color       = color,
         });
     }
 
@@ -1199,7 +1190,6 @@ parse_connector_info_bar_item(const Json               &value,
         .font_path       = std::move(font_path),
         .font_size_px    = font_size_px,
         .font_face_index = font_face_index,
-        .auto_foreground = auto_foreground,
     });
 }
 
@@ -1765,35 +1755,6 @@ parse_composition_plan(const Json            &value,
         return std::nullopt;
     }
 
-    NativeForegroundPalette foreground_palette;
-    if (value.contains("foregroundPalette")) {
-        const auto  palette_path  = property_path(path, "foregroundPalette");
-        const auto &palette_value = value.at("foregroundPalette");
-        if (contract_version < 8) {
-            context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
-                         palette_path,
-                         "Automatic foreground requires native render contract version 8.");
-            return std::nullopt;
-        }
-        const auto *dark_value  = required_member(palette_value, "dark", palette_path, context);
-        const auto *light_value = required_member(palette_value, "light", palette_path, context);
-        if (dark_value == nullptr || light_value == nullptr
-            || !parse_argb_color(
-                *dark_value, property_path(palette_path, "dark"), context, foreground_palette.dark)
-            || !parse_argb_color(*light_value,
-                                 property_path(palette_path, "light"),
-                                 context,
-                                 foreground_palette.light)) {
-            return std::nullopt;
-        }
-        if (foreground_palette.dark.alpha != 255 || foreground_palette.light.alpha != 255) {
-            context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
-                         palette_path,
-                         "Automatic foreground candidates must be opaque.");
-            return std::nullopt;
-        }
-    }
-
     NativeBackgroundPlan background;
     if (const Json *background_value = optional_member(value, "background");
         background_value != nullptr) {
@@ -1953,17 +1914,6 @@ parse_composition_plan(const Json            &value,
                         "Logo tint requires native render contract version 8.");
                     return std::nullopt;
                 }
-                const auto *text = std::get_if<NativeTextInfoBarItem>(&info_bar->items[item_index]);
-                const auto *connector =
-                    std::get_if<NativeConnectorInfoBarItem>(&info_bar->items[item_index]);
-                if ((logo != nullptr && logo->logo.auto_foreground)
-                    || (text != nullptr && text->auto_foreground)
-                    || (connector != nullptr && connector->auto_foreground)) {
-                    context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
-                                 index_path(property_path(info_bar_path, "items"), item_index),
-                                 "Automatic foreground requires native render contract version 8.");
-                    return std::nullopt;
-                }
             }
         }
 
@@ -2031,10 +1981,9 @@ parse_composition_plan(const Json            &value,
     return NativeCompositionPlan{
         .layout             = std::move(*layout),
         .info_bars          = std::move(info_bars),
-        .background         = background,
-        .photo              = photo,
-        .foreground_palette = foreground_palette,
-        .viewport           = viewport,
+        .background = background,
+        .photo      = photo,
+        .viewport   = viewport,
     };
 }
 

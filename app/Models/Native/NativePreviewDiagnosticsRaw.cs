@@ -27,7 +27,6 @@ internal struct NativePreviewDiagnosticsRaw
     public                   ulong BorderRenderMicroseconds;
     public                   ulong ShadowMicroseconds;
     public                   ulong ContentRenderMicroseconds;
-    public                   ulong AutoForegroundMicroseconds;
     public                   ulong TextMeasureMicroseconds;
     public                   ulong TextRasterizeMicroseconds;
     public                   ulong TextCompositeMicroseconds;
@@ -63,7 +62,6 @@ internal struct NativePreviewDiagnosticsRaw
             new PreviewNativeStageTiming("border_render", BorderRenderMicroseconds / 1000d),
             new PreviewNativeStageTiming("shadow", ShadowMicroseconds / 1000d),
             new PreviewNativeStageTiming("content_render", ContentRenderMicroseconds / 1000d, true),
-            new PreviewNativeStageTiming("auto_foreground", AutoForegroundMicroseconds / 1000d),
             new PreviewNativeStageTiming("text_measure", TextMeasureMicroseconds / 1000d),
             new PreviewNativeStageTiming("text_rasterize", TextRasterizeMicroseconds / 1000d),
             new PreviewNativeStageTiming("text_composite", TextCompositeMicroseconds / 1000d),

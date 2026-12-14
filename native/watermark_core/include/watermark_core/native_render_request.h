@@ -42,11 +42,6 @@ struct NativeArgbColor {
     std::uint8_t blue;
 };
 
-struct NativeForegroundPalette {
-    NativeArgbColor dark{255, 0, 0, 0};
-    NativeArgbColor light{255, 255, 255, 255};
-};
-
 struct NativeBackgroundPlan {
     NativeBackgroundMode           mode             = NativeBackgroundMode::Solid;
     double                         blur_intensity   = 0.0;
@@ -91,8 +86,7 @@ struct NativeResolvedLogo {
     NativeLogoFormat                  format;
     NativeLogoIntrinsicSize           intrinsic_size;
     std::optional<NativeArgbColor>    tint_color;
-    bool                              auto_foreground = false;
-    bool                              preserve_color  = false;
+    bool                              preserve_color = false;
     std::optional<NativeLogoResource> black_variant;
     std::optional<NativeLogoResource> white_variant;
     double                            opacity = 1.0;
@@ -127,8 +121,7 @@ struct NativeTextInfoBarItem {
     double                             font_size_px;
     std::int32_t                       font_face_index  = 0;
     bool                               synthetic_italic = false;
-    bool                               synthetic_bold   = false;
-    bool                               auto_foreground  = false;
+    bool                               synthetic_bold = false;
     std::optional<NativeFontFallbacks> font_fallbacks;
 };
 
@@ -142,7 +135,6 @@ struct NativeConnectorInfoBarItem {
     std::optional<std::string> font_path;
     std::optional<double>      font_size_px;
     std::int32_t               font_face_index = 0;
-    bool                       auto_foreground = false;
 };
 
 struct NativeRectangleDecoration {
@@ -190,7 +182,6 @@ struct NativeCompositionPlan {
     std::vector<NativeInfoBarPlan>      info_bars;
     NativeBackgroundPlan                background;
     std::optional<NativePhotoPlan>      photo;
-    NativeForegroundPalette             foreground_palette;
     std::optional<NativeRenderViewport> viewport;
 };
 

@@ -79,7 +79,7 @@ public sealed class LogoContentAlignmentTests
         var first  = reader.Read(logo);
         Assert.Equal(new LogoVerticalContentBounds(0.2d, 0.4d), first);
         Assert.Equal(first,
-            reader.Read(logo with { TintColor = new ArgbColor(255, 255, 255, 255), AutoForeground = true, }));
+            reader.Read(logo with { TintColor = new ArgbColor(255, 255, 255, 255), }));
 
         var previousWrite = File.GetLastWriteTimeUtc(logo.AbsolutePath);
         WriteRaster(logo.AbsolutePath, 60, 80, false, false, false, SKColors.White);

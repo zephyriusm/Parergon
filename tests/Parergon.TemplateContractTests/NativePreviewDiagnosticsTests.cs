@@ -19,20 +19,20 @@ public sealed class NativePreviewDiagnosticsTests
     [Fact]
     public void Diagnostic_ABI_and_inclusive_stage_mapping_are_explicit()
     {
-        Assert.Equal(288U, NativePreviewDiagnosticsRaw.Size);
+        Assert.Equal(280U, NativePreviewDiagnosticsRaw.Size);
         Assert.Equal(8,
             Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.Layers)).ToInt32());
         Assert.Equal(40,
             Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.TotalMicroseconds))
                 .ToInt32());
-        Assert.Equal(280,
+        Assert.Equal(272,
             Marshal.OffsetOf<NativePreviewDiagnosticsRaw>(nameof(NativePreviewDiagnosticsRaw.FramePublishMicroseconds))
                 .ToInt32());
-        Assert.Equal(376U, NativePreviewDiagnosticsV2Raw.Size);
-        Assert.Equal(288,
+        Assert.Equal(368U, NativePreviewDiagnosticsV2Raw.Size);
+        Assert.Equal(280,
             Marshal.OffsetOf<NativePreviewDiagnosticsV2Raw>(nameof(NativePreviewDiagnosticsV2Raw
                 .ProfileResolveMicroseconds)).ToInt32());
-        Assert.Equal(368,
+        Assert.Equal(360,
             Marshal.OffsetOf<NativePreviewDiagnosticsV2Raw>(nameof(NativePreviewDiagnosticsV2Raw.MixedRows)).ToInt32());
         var raw = new NativePreviewDiagnosticsRaw
         {

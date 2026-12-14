@@ -134,64 +134,6 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     return true;
 }
 
-[[nodiscard]] bool parses_automatic_foreground_and_validates_its_fields()
-{
-    std::string payload(k_valid_render_request);
-    if (!replace_once(payload,
-                      "\"composition\": {",
-                      "\"composition\": { \"foregroundPalette\": { \"dark\": \"#FF202124\", "
-                      "\"light\": \"#FFFFFFFF\" },")
-        || !replace_once(
-            payload, "\"fontSizePx\": 16", "\"fontSizePx\": 16, \"autoForeground\": true")
-        || !replace_once(payload,
-                         "\"renderKind\": \"primitiveVerticalLine\"",
-                         "\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": true")
-        || !replace_once(payload,
-                         "\"assetId\": \"brand.nikon\"",
-                         "\"assetId\": \"brand.nikon\", \"autoForeground\": true")) {
-        return false;
-    }
-    const auto result = watermark::core::parse_native_render_request(make_envelope(payload));
-    if (!result.succeeded()
-        || !std::get<NativeLogoInfoBarItem>(result.request->composition.info_bars[0].items[0])
-                .logo.auto_foreground
-        || !std::get<NativeTextInfoBarItem>(result.request->composition.info_bars[0].items[4])
-                .auto_foreground
-        || !std::get<NativeConnectorInfoBarItem>(result.request->composition.info_bars[0].items[2])
-                .auto_foreground
-        || result.request->composition.foreground_palette.dark.green != 33) {
-        return false;
-    }
-    for (const auto invalid_flag : {"null", "0", "\"true\"", "{}"}) {
-        auto invalid = payload;
-        if (!replace_once(
-                invalid,
-                "\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": true",
-                std::string("\"renderKind\": \"primitiveVerticalLine\", \"autoForeground\": ")
-                    + invalid_flag)
-            || watermark::core::parse_native_render_request(make_envelope(invalid)).succeeded()) {
-            return false;
-        }
-    }
-    for (const auto invalid_flag : {"null", "0", "\"true\"", "{}"}) {
-        auto invalid = payload;
-        if (!replace_once(invalid,
-                          "\"autoForeground\": true",
-                          std::string("\"autoForeground\": ") + invalid_flag)
-            || watermark::core::parse_native_render_request(make_envelope(invalid)).succeeded()) {
-            return false;
-        }
-    }
-    auto translucent = payload;
-    if (!replace_once(translucent, "#FF202124", "#80202124")
-        || watermark::core::parse_native_render_request(make_envelope(translucent)).succeeded()) {
-        return false;
-    }
-    auto legacy = payload;
-    return replace_once(legacy, "\"contractVersion\": 8", "\"contractVersion\": 7")
-           && !watermark::core::parse_native_render_request(make_envelope(legacy, 7)).succeeded();
-}
-
 [[nodiscard]] bool selects_font_members_and_rejects_invalid_indices()
 {
     std::string payload(k_valid_render_request);
@@ -962,9 +904,6 @@ int main()
     }
     if (!parses_logo_color_versions_and_validates_their_resources()) {
         return 16;
-    }
-    if (!parses_automatic_foreground_and_validates_its_fields()) {
-        return 14;
     }
     if (!parses_synthetic_bold_and_rejects_non_boolean_flags()) {
         return 14;

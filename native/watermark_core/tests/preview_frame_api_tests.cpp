@@ -557,9 +557,9 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
 [[nodiscard]] bool validates_diagnostic_buffers_before_writing()
 {
     static_assert(sizeof(NativePreviewLayerStatistics) == 32);
-    static_assert(sizeof(NativePreviewDiagnostics) == 288);
+    static_assert(sizeof(NativePreviewDiagnostics) == 280);
     static_assert(offsetof(NativePreviewDiagnostics, total_microseconds) == 40);
-    static_assert(offsetof(NativePreviewDiagnostics, frame_publish_microseconds) == 280);
+    static_assert(offsetof(NativePreviewDiagnostics, frame_publish_microseconds) == 272);
     alignas(NativePreviewDiagnostics) std::array<std::uint8_t, sizeof(NativePreviewDiagnostics)>
         sentinel;
     sentinel.fill(0xA5);
@@ -573,7 +573,7 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
             return false;
     }
     NativePreviewDiagnostics statistics{};
-    if (create_diagnostic_preview_frame_from_proxy(nullptr, 0, &frame, nullptr, 288)
+    if (create_diagnostic_preview_frame_from_proxy(nullptr, 0, &frame, nullptr, 280)
             != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT
         || create_diagnostic_preview_frame_from_proxy(
                nullptr, 2, &frame, &statistics, sizeof(statistics))
@@ -588,17 +588,17 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
 
 [[nodiscard]] bool validates_v2_diagnostic_buffers_before_writing()
 {
-    static_assert(sizeof(NativePreviewDiagnostics) == 288);
+    static_assert(sizeof(NativePreviewDiagnostics) == 280);
     static_assert(sizeof(NativePreviewPhotoCompositeStatistics) == 88);
-    static_assert(sizeof(NativePreviewDiagnosticsV2) == 376);
+    static_assert(sizeof(NativePreviewDiagnosticsV2) == 368);
     static_assert(offsetof(NativePreviewDiagnosticsV2, preview) == 0);
-    static_assert(offsetof(NativePreviewDiagnosticsV2, photo_composite) == 288);
+    static_assert(offsetof(NativePreviewDiagnosticsV2, photo_composite) == 280);
     static_assert(offsetof(NativePreviewDiagnosticsV2, photo_composite)
                       + offsetof(NativePreviewPhotoCompositeStatistics, mixed_rows)
-                  == 368);
+                  == 360);
     alignas(NativePreviewDiagnosticsV2) std::array<std::uint8_t, sizeof(NativePreviewDiagnosticsV2)>
         sentinel;
-    for (const auto size : {0U, 8U, 288U, 375U}) {
+    for (const auto size : {0U, 8U, 280U, 367U}) {
         sentinel.fill(0xA5);
         NativePreviewFrame frame{.width = 77};
         const auto         status = create_diagnostic_preview_frame_v2_from_proxy(

@@ -378,7 +378,6 @@ add_dependencies(watermark_libjpeg_turbo libjpeg_turbo_external)
 add_library(Watermark::LibJpegTurbo ALIAS watermark_libjpeg_turbo)
 
 add_library(watermark_core STATIC
-    src/auto_foreground.cpp
     src/color_compositor.cpp
     src/source_curve_transform.cpp
     src/color_management.cpp
@@ -513,11 +512,6 @@ if(BUILD_TESTING)
     add_test(NAME watermark_core_joining_thread_tests COMMAND watermark_core_joining_thread_tests)
     set_tests_properties(watermark_core_joining_thread_tests PROPERTIES TIMEOUT 30)
 
-    add_executable(watermark_core_auto_foreground_tests tests/auto_foreground_tests.cpp)
-    target_link_libraries(watermark_core_auto_foreground_tests PRIVATE watermark_core)
-    add_test(NAME watermark_core_auto_foreground_tests COMMAND watermark_core_auto_foreground_tests
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/Parergon.TemplateContractTests/Fixtures/raster-logos/sony_alpha.png"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/Parergon.TemplateContractTests/Fixtures/raster-logos/xiaomi.png")
     add_executable(watermark_renderer_preview_frame_api_tests
         tests/preview_frame_api_tests.cpp
     )

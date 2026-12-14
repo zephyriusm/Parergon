@@ -93,22 +93,17 @@ struct LogoCacheKeyHash final {
 
 using CachedLogo = std::shared_ptr<const DecodedImage>;
 
-struct MonochromeLogoAnalysis {
-    bool                  can_tint = false;
-    std::optional<double> opaque_background;
-};
-
 struct LogoCacheLookup {
     std::optional<CachedLogo> image;
-    MonochromeLogoAnalysis    analysis;
+    std::optional<double>     opaque_background;
     std::uint64_t             generation = 0;
 };
 
 struct LogoCacheEntry {
-    LogoCacheKey           key;
-    CachedLogo             image;
-    MonochromeLogoAnalysis analysis;
-    std::size_t            storage_bytes = 0;
+    LogoCacheKey          key;
+    CachedLogo            image;
+    std::optional<double> opaque_background;
+    std::size_t           storage_bytes = 0;
 };
 
 class LogoRasterCache final {
@@ -126,17 +121,17 @@ public:
 
         _entries.splice(_entries.begin(), _entries, found->second);
         return LogoCacheLookup{
-            .image      = found->second->image,
-            .analysis   = found->second->analysis,
-            .generation = _generation,
+            .image             = found->second->image,
+            .opaque_background = found->second->opaque_background,
+            .generation        = _generation,
         };
     }
 
-    void insert(LogoCacheKey           key,
-                CachedLogo             image,
-                MonochromeLogoAnalysis analysis,
-                std::size_t            storage_bytes,
-                std::uint64_t          generation) noexcept
+    void insert(LogoCacheKey          key,
+                CachedLogo            image,
+                std::optional<double> opaque_background,
+                std::size_t           storage_bytes,
+                std::uint64_t         generation) noexcept
     {
         if (image == nullptr || storage_bytes > kLogoCacheMaximumBytes) {
             return;
@@ -156,10 +151,10 @@ public:
             }
 
             _entries.push_front(LogoCacheEntry{
-                .key           = std::move(key),
-                .image         = std::move(image),
-                .analysis      = analysis,
-                .storage_bytes = storage_bytes,
+                .key               = std::move(key),
+                .image             = std::move(image),
+                .opaque_background = opaque_background,
+                .storage_bytes     = storage_bytes,
             });
             try {
                 _index.emplace(_entries.front().key, _entries.begin());
@@ -1051,68 +1046,53 @@ clip_logo_bounds(const RasterBounds           &bounds,
     }
 }
 
-[[nodiscard]] MonochromeLogoAnalysis analyze_monochrome_logo(const DecodedImage &image,
-                                                               std::size_t         padding = 0U)
+/// <summary>
+/// O(1) 四角不透明白/黑底探测：在裁剪前的完整缩放位图上仅检查 4 个角点，
+/// 覆盖无 alpha 的白/黑底 JPEG 与四角完全不透明的白/黑底 RGBA PNG，
+/// 避免 tint_logo 误将白底染成实心色块，同时对透明底 PNG/SVG 零全图扫描开销。
+/// </summary>
+[[nodiscard]] std::optional<double> detect_opaque_corner_background(const DecodedImage &image,
+                                                                    std::size_t         padding = 0U)
 {
-    const auto       &pixels = image.pixels();
+    const auto &pixels = image.pixels();
+    if (pixels.width() == 0U || pixels.height() == 0U) {
+        return std::nullopt;
+    }
+
     const std::size_t inset =
         (padding <= std::numeric_limits<std::size_t>::max() / 2U
          && padding * 2U < pixels.width() && padding * 2U < pixels.height())
             ? padding
             : 0U;
-    const auto  format      = pixels.format_info();
-    const auto  maximum     = format.bits_per_channel == 16 ? 65535.0 : 255.0;
-    bool        transparent = false;
-    double      darkest     = 1.0;
-    double      lightest    = 0.0;
-    // 跳过外围透明抗锯齿保护圈，仅扫描原始 Logo 主体区域，避免不透明单色图被误判为透明底。
-    for (std::size_t y = inset; y < pixels.height() - inset; ++y) {
-        for (std::size_t x = inset; x < pixels.width() - inset; ++x) {
-            const auto alpha = format.has_alpha ? read_channel(pixels, x, y, 3) / maximum : 1.0;
-            transparent      = transparent || alpha < 0.99;
-            if (alpha < 0.03) {
-                continue;
-            }
-            const auto red   = read_channel(pixels, x, y, 0) / maximum;
-            const auto green = read_channel(pixels, x, y, 1) / maximum;
-            const auto blue  = read_channel(pixels, x, y, 2) / maximum;
-            // Gray anti-aliasing and small JPEG errors count as monochrome;
-            // even a small colored brand detail keeps the original raster.
-            if (std::max({red, green, blue}) - std::min({red, green, blue}) > 12.0 / 255.0) {
-                return {};
-            }
-            const auto tone = (red + green + blue) / 3.0;
-            darkest         = std::min(darkest, tone);
-            lightest        = std::max(lightest, tone);
-        }
-    }
-    if (transparent) {
-        return {.can_tint = true};
-    }
+    const auto format  = pixels.format_info();
+    const auto maximum = format.bits_per_channel == 16 ? 65535.0 : 255.0;
 
-    std::array<double, 4> corners;
+    std::array<double, 4> corners{};
     std::size_t           index = 0;
     for (const auto y : {inset, pixels.height() - 1U - inset}) {
         for (const auto x : {inset, pixels.width() - 1U - inset}) {
+            if (format.has_alpha && read_channel(pixels, x, y, 3) / maximum < 0.99) {
+                return std::nullopt;
+            }
             corners[index++] = (read_channel(pixels, x, y, 0) + read_channel(pixels, x, y, 1)
                                 + read_channel(pixels, x, y, 2))
                                / (3.0 * maximum);
         }
     }
+
     const auto [minimum_corner, maximum_corner] =
         std::minmax_element(corners.begin(), corners.end());
     const auto background = (corners[0] + corners[1] + corners[2] + corners[3]) / 4.0;
-    if (*maximum_corner - *minimum_corner <= 0.1 && lightest - darkest >= 0.2
-        && (background >= 0.9 || background <= 0.1)) {
-        return {.can_tint = true, .opaque_background = background};
+    if (*maximum_corner - *minimum_corner <= 0.1 && (background >= 0.9 || background <= 0.1)) {
+        return background;
     }
-    return {};
+    return std::nullopt;
 }
 
 struct PreparedLogo {
-    CachedLogo             image;
-    MonochromeLogoAnalysis analysis;
-    std::size_t            padding = 0U;
+    CachedLogo            image;
+    std::optional<double> opaque_background;
+    std::size_t           padding = 0U;
 };
 
 [[nodiscard]] LogoVerticalContentBounds analyze_vertical_content_bounds(const DecodedImage &image)
@@ -1182,7 +1162,8 @@ prepare_logo_raster(const NativeResolvedLogo &logo,
     const auto        cache_key = make_logo_cache_key(logo, width, height);
     const auto        lookup    = logo_raster_cache().find(cache_key);
     if (lookup.image.has_value()) {
-        return ImageResult<PreparedLogo>::success({*lookup.image, lookup.analysis, padding});
+        return ImageResult<PreparedLogo>::success(
+            {*lookup.image, lookup.opaque_background, padding});
     }
     const auto decode_started = SteadyClock::now();
     auto       rasterized = logo.format == NativeLogoFormat::Svg
@@ -1210,11 +1191,11 @@ prepare_logo_raster(const NativeResolvedLogo &logo,
     if (!resized.succeeded()) {
         return ImageResult<PreparedLogo>::failure(resized.error());
     }
-    auto       owned    = std::make_shared<DecodedImage>(std::move(resized).take_value());
-    const auto analysis = analyze_monochrome_logo(*owned, padding);
+    auto       owned             = std::make_shared<DecodedImage>(std::move(resized).take_value());
+    const auto opaque_background = detect_opaque_corner_background(*owned, padding);
     logo_raster_cache().insert(
-        cache_key, owned, analysis, cached_logo_storage_bytes(*owned), lookup.generation);
-    return ImageResult<PreparedLogo>::success({std::move(owned), analysis, padding});
+        cache_key, owned, opaque_background, cached_logo_storage_bytes(*owned), lookup.generation);
+    return ImageResult<PreparedLogo>::success({std::move(owned), opaque_background, padding});
 }
 
 [[nodiscard]] ImageResult<DecodedImage>
@@ -1350,30 +1331,6 @@ void InfoBarLogoRenderer::invalidate_cache() noexcept
     logo_raster_cache().invalidate();
 }
 
-ImageResult<bool> InfoBarLogoRenderer::supports_auto_foreground(const NativeLogoInfoBarItem &logo)
-{
-    if (logo.logo.preserve_color) {
-        return ImageResult<bool>::success(false);
-    }
-    const auto bounds = resolve_raster_bounds(logo.bounds);
-    if (!bounds.succeeded()) {
-        return ImageResult<bool>::failure(bounds.error());
-    }
-    try {
-        const auto prepared =
-            prepare_logo_raster(logo.logo, bounds.value().width, bounds.value().height);
-        return prepared.succeeded()
-                   ? ImageResult<bool>::success(prepared.value().analysis.can_tint
-                                                || logo.logo.black_variant.has_value()
-                                                || logo.logo.white_variant.has_value())
-                   : ImageResult<bool>::failure(prepared.error());
-    } catch (const std::exception &exception) {
-        return ImageResult<bool>::failure(
-            {ImageErrorCode::RasterizationFailed,
-             std::string("Automatic Logo classification failed: ") + exception.what()});
-    }
-}
-
 ImageResult<void> InfoBarLogoRenderer::render(DecodedImage                &destination,
                                               const NativeLogoInfoBarItem &logo,
                                               InfoBarLogoRenderTiming     *timing)
@@ -1445,12 +1402,9 @@ ImageResult<void> InfoBarLogoRenderer::render(DecodedImage                &desti
 
         std::optional<DecodedImage> tinted;
         const DecodedImage         *layer = &cropped.value();
-        const auto                  analysis =
-            logo.logo.auto_foreground ? prepared.value().analysis : MonochromeLogoAnalysis{};
-        if (!logo.logo.preserve_color && variant == nullptr && logo.logo.tint_color.has_value()
-            && (!logo.logo.auto_foreground || analysis.can_tint)) {
-            auto result =
-                tint_logo(cropped.value(), *logo.logo.tint_color, analysis.opaque_background);
+        if (!logo.logo.preserve_color && variant == nullptr && logo.logo.tint_color.has_value()) {
+            auto result = tint_logo(
+                cropped.value(), *logo.logo.tint_color, prepared.value().opaque_background);
             if (!result.succeeded()) {
                 return ImageResult<void>::failure(result.error());
             }

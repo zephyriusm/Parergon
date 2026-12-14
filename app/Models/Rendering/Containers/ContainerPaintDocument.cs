@@ -132,12 +132,6 @@ public sealed record ContainerGraphicPaint(string AssetId, DuSize DesignSize) : 
         init;
     } = false;
 
-    public bool UseNativeAutoForeground
-    {
-        get;
-        init;
-    }
-
     public bool SwitchOnDarkByBackground
     {
         get;

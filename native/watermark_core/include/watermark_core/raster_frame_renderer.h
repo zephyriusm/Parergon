@@ -58,10 +58,9 @@ struct RasterFrameRenderTiming {
     std::uint64_t        logo_composite_microseconds   = 0;
     std::uint64_t        connector_render_microseconds = 0;
     std::uint64_t        color_transform_microseconds  = 0;
-    // Parent of automatic-foreground resolution and individual content items.
-    std::uint64_t                content_render_microseconds  = 0;
-    std::uint64_t                auto_foreground_microseconds = 0;
-    std::uint64_t                base_clone_microseconds      = 0;
+    // Parent of individual content items.
+    std::uint64_t                content_render_microseconds = 0;
+    std::uint64_t                base_clone_microseconds     = 0;
     std::uint64_t                other_microseconds           = 0;
     RasterFrameRenderDiagnostics diagnostics;
 };

@@ -130,16 +130,14 @@ public sealed partial class ContainerNativePlanBuilder(
                         box.Bounds.Y + (box.Bounds.Height - height) / 2, width, height);
                     if (image.HasArea)
                     {
-                        var preserveColor = graphic.PreserveColor
-                                            || (graphic.TintColor is null && !graphic.UseNativeAutoForeground);
+                        var preserveColor = graphic.PreserveColor || graphic.TintColor is null;
                         commands.Add(new NativeLogoInfoBarItem(CommandId(), ToPixels(image, k), clip,
                             new NativeResolvedLogo(logo.AssetId, logo.AbsolutePath, MapFormat(logo.Format),
                                 new NativeLogoIntrinsicSize(logo.IntrinsicSize.WidthPx, logo.IntrinsicSize.HeightPx))
                             {
-                                PreserveColor  = preserveColor,
-                                TintColor      = preserveColor ? null : graphic.TintColor,
-                                AutoForeground = graphic.UseNativeAutoForeground,
-                                Opacity        = graphic.Opacity == 1 ? null : graphic.Opacity,
+                                PreserveColor = preserveColor,
+                                TintColor     = preserveColor ? null : graphic.TintColor,
+                                Opacity       = graphic.Opacity == 1 ? null : graphic.Opacity,
                             }));
                     }
                 }
