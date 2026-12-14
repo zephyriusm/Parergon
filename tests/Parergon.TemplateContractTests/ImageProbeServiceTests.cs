@@ -110,13 +110,16 @@ public sealed class ImageProbeServiceTests
     }
 
     [Fact]
-    public void Probe_preserves_end_of_stream_error_when_app1_length_is_truncated()
+    public void Probe_defaults_to_normal_orientation_when_app1_length_is_truncated_after_sof()
     {
         var source = CreateJpeg()[..^2].Concat(new byte[] { 0xFF, 0xE1, 0 }).ToArray();
 
         WithImage(source, path =>
         {
-            Assert.Throws<EndOfStreamException>(() => new ImageProbeService().Probe(path));
+            var probe = new ImageProbeService().Probe(path);
+
+            Assert.Equal(1, probe.Orientation);
+            Assert.Equal(new RasterImageSize(64, 32), probe.EncodedPixelSize);
         });
     }
 
@@ -135,11 +138,11 @@ public sealed class ImageProbeServiceTests
     }
 
     [Fact]
-    public void Probe_preserves_end_of_stream_error_when_png_header_is_truncated()
+    public void Probe_throws_invalid_data_when_png_header_is_truncated()
     {
         WithImage(CreatePngHeader()[..^1], path =>
         {
-            Assert.Throws<EndOfStreamException>(() => new ImageProbeService().Probe(path));
+            Assert.Throws<InvalidDataException>(() => new ImageProbeService().Probe(path));
         });
     }
 

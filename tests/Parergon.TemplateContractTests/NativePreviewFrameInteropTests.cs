@@ -171,9 +171,10 @@ public sealed class NativePreviewFrameInteropTests
         var sourcePath = Path.Combine(AppContext.BaseDirectory, "fixtures", "nikon.png");
         Assert.True(File.Exists(sourcePath));
 
-        var imageSize = ImageDimensionReader.Read(
-            File.ReadAllBytes(sourcePath),
-            ImageFileFormat.Png);
+        using var pngStream = File.OpenRead(sourcePath);
+        var imageSize = ImageBinaryHeaderReader.Read(
+            pngStream,
+            ImageHeaderReadOptions.Dimensions).Dimensions!.Value;
         using var sourcePathUtf8 = new UnmanagedBuffer(Encoding.UTF8.GetBytes(sourcePath));
         using var compositionJsonUtf8 = new UnmanagedBuffer(Encoding.UTF8.GetBytes(
             CreateIdentityComposition(imageSize.Width, imageSize.Height)));

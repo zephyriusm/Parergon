@@ -1180,7 +1180,23 @@ public sealed class LogoRegistry
 
     private static RasterImageSize ReadRasterSize(string path, ImageFileFormat format)
     {
-        return ImageDimensionReader.Read(File.ReadAllBytes(path), format);
+        using var stream = File.OpenRead(path);
+        ImageContainerHeader header;
+        try
+        {
+            header = ImageBinaryHeaderReader.Read(stream, ImageHeaderReadOptions.Dimensions);
+        }
+        catch (UnsupportedImageFormatException exception)
+        {
+            throw new InvalidDataException(exception.Message, exception);
+        }
+
+        if (header.Format != format || header.Dimensions is not { } dimensions)
+        {
+            throw new InvalidDataException($"Logo file format '{header.Format}' does not match expected format '{format}'.");
+        }
+
+        return dimensions;
     }
 
     private static LogoIntrinsicSize ToIntrinsicSize(RasterImageSize size)

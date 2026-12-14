@@ -730,7 +730,8 @@ public sealed class ContainerNativeRenderTests
 
     private static WriteableBitmap DecodeBitmap(string path)
     {
-        var size      = ImageDimensionReader.Read(File.ReadAllBytes(path), ImageFileFormat.Png);
+        using var pngStream = File.OpenRead(path);
+        var       size      = ImageBinaryHeaderReader.Read(pngStream, ImageHeaderReadOptions.Dimensions).Dimensions!.Value;
         var pathBytes = Encoding.UTF8.GetBytes(path);
         var pin       = GCHandle.Alloc(pathBytes, GCHandleType.Pinned);
         try
