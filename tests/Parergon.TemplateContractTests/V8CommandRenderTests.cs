@@ -183,7 +183,7 @@ public sealed class V8CommandRenderTests
             Directory.CreateDirectory(_directory);
             Sample = new SamplePhotoRegistry().DefaultSample
                      ?? throw new InvalidOperationException("The registered default sample is missing.");
-            Services = new ServiceCollection().AddWatermarkApplication()
+            Services = new ServiceCollection().AddWatermarkCoreServices()
                 .AddSingleton<IImageMetadataSource>(new SampleMetadataSource(metadata ?? Sample.Registration.Metadata))
                 .AddSingleton(new ApplicationConfigurationService(null, null))
                 .BuildServiceProvider();

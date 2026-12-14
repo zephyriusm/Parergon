@@ -174,7 +174,7 @@ public sealed class TemplatePreviewGenerationTests
             }
 
             Metadata = new UnusedMetadataSource();
-            _services = new ServiceCollection().AddWatermarkApplication().AddSingleton<IImageMetadataSource>(Metadata)
+            _services = new ServiceCollection().AddWatermarkCoreServices().AddSingleton<IImageMetadataSource>(Metadata)
                 .BuildServiceProvider();
             Service = _services.GetRequiredService<TemplatePreviewGenerationService>();
         }

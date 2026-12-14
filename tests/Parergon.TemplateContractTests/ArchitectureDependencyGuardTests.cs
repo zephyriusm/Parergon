@@ -219,14 +219,10 @@ public sealed class ArchitectureDependencyGuardTests
                 }
             }
 
-            if (!string.Equals(type.FullName, "Parergon.App.Services.ServiceCollectionExtensions",
-                    StringComparison.Ordinal))
+            foreach (var local in type.InternalReferences.Where(target =>
+                         IsInAnyNamespaceTree(target.Namespace, UiLayerNamespacePrefixes)))
             {
-                foreach (var local in type.InternalReferences.Where(target =>
-                             IsInAnyNamespaceTree(target.Namespace, UiLayerNamespacePrefixes)))
-                {
-                    layerViolations.Add($"{type.FullName} -> {local.FullTypeName}");
-                }
+                layerViolations.Add($"{type.FullName} -> {local.FullTypeName}");
             }
         }
 
@@ -246,7 +242,7 @@ public sealed class ArchitectureDependencyGuardTests
 
         Assert.True(
             layerViolations.Count == 0,
-            "Services types (other than ServiceCollectionExtensions) must never depend on ViewModels, Views, Themes, or Converters:\n"
+            "Services types must never depend on ViewModels, Views, Themes, or Converters:\n"
             + string.Join("\n", layerViolations.OrderBy(item => item, StringComparer.Ordinal)));
     }
 

@@ -59,6 +59,8 @@ internal static class Program
     private static void InitializeCommandRendering()
     {
         // Command rendering uses real Skia codecs without creating a desktop window.
+        // TemplatePreviewGenerationService 的预览位图编码，以及三条 CLI 命令在 autoContrast 模板下
+        // 触发的 TemplateAutomaticForegroundResolver（WriteableBitmap 8x8 对比度采样）均依赖 Avalonia Headless Skia。
         AppBuilder.Configure<Application>()
             .With(new FontManagerOptions { DefaultFamilyName                      = UiFontFamilyName })
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
@@ -73,7 +75,7 @@ internal static class Program
         {
             var command = TemplatePreviewGenerationCommandOptions.Parse(args);
             InitializeCommandRendering();
-            var registrations = new ServiceCollection().AddWatermarkApplication();
+            var registrations = new ServiceCollection().AddWatermarkCoreServices();
             registrations.AddSingleton(new ApplicationConfigurationService(
                 Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"), settingsPath: null));
 
@@ -108,7 +110,7 @@ internal static class Program
             InitializeCommandRendering();
 
             using var serviceProvider = new ServiceCollection()
-                .AddWatermarkApplication()
+                .AddWatermarkCoreServices()
                 .BuildServiceProvider();
 
             var renderPipeline = serviceProvider.GetRequiredService<MinimalImageRenderPipeline>();
@@ -138,7 +140,7 @@ internal static class Program
             var command = NativeReviewRequestCommandOptions.Parse(args);
             InitializeCommandRendering();
             using var serviceProvider = new ServiceCollection()
-                .AddWatermarkApplication()
+                .AddWatermarkCoreServices()
                 .BuildServiceProvider();
             var generator = serviceProvider.GetRequiredService<NativeReviewRequestService>();
             var result    = generator.Generate(command);
