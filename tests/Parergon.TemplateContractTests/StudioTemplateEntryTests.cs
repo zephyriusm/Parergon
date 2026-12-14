@@ -31,7 +31,7 @@ public sealed class StudioTemplateEntryTests
         Assert.Equal("Camera copy", draft.Metadata.Name);
         Assert.False(workspace.HasUnsavedChanges);
         Assert.Equal("Unsaved copy", workspace.DraftStateText);
-        Assert.Equal("Based on Camera v3", workspace.BasedOnText);
+        Assert.Equal("Based on Camera", workspace.BasedOnText);
         Assert.False(workspace.ShowsStartPage);
 
         await workspace.SaveCommand.ExecuteAsync(null);
@@ -51,7 +51,7 @@ public sealed class StudioTemplateEntryTests
         Assert.Equal("Camera copy", repository.Latest.Name);
         Assert.Equal(repository.Latest.TemplateId, draft.SaveTarget!.TemplateId);
         // The saved copy still reads as based on its source.
-        Assert.Equal("Based on Camera v3", workspace.BasedOnText);
+        Assert.Equal("Based on Camera", workspace.BasedOnText);
 
         workspace.MetadataDescription = "Saved again";
         Assert.True(workspace.TryApplyInputs());
@@ -108,7 +108,7 @@ public sealed class StudioTemplateEntryTests
         Assert.False(workspace.HasDraft);
         var card = Assert.Single(workspace.MyTemplates);
         Assert.Equal("Camera copy", card.Entry.Name);
-        Assert.Equal("classic_camera", card.Entry.Document.Origin!.TemplateId);
+        Assert.Equal("builtin.classic-camera", card.Entry.Document.Origin!.TemplateId);
         Assert.Contains("Based on Camera", card.DetailLabel);
     }
 
