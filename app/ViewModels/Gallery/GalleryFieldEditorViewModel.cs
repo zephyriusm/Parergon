@@ -218,16 +218,11 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         "text.content" => Text("Gallery_FieldText", "Text"),
         "text.fontSize" => Text("Gallery_FieldFontSize", "Font size"),
         "graphic.source" => Text("Gallery_FieldLogo", "Logo"),
-        "node.enabled" => Text("Gallery_FieldEnabled", "Enabled"),
-        "graphic.opacity" => Text("Gallery_FieldOpacity", "Opacity"),
-        "container.radius" => Text("Gallery_FieldRadius", "Corner radius"),
         "stack.gap" => Text("Gallery_FieldSpacing", "Spacing"),
         "stack.separator" => Text("Gallery_FieldSeparator", "Separator"),
         "stack.direction" => Text("Gallery_FieldDirection", "Direction"),
         "stack.crossAlign" => Text("Gallery_FieldAlign", "Alignment"),
-        "formatting.cameraModelSymbols" => Text("Gallery_FieldCameraSymbols", "Camera model symbols"),
         "text.font.familyId" => Text("Gallery_FieldFontFamily", "Font family"),
-        "formatting.locale" => Text("Gallery_FieldLocale", "Formatting language"),
         _ => StudioPropertySchema.Label(char.ToUpperInvariant(Field.Rule.Property.Split('.').Last()[0]) +
                                         Field.Rule.Property.Split('.').Last()[1..]),
     };

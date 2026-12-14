@@ -12,6 +12,18 @@ public static class TemplateCapabilityCatalog
     /// <summary>Spacing between the rows of a card, in du.</summary>
     public static readonly NumericRange CardGapRange = new() { Min = 0, Max = 40 };
 
+    /// <summary>
+    /// Complete fixed set of capability properties exposed by Gallery (single source of truth).
+    /// </summary>
+    public static readonly ImmutableArray<string> SupportedProperties =
+    [
+        "text.content", "text.fontSize", "text.align",
+        "text.font.familyId", "text.font.weight", "text.font.slant", "text.foreground",
+        "graphic.source",
+        "stack.direction", "stack.crossAlign", "stack.gap", "stack.separator",
+        "placement.anchor",
+    ];
+
     private static readonly ImmutableArray<string> TextProperties =
     [
         "text.content", "text.fontSize", "text.align",

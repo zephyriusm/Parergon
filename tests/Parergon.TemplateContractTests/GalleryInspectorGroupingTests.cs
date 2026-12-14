@@ -84,37 +84,6 @@ public sealed class GalleryInspectorGroupingTests
             var serializer = new TemplateDocumentSerializer();
             var source     = StudioTestFixtures.Document();
             var snapshot   = source.CurrentRevision.Snapshot;
-            var capabilities = snapshot.Capabilities with
-            {
-                Rules =
-                [
-                    .. snapshot.Capabilities.Rules,
-                    new CapabilityRule
-                    {
-                        Target   = new NodeCapabilityTarget { NodeId = "camera-model" },
-                        Property = "node.enabled",
-                        Mode     = CapabilityMode.Readonly
-                    },
-                    new CapabilityRule
-                    {
-                        Target   = new NodeCapabilityTarget { NodeId = "camera-root" },
-                        Property = "container.radius",
-                        Mode     = CapabilityMode.Editable
-                    },
-                    new CapabilityRule
-                    {
-                        Target   = new NodeCapabilityTarget { NodeId = "camera-root" },
-                        Property = "container.padding",
-                        Mode     = CapabilityMode.Editable
-                    },
-                    new CapabilityRule
-                    {
-                        Target   = new TemplateCapabilityTarget(),
-                        Property = "formatting.locale",
-                        Mode     = CapabilityMode.Hidden
-                    },
-                ],
-            };
             _document = source with
             {
                 CurrentRevision = source.CurrentRevision with

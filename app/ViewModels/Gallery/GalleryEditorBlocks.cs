@@ -28,30 +28,22 @@ public static class GalleryEditorBlockRegistry
 {
     private static readonly Dictionary<string, GalleryEditorBlockKind> Properties = new(StringComparer.Ordinal)
     {
-        ["node.enabled"]                = GalleryEditorBlockKind.Visibility,
-        ["text.content"]                = GalleryEditorBlockKind.TextContent,
-        ["graphic.source"]              = GalleryEditorBlockKind.Graphic,
-        ["graphic.tint"]                = GalleryEditorBlockKind.Graphic,
-        ["graphic.opacity"]             = GalleryEditorBlockKind.Graphic,
-        ["text.font.familyId"]          = GalleryEditorBlockKind.Typography,
-        ["text.font.fallbackFamilyIds"] = GalleryEditorBlockKind.Typography,
-        ["text.font.weight"]            = GalleryEditorBlockKind.Typography,
-        ["text.font.slant"]             = GalleryEditorBlockKind.Typography,
-        ["text.fontSize"]               = GalleryEditorBlockKind.Typography,
-        ["text.foreground"]             = GalleryEditorBlockKind.Typography,
-        ["text.align"]                  = GalleryEditorBlockKind.Typography,
-        ["text.lineHeight"]             = GalleryEditorBlockKind.Typography,
-        ["stack.direction"]             = GalleryEditorBlockKind.Arrangement,
-        ["stack.crossAlign"]            = GalleryEditorBlockKind.Arrangement,
-        ["stack.gap"]                   = GalleryEditorBlockKind.Arrangement,
-        ["stack.separator"]             = GalleryEditorBlockKind.Arrangement,
-        ["container.padding"]           = GalleryEditorBlockKind.Box,
-        ["container.background"]        = GalleryEditorBlockKind.Box,
-        ["container.border"]            = GalleryEditorBlockKind.Box,
-        ["container.radius"]            = GalleryEditorBlockKind.Box,
-        ["node.size.width"]             = GalleryEditorBlockKind.Size,
-        ["node.size.height"]            = GalleryEditorBlockKind.Size,
+        ["text.content"]       = GalleryEditorBlockKind.TextContent,
+        ["graphic.source"]     = GalleryEditorBlockKind.Graphic,
+        ["text.font.familyId"] = GalleryEditorBlockKind.Typography,
+        ["text.font.weight"]   = GalleryEditorBlockKind.Typography,
+        ["text.font.slant"]    = GalleryEditorBlockKind.Typography,
+        ["text.fontSize"]      = GalleryEditorBlockKind.Typography,
+        ["text.foreground"]    = GalleryEditorBlockKind.Typography,
+        ["text.align"]         = GalleryEditorBlockKind.Typography,
+        ["stack.direction"]    = GalleryEditorBlockKind.Arrangement,
+        ["stack.crossAlign"]   = GalleryEditorBlockKind.Arrangement,
+        ["stack.gap"]          = GalleryEditorBlockKind.Arrangement,
+        ["stack.separator"]    = GalleryEditorBlockKind.Arrangement,
+        ["placement.anchor"]   = GalleryEditorBlockKind.Placement,
     };
+
+    public static IReadOnlyCollection<string> RegisteredProperties => Properties.Keys;
 
     public static GalleryEditorBlockKind KindOf(string property)
     {
@@ -76,10 +68,7 @@ public static class GalleryEditorBlockRegistry
         ("placement.", GalleryEditorBlockKind.Placement),
         ("text.", GalleryEditorBlockKind.Typography),
         ("graphic.", GalleryEditorBlockKind.Graphic),
-        ("container.", GalleryEditorBlockKind.Box),
         ("stack.", GalleryEditorBlockKind.Arrangement),
-        ("formatting.", GalleryEditorBlockKind.TextContent),
-        ("node.size.", GalleryEditorBlockKind.Size),
     ];
 
     /// <summary>Layout blocks are rarely adjusted per photo, so they start folded.</summary>

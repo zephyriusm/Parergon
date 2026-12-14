@@ -129,7 +129,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             var size = fixture.Instances.GetFields(firstInstance).Single(field =>
                 field.Rule.Property == "text.fontSize" && field.Target is NodeCapabilityTarget
                 {
-                    NodeId: "camera-model"
+                    NodeId: "classic-camera-model"
                 });
             var candidate = fixture.Instances.CaptureCandidate(firstInstance, [
                 new GalleryFieldOverride(size.Target, "text.fontSize",
@@ -215,7 +215,7 @@ public sealed class GalleryV8WorkspaceIntegrationTests
             Assert.True(draft.HasUnsavedChanges);
             Assert.Equal(firstInstance.InstanceId, draft.Source.InstanceId);
             var camera = Flatten(draft.WorkingDefinition.InfoBars[0].Root).OfType<TextNode>()
-                .Single(node => node.NodeId == "camera-model");
+                .Single(node => node.NodeId == "classic-camera-model");
             Assert.IsType<MetadataBinding>(Assert.Single(camera.Content.Segments));
             Assert.Equal(18, camera.TextStyle!.FontSize!.Value!.Value);
             await fixture.Workspace.Studio.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30),

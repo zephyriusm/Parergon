@@ -4,6 +4,8 @@ using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Fonts;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Templates.Documents;
+using Parergon.App.Services.Templates.Gallery;
 using Parergon.App.ViewModels.Gallery;
 using Parergon.App.ViewModels.Studio;
 using Xunit;
@@ -135,50 +137,82 @@ public sealed class GalleryObjectCardTests
     }
 
     [Fact]
-    public void Every_known_capability_property_belongs_to_a_named_editor_block()
+    public void Supported_gallery_capability_catalog_matches_instance_service_and_editor_block_registry()
     {
-        var unassigned = StudioPropertySchema.Properties.Keys
-            .Where(property => GalleryEditorBlockRegistry.KindOf(property) == GalleryEditorBlockKind.Other).ToArray();
-        Assert.Empty(unassigned);
-        Assert.Equal(GalleryEditorBlockKind.Placement,
-            GalleryEditorBlockRegistry.KindOf("placement.someFutureProperty"));
+        var catalog  = TemplateCapabilityCatalog.SupportedProperties.OrderBy(p => p, StringComparer.Ordinal).ToArray();
+        var service  = GalleryInstanceService.SupportedProperties.OrderBy(p => p, StringComparer.Ordinal).ToArray();
+        var registry = GalleryEditorBlockRegistry.RegisteredProperties.OrderBy(p => p, StringComparer.Ordinal).ToArray();
+
+        Assert.Equal(13, catalog.Length);
+        Assert.Equal(catalog, service);
+        Assert.Equal(catalog, registry);
+        Assert.All(catalog, property =>
+            Assert.NotEqual(GalleryEditorBlockKind.Other, GalleryEditorBlockRegistry.KindOf(property)));
+        Assert.Equal(GalleryEditorBlockKind.Placement, GalleryEditorBlockRegistry.KindOf("placement.anchor"));
         Assert.Equal(GalleryEditorBlockKind.Arrangement, GalleryEditorBlockRegistry.KindOf("stack.gap"));
-        Assert.Equal(GalleryEditorBlockKind.Arrangement, GalleryEditorBlockRegistry.KindOf("stack.someFutureProperty"));
-        Assert.Equal(GalleryEditorBlockKind.TextContent, GalleryEditorBlockRegistry.KindOf("formatting.onMissing"));
         Assert.Equal(GalleryEditorBlockKind.Other, GalleryEditorBlockRegistry.KindOf("custom.unknown"));
+    }
+
+    [Fact]
+    public void CaptureCandidate_compares_design_text_content_by_segment_sequence_without_false_change()
+    {
+        var serializer = new TemplateDocumentSerializer();
+        var service    = new GalleryInstanceService(serializer);
+        var instance   = service.Apply(StudioTestFixtures.Document(), "photo-1");
+        var target     = new NodeCapabilityTarget { NodeId = "camera-model" };
+
+        var firstContent = new DesignTextContent
+        {
+            Separator = " · ",
+            Segments =
+            [
+                new LiteralSegment { Value = "Shot on" },
+                new MetadataBinding { Field = MetadataFieldNames.CameraModel },
+            ],
+        };
+        var first = service.CaptureCandidate(instance,
+            [new GalleryFieldOverride(target, "text.content", new GalleryValue<DesignTextContent>(firstContent))]);
+        Assert.True(first.Changed);
+        service.Commit(instance, first);
+
+        // 构造内容完全等价但拥有全新 ImmutableArray 实例的 DesignTextContent，不应误判为 Changed。
+        var equivalentContent = new DesignTextContent
+        {
+            Separator = " · ",
+            Segments =
+            [
+                new LiteralSegment { Value = "Shot on" },
+                new MetadataBinding { Field = MetadataFieldNames.CameraModel },
+            ],
+        };
+        var second = service.CaptureCandidate(instance,
+            [new GalleryFieldOverride(target, "text.content", new GalleryValue<DesignTextContent>(equivalentContent))]);
+        Assert.False(second.Changed);
     }
 
     [Fact]
     public void Cards_are_composed_only_from_the_blocks_their_exposed_properties_need()
     {
         var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
-        var target = new NodeCapabilityTarget { NodeId = "camera-model" };
-        var padding = Editor(target, new GalleryMissingValue(), property: "container.padding");
-        var enabled = Editor(target, new GalleryValue<bool>(true), property: "node.enabled");
-        var color = Editor(target, new GalleryMissingValue(), property: "text.foreground");
-        var lineHeight = Editor(target, new GalleryMissingValue(), property: "text.lineHeight");
-        GalleryFieldEditorViewModel[] fields = [padding, color, enabled, lineHeight];
+        var target     = new NodeCapabilityTarget { NodeId = "camera-model" };
+        var anchor     = Editor(target, new GalleryValue<OverlayAnchor>(OverlayAnchor.BottomRight), property: "placement.anchor");
+        var color      = Editor(target, new GalleryMissingValue(), property: "text.foreground");
+        var gap        = Editor(target, new GalleryValue<double>(8), property: "stack.gap");
+        GalleryFieldEditorViewModel[] fields = [anchor, color, gap];
         using var card = new GalleryObjectCardViewModel(fields, fields, definition, null, LocalizationService.English);
 
-        // Show/hide is a switch in the card heading, not a block of its own.
         Assert.Empty(card.LeadingBlocks);
-        Assert.True(card.HasVisibilityToggle);
-        Assert.Same(enabled, card.VisibilityField);
-        Assert.Equal([GalleryEditorBlockKind.Box], card.TrailingBlocks.Select(block => block.Kind));
+        Assert.Equal([GalleryEditorBlockKind.Arrangement, GalleryEditorBlockKind.Placement],
+            card.TrailingBlocks.Select(block => block.Kind));
         Assert.True(card.HasTypographyBlock);
         Assert.True(card.HasColorControl);
         Assert.False(card.HasFontSizeControl);
-        Assert.Same(lineHeight, Assert.Single(card.TypographyExtraFields));
-        Assert.Equal(fields.Length, card.Blocks.Sum(block => block.Fields.Count) + card.TypographyFields.Count + 1);
-        Assert.True(card.IsObjectVisible);
-        card.IsObjectVisible = false;
-        Assert.False(enabled.BooleanValue);
-        Assert.True(card.IsObjectHidden);
-        var box = card.TrailingBlocks[0];
-        Assert.True(box.IsCollapsible);
-        Assert.False(box.IsExpanded);
-        Assert.Empty(box.InlineFields);
-        Assert.Same(padding, Assert.Single(box.CollapsibleFields));
+        Assert.Equal(fields.Length, card.Blocks.Sum(block => block.Fields.Count) + card.TypographyFields.Count);
+        var placement = card.TrailingBlocks[1];
+        Assert.True(placement.IsCollapsible);
+        Assert.False(placement.IsExpanded);
+        Assert.Empty(placement.InlineFields);
+        Assert.Same(anchor, Assert.Single(placement.CollapsibleFields));
     }
 
     [Fact]
@@ -186,15 +220,15 @@ public sealed class GalleryObjectCardTests
     {
         var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
         var target     = new NodeCapabilityTarget { NodeId = "camera-model" };
-        var tint       = Editor(target, new GalleryMissingValue(), property: "graphic.tint");
-        var opacity    = Editor(target, new GalleryMissingValue(), property: "graphic.opacity");
-        using var card = new GalleryObjectCardViewModel([tint, opacity], [tint, opacity], definition, null,
+        var source     = Editor(target, new GalleryValue<LogoSourceSpec>(new AutoLogoSource()), property: "graphic.source");
+        var separator  = Editor(target, new GalleryMissingValue(), property: "stack.separator");
+        using var card = new GalleryObjectCardViewModel([source, separator], [source, separator], definition, null,
             LocalizationService.English);
         Assert.False(card.HasTypographyBlock);
         var graphic = Assert.Single(card.LeadingBlocks);
         Assert.Equal(GalleryEditorBlockKind.Graphic, graphic.Kind);
-        Assert.True(graphic.ShowHeader);
-        Assert.False(card.HasTrailingBlocks);
+        var arrangement = Assert.Single(card.TrailingBlocks);
+        Assert.Equal(GalleryEditorBlockKind.Arrangement, arrangement.Kind);
     }
 
     [Fact]

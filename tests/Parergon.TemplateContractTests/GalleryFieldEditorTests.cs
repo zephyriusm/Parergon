@@ -315,18 +315,14 @@ public sealed class GalleryFieldEditorTests
     }
 
     [Fact]
-    public void Generic_simple_fields_keep_false_zero_and_empty_values_as_edits()
+    public void Generic_simple_fields_keep_zero_and_empty_values_as_edits()
     {
-        var boolean = Editor("node.enabled", new GalleryValue<bool>(true));
-        boolean.BooleanValue = false;
-        Assert.True(boolean.IsDirty);
-        Assert.False(Assert.IsType<GalleryValue<bool>>(boolean.Capture().Value).Value);
         var number = Editor("stack.gap", new GalleryValue<double>(10));
         number.NumberText = "0";
         Assert.True(number.IsDirty);
         Assert.Equal(0, Assert.IsType<GalleryValue<double>>(number.Capture().Value).Value);
         Assert.False(number.HasModeOptions);
-        var text = Editor("formatting.locale", new GalleryValue<string>("invariant"));
+        var text = Editor("text.font.familyId", new GalleryValue<string>("montserrat"));
         text.StringValue = "";
         Assert.True(text.IsDirty);
         Assert.Equal("", Assert.IsType<GalleryValue<string>>(text.Capture().Value).Value);

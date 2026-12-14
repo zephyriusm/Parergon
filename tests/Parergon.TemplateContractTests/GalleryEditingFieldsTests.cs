@@ -61,31 +61,11 @@ public sealed class GalleryEditingFieldsTests
     {
         yield return ["text.font.weight", new GalleryValue<int>(600)];
         yield return ["text.font.slant", new GalleryValue<FontSlant>(FontSlant.Italic)];
-        yield return ["text.font.fallbackFamilyIds", new GalleryValue<ImmutableArray<string>>(["montserrat"])];
         yield return ["text.foreground", new GalleryValue<ForegroundSpec>(new SolidForeground { Color = "#FF336699" })];
-        yield return ["container.padding", new GalleryValue<Insets>(new() { Left                      = 12, Top = 8 })];
-        yield return
-            ["container.background", new GalleryValue<BackgroundSpec>(new SolidBackground { Color = "#FFEEEEEE" })];
-        yield return ["container.border", new GalleryValue<ContainerBorder>(new() { Foreground = new SolidForeground { Color = "#FF112233" }, Width = 3 })];
-        yield return
-        [
-            "placement.thickness",
-            new GalleryValue<AxisSize>(
-                new FixedAxisSize { Value = new RelativeLength(.1, LengthReference.PhotoHeight) })
-        ];
+        yield return ["text.align", new GalleryValue<TextAlignment>(TextAlignment.Center)];
+        yield return ["stack.direction", new GalleryValue<StackDirection>(StackDirection.Horizontal)];
+        yield return ["stack.crossAlign", new GalleryValue<CrossAlignment>(CrossAlignment.Center)];
         yield return ["placement.anchor", new GalleryValue<OverlayAnchor>(OverlayAnchor.BottomRight)];
-        yield return
-        [
-            "placement.offset",
-            new GalleryValue<DesignOffset>(new()
-            {
-                X = new AbsoluteLength(5), Y = new RelativeLength(.2, LengthReference.PhotoWidth)
-            })
-        ];
-        yield return ["placement.reference", new GalleryValue<OverlayReference>(new CanvasOverlayReference())];
-        yield return ["placement.clip", new GalleryValue<OverlayClip>(OverlayClip.Reference)];
-        yield return
-            ["formatting.onMissing", new GalleryValue<MissingValuePolicy>(new FallbackTextPolicy { Text = "missing" })];
     }
 
     [Theory]
@@ -113,44 +93,21 @@ public sealed class GalleryEditingFieldsTests
             case "text.font.slant":
                 Choose(tree, nameof(FontSlant.Normal));
                 break;
-            case "text.font.fallbackFamilyIds":
-                tree.AddItemCommand.Execute(null);
-                tree.Children[1].TextValue = "pingfang-sc";
-                break;
             case "text.foreground":
                 Choose(tree, nameof(AutoContrastForeground));
                 Choose(tree.Find("Reference")!, nameof(ContrastReference.PlacementBackground));
                 break;
-            case "container.padding":
-                tree.Find("Left")!.TextValue = "21";
+            case "text.align":
+                Choose(tree, nameof(TextAlignment.Right));
                 break;
-            case "container.background":
-                Choose(tree, nameof(BlurredPhotoBackground));
-                tree.Find("Blur")!.TextValue = "20";
+            case "stack.direction":
+                Choose(tree, nameof(StackDirection.Vertical));
                 break;
-            case "container.border":
-                tree.Find("Width")!.TextValue = "4";
-                break;
-            case "placement.thickness":
-                Choose(tree, nameof(ContentAxisSize));
-                tree.Find("Min", "Value")!.TextValue = "12";
+            case "stack.crossAlign":
+                Choose(tree, nameof(CrossAlignment.End));
                 break;
             case "placement.anchor":
                 Choose(tree, nameof(OverlayAnchor.TopLeft));
-                break;
-            case "placement.offset":
-                Choose(tree.Find("X")!, nameof(RelativeLength));
-                tree.Find("X", "Ratio")!.TextValue = "0.3";
-                Choose(tree.Find("X", "Reference")!, nameof(LengthReference.PhotoHeight));
-                break;
-            case "placement.reference":
-                Choose(tree, nameof(PhotoOverlayReference));
-                break;
-            case "placement.clip":
-                Choose(tree, nameof(OverlayClip.Canvas));
-                break;
-            case "formatting.onMissing":
-                Choose(tree, nameof(HideNodePolicy));
                 break;
             default:
                 throw new InvalidOperationException("No mutation scenario for " + property);
@@ -169,51 +126,22 @@ public sealed class GalleryEditingFieldsTests
             case "text.font.slant":
                 Assert.Equal(FontSlant.Normal, Assert.IsType<GalleryValue<FontSlant>>(edited).Value);
                 break;
-            case "text.font.fallbackFamilyIds":
-                Assert.Equal(["montserrat", "pingfang-sc"],
-                    Assert.IsType<GalleryValue<ImmutableArray<string>>>(edited).Value);
-                break;
             case "text.foreground":
                 Assert.Equal(ContrastReference.PlacementBackground,
                     Assert.IsType<AutoContrastForeground>(Assert.IsType<GalleryValue<ForegroundSpec>>(edited).Value)
                         .Reference);
                 break;
-            case "container.padding":
-                var padding = Assert.IsType<GalleryValue<Insets>>(edited).Value;
-                Assert.Equal(21, padding.Left);
-                Assert.Equal(8, padding.Top);
+            case "text.align":
+                Assert.Equal(TextAlignment.Right, Assert.IsType<GalleryValue<TextAlignment>>(edited).Value);
                 break;
-            case "container.background":
-                Assert.Equal(20,
-                    Assert.IsType<BlurredPhotoBackground>(Assert.IsType<GalleryValue<BackgroundSpec>>(edited).Value)
-                        .Blur);
+            case "stack.direction":
+                Assert.Equal(StackDirection.Vertical, Assert.IsType<GalleryValue<StackDirection>>(edited).Value);
                 break;
-            case "container.border":
-                var border = Assert.IsType<GalleryValue<ContainerBorder>>(edited).Value;
-                Assert.Equal(4, border.Width);
-                Assert.Equal("#FF112233", Assert.IsType<SolidForeground>(border.Foreground).Color);
-                break;
-            case "placement.thickness":
-                Assert.Equal(12,
-                    Assert.IsType<AbsoluteLength>(Assert
-                        .IsType<ContentAxisSize>(Assert.IsType<GalleryValue<AxisSize>>(edited).Value).Min).Value);
+            case "stack.crossAlign":
+                Assert.Equal(CrossAlignment.End, Assert.IsType<GalleryValue<CrossAlignment>>(edited).Value);
                 break;
             case "placement.anchor":
                 Assert.Equal(OverlayAnchor.TopLeft, Assert.IsType<GalleryValue<OverlayAnchor>>(edited).Value);
-                break;
-            case "placement.offset":
-                var offset = Assert.IsType<GalleryValue<DesignOffset>>(edited).Value;
-                Assert.Equal(new RelativeLength(.3, LengthReference.PhotoHeight), offset.X);
-                Assert.Equal(new RelativeLength(.2, LengthReference.PhotoWidth), offset.Y);
-                break;
-            case "placement.reference":
-                Assert.IsType<PhotoOverlayReference>(Assert.IsType<GalleryValue<OverlayReference>>(edited).Value);
-                break;
-            case "placement.clip":
-                Assert.Equal(OverlayClip.Canvas, Assert.IsType<GalleryValue<OverlayClip>>(edited).Value);
-                break;
-            case "formatting.onMissing":
-                Assert.IsType<HideNodePolicy>(Assert.IsType<GalleryValue<MissingValuePolicy>>(edited).Value);
                 break;
         }
     }
@@ -222,19 +150,14 @@ public sealed class GalleryEditingFieldsTests
     public Task Actual_controls_commit_typed_number_enum_and_inherit_inputs_to_the_field_buffer() =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
-            var original = new Insets { Left = 12, Top = 8 };
-            var padding  = Editor("container.padding", new GalleryValue<Insets>(original));
-            WithView(padding, view =>
+            var weight = Editor("text.font.weight", new GalleryValue<int>(400));
+            WithView(weight, view =>
             {
-                var left = padding.TypedEditor.Find("Left")!;
                 var input = Assert.Single(view.GetVisualDescendants().OfType<TextBox>(),
-                    control => ReferenceEquals(control.DataContext, left));
-                input.SetCurrentValue(TextBox.TextProperty, "27");
-                Assert.Equal("27", left.TextValue);
-                var value = Assert.IsType<GalleryValue<Insets>>(padding.Capture().Value).Value;
-                Assert.Equal(27, value.Left);
-                Assert.Equal(8, value.Top);
-                Assert.Equal(12, original.Left);
+                    control => ReferenceEquals(control.DataContext, weight.TypedEditor));
+                input.SetCurrentValue(TextBox.TextProperty, "700");
+                Assert.Equal("700", weight.TypedEditor.TextValue);
+                Assert.Equal(700, Assert.IsType<GalleryValue<int>>(weight.Capture().Value).Value);
                 Assert.Null(view.FindControl<CheckBox>("GalleryFieldSelectionToggle"));
             });
 

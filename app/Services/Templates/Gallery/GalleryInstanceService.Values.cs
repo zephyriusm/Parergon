@@ -1,20 +1,30 @@
 using System.Collections.Immutable;
-using System.Text.Json;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Gallery;
-using Parergon.App.Services.Templates.Documents;
 
 namespace Parergon.App.Services.Templates.Gallery;
 
 public sealed partial class GalleryInstanceService
 {
+    /// <summary>
+    /// Exact set of capability properties handled by GalleryInstanceService (guarded against TemplateCapabilityCatalog).
+    /// </summary>
+    internal static readonly ImmutableArray<string> SupportedProperties =
+    [
+        "text.content", "text.fontSize", "text.align",
+        "text.font.familyId", "text.font.weight", "text.font.slant", "text.foreground",
+        "graphic.source",
+        "stack.direction", "stack.crossAlign", "stack.gap", "stack.separator",
+        "placement.anchor",
+    ];
+
     private static GalleryFieldOverride Capture(GalleryFieldOverride edit)
     {
-        var element = Element(edit.Value, edit.Property);
-        return edit with { Value = Decode(edit.Property, element) };
+        var validated = ValidateTypedValue(edit.Property, edit.Value);
+        return ReferenceEquals(validated, edit.Value) ? edit : edit with { Value = validated };
     }
 
-    private static JsonElement Element(GalleryOverrideValue value, string property)
+    private static GalleryOverrideValue ValidateTypedValue(string property, GalleryOverrideValue value)
     {
         if (value is GalleryInheritValue)
         {
@@ -23,92 +33,91 @@ public sealed partial class GalleryInstanceService
                 throw new InvalidOperationException("Only text style properties support inherit.");
             }
 
-            return JsonSerializer.SerializeToElement(new { mode = "inherit" });
+            return value;
         }
 
         return property switch
         {
-            "text.content" => Json<DesignTextContent>(value),
-            "text.font.familyId" or "formatting.locale" => Json<string>(value),
-            "text.font.weight" => Json<int>(value),
-            "text.font.slant" => Json<FontSlant>(value),
-            "text.font.fallbackFamilyIds" => Json<ImmutableArray<string>>(value),
-            "text.fontSize" => Json<DesignFontSize>(value),
-            "text.lineHeight" => Json<LineHeight>(value),
-            "text.foreground" => Json<ForegroundSpec>(value),
-            "text.align" => Json<TextAlignment>(value),
-            "node.enabled" or "formatting.cameraModelSymbols" => Json<bool>(value),
-            "node.size.width" or "node.size.height" or "placement.width" or "placement.height" or "placement.thickness"
-                => Json<AxisSize>(value),
-            "graphic.source" => Json<LogoSourceSpec>(value),
-            "graphic.tint" => Json<GraphicTint>(value),
-            "graphic.opacity" or "container.radius" or "stack.gap" => Json<double>(value),
-            "container.padding" or "placement.inset" => Json<Insets>(value),
-            "container.background" => Json<BackgroundSpec>(value),
-            "container.border" => Json<ContainerBorder>(value),
-            "stack.separator" => Json<SeparatorSpec>(value),
-            "stack.direction" => Json<StackDirection>(value),
-            "stack.crossAlign" => Json<CrossAlignment>(value),
-            "placement.anchor" => Json<OverlayAnchor>(value),
-            "placement.offset" => Json<DesignOffset>(value),
-            "placement.reference" => Json<OverlayReference>(value),
-            "placement.clip" => Json<OverlayClip>(value),
-            "placement.emptyBehavior" => Json<EmptyBehavior>(value),
-            "formatting.onMissing" => Json<MissingValuePolicy>(value),
+            "text.content" => ValidateTextContent(value),
+            "text.font.familyId" => RequireNonNull<string>(value),
+            "text.font.weight" => RequireValue<int>(value),
+            "text.font.slant" => RequireValue<FontSlant>(value),
+            "text.fontSize" => RequireNonNull<DesignFontSize>(value),
+            "text.foreground" => RequireNonNull<ForegroundSpec>(value),
+            "text.align" => RequireValue<TextAlignment>(value),
+            "graphic.source" => RequireNonNull<LogoSourceSpec>(value),
+            "stack.gap" => RequireValue<double>(value),
+            "stack.separator" => RequireNonNull<SeparatorSpec>(value),
+            "stack.direction" => RequireValue<StackDirection>(value),
+            "stack.crossAlign" => RequireValue<CrossAlignment>(value),
+            "placement.anchor" => RequireValue<OverlayAnchor>(value),
             _ => throw new InvalidOperationException("The property is not in the fixed Gallery field catalog."),
         };
     }
 
-    private static GalleryOverrideValue Decode(string property, JsonElement value)
+    private static GalleryValue<DesignTextContent> ValidateTextContent(GalleryOverrideValue value)
     {
-        if (IsStyle(property) && value.ValueKind == JsonValueKind.Object && value.TryGetProperty("mode", out var mode)
-            && mode.GetString() == "inherit")
+        var typed = RequireNonNull<DesignTextContent>(value);
+        if (typed.Value.Segments.IsDefault)
         {
-            return new GalleryInheritValue();
+            throw new InvalidOperationException("A complete DesignTextContent with initialized Segments is required.");
         }
 
-        return property switch
-        {
-            "text.content" => Read<DesignTextContent>(value),
-            "text.font.familyId" or "formatting.locale" => Read<string>(value),
-            "text.font.weight" => Read<int>(value),
-            "text.font.slant" => Read<FontSlant>(value),
-            "text.font.fallbackFamilyIds" => Read<ImmutableArray<string>>(value),
-            "text.fontSize" => Read<DesignFontSize>(value),
-            "text.lineHeight" => Read<LineHeight>(value),
-            "text.foreground" => Read<ForegroundSpec>(value),
-            "text.align" => Read<TextAlignment>(value),
-            "node.enabled" or "formatting.cameraModelSymbols" => Read<bool>(value),
-            "node.size.width" or "node.size.height" or "placement.width" or "placement.height" or "placement.thickness"
-                => Read<AxisSize>(value),
-            "graphic.source" => Read<LogoSourceSpec>(value),
-            "graphic.tint" => Read<GraphicTint>(value),
-            "graphic.opacity" or "container.radius" or "stack.gap" => Read<double>(value),
-            "container.padding" or "placement.inset" => Read<Insets>(value),
-            "container.background" => Read<BackgroundSpec>(value),
-            "container.border" => Read<ContainerBorder>(value),
-            "stack.separator" => Read<SeparatorSpec>(value),
-            "stack.direction" => Read<StackDirection>(value),
-            "stack.crossAlign" => Read<CrossAlignment>(value),
-            "placement.anchor" => Read<OverlayAnchor>(value),
-            "placement.offset" => Read<DesignOffset>(value),
-            "placement.reference" => Read<OverlayReference>(value),
-            "placement.clip" => Read<OverlayClip>(value),
-            "placement.emptyBehavior" => Read<EmptyBehavior>(value),
-            "formatting.onMissing" => Read<MissingValuePolicy>(value),
-            _ => throw new InvalidOperationException("The property is not in the fixed Gallery field catalog."),
-        };
+        return typed;
     }
 
-    private static JsonElement Json<T>(GalleryOverrideValue value) =>
-        JsonSerializer.SerializeToElement(Typed<T>(value), TemplateDocumentSerializer.Options);
-
-    private static GalleryValue<T> Read<T>(JsonElement value)
+    private static GalleryValue<T> RequireNonNull<T>(GalleryOverrideValue value) where T : class
     {
-        var typed = value.Deserialize<T>(TemplateDocumentSerializer.Options);
-        return typed is null
-            ? throw new InvalidOperationException("A complete non-null typed field value is required.")
-            : new(typed);
+        if (value is not GalleryValue<T> typed)
+        {
+            throw new InvalidOperationException($"This field requires a complete {typeof(T).Name} value.");
+        }
+
+        if (typed.Value is null)
+        {
+            throw new InvalidOperationException("A complete non-null typed field value is required.");
+        }
+
+        return typed;
+    }
+
+    private static GalleryValue<T> RequireValue<T>(GalleryOverrideValue value) where T : struct
+    {
+        if (value is not GalleryValue<T> typed)
+        {
+            throw new InvalidOperationException($"This field requires a complete {typeof(T).Name} value.");
+        }
+
+        return typed;
+    }
+
+    private static bool SameValue(string property, GalleryOverrideValue left, GalleryOverrideValue right)
+    {
+        if (ReferenceEquals(left, right))
+        {
+            return true;
+        }
+
+        if (left.GetType() != right.GetType())
+        {
+            return false;
+        }
+
+        if (left is GalleryInheritValue or GalleryMissingValue)
+        {
+            return true;
+        }
+
+        // DesignTextContent 内含 ImmutableArray<DesignTextSegment>，record 默认 Equals 仅比数组引用，须逐元素比对。
+        if (property == "text.content"
+            && left is GalleryValue<DesignTextContent> leftText
+            && right is GalleryValue<DesignTextContent> rightText)
+        {
+            return string.Equals(leftText.Value.Separator, rightText.Value.Separator, StringComparison.Ordinal)
+                   && leftText.Value.Segments.SequenceEqual(rightText.Value.Segments);
+        }
+
+        return Equals(left, right);
     }
 
     private static T Typed<T>(GalleryOverrideValue value) => value is GalleryValue<T> typed
@@ -116,8 +125,7 @@ public sealed partial class GalleryInstanceService
         : throw new InvalidOperationException($"This field requires a complete {typeof(T).Name} value.");
 
     private static bool IsStyle(string property) => property is "text.font.familyId" or "text.font.weight"
-        or "text.font.slant" or "text.font.fallbackFamilyIds" or "text.fontSize" or "text.lineHeight"
-        or "text.foreground" or "text.align";
+        or "text.font.slant" or "text.fontSize" or "text.foreground" or "text.align";
 
     private static StyleValue<T> Styled<T>(GalleryOverrideValue value) => value is GalleryInheritValue
         ? StyleValue<T>.Inherited()
@@ -132,12 +140,7 @@ public sealed partial class GalleryInstanceService
             "text.font.familyId" => source with { Font = font with { FamilyId = Styled<string>(value) } },
             "text.font.weight" => source with { Font = font with { Weight = Styled<int>(value) } },
             "text.font.slant" => source with { Font = font with { Slant = Styled<FontSlant>(value) } },
-            "text.font.fallbackFamilyIds" => source with
-            {
-                Font = font with { FallbackFamilyIds = Styled<ImmutableArray<string>>(value) }
-            },
             "text.fontSize" => source with { FontSize = Styled<DesignFontSize>(value) },
-            "text.lineHeight" => source with { LineHeight = Styled<LineHeight>(value) },
             "text.foreground" => source with { Foreground = Styled<ForegroundSpec>(value) },
             "text.align" => source with { Alignment = Styled<TextAlignment>(value) },
             _ => throw new InvalidOperationException("The field is not a text style property."),
@@ -149,9 +152,7 @@ public sealed partial class GalleryInstanceService
         "text.font.familyId" => FromStyle(style?.Font?.FamilyId),
         "text.font.weight" => FromStyle(style?.Font?.Weight),
         "text.font.slant" => FromStyle(style?.Font?.Slant),
-        "text.font.fallbackFamilyIds" => FromStyle(style?.Font?.FallbackFamilyIds),
         "text.fontSize" => FromStyle(style?.FontSize),
-        "text.lineHeight" => FromStyle(style?.LineHeight),
         "text.foreground" => FromStyle(style?.Foreground),
         "text.align" => FromStyle(style?.Alignment),
         _ => throw new InvalidOperationException("The field is not a text style property."),
@@ -163,42 +164,23 @@ public sealed partial class GalleryInstanceService
     private static GalleryOverrideValue Declared(TemplateDefinition definition, CapabilityTarget target,
         string property)
     {
-        if (target is TemplateCapabilityTarget)
-        {
-            return property switch
-            {
-                "formatting.locale" => new GalleryValue<string>(definition.Formatting.Locale),
-                "formatting.cameraModelSymbols" => new GalleryValue<bool>(definition.Formatting.CameraModelSymbols),
-                "formatting.onMissing" => new GalleryValue<MissingValuePolicy>(definition.Formatting.OnMissing),
-                _ => throw new InvalidOperationException("Unsupported template field."),
-            };
-        }
-
         if (target is InfoBarCapabilityTarget barTarget)
         {
             var bar = definition.FindBar(barTarget.InfoBarId) ??
                       throw new InvalidOperationException("The target InfoBar does not exist.");
-            if (IsStyle(property))
-            {
-                return Style(bar.TextStyle, property);
-            }
 
             return property switch
             {
-                "placement.thickness" => new GalleryValue<AxisSize>(((FrameInfoBar)bar).Thickness),
-                "placement.width" => new GalleryValue<AxisSize>(((OverlayInfoBar)bar).Width),
-                "placement.height" => new GalleryValue<AxisSize>(((OverlayInfoBar)bar).Height),
                 "placement.anchor" => new GalleryValue<OverlayAnchor>(((OverlayInfoBar)bar).Anchor),
-                "placement.offset" => new GalleryValue<DesignOffset>(((OverlayInfoBar)bar).Offset),
-                "placement.reference" => new GalleryValue<OverlayReference>(((OverlayInfoBar)bar).Reference),
-                "placement.clip" => new GalleryValue<OverlayClip>(((OverlayInfoBar)bar).Clip),
-                "placement.inset" => new GalleryValue<Insets>(bar.Inset),
-                "placement.emptyBehavior" => new GalleryValue<EmptyBehavior>(bar.EmptyBehavior),
                 _ => throw new InvalidOperationException("Unsupported InfoBar field."),
             };
         }
 
-        var nodeTarget = (NodeCapabilityTarget)target;
+        if (target is not NodeCapabilityTarget nodeTarget)
+        {
+            throw new InvalidOperationException("Unsupported capability target.");
+        }
+
         var node = definition.InfoBars.SelectMany(bar => Flatten(bar.Root))
             .Single(node => node.NodeId == nodeTarget.NodeId);
         if (IsStyle(property))
@@ -209,20 +191,7 @@ public sealed partial class GalleryInstanceService
         return property switch
         {
             "text.content" => new GalleryValue<DesignTextContent>(((TextNode)node).Content),
-            "node.enabled" => new GalleryValue<bool>(node.Enabled),
-            "node.size.width" => new GalleryValue<AxisSize>((node.Size ?? new()).Width),
-            "node.size.height" => new GalleryValue<AxisSize>((node.Size ?? new()).Height),
             "graphic.source" => new GalleryValue<LogoSourceSpec>(((LogoNode)node).Source),
-            "graphic.tint" => new GalleryValue<GraphicTint>(((LogoNode)node).Tint),
-            "graphic.opacity" => new GalleryValue<double>(((LogoNode)node).Opacity),
-            "container.padding" => new GalleryValue<Insets>(((ContainerNode)node).Padding),
-            "container.background" => ((ContainerNode)node).Background is { } background
-                ? new GalleryValue<BackgroundSpec>(background)
-                : new GalleryMissingValue(),
-            "container.border" => ((ContainerNode)node).Border is { } border
-                ? new GalleryValue<ContainerBorder>(border)
-                : new GalleryMissingValue(),
-            "container.radius" => new GalleryValue<double>(((ContainerNode)node).Radius),
             "stack.gap" => new GalleryValue<double>(((StackLayout)((ContainerNode)node).Layout).Gap),
             "stack.direction" =>
                 new GalleryValue<StackDirection>(((StackLayout)((ContainerNode)node).Layout).Direction),

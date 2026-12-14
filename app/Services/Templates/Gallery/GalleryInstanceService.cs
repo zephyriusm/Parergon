@@ -206,9 +206,8 @@ public sealed partial class GalleryInstanceService(TemplateDocumentSerializer se
     private static bool SameOverrides(ImmutableArray<GalleryFieldOverride> left,
         ImmutableArray<GalleryFieldOverride> right) =>
         left.Length == right.Length && left.All(item => right.Any(other => item.Key == other.Key
-                                                                           && JsonElement.DeepEquals(
-                                                                               Element(item.Value, item.Property),
-                                                                               Element(other.Value, other.Property))));
+                                                                           && SameValue(item.Property, item.Value,
+                                                                               other.Value)));
 
     private static string Key(GalleryFieldKey key) =>
         JsonSerializer.Serialize(key.Target, TemplateDocumentSerializer.Options) + "/" + key.Property;
