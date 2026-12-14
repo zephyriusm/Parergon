@@ -73,29 +73,40 @@ public sealed class FontRegistryTests
                                                             """);
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
-        var resolution = registry.Resolve("font.pingfang-sc.medium");
+        var resource = registry.ResolveRequired("font.pingfang-sc.medium");
 
-        Assert.Equal("font.pingfang-sc.medium", resolution.Resource.Id);
-        Assert.Equal(500, resolution.Resource.Weight);
-        Assert.Equal(0, resolution.Resource.FaceIndex);
-        Assert.Equal(0, resolution.Resource.NamedInstanceIndex);
-        Assert.Equal(Path.GetFullPath(mediumPath), resolution.Resource.AbsolutePath);
-        Assert.Empty(resolution.Warnings);
+        Assert.Equal("font.pingfang-sc.medium", resource.Id);
+        Assert.Equal(500, resource.Weight);
+        Assert.Equal(0, resource.FaceIndex);
+        Assert.Equal(0, resource.NamedInstanceIndex);
+        Assert.Equal(Path.GetFullPath(mediumPath), resource.AbsolutePath);
     }
 
     [Fact]
-    public void Resolve_unknown_font_uses_configured_manifest_default_with_warning()
+    public void Legacy_defaultFontId_in_manifest_is_silently_ignored()
     {
         using var directory   = new TemporaryFontDirectory();
         var       regularPath = directory.Add("PingFangSC-Regular.ttf");
-        directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily);
+        directory.WriteRawManifest(
+            """
+            {
+              "version": 2,
+              "defaultFontId": "font.pingfang-sc.regular",
+              "fallbackQueues": { "chinese": ["pingfang-sc"], "latin": ["pingfang-sc"] },
+              "families": {
+                "pingfang-sc": {
+                  "name": "PingFang SC",
+                  "variants": { "regular": { "weight": 400, "file": "PingFangSC-Regular.ttf" } }
+                }
+              }
+            }
+            """);
+
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+        var resolved = registry.ResolveRequired("font.pingfang-sc.regular");
 
-        var resolution = registry.Resolve("font.missing");
-
-        Assert.Equal(Path.GetFullPath(regularPath), resolution.Resource.AbsolutePath);
-        var warning = Assert.Single(resolution.Warnings);
-        Assert.Equal(FontRegistryWarningCode.RequestedFontUnavailable, warning.Code);
+        Assert.Equal(Path.GetFullPath(regularPath), resolved.AbsolutePath);
+        Assert.Empty(registry.Warnings);
     }
 
     [Fact]
@@ -113,36 +124,7 @@ public sealed class FontRegistryTests
     }
 
     [Fact]
-    public void Resolve_unavailable_default_uses_first_available_manifest_entry_in_order()
-    {
-        using var directory    = new TemporaryFontDirectory();
-        var       fallbackPath = directory.Add("SourceHanSansSC-Regular.otf");
-        directory.WriteManifest("font.pingfang-sc.regular", """
-                                                            {
-                                                              "pingfang-sc": {
-                                                                "name": "PingFang SC",
-                                                                "variants": { "regular": { "weight": 400, "file": "missing.ttf" } }
-                                                              },
-                                                              "source-han-sans-sc": {
-                                                                "name": "Source Han Sans SC",
-                                                                "variants": { "regular": { "weight": 400, "file": "SourceHanSansSC-Regular.otf" } }
-                                                              }
-                                                            }
-                                                            """);
-        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
-
-        var resolution = registry.Resolve("font.missing");
-
-        Assert.Equal("font.source-han-sans-sc.regular", resolution.Resource.Id);
-        Assert.Equal(Path.GetFullPath(fallbackPath), resolution.Resource.AbsolutePath);
-        Assert.Collection(
-            resolution.Warnings,
-            warning => Assert.Equal(FontRegistryWarningCode.RequestedFontUnavailable, warning.Code),
-            warning => Assert.Equal(FontRegistryWarningCode.DefaultFontUnavailable, warning.Code));
-    }
-
-    [Fact]
-    public void Resolve_throws_only_when_no_registered_font_file_is_usable()
+    public void Resolve_required_throws_when_registered_font_file_is_unavailable()
     {
         using var directory = new TemporaryFontDirectory();
         directory.WriteManifest("font.pingfang-sc.regular", """
@@ -155,9 +137,9 @@ public sealed class FontRegistryTests
                                                             """);
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
-        var exception = Assert.Throws<FontResolutionException>(() => registry.Resolve("font.pingfang-sc.regular"));
+        var exception = Assert.Throws<FontResolutionException>(() => registry.ResolveRequired("font.pingfang-sc.regular"));
 
-        Assert.Equal(FontResolutionErrorCode.NoUsableFonts, exception.Code);
+        Assert.Equal(FontResolutionErrorCode.RequiredFontUnavailable, exception.Code);
         Assert.Contains(registry.Warnings, warning => warning.Code == FontRegistryWarningCode.FontFileUnavailable);
     }
 
@@ -179,11 +161,11 @@ public sealed class FontRegistryTests
                                                     }
                                                     """);
 
-        var registry   = new FontRegistry(new FontRegistryOptions(directory.Path));
-        var resolution = registry.Resolve("font.one.regular");
+        var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
+        var resource = registry.ResolveRequired("font.one.regular");
 
         Assert.Single(registry.Resources);
-        Assert.Equal(Path.GetFullPath(firstPath), resolution.Resource.AbsolutePath);
+        Assert.Equal(Path.GetFullPath(firstPath), resource.AbsolutePath);
         Assert.Contains(registry.Warnings, warning => warning.Code == FontRegistryWarningCode.DuplicateFontId);
     }
 
@@ -522,7 +504,7 @@ public sealed class FontRegistryTests
 
         Assert.Empty(registry.Resources);
         Assert.Equal(FontRegistryWarningCode.ManifestInvalid, Assert.Single(registry.Warnings).Code);
-        Assert.Throws<FontResolutionException>(() => registry.ResolveDefault());
+        Assert.Throws<FontResolutionException>(() => registry.ResolveRequired("font.family.regular"));
     }
 
     [Fact]
@@ -701,17 +683,25 @@ public sealed class FontRegistryTests
     }
 
     [Fact]
-    public void Absent_glyph_fallback_queues_use_the_declared_font_resolution_contract()
+    public void Missing_glyph_fallback_queues_warns_manifest_invalid_without_discarding_fonts()
     {
         using var directory = new TemporaryFontDirectory();
         directory.Add("PingFangSC-Regular.ttf");
-        directory.WriteManifest("font.pingfang-sc.regular", PingFangRegularFamily);
+        directory.WriteRawManifest(
+            "{\n"
+            + "  \"version\": 2,\n"
+            + "  \"families\": " + PingFangRegularFamily + "\n"
+            + "}");
         var registry = new FontRegistry(new FontRegistryOptions(directory.Path));
 
-        var resolution = registry.ResolveForText("font.unknown", "Hello 世界");
+        var primary = Assert.Single(registry.Resources);
+        var queues  = registry.ResolveGlyphFallbacks(primary);
 
-        Assert.Equal("font.pingfang-sc.regular", resolution.Resource.Id);
-        Assert.Null(registry.ResolveGlyphFallbacks(resolution.Resource));
+        Assert.Empty(queues.Chinese);
+        Assert.Empty(queues.Latin);
+        Assert.Contains(registry.Warnings, warning => warning.Code == FontRegistryWarningCode.ManifestInvalid);
+        var exception = Assert.Throws<FontResolutionException>(() => registry.ResolveForText("font.unknown", "Hello"));
+        Assert.Equal(FontResolutionErrorCode.NoUsableFonts, exception.Code);
     }
 
     [Theory]
@@ -812,14 +802,15 @@ public sealed class FontRegistryTests
             return path;
         }
 
-        public void WriteManifest(string defaultFontId, string familiesJson, string? fallbackQueuesJson = null)
+        public void WriteManifest(string ignoredLegacyDefaultFontId, string familiesJson, string? fallbackQueuesJson = null)
         {
+            _ = ignoredLegacyDefaultFontId;
+            var queuesJson = fallbackQueuesJson ?? "{\"chinese\":[],\"latin\":[]}";
             WriteRawManifest(
                 "{\n"
                 + "  \"version\": 2,\n"
-                + "  \"defaultFontId\": \"" + defaultFontId + "\",\n"
-                + "  \"families\": " + familiesJson
-                + (fallbackQueuesJson is null ? "\n" : ",\n  \"fallbackQueues\": " + fallbackQueuesJson + "\n")
+                + "  \"families\": " + familiesJson + ",\n"
+                + "  \"fallbackQueues\": " + queuesJson + "\n"
                 + "}");
         }
 

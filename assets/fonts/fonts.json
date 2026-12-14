@@ -1,6 +1,5 @@
 {
     "version": 2,
-    "defaultFontId": "font.pingfang-sc.regular",
     "fallbackQueues": {
         "chinese": [
             "source-han-sans-sc",

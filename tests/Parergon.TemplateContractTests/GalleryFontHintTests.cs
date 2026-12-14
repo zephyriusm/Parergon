@@ -13,7 +13,7 @@ public sealed class GalleryFontHintTests
     public async Task Resolved_plan_font_size_and_explicit_fallbacks_reach_diagnostics_unchanged()
     {
         var fonts       = new FontRegistry();
-        var font        = fonts.ResolveForText("font.montserrat.regular", "Photo").Resource;
+        var font        = fonts.ResolveRequired("font.montserrat.regular");
         var fallbacks   = new NativeFontFallbacks([], []);
         var diagnostics = new RecordingDiagnostics();
         var hints = new FontFallbackHintService(fonts, diagnostics,
@@ -37,7 +37,7 @@ public sealed class GalleryFontHintTests
     public void Invalid_resolved_font_size_is_rejected_before_starting_diagnostics(double size)
     {
         var fonts       = new FontRegistry();
-        var font        = fonts.ResolveForText("font.montserrat.regular", "Photo").Resource;
+        var font        = fonts.ResolveRequired("font.montserrat.regular");
         var diagnostics = new RecordingDiagnostics();
         var hints = new FontFallbackHintService(fonts, diagnostics,
             new LocalizationService("en-US", preferencePath: null));
@@ -53,7 +53,7 @@ public sealed class GalleryFontHintTests
     public void Cancelled_plan_hint_does_not_start_measurement()
     {
         var fonts       = new FontRegistry();
-        var font        = fonts.ResolveForText("font.montserrat.regular", "Photo").Resource;
+        var font        = fonts.ResolveRequired("font.montserrat.regular");
         var diagnostics = new RecordingDiagnostics();
         var hints = new FontFallbackHintService(fonts, diagnostics,
             new LocalizationService("en-US", preferencePath: null));

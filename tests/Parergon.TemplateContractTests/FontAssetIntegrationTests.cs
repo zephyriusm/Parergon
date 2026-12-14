@@ -14,7 +14,7 @@ public sealed class FontAssetIntegrationTests
         Assert.Empty(registry.Warnings);
         Assert.Equal(31, registry.Count);
         Assert.Equal(16, registry.Resources.Select(font => font.AbsolutePath).Distinct().Count());
-        Assert.Equal("font.pingfang-sc.regular", registry.ResolveDefault().Resource.Id);
+        Assert.Equal("font.pingfang-sc.regular", registry.ResolveRequired("font.pingfang-sc.regular").Id);
         Assert.All(registry.Resources, font => Assert.True(font.IsAvailable, font.RelativePath));
         Assert.Equal(
             [

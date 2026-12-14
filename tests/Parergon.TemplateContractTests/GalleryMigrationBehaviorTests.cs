@@ -265,7 +265,7 @@ public sealed class GalleryMigrationBehaviorTests
             var none   = new NativeResolvedFrameSide(FrameSideType.None, PixelRect.Empty, null, null);
             var nativeLayout = new NativeResolvedLayout(size, new PixelRect(0, 0, size.Width, size.Height),
                 new(none, none, none, none), []);
-            var font   = fonts.ResolveForText("font.montserrat.regular", "Photo").Resource;
+            var font   = fonts.ResolveRequired("font.montserrat.regular");
             var bounds = new ContentPixelRect(0, 0, 100, 30);
             var text = new NativeTextInfoBarItem("caption", bounds, bounds, input.PhotoId, font.AbsolutePath,
                 ArgbColor.Parse("#FF000000"), 24, font.FreeTypeFaceIndex, FontFallbacks: new([], []));

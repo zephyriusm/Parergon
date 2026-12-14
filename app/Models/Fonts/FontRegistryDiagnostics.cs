@@ -8,7 +8,6 @@ public enum FontRegistryWarningCode
     DuplicateFontId,
     FontFileUnavailable,
     RequestedFontUnavailable,
-    DefaultFontUnavailable,
 }
 
 /// <summary>

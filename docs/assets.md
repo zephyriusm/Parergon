@@ -16,12 +16,15 @@
 
 ## 字体注册
 
-`FontRegistry` 从 `fonts.json`（版本 `2`）读取字体族定义，支持 `//` 与 `/* ... */` 注释。根字段为 `version`、`defaultFontId`（当前为 `font.pingfang-sc.regular`）、`families` 与可选 `fallbackQueues`。
+`FontRegistry` 从 `fonts.json`（版本 `2`）读取字体族定义，支持 `//` 与 `/* ... */` 注释。根字段为 `version`、`families` 与必需的 `fallbackQueues`（反序列化兼容并静默忽略历史遗留的 `defaultFontId` 字段）。
 
 ```jsonc
 {
   "version": 2,
-  "defaultFontId": "font.alibaba-puhuiti-3.regular",
+  "fallbackQueues": {
+    "chinese": ["source-han-sans-sc", "alibaba-puhuiti-3"],
+    "latin": ["source-han-sans-sc", "alibaba-puhuiti-3"]
+  },
   "families": {
     "alibaba-puhuiti-3": {
       "name": "Alibaba PuHuiTi 3.0",
