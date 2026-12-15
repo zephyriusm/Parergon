@@ -38,7 +38,8 @@
 | 控件与图标 | `Control.Small=24`、`Standard/Primary=32`；`Icon.Small/Standard/Large` 为 `14/16/20` |
 | 图标规范 | 使用 [Lucide](https://lucide.dev)（`lucide-static 1.61.0`），存为 `app/Themes/Icons.axaml` 的 24×24 `Geometry.*` 绝对路径，通过 `<PathIcon Classes="lucide" />` 引用（2 单位描边），不污染全局 `PathIcon` 模板 |
 | 窗口外框 | Windows 使用 `BorderOnly` 原生边框与系统阴影；macOS/Linux 使用圆角 `12` 自绘外框（最大化方角） |
-| 字体与字重 | `Font.UI`（捆绑 `Inter` 回退中文系统字体）、`Font.Monospace`；字号 `15`（标题/页签，600）、`13`（分区标题 600 / 正文 400 / 数值 500）、`12`（标签/辅助 400） |
+| 字体与字重 | 三族静态 TrueType 体系：`Font.UI`（`Inter 4.1` 4 字重 + 内嵌 `Noto Sans SC` 4 字重子集回退系统 CJK）、`Font.DisplaySerif`（原版 `Source Serif 4` 600 + 内嵌 `Noto Serif SC` 600 子集，**严格限 5 处展示白名单**：顶栏 `brand-title` `16px`、Gallery/Studio 空态 `preview-empty-title` `20px`、Studio 开始页与关于页 `display-title` `22px`，禁止用于任何功能控件与模板卡片名）、`Font.Monospace`；字号规范 `22/20/16`（展示/词标）、`15`（面板/页签，600）、`13`（分区标题 600 / 正文 400 / 数值 500）、`12`（标签/辅助 400，含中文文案底线），仅备案纯西文/数字微徽标允许 `11px`；全部数值控件、计数徽标、状态栏进度/尺寸、溢出表与 Studio 自绘标注层统一启用 `tnum` 等宽数字 |
+| 文本渲染 | `:is(TopLevel)` 统一挂载 `UiRenderingOptions.IsEnabled="True"`（`TextHintingMode.Light` + `BaselinePixelAlignment.Aligned` + `EdgeMode.Antialias`），Windows 浅色且 `RenderScaling <= 1.25` 自适应切换 `SubpixelAntialias`，深色/高分屏/macOS/Linux 统一灰度 `Antialias`；普通子控件本地 `TextRenderingMode` 保持 `Unspecified` 不遮蔽父级；5 处展示衬线通过 `UseDisplaySerifRendering="True"` 本地锁定灰度 `Antialias` 零彩边 |
 | 动效时长 | 仅传达状态变化：快/中/慢为 `80/120/160 ms`，浮层 `160..200 ms`，主题切换 `200 ms`，展开箭头 `250 ms`；缩放与拖动即时响应 |
 
 ## 共享工作区框架

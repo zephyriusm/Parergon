@@ -213,6 +213,9 @@ function(parergon_package_stage output_variable)
     endforeach()
     set(license_files
         app/Assets/Fonts/Inter/LICENSE.txt
+        app/Assets/Fonts/NotoSansSC/LICENSE.txt
+        app/Assets/Fonts/SourceSerif4/LICENSE.txt
+        app/Assets/Fonts/NotoSerifSC/LICENSE.txt
         third_party/json-3.12.0/LICENSE.MIT
         third_party/lunasvg-3.5.0/LICENSE
         third_party/lunasvg-3.5.0/plutovg/LICENSE

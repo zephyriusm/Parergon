@@ -112,7 +112,7 @@ flowchart LR
 | **Batch 2** | `FontManagerOptions`、三族 `FontFamily`、`TopLevel` 自适应 `UiRenderingOptions` 与 `app.manifest` 升级 | 核心字体加载与无子控件遮蔽的 `TopLevel` 自适应抗锯齿管线就位 | Batch 1 | `[x]` 已完成 |
 | **Batch 3** | **视觉检查点**：100% / 125% / 150% 深浅双主题像素级对比验收 | 离线实机渲染对比图（含中西标点与 `Popup` 弹层）与 3x 放大切片，肉眼确认零锯齿、零双重加粗后放行 | Batch 2 | `[x]` 已完成 |
 | **Batch 4** | 5 处衬线白名单解耦落地、`tnum` 全工作区补齐与 52+11 处字号收口 | 展示标题、顶栏词标、全部复合/裸数值控件、自绘胶囊与紧凑容器防裁切统一收口 | Batch 3（验收通过） | `[x]` 已完成 |
-| **Batch 5** | 动态+静态棘轮契约测试、打包暂存测试与合规文档同步、全量构建验收 | 零伪粗体/`tnum`/`TopLevel` 渲染/XAML 源码守卫测试、`PackageStagingTests` 与安装包全绿 | Batch 4 | `[ ]` 待开始 |
+| **Batch 5** | 动态+静态棘轮契约测试、打包暂存测试与合规文档同步、全量构建验收 | 零伪粗体/`tnum`/`TopLevel` 渲染/XAML 源码守卫测试、`PackageStagingTests` 与安装包全绿 | Batch 4 | `[x]` 已完成 |
 
 ---
 
@@ -265,7 +265,7 @@ flowchart LR
 将字体零伪粗体、等宽数字、`TopLevel` 渲染继承与 XAML 源码字号/衬线白名单固化为自动化棘轮（Ratchet）契约测试，同步打包暂存校验与第三方许可证声明，跑通全量构建与安装包工作流。
 
 #### 开发清单
-- [ ] **新增 UI 字体、渲染与源码静态守卫契约测试**（`tests/Parergon.TemplateContractTests/UiTypographyRenderingTests.cs`）：
+- [x] **新增 UI 字体、渲染与源码静态守卫契约测试**（`tests/Parergon.TemplateContractTests/UiTypographyRenderingTests.cs`）：
     1. **字重零伪粗体守卫**：遍历 `Font.UI` 在 `Normal (400)`、`Medium (500)`、`SemiBold (600)`、`Bold (700)` 下对英文与常用中文字符的 `TryMatchCharacter` 解析结果，断言英文命中 `Inter`、中文命中内嵌 `Noto Sans SC`、且 **`FontSimulations == FontSimulations.None`**；
     2. **衬线展示字族守卫**：断言 `Font.DisplaySerif` 在 `SemiBold (600)` 下英文命中 `Source Serif 4`、中文命中内嵌 `Noto Serif SC`、且 `FontSimulations == FontSimulations.None`；
     3. **生僻字兜底跨平台守卫**：选取不在 8,105 通用规范汉字表内、但位于 BMP/GBK 基础区的传统/异体汉字（如 `碁`、`裏`、`衞`），在主机系统装有任意 CJK 系统字体时断言成功回退且不落回 `.notdef`（对无任何系统 CJK 字体的最小化 Linux CI 环境先做 `SystemFonts` 探测以避免假失败）；
@@ -278,7 +278,7 @@ flowchart LR
         - 断言全仓引用 `Font.DisplaySerif` / `display-title` / `preview-empty-title` / `brand-title` 的位置精确等于 5 处展示白名单，严防衬线体扩散至功能控件；
         - 断言全仓 `0` 处存在 `< 11px` 或小数像素 `FontSize`（如 `10`、`11.5`、`12.5`），且所有 `FontSize="11"` / `Value="11"` 精确匹配显式备案的纯西文/数字微徽标白名单；
     7. **架构护栏**：确保 `ArchitectureDependencyGuardTests` 全绿无新增豁免。
-- [ ] **同步打包脚本、打包暂存测试与第三方合规文档**：
+- [x] **同步打包脚本、打包暂存测试与第三方合规文档**：
     - 更新 `cmake/PackageCommon.cmake`：在 `license_files` 中补充 `app/Assets/Fonts/NotoSansSC/LICENSE.txt`、`app/Assets/Fonts/SourceSerif4/LICENSE.txt`、`app/Assets/Fonts/NotoSerifSC/LICENSE.txt`；
     - 更新 **`tests/packaging/PackageStagingTests.cmake`**：在暂存产物必填文件断言列表中同步补充上述 3 个新增字体的 `licenses/app/Assets/Fonts/.../LICENSE.txt` 校验项；
     - 更新 `THIRD_PARTY_NOTICES.md`：补充 `Noto Sans SC`、`Source Serif 4`、`Noto Serif SC` 的固定版本、用途与 SIL OFL 1.1 许可证路径，同步更新 `Inter 4.1` 嵌入说明；
@@ -290,21 +290,21 @@ flowchart LR
 
 全部批次完成后，按顺序执行最终整体验证：
 
-- [ ] **完整 CMake / CTest 工作流（含原生单测与 `PackageStagingTests`）**：
+- [x] **完整 CMake / CTest 工作流（含原生单测与 `PackageStagingTests`）**：
     ```powershell
     cmake --preset debug-tests
     cmake --build --preset debug-tests --target parergon_test
     ctest --preset debug-tests --output-on-failure
     ```
-- [ ] **托管契约测试、发布脚本单测与更新库单测**：
+- [x] **托管契约测试、发布脚本单测与更新库单测**：
     ```powershell
     dotnet test tests/Parergon.Updates.Tests/Parergon.Updates.Tests.csproj
     dotnet test tests/Parergon.TemplateContractTests/Parergon.TemplateContractTests.csproj
     python -m unittest discover -s tests/release -v
     ```
-- [ ] **Release 构建与 Windows 安装包契约验证**：
+- [x] **Release 构建与 Windows 安装包契约验证**：
     ```powershell
     cmake --workflow --preset release
     cmake --workflow --preset package-win-x64
     ```
-- [ ] **文档、许可证与实机视觉最终核对**：确认安装包 `licenses/` 目录、`THIRD_PARTY_NOTICES.md`、`docs/UI_Dev.md`、各字体目录 `README.md` / `LICENSE.txt` 完整无误，且 100% / 125% / 150% 深浅双主题实机/离线截图均清晰锐利无锯齿。
+- [x] **文档、许可证与实机视觉最终核对**：确认安装包 `licenses/` 目录、`THIRD_PARTY_NOTICES.md`、`docs/UI_Dev.md`、各字体目录 `README.md` / `LICENSE.txt` 完整无误，且 100% / 125% / 150% 深浅双主题实机/离线截图均清晰锐利无锯齿。

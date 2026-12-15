@@ -6,7 +6,10 @@
 
 | 组件（版本） | 用途 | 许可证原文 |
 | --- | --- | --- |
-| [Inter](https://github.com/rsms/inter) 4.1 | 界面默认字体 | [SIL Open Font License 1.1](app/Assets/Fonts/Inter/LICENSE.txt) |
+| [Inter](https://github.com/rsms/inter) 4.1 | 界面默认无衬线西文字体（主程序集精准嵌入 Regular / Medium / SemiBold / Bold 4 字重静态 TTF） | [SIL Open Font License 1.1](app/Assets/Fonts/Inter/LICENSE.txt) |
+| [Noto Sans SC](https://github.com/google/fonts/tree/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc) 2.004-H2 | 界面主无衬线与等宽中文回退字体（400/500/600/700 静态 TrueType 子集） | [SIL Open Font License 1.1](app/Assets/Fonts/NotoSansSC/LICENSE.txt) |
+| [Source Serif 4](https://github.com/adobe-fonts/source-serif/releases/tag/4.005R) 4.005R | 界面白名单展示位西文衬线字体（原版未修改 `SemiBold 600` 静态 TTF） | [SIL Open Font License 1.1](app/Assets/Fonts/SourceSerif4/LICENSE.txt) |
+| [Noto Serif SC](https://github.com/google/fonts/tree/2e61f4355afd22b801791b0df176065082423b87/ofl/notoserifsc) 2.003-H1 | 界面白名单展示位中文衬线字体（`SemiBold 600` 静态 TrueType 子集） | [SIL Open Font License 1.1](app/Assets/Fonts/NotoSerifSC/LICENSE.txt) |
 | [Noto Sans Math](https://github.com/notofonts/math)（Google Fonts 快照 `823468bd7825152bce2b8fd2cf740432ad2fce8d`） | 相机型号等数学符号缺字回退 | [SIL Open Font License 1.1](assets/fonts/NotoSansMath-OFL.txt) |
 | [ExifTool](https://exiftool.org/) 13.59 | 只读提取图片元数据；macOS 复用纯 Perl 源码 | 随包多许可证，见 [LICENSE](third_party/exiftool-13.59/win_x64/exiftool_files/LICENSE)、[组件说明](third_party/exiftool-13.59/win_x64/exiftool_files/readme_windows.txt) 及 Windows 运行包的 `Licenses_Strawberry_Perl.zip` |
 | [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 | 原生 JSON 解析与序列化 | [MIT](third_party/json-3.12.0/LICENSE.MIT) |

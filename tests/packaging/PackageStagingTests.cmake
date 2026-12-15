@@ -150,6 +150,9 @@ foreach(path IN ITEMS LICENSE THIRD_PARTY_NOTICES.md
         config/defaults.json
         licenses/third_party/freetype-2.13.3/docs/FTL.TXT
         licenses/app/Assets/Fonts/Inter/LICENSE.txt
+        licenses/app/Assets/Fonts/NotoSansSC/LICENSE.txt
+        licenses/app/Assets/Fonts/SourceSerif4/LICENSE.txt
+        licenses/app/Assets/Fonts/NotoSerifSC/LICENSE.txt
         assets/samples/samples.json
         assets/samples/default.png
         templates/minimal/template.json
