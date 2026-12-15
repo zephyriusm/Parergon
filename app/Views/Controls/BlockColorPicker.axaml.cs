@@ -25,6 +25,16 @@ public partial class BlockColorPicker : UserControl
         "#C83E37", "#C98A4B", "#4A7C59", "#3B6E8C", "#8B7355", "#00000000",
     });
 
+    // 允许自动时左上第 1 格让给自动格：让出浅灰 #D4D4D8，保留纯白与暖纸白，网格仍为 6×2 不变形。
+    private static readonly IReadOnlyList<string> DefaultColorsWithAuto = Array.AsReadOnly(new[]
+    {
+        "#FFFFFF", "#F6F5F1", "#71717A", "#3F3F46", "#18181B",
+        "#C83E37", "#C98A4B", "#4A7C59", "#3B6E8C", "#8B7355", "#00000000",
+    });
+
+    private static readonly IBrush AutoGlyphLight = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+    private static readonly IBrush AutoGlyphDark  = new SolidColorBrush(Color.FromRgb(0x18, 0x18, 0x1B));
+
     public static readonly StyledProperty<string> ColorTextProperty =
         AvaloniaProperty.Register<BlockColorPicker, string>(
             nameof(ColorText), "#FF18181B", defaultBindingMode: BindingMode.TwoWay);
@@ -44,16 +54,17 @@ public partial class BlockColorPicker : UserControl
     private readonly Border      _previewAlphaBadge;
     private readonly TextBlock   _previewAlphaLabel;
     private readonly Grid        _autoPreview;
-    private readonly TextBlock   _autoPreviewHint;
     private readonly TextBlock   _label;
     private readonly Button      _autoButton;
-    private readonly TextBlock   _autoLabel;
-    private readonly PathIcon    _autoCheck;
     private readonly Border      _inputWell;
+    private readonly TextBlock   _hexMark;
+    private readonly Border      _inputAutoIcon;
     private readonly TextBox     _input;
     private readonly TextBox     _alphaInput;
+    private readonly TextBlock   _alphaUnit;
     private readonly UniformGrid _presets;
-    private          string      _autoContrastLabel = "Automatic contrast";
+    private          string      _autoContrastLabel = "Auto";
+    private          string      _autoContrastTip   = "Auto";
     private          bool        _updatingInput;
     private          bool        _publishingColor;
     private          bool        _hasDraft;
@@ -73,23 +84,29 @@ public partial class BlockColorPicker : UserControl
             .Single(control => control.Name == "ColorPreviewAlphaLabel");
         _autoPreview = _panel.GetLogicalDescendants().OfType<Grid>()
             .Single(control => control.Name == "ColorAutoPreview");
-        _autoPreviewHint = _panel.GetLogicalDescendants().OfType<TextBlock>()
-            .Single(control => control.Name == "ColorAutoPreviewHint");
         _label = _panel.GetLogicalDescendants().OfType<TextBlock>()
             .Single(control => control.Name == "ColorPreviewLabel");
-        _autoButton = _panel.GetLogicalDescendants().OfType<Button>()
-            .Single(control => control.Name == "ColorAutoContrastButton");
-        _autoLabel = _panel.GetLogicalDescendants().OfType<TextBlock>()
-            .Single(control => control.Name == "ColorAutoContrastLabel");
-        _autoCheck = _panel.GetLogicalDescendants().OfType<PathIcon>()
-            .Single(control => control.Name == "ColorAutoContrastCheck");
         _inputWell = _panel.GetLogicalDescendants().OfType<Border>()
             .Single(control => control.Name == "ColorInputWell");
+        _hexMark = _panel.GetLogicalDescendants().OfType<TextBlock>()
+            .Single(control => control.Name == "ColorHexMark");
+        _inputAutoIcon = _panel.GetLogicalDescendants().OfType<Border>()
+            .Single(control => control.Name == "ColorInputAutoIcon");
+        _alphaUnit = _panel.GetLogicalDescendants().OfType<TextBlock>()
+            .Single(control => control.Name == "ColorAlphaUnit");
         _input = _panel.GetLogicalDescendants().OfType<TextBox>().Single(control => control.Name == "ColorHexInput");
         _alphaInput = _panel.GetLogicalDescendants().OfType<TextBox>()
             .Single(control => control.Name == "ColorAlphaInput");
         _presets = _panel.GetLogicalDescendants().OfType<UniformGrid>()
             .Single(control => control.Name == "ColorPresetGrid");
+        // 自动格与普通色块共用同一套尺寸与选中样式，仅内容为“左上浅 / 右下深”的对角分割图标。
+        _autoButton = new Button
+        {
+            Name    = "ColorAutoContrastButton",
+            Classes = { "block-color-swatch", "auto" },
+            Content = CreateAutoGlyph(20),
+        };
+        _autoButton.Click           += OnAutoContrastClick;
         _input.PropertyChanged      += OnHexChanged;
         _alphaInput.PropertyChanged += OnAlphaChanged;
         PropertyChanged             += OnPickerChanged;
@@ -114,8 +131,8 @@ public partial class BlockColorPicker : UserControl
             }
         };
         ColorFlyout.Closed += (_, _) => RestoreDraft();
-        BuildPresets();
-        UpdateLocalizedLabels();
+        BuildPresets(updatePreview: false);
+        UpdateLocalizedLabels(updatePreview: false);
         RestoreDraft();
     }
 
@@ -215,6 +232,11 @@ public partial class BlockColorPicker : UserControl
             return false;
         }
 
+        if (IsAutoContrast)
+        {
+            return false;
+        }
+
         if (!TryAlphaPercent(_alphaInput.Text, out var alpha))
         {
             RestoreDraft();
@@ -247,6 +269,7 @@ public partial class BlockColorPicker : UserControl
         }
         else if (e.Property == AllowsAutoContrastProperty)
         {
+            BuildPresets(updatePreview: false);
             RestoreDraft();
         }
 
@@ -264,7 +287,14 @@ public partial class BlockColorPicker : UserControl
 
     private void OnHexChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property != TextBox.TextProperty || _updatingInput || !CanPublish)
+        if (e.Property != TextBox.TextProperty)
+        {
+            return;
+        }
+
+        // 自动模式下一旦开始键入 HEX 即把前置图标切回“#”；透明度在解析出合法色值并退出自动后才解禁。
+        UpdateInputState();
+        if (_updatingInput || !CanPublish)
         {
             return;
         }
@@ -279,9 +309,9 @@ public partial class BlockColorPicker : UserControl
 
         if (TryHexInput(DraftText, CurrentAlphaOrDefault(), out var color, out var explicitAlpha))
         {
-            SetDraftError(false);
-            if (explicitAlpha)
+            if (explicitAlpha || string.IsNullOrWhiteSpace(_alphaInput.Text))
             {
+                // 含显式透明度的 8 位色值，或从自动模式（透明度为空）键入 6 位色值时，同步回填透明度栏。
                 _updatingInput = true;
                 try
                 {
@@ -295,6 +325,8 @@ public partial class BlockColorPicker : UserControl
                 _hasAlphaDraft = false;
             }
 
+            // 仅当透明度栏没有未修复的非法草稿时才清除错误态，避免掩盖非法透明度输入。
+            SetDraftError(_hasAlphaDraft && !TryAlphaPercent(_alphaInput.Text, out _));
             Publish(color);
         }
         else
@@ -305,12 +337,13 @@ public partial class BlockColorPicker : UserControl
 
     private void OnAlphaChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property != TextBox.TextProperty || _updatingInput || !CanPublish)
+        if (e.Property != TextBox.TextProperty || _updatingInput || !CanPublish || IsAutoContrast)
         {
             return;
         }
 
         _hasAlphaDraft = true;
+
         if (TryAlphaPercent(_alphaInput.Text, out var alpha))
         {
             SetDraftError(false);
@@ -435,21 +468,23 @@ public partial class BlockColorPicker : UserControl
         _inputWell.Classes.Set("invalid", error);
     }
 
-    private void UpdateLocalizedLabels()
+    private void UpdateLocalizedLabels(bool updatePreview = true)
     {
-        _autoContrastLabel    = ResolveResource("StudioType_AutoContrastForeground", "Automatic contrast");
-        _autoLabel.Text       = _autoContrastLabel;
-        _autoPreviewHint.Text = ResolveResource("ColorPicker_AutoContrastHint", "Matches background contrast");
+        _autoContrastLabel = ResolveResource("ColorPicker_Auto", "Auto");
+        var hint = ResolveResource("ColorPicker_AutoContrastHint", "Dark on light backgrounds, light on dark");
+        _autoContrastTip = $"{_autoContrastLabel} · {hint}";
         AutomationProperties.SetName(_autoButton, _autoContrastLabel);
-        ToolTip.SetTip(_autoButton, _autoContrastLabel);
-        UpdatePreview();
+        AutomationProperties.SetHelpText(_autoButton, hint);
+        ToolTip.SetTip(_autoButton, _autoContrastTip);
+        if (updatePreview)
+        {
+            UpdatePreview();
+        }
     }
 
     private void UpdatePreview()
     {
-        _autoButton.IsVisible = AllowsAutoContrast;
         _autoButton.Classes.Set("selected", IsAutoContrast);
-        _autoCheck.IsVisible = IsAutoContrast;
 
         string? canonical;
         if (IsAutoContrast)
@@ -460,8 +495,8 @@ public partial class BlockColorPicker : UserControl
             _preview.IsVisible             = false;
             _autoPreview.IsVisible         = true;
             _previewAlphaBadge.IsVisible   = false;
-            _input.PlaceholderText         = "RRGGBB";
-            ToolTip.SetTip(ColorPickerButton, _autoContrastLabel);
+            _input.PlaceholderText         = _autoContrastLabel;
+            ToolTip.SetTip(ColorPickerButton, _autoContrastTip);
             canonical = null;
         }
         else
@@ -491,16 +526,61 @@ public partial class BlockColorPicker : UserControl
             canonical = valid ? Argb(color) : null;
         }
 
-        foreach (var swatch in _presets.Children.OfType<Button>())
+        foreach (var swatch in _presets.Children.OfType<Button>().Where(button => button != _autoButton))
         {
-            swatch.Classes.Set("selected", Equals(swatch.Tag, canonical));
+            swatch.Classes.Set("selected", canonical is not null && Equals(swatch.Tag, canonical));
         }
+
+        UpdateInputState();
     }
 
-    private void BuildPresets()
+    /// <summary>自动且 HEX 为空时以自动图标替代“#”；自动模式下透明度禁用并显示“—”，退出自动后恢复可编辑。</summary>
+    private void UpdateInputState()
+    {
+        var autoIdle = IsAutoContrast && string.IsNullOrEmpty(DraftText);
+        _hexMark.IsVisible          = !autoIdle;
+        _inputAutoIcon.IsVisible    = autoIdle;
+        _alphaInput.IsEnabled       = !IsAutoContrast;
+        _alphaInput.PlaceholderText = IsAutoContrast ? "—" : "100";
+        _alphaUnit.IsVisible        = !IsAutoContrast;
+    }
+
+    private static Border CreateAutoGlyph(double size) => new()
+    {
+        Width        = size,
+        Height       = size,
+        CornerRadius = new CornerRadius(2),
+        ClipToBounds = true,
+        Background   = AutoGlyphLight,
+        Child = new Grid
+        {
+            Children =
+            {
+                new Avalonia.Controls.Shapes.Path
+                {
+                    Data    = Geometry.Parse("M 1,0 L 1,1 L 0,1 Z"),
+                    Stretch = Stretch.Fill,
+                    Fill    = AutoGlyphDark,
+                },
+                new Border { Classes = { "block-color-swatch-fill" } },
+            },
+        },
+    };
+
+    private void BuildPresets(bool updatePreview = true)
     {
         _presets.Children.Clear();
-        foreach (var value in PresetColors ?? DefaultColors)
+        var colors = PresetColors ?? DefaultColors;
+        if (AllowsAutoContrast)
+        {
+            _presets.Children.Add(_autoButton);
+            if (ReferenceEquals(colors, DefaultColors))
+            {
+                colors = DefaultColorsWithAuto;
+            }
+        }
+
+        foreach (var value in colors)
         {
             if (!TryColor(value, out var color))
             {
@@ -541,7 +621,10 @@ public partial class BlockColorPicker : UserControl
             _presets.Children.Add(swatch);
         }
 
-        UpdatePreview();
+        if (updatePreview)
+        {
+            UpdatePreview();
+        }
     }
 
     private T ResolveResource<T>(string key, T fallback)
@@ -563,9 +646,7 @@ public partial class BlockColorPicker : UserControl
     private byte CurrentAlphaOrDefault() =>
         !IsAutoContrast && TryColor(ColorText, out var existing)
             ? existing.A
-            : TryAlphaPercent(_alphaInput.Text, out var typedAlpha)
-                ? typedAlpha
-                : (byte)255;
+            : (byte)255;
 
     private bool TryCurrentRgb(out Color color)
     {

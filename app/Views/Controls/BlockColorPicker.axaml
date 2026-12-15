@@ -9,14 +9,10 @@
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="BlockColorSwatchInsetBorder" Color="#24000000" />
                     <SolidColorBrush x:Key="BlockColorInputWellBackground" Color="#F4F5F7" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowBackground" Color="#F2F4F7" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowHoverBackground" Color="#E6E9EF" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="BlockColorSwatchInsetBorder" Color="#26FFFFFF" />
                     <SolidColorBrush x:Key="BlockColorInputWellBackground" Color="#191B20" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowBackground" Color="#2C2E35" />
-                    <SolidColorBrush x:Key="BlockColorAutoRowHoverBackground" Color="#353841" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <DrawingBrush x:Key="BlockColorCheckerBrush" TileMode="Tile" Stretch="None"
@@ -39,17 +35,10 @@
                 Background="{StaticResource BlockColorCheckerBrush}">
             <Grid>
                 <Border x:Name="ColorTriggerFill" CornerRadius="1" />
-                <Border x:Name="ColorTriggerAutoIcon" IsVisible="False"
-                        Background="{DynamicResource Brush.Background.Muted}" CornerRadius="1">
-                    <Viewbox Width="11" Height="11" Stretch="Uniform"
-                             HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Canvas Width="24" Height="24">
-                            <Ellipse Canvas.Left="3" Canvas.Top="3" Width="18" Height="18"
-                                     Stroke="{DynamicResource Brush.Text.Primary}" StrokeThickness="2.2" />
-                            <Path Data="M 12,3 A 9,9 0 0 0 12,21 Z"
-                                  Fill="{DynamicResource Brush.Text.Primary}" />
-                        </Canvas>
-                    </Viewbox>
+                <!-- 自动状态统一使用“左上浅 / 右下深”的对角分割图标，与色板自动格、输入框保持一致。 -->
+                <Border x:Name="ColorTriggerAutoIcon" IsVisible="False" Background="#FFFFFF"
+                        CornerRadius="1" ClipToBounds="True">
+                    <Path Data="M 1,0 L 1,1 L 0,1 Z" Stretch="Fill" Fill="#18181B" />
                 </Border>
             </Grid>
         </Border>
@@ -100,51 +89,6 @@
                             <Setter Property="BorderThickness" Value="1" />
                             <Setter Property="BorderBrush" Value="{DynamicResource BlockColorSwatchInsetBorder}" />
                         </Style>
-                        <Style Selector="Button.block-color-auto-row">
-                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowBackground}" />
-                            <Setter Property="BorderBrush" Value="Transparent" />
-                            <Setter Property="BorderThickness" Value="1" />
-                            <Setter Property="CornerRadius" Value="5" />
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row Ellipse.auto-contrast-ring">
-                            <Setter Property="Stroke" Value="{DynamicResource Brush.Text.Secondary}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row Path.auto-contrast-half">
-                            <Setter Property="Fill" Value="{DynamicResource Brush.Text.Secondary}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="{DynamicResource BlockColorAutoRowHoverBackground}" />
-                            <Setter Property="BorderBrush" Value="Transparent" />
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row:pointerover Ellipse.auto-contrast-ring">
-                            <Setter Property="Stroke" Value="{DynamicResource Brush.Text.Primary}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row:pointerover Path.auto-contrast-half">
-                            <Setter Property="Fill" Value="{DynamicResource Brush.Text.Primary}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row.selected">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row.selected /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
-                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Accent.SoftHover}" />
-                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row.selected Ellipse.auto-contrast-ring">
-                            <Setter Property="Stroke" Value="{DynamicResource Brush.Accent.Default}" />
-                        </Style>
-                        <Style Selector="Button.block-color-auto-row.selected Path.auto-contrast-half">
-                            <Setter Property="Fill" Value="{DynamicResource Brush.Accent.Default}" />
-                        </Style>
                         <Style Selector="Border.block-color-input-well">
                             <Setter Property="Background" Value="{DynamicResource BlockColorInputWellBackground}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
@@ -175,7 +119,8 @@
                         <Style x:CompileBindings="False"
                                Selector="TextBox.block-color-well-input /template/ Border#PART_ContentPresenterBorder,
                                          TextBox.block-color-well-input:pointerover /template/ Border#PART_ContentPresenterBorder,
-                                         TextBox.block-color-well-input:focus /template/ Border#PART_ContentPresenterBorder">
+                                         TextBox.block-color-well-input:focus /template/ Border#PART_ContentPresenterBorder,
+                                         TextBox.block-color-well-input:disabled /template/ Border#PART_ContentPresenterBorder">
                             <Setter Property="Background" Value="Transparent" />
                             <Setter Property="BorderThickness" Value="0" />
                         </Style>
@@ -201,53 +146,41 @@
                                         </StackPanel>
                                     </Border>
                                 </Border>
+                                <!-- 自动预览：左浅右深两半各上下左右居中放置 Lucide text-align-start 图标，直观呈现浅底深色 / 深底浅色对比。 -->
                                 <Grid x:Name="ColorAutoPreview" ColumnDefinitions="*,*" IsVisible="False">
                                     <Border Grid.Column="0" Background="#EFEFF2">
-                                        <TextBlock Text="Aa" Foreground="#18191D" FontSize="17" FontWeight="SemiBold"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Margin="0,0,0,14" />
+                                        <PathIcon x:Name="ColorAutoPreviewLightGlyph" Classes="lucide"
+                                                  Width="22" Height="22"
+                                                  Data="{StaticResource Geometry.TextAlignLeft}"
+                                                  Foreground="#18191D"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <Border Grid.Column="1" Background="#1D1F24">
-                                        <TextBlock Text="Aa" Foreground="#F3F4F6" FontSize="17" FontWeight="SemiBold"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Margin="0,0,0,14" />
-                                    </Border>
-                                    <Border Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                                            Margin="0,0,0,7" Background="#BF1C1F26" CornerRadius="10" Padding="8,2">
-                                        <TextBlock x:Name="ColorAutoPreviewHint" Foreground="#F3F4F6"
-                                                   FontSize="12" FontWeight="Medium" />
+                                        <PathIcon x:Name="ColorAutoPreviewDarkGlyph" Classes="lucide"
+                                                  Width="22" Height="22"
+                                                  Data="{StaticResource Geometry.TextAlignLeft}"
+                                                  Foreground="#F3F4F6"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                 </Grid>
                             </Grid>
                         </Border>
                         <StackPanel Margin="12" Spacing="8">
-                            <Button x:Name="ColorAutoContrastButton" Classes="block-color-auto-row" IsVisible="False"
-                                    HorizontalAlignment="Stretch" Height="28" MinWidth="0" MinHeight="0" Padding="8,0"
-                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
-                                    Click="OnAutoContrastClick">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-                                    <Viewbox Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center">
-                                        <Canvas Width="24" Height="24">
-                                            <Ellipse Classes="auto-contrast-ring" Canvas.Left="3" Canvas.Top="3"
-                                                     Width="18" Height="18" StrokeThickness="2" />
-                                            <Path Classes="auto-contrast-half" Data="M 12,3 A 9,9 0 0 0 12,21 Z" />
-                                        </Canvas>
-                                    </Viewbox>
-                                    <TextBlock x:Name="ColorAutoContrastLabel" Grid.Column="1" FontSize="12"
-                                               FontWeight="Medium" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <PathIcon x:Name="ColorAutoContrastCheck" Grid.Column="2" Classes="lucide"
-                                              Width="13" Height="13" IsVisible="False"
-                                              Data="{StaticResource Geometry.Check}"
-                                              Foreground="{DynamicResource Brush.Accent.Default}"
-                                              VerticalAlignment="Center" />
-                                </Grid>
-                            </Button>
+                            <!-- 允许自动时，自动格作为色板左上第 1 格（由代码插入），与右下“透明”格对称；不再单独占行。 -->
                             <UniformGrid x:Name="ColorPresetGrid" Columns="6" />
                             <Border x:Name="ColorInputWell" Classes="block-color-input-well" Padding="7,0,6,0">
                                 <Grid ColumnDefinitions="Auto,*,1,48" ColumnSpacing="4">
-                                    <TextBlock Text="#" FontSize="12" Foreground="{DynamicResource Brush.Text.Tertiary}"
-                                               VerticalAlignment="Center" IsHitTestVisible="False" />
+                                    <Grid MinWidth="11" IsHitTestVisible="False" VerticalAlignment="Center">
+                                        <TextBlock x:Name="ColorHexMark" Text="#" FontSize="12"
+                                                   Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Border x:Name="ColorInputAutoIcon" IsVisible="False" Width="11" Height="11"
+                                                CornerRadius="2" ClipToBounds="True" Background="#FFFFFF"
+                                                BorderBrush="{DynamicResource BlockColorSwatchInsetBorder}" BorderThickness="1"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Path Data="M 1,0 L 1,1 L 0,1 Z" Stretch="Fill" Fill="#18181B" />
+                                        </Border>
+                                    </Grid>
                                     <TextBox x:Name="ColorHexInput" Grid.Column="1" Classes="block-color-well-input"
                                              MaxLength="9" PlaceholderText="RRGGBB" AutomationProperties.Name="HEX"
                                              ToolTip.Tip="{DynamicResource ColorPicker_InvalidHex}"
@@ -261,7 +194,7 @@
                                                  AutomationProperties.Name="{DynamicResource ColorPicker_Opacity}"
                                                  ToolTip.Tip="{DynamicResource ColorPicker_Opacity}"
                                                  KeyDown="OnAlphaKeyDown" LostFocus="OnAlphaLostFocus" />
-                                        <TextBlock Grid.Column="1" Text="%" FontSize="11"
+                                        <TextBlock x:Name="ColorAlphaUnit" Grid.Column="1" Text="%" FontSize="11"
                                                    Foreground="{DynamicResource Brush.Text.Tertiary}"
                                                    VerticalAlignment="Center" Margin="1,0,0,0" IsHitTestVisible="False" />
                                     </Grid>

@@ -848,7 +848,8 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_ResetTextAppearance" xml:space="preserve"><value>Reset text appearance</value></data>
   <data name="ColorPicker_Color" xml:space="preserve"><value>Color</value></data>
   <data name="ColorPicker_InvalidHex" xml:space="preserve"><value>Enter #RGB, #RRGGBB, or #AARRGGBB.</value></data>
-  <data name="ColorPicker_AutoContrastHint" xml:space="preserve"><value>Matches background contrast</value></data>
+  <data name="ColorPicker_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="ColorPicker_AutoContrastHint" xml:space="preserve"><value>Dark on light backgrounds, light on dark</value></data>
   <data name="ColorPicker_Opacity" xml:space="preserve"><value>Opacity</value></data>
   <data name="Gallery_BlockArrangement" xml:space="preserve"><value>Arrangement</value></data>
   <data name="Gallery_FieldDirection" xml:space="preserve"><value>Direction</value></data>

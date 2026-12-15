@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -247,71 +248,86 @@ public sealed class BlockColorPickerTests
         });
 
     [Theory]
-    [InlineData("en-US", "Automatic contrast", "Matches background contrast")]
-    [InlineData("zh-CN", "自动对比色", "随背景自动黑白反色")]
-    public Task AllowsAutoContrast_shows_dedicated_mode_row_dual_preview_and_keeps_full_12_presets(
-        string culture, string expectedAutoLabel, string expectedHint) =>
+    [InlineData("en-US", "Auto", "Auto · Dark on light backgrounds, light on dark")]
+    [InlineData("zh-CN", "自动", "自动 · 浅底用深色，深底用浅色")]
+    public Task AllowsAutoContrast_puts_the_auto_cell_first_in_the_unchanged_6x2_grid_with_dual_preview(
+        string culture, string expectedAutoLabel, string expectedTip) =>
         AvaloniaTestRuntime.RunAsync(() =>
         {
             using var host = new Host(culture: culture);
-            var autoButton = Part<Button>(host.Panel, "ColorAutoContrastButton");
-            Assert.False(autoButton.IsVisible);
+            Assert.Null(AutoCell(host));
             Assert.Equal(12, host.Swatches.Length);
-            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FF3F3F46"));
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FFD4D4D8"));
             Assert.Contains(host.Swatches, button => Equals(button.Tag, "#00000000"));
 
             host.Editor.AllowsAutoContrast = true;
             host.Open();
 
-            // 开启自动对比色后通过独立模式行切换，下方保留完整 12 色预设（含暖纸白 #F6F5F1 与透明色块）。
-            Assert.True(autoButton.IsVisible);
-            Assert.Equal(12, host.Swatches.Length);
+            // 自动格占据左上第 1 格（让出浅灰 #D4D4D8），网格仍为 6×2，纯白、暖纸白与透明色块保留。
+            var autoButton = AutoCell(host);
+            Assert.NotNull(autoButton);
+            var grid = Part<UniformGrid>(host.Panel, "ColorPresetGrid");
+            Assert.Same(autoButton, grid.Children[0]);
+            Assert.Equal(12, grid.Children.Count);
+            Assert.Equal(11, host.Swatches.Length);
+            Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FFFFFFFF"));
             Assert.Contains(host.Swatches, button => Equals(button.Tag, "#FFF6F5F1"));
+            Assert.DoesNotContain(host.Swatches, button => Equals(button.Tag, "#FFD4D4D8"));
             Assert.Contains(host.Swatches, button => Equals(button.Tag, "#00000000"));
-            Assert.Equal(expectedAutoLabel, ToolTip.GetTip(autoButton));
+            Assert.Equal(expectedTip, ToolTip.GetTip(autoButton));
             Assert.Equal(expectedAutoLabel, AutomationProperties.GetName(autoButton));
 
-            Click(autoButton);
+            Click(autoButton!);
             Assert.True(host.Editor.ColorFlyout.IsOpen);
             Assert.Equal(string.Empty, host.Model.ColorText);
             Assert.True(host.Editor.IsAutoContrast);
             Assert.Equal(string.Empty, host.Editor.DraftText);
             Assert.Equal(string.Empty, host.Editor.AlphaInput.Text);
             Assert.False(host.Editor.HasDraftError);
-            Assert.Contains("selected", autoButton.Classes);
+            Assert.Contains("selected", autoButton!.Classes);
             Assert.DoesNotContain(host.Swatches, button => button.Classes.Contains("selected"));
-            Assert.Equal("RRGGBB", host.Input.PlaceholderText);
+            Assert.Equal(expectedAutoLabel, host.Input.PlaceholderText);
+            Assert.False(host.Editor.AlphaInput.IsEnabled);
+            Assert.Equal("—", host.Editor.AlphaInput.PlaceholderText);
+            Assert.True(Part<Border>(host.Panel, "ColorInputAutoIcon").IsVisible);
+            Assert.False(Part<TextBlock>(host.Panel, "ColorHexMark").IsVisible);
 
-            var triggerFill     = Part<Border>(host.Button, "ColorTriggerFill");
-            var triggerAutoIcon = Part<Border>(host.Button, "ColorTriggerAutoIcon");
-            var previewFill     = Part<Border>(host.Panel, "ColorPreviewFill");
-            var autoPreview     = Part<Grid>(host.Panel, "ColorAutoPreview");
-            var autoHint        = Part<TextBlock>(host.Panel, "ColorAutoPreviewHint");
-            var autoRowLabel    = Part<TextBlock>(host.Panel, "ColorAutoContrastLabel");
-            var autoRowCheck    = Part<PathIcon>(host.Panel, "ColorAutoContrastCheck");
+            var triggerFill      = Part<Border>(host.Button, "ColorTriggerFill");
+            var triggerAutoIcon  = Part<Border>(host.Button, "ColorTriggerAutoIcon");
+            var previewFill      = Part<Border>(host.Panel, "ColorPreviewFill");
+            var autoPreview      = Part<Grid>(host.Panel, "ColorAutoPreview");
+            var autoLightGlyph   = Part<PathIcon>(host.Panel, "ColorAutoPreviewLightGlyph");
+            var autoDarkGlyph    = Part<PathIcon>(host.Panel, "ColorAutoPreviewDarkGlyph");
             Assert.False(triggerFill.IsVisible);
             Assert.True(triggerAutoIcon.IsVisible);
             Assert.False(previewFill.IsVisible);
             Assert.True(autoPreview.IsVisible);
-            Assert.Equal(expectedAutoLabel, autoRowLabel.Text);
-            Assert.True(autoRowCheck.IsVisible);
-            Assert.Equal(expectedHint, autoHint.Text);
-            Assert.Equal(expectedAutoLabel, ToolTip.GetTip(host.Button));
+            Assert.DoesNotContain(host.Panel.GetLogicalDescendants().OfType<TextBlock>(),
+                text => text.Name == "ColorAutoPreviewHint");
+            foreach (var glyph in new[] { autoLightGlyph, autoDarkGlyph })
+            {
+                Assert.Contains("lucide", glyph.Classes);
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Center, glyph.HorizontalAlignment);
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, glyph.VerticalAlignment);
+                Assert.Equal(new Thickness(0), glyph.Margin);
+            }
+            Assert.Equal(expectedTip, ToolTip.GetTip(host.Button));
 
-            // 切换到透明色块后正常退出自动对比色状态，预览与触发器恢复纯色/透明展示。
+            // 切换到透明色块后正常退出自动状态，预览与触发器恢复纯色/透明展示，透明度重新可编辑。
             var transparent = host.Swatches.Single(button => Equals(button.Tag, "#00000000"));
             Click(transparent);
             Assert.Equal("#00000000", host.Model.ColorText);
             Assert.False(host.Editor.IsAutoContrast);
             Assert.DoesNotContain("selected", autoButton.Classes);
-            Assert.False(autoRowCheck.IsVisible);
             Assert.True(triggerFill.IsVisible);
             Assert.False(triggerAutoIcon.IsVisible);
             Assert.True(previewFill.IsVisible);
             Assert.False(autoPreview.IsVisible);
             Assert.Equal("RRGGBB", host.Input.PlaceholderText);
+            Assert.True(host.Editor.AlphaInput.IsEnabled);
+            Assert.Equal("0", host.Editor.AlphaInput.Text);
 
-            // 允许用户在浮层框清空文本并回车/失焦提交回退到自动对比色，同时继续拦截非法非空色值。
+            // 允许用户在浮层框清空文本并回车/失焦提交回退到自动，同时继续拦截非法非空色值。
             var accent = host.Swatches.Single(button => Equals(button.Tag, "#FFC83E37"));
             Click(accent);
             Assert.Equal("#FFC83E37", host.Model.ColorText);
@@ -322,14 +338,101 @@ public sealed class BlockColorPickerTests
             Assert.True(host.Editor.CommitDraft());
             Assert.Equal(string.Empty, host.Model.ColorText);
             Assert.True(host.Editor.IsAutoContrast);
-            Assert.True(autoRowCheck.IsVisible);
+            Assert.Contains("selected", autoButton.Classes);
 
             host.Editor.DraftText = "#12";
             Assert.True(host.Editor.HasDraftError);
             Assert.Equal(string.Empty, host.Model.ColorText);
             Assert.False(host.Editor.CommitDraft());
             Assert.Equal(string.Empty, host.Editor.DraftText);
+            Assert.False(host.Editor.AlphaInput.IsEnabled);
+
+            host.Editor.AllowsAutoContrast = false;
+            Assert.Null(AutoCell(host));
+            Assert.Equal(12, host.Swatches.Length);
         });
+
+    [Theory]
+    [InlineData("123456", "#FF123456", "100")]
+    [InlineData("#80112233", "#80112233", "50")]
+    public Task Typing_hex_in_auto_mode_unlocks_and_syncs_the_alpha_input(string text, string expected,
+        string expectedAlpha) =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var host = new Host();
+            host.Model.ColorText            = "";
+            host.Editor.AllowsAutoContrast = true;
+            host.Open();
+            Assert.True(host.Editor.IsAutoContrast);
+            Assert.False(host.Editor.AlphaInput.IsEnabled);
+
+            // 尚未成为合法色值前仍保持自动与透明度禁用，仅前置符号切换为“#”。
+            host.Editor.DraftText = "#1";
+            Assert.False(host.Editor.AlphaInput.IsEnabled);
+            Assert.True(Part<TextBlock>(host.Panel, "ColorHexMark").IsVisible);
+            Assert.False(Part<Border>(host.Panel, "ColorInputAutoIcon").IsVisible);
+            Assert.Equal(string.Empty, host.Model.ColorText);
+
+            host.Editor.DraftText = text;
+            Assert.Equal(expected, host.Model.ColorText);
+            Assert.False(host.Editor.IsAutoContrast);
+            Assert.True(host.Editor.AlphaInput.IsEnabled);
+            Assert.Equal(expectedAlpha, host.Editor.AlphaInput.Text);
+        });
+
+    [Fact]
+    public Task Incomplete_hex_in_auto_mode_keeps_alpha_disabled_and_ignores_programmatic_alpha_edits() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var host = new Host();
+            host.Model.ColorText            = "";
+            host.Editor.AllowsAutoContrast = true;
+            host.Open();
+
+            host.Editor.DraftText = "#12";
+            Assert.True(host.Editor.HasDraftError);
+            Assert.False(host.Editor.AlphaInput.IsEnabled);
+
+            // 自动模式下透明度栏不可交互；即便程序化写入也不会清除 HEX 错误态或退出自动模式。
+            host.Editor.AlphaInput.SetCurrentValue(TextBox.TextProperty, "50");
+            Assert.True(host.Editor.HasDraftError);
+            Assert.Equal(string.Empty, host.Model.ColorText);
+            Assert.True(host.Editor.IsAutoContrast);
+            Assert.False(host.Editor.CommitAlphaDraft());
+            Assert.Equal("#12", host.Editor.DraftText);
+
+            // 失焦提交不完整 HEX 会回滚至自动空闲态并清空错误草稿。
+            host.Input.RaiseEvent(new RoutedEventArgs(InputElement.LostFocusEvent));
+            Assert.Equal(string.Empty, host.Editor.DraftText);
+            Assert.Equal(string.Empty, host.Editor.AlphaInput.Text);
+            Assert.True(host.Editor.IsAutoContrast);
+            Assert.False(host.Editor.AlphaInput.IsEnabled);
+        });
+
+    [Fact]
+    public Task Invalid_alpha_is_not_silently_overwritten_by_a_6_digit_hex_but_clears_on_8_digit_hex() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            using var host = new Host();
+            host.Open();
+
+            host.Editor.AlphaInput.SetCurrentValue(TextBox.TextProperty, "150");
+            Assert.True(host.Editor.HasDraftError);
+
+            host.Editor.DraftText = "123456";
+            Assert.Equal("#FF123456", host.Model.ColorText);
+            Assert.Equal("150", host.Editor.AlphaInput.Text);
+            Assert.True(host.Editor.HasDraftError);
+
+            host.Editor.DraftText = "#80123456";
+            Assert.Equal("#80123456", host.Model.ColorText);
+            Assert.Equal("50", host.Editor.AlphaInput.Text);
+            Assert.False(host.Editor.HasDraftError);
+        });
+
+    private static Button? AutoCell(Host host) =>
+        host.Panel.GetLogicalDescendants().OfType<Button>()
+            .SingleOrDefault(button => button.Name == "ColorAutoContrastButton");
 
     private static T Part<T>(Control root, string name) where T : Control =>
         root.GetLogicalDescendants().OfType<T>().Single(control => control.Name == name);
@@ -407,7 +510,8 @@ public sealed class BlockColorPickerTests
         public Border  Panel  => (Border)Editor.ColorFlyout.Content!;
 
         public Button[] Swatches => Panel.GetLogicalDescendants().OfType<Button>()
-            .Where(button => button.Classes.Contains("block-color-swatch")).ToArray();
+            .Where(button => button.Classes.Contains("block-color-swatch") && !button.Classes.Contains("auto"))
+            .ToArray();
 
         public void Open()
         {
