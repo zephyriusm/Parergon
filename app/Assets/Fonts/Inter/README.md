@@ -4,6 +4,7 @@
 - 官方发布页：https://github.com/rsms/inter/releases/tag/v4.1
 - 来源压缩包：https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
 - 文件从官方压缩包的 extras/ttf 目录原样提取，未修改；包含普通 Inter 字族的 9 种字重及对应斜体，共 18 个静态 TTF 文件。
+- 主程序集嵌入策略：`app/Parergon.App.csproj` 按 UI 实际使用字重精准嵌入 4 个直立静态 TTF（`Inter-Regular.ttf`、`Inter-Medium.ttf`、`Inter-SemiBold.ttf`、`Inter-Bold.ttf`，共约 1.67 MB），未嵌入其余 14 个零使用文件以控制安装包体积。
 - 仅用于 Parergon 软件界面；水印字体配置独立维护。
 - 许可证：SIL Open Font License 1.1，完整原文见 LICENSE.txt（同一官方压缩包）。
 

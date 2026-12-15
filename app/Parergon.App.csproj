@@ -18,8 +18,17 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <AvaloniaResource Include="Assets\Fonts\Inter\*.ttf" />
-        <None Update="Assets\Fonts\Inter\LICENSE.txt"
+        <AvaloniaResource Include="Assets\Fonts\Inter\Inter-Regular.ttf" />
+        <AvaloniaResource Include="Assets\Fonts\Inter\Inter-Medium.ttf" />
+        <AvaloniaResource Include="Assets\Fonts\Inter\Inter-SemiBold.ttf" />
+        <AvaloniaResource Include="Assets\Fonts\Inter\Inter-Bold.ttf" />
+        <AvaloniaResource Include="Assets\Fonts\NotoSansSC\NotoSansSC-Regular.ttf" />
+        <AvaloniaResource Include="Assets\Fonts\NotoSansSC\NotoSansSC-Medium.ttf" />
+        <AvaloniaResource Include="Assets\Fonts\NotoSansSC\NotoSansSC-SemiBold.ttf" />
+        <AvaloniaResource Include="Assets\Fonts\NotoSansSC\NotoSansSC-Bold.ttf" />
+        <AvaloniaResource Include="Assets\Fonts\SourceSerif4\SourceSerif4-SemiBold.ttf" />
+        <AvaloniaResource Include="Assets\Fonts\NotoSerifSC\NotoSerifSC-SemiBold.ttf" />
+        <None Update="Assets\Fonts\*\LICENSE.txt"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
         <None Include="..\LICENSE"
