@@ -107,7 +107,7 @@
             <StackPanel x:Name="StudioTextStyleGroup" Spacing="8" DataContext="{Binding TextStyleEditor}" x:DataType="vm:StudioTextStyleEditorViewModel">
                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_GroupTextStyle}" HorizontalAlignment="Left" />
                 <ComboBox x:Name="StudioStyleFamily" ItemsSource="{Binding FamilyOptions}" SelectedItem="{Binding Family, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource Studio_FieldFont}">
+                          HorizontalAlignment="Stretch">
                     <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:StudioPropertyOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                 </ComboBox>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">

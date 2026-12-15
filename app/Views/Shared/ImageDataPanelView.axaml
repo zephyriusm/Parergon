@@ -16,12 +16,10 @@
                             <SelectableTextBlock Classes="image-data-value"
                                                  Classes.missing="{Binding IsMissing}"
                                                  Text="{Binding PrimaryValue, Mode=OneWay}"
-                                                 ToolTip.Tip="{Binding Value}"
                                                  DoubleTapped="OnImageDataValueDoubleTapped" />
                             <SelectableTextBlock Classes="image-data-value"
                                                  IsVisible="{Binding HasSecondaryValue}"
                                                  Text="{Binding SecondaryValue, Mode=OneWay}"
-                                                 ToolTip.Tip="{Binding Value}"
                                                  DoubleTapped="OnImageDataValueDoubleTapped" />
                         </StackPanel>
                     </Border>
@@ -554,8 +552,7 @@
                                             Classes.reference-hint="{Binding HasFocalLengthReference}"
                                             Classes.error="{Binding HasFocalLengthError}"
                                             Classes.cleared="{Binding IsFocalLengthCleared}"
-                                            PointerPressed="OnInputShellPointerPressed"
-                                            ToolTip.Tip="{DynamicResource ImageData_LabelFocalLength}">
+                                            PointerPressed="OnInputShellPointerPressed">
                                         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
                                             <TextBlock Classes="image-data-affix"
                                                        Text="{DynamicResource ImageData_AffixFocal}" />
@@ -671,8 +668,7 @@
                                     <Border Grid.Column="2"
                                             Classes="image-data-input-shell"
                                             Classes.error="{Binding HasIsoError}"
-                                            PointerPressed="OnInputShellPointerPressed"
-                                            ToolTip.Tip="{DynamicResource ImageData_LabelIso}">
+                                            PointerPressed="OnInputShellPointerPressed">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
                                             <TextBlock Classes="image-data-affix" Text="ISO" />
                                             <TextBox x:Name="ImageDataIsoInput"
@@ -748,8 +744,7 @@
                                         <Border Classes="image-data-input-shell"
                                                 Classes.error="{Binding HasIsoError}"
                                                 Classes.cleared="{Binding IsIsoCleared}"
-                                                PointerPressed="OnInputShellPointerPressed"
-                                                ToolTip.Tip="{DynamicResource ImageData_LabelIso}">
+                                                PointerPressed="OnInputShellPointerPressed">
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
                                                 <TextBlock Classes="image-data-affix" Text="ISO" />
                                                 <TextBox x:Name="ImageDataBatchIsoInput"

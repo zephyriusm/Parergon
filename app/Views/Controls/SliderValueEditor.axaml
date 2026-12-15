@@ -10,7 +10,6 @@
     <Grid MinHeight="{DynamicResource Control.Standard}">
         <TextBlock Classes="inspector-percentage-value"
                    Text="{Binding DisplayText, ElementName=EditorRoot}"
-                   ToolTip.Tip="{Binding DisplayText, ElementName=EditorRoot}"
                    IsVisible="{Binding !IsEditing, ElementName=EditorRoot}"
                    VerticalAlignment="Center"
                    DoubleTapped="OnValueDoubleTapped" />

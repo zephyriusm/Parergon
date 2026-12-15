@@ -28,7 +28,7 @@
                 <Button Grid.Column="2" Classes="ghost gallery-field-reset" Command="{Binding ResetCommand}" IsVisible="{Binding ShowReset}" ToolTip.Tip="{DynamicResource Gallery_ResetField}"><PathIcon Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.Reset}" /></Button>
             </Grid>
             <StackPanel Spacing="8" IsEnabled="{Binding IsEditable}">
-                <ToggleSwitch IsChecked="{Binding BooleanValue, Mode=TwoWay}" IsVisible="{Binding IsBoolean}" ToolTip.Tip="{Binding Label}" />
+                <ToggleSwitch IsChecked="{Binding BooleanValue, Mode=TwoWay}" IsVisible="{Binding IsBoolean}" />
                 <!-- Text content: the fields it shows, as removable chips in order, plus a list to add more. -->
                 <StackPanel x:Name="GalleryTextChipEditor" Spacing="8" IsVisible="{Binding IsTextContent}">
                     <Border x:Name="GalleryTextChipBox" Classes="gallery-chip-box"
@@ -131,7 +131,7 @@
                                        IsVisible="{Binding IsExplicitFontSize}"
                                        AutomationProperties.Name="{Binding Label}" />
                 <Button x:Name="GalleryLogoPickerButton" Classes="gallery-logo-trigger" IsVisible="{Binding IsLogoPicker}"
-                        ToolTip.Tip="{Binding SelectedLogo.Description}" AutomationProperties.Name="{Binding Label}">
+                        AutomationProperties.Name="{Binding Label}">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                         <Border Classes="gallery-logo-swatch">
                             <Panel>

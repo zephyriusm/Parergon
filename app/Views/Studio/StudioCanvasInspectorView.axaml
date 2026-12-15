@@ -93,7 +93,6 @@
                                                Text="{Binding BarMin, Mode=TwoWay}"
                                                PrefixText="{DynamicResource Studio_BarMinShort}"
                                                Unit="du" NormalizationMode="WholeDu" AllowZero="True"
-                                               ToolTip.Tip="{DynamicResource Studio_BarMin}"
                                                AutomationProperties.Name="{DynamicResource Studio_BarMin}" />
                         <views:UnitNumberField x:Name="StudioEdgeBarMaxInput" Grid.Column="1"
                                                Text="{Binding BarMax, Mode=TwoWay}"
@@ -183,7 +182,6 @@
                                   ColorText="{Binding BackgroundPickerColor, Mode=TwoWay}"
                                   EmptyColor="#FFFFFFFF"
                                   IsVisible="{Binding IsBackgroundSolid}"
-                                  ToolTip.Tip="{DynamicResource Studio_FieldColor}"
                                   AutomationProperties.Name="{DynamicResource Studio_FieldColor}" />
                 <TextBlock Grid.Row="1" Text="{DynamicResource Studio_BackgroundBlur}" VerticalAlignment="Center" IsVisible="{Binding IsBackgroundBlurred}" />
                 <Grid x:Name="StudioCanvasBlurGroup" Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6"

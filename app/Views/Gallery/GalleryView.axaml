@@ -70,12 +70,6 @@
                             Classes="primary export-button"
                             HorizontalAlignment="Right"
                             Command="{Binding ExportActionCommand}">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock Text="{Binding Session.ExportDisabledReason}" IsVisible="{Binding Session.IsNotExporting}" />
-                                <TextBlock Text="{DynamicResource Action_Cancel}" IsVisible="{Binding Session.IsExporting}" />
-                            </StackPanel>
-                        </ToolTip.Tip>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <PathIcon Classes="lucide" Width="16" Height="16" Data="{StaticResource Geometry.Export}" IsVisible="{Binding Session.IsNotExporting}" />
                             <TextBlock Text="{Binding Session.ExportSelectedLabel}" IsVisible="{Binding Session.IsNotExporting}" />

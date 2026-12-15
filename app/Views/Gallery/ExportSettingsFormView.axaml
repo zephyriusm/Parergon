@@ -155,8 +155,7 @@
             <CheckBox x:Name="OutputSkipDialogCheckBox"
                       HorizontalAlignment="Left"
                       IsChecked="{Binding SkipExportDialog, Mode=TwoWay}"
-                      Content="{DynamicResource Output_SkipExportDialogShort}"
-                      ToolTip.Tip="{DynamicResource Output_SkipExportDialog}" />
+                      Content="{DynamicResource Output_SkipExportDialogShort}" />
         </StackPanel>
     </StackPanel>
 </UserControl>
