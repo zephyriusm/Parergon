@@ -48,7 +48,7 @@
 
         <StackPanel Spacing="3" IsVisible="{Binding HasTargetPath}">
             <TextBlock Text="{DynamicResource Diagnostic_PathLabel}"
-                       FontSize="11"
+                       FontSize="12"
                        Foreground="{DynamicResource Brush.Text.Tertiary}" />
             <Border Classes="diagnostic-code-well" Padding="8,5">
                 <SelectableTextBlock x:Name="DiagnosticFlyoutPath"
@@ -62,7 +62,7 @@
 
         <StackPanel Spacing="3" IsVisible="{Binding HasContextSummary}">
             <TextBlock Text="{DynamicResource Diagnostic_ContextLabel}"
-                       FontSize="11"
+                       FontSize="12"
                        Foreground="{DynamicResource Brush.Text.Tertiary}" />
             <SelectableTextBlock x:Name="DiagnosticFlyoutContext"
                                  Text="{Binding ContextSummary}"
@@ -73,7 +73,7 @@
 
         <StackPanel Spacing="3" IsVisible="{Binding HasTechnicalReport}">
             <TextBlock Text="{DynamicResource Diagnostic_TechnicalLabel}"
-                       FontSize="11"
+                       FontSize="12"
                        Foreground="{DynamicResource Brush.Text.Tertiary}" />
             <Border Classes="diagnostic-code-well" Padding="8,6">
                 <ScrollViewer MaxHeight="180"
@@ -82,7 +82,7 @@
                     <SelectableTextBlock x:Name="DiagnosticFlyoutTechnical"
                                          Text="{Binding TechnicalReport}"
                                          FontFamily="{DynamicResource Font.Monospace}"
-                                         FontSize="11.5"
+                                         FontSize="12"
                                          Foreground="{DynamicResource Brush.Text.Secondary}"
                                          TextWrapping="Wrap" />
                 </ScrollViewer>

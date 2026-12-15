@@ -62,8 +62,17 @@
     </Style>
 
     <Style Selector="TextBlock.brand-title">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.DisplaySerif}" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Brand}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="themes:UiRenderingOptions.UseDisplaySerifRendering" Value="True" />
+    </Style>
+
+    <Style Selector="TextBlock.display-title">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.DisplaySerif}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.DisplayLarge}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="themes:UiRenderingOptions.UseDisplaySerifRendering" Value="True" />
     </Style>
 
     <Style Selector="TextBlock.template-browser-title">
@@ -119,8 +128,10 @@
     </Style>
 
     <Style Selector="TextBlock.preview-empty-title">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.PanelTitle}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Font.DisplaySerif}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Display}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="themes:UiRenderingOptions.UseDisplaySerifRendering" Value="True" />
     </Style>
 
     <Style Selector="TextBlock.preview-empty-caption">
@@ -169,6 +180,7 @@
     <Style Selector="TextBlock.inspector-value">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Value}" />
         <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="TextAlignment" Value="Center" />
@@ -202,6 +214,7 @@
     <Style Selector="TextBlock.metadata-value">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Value}" />
         <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
 
     <Style Selector="TextBlock.status">
@@ -218,6 +231,7 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
 
     <Style Selector="TextBlock.window-control-glyph">

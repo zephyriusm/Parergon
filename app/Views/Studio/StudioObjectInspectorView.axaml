@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:themes="using:Parergon.App.Themes"
              xmlns:vm="using:Parergon.App.ViewModels.Studio"
              xmlns:galleryViews="using:Parergon.App.Views.Gallery"
              xmlns:controls="using:Parergon.App.Views.Controls"
@@ -121,6 +122,7 @@
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldLineHeight}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                     <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_FieldColor}" HorizontalAlignment="Left" Margin="0,0,0,4" />
                     <TextBox x:Name="StudioStyleLineHeight" Grid.Row="1" MinWidth="0" Text="{Binding LineHeight, Mode=TwoWay}" PlaceholderText="{DynamicResource Studio_AutoPlaceholder}"
+                             themes:UiRenderingOptions.UseTabularNumbers="True"
                              AutomationProperties.Name="{DynamicResource Studio_FieldLineHeight}" />
                     <controls:ColorField x:Name="StudioStyleColor" Grid.Row="1" Grid.Column="1" Classes="fill" HorizontalAlignment="Stretch" ColorText="{Binding Color, Mode=TwoWay}"
                                       AllowsAutoContrast="True"

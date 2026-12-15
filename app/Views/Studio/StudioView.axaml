@@ -150,7 +150,7 @@
                                             <PathIcon Classes="lucide" Width="11" Height="11" Data="{StaticResource Geometry.ChevronDown}" Opacity="0.82" />
                                             <Button.Flyout>
                                                 <Flyout Placement="BottomEdgeAlignedRight">
-                                                    <StackPanel Spacing="8" Width="240">
+                                                    <StackPanel Spacing="8" Width="264">
                                                         <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_AnnotationDensity}" HorizontalAlignment="Left" />
                                                         <Border x:Name="StudioAnnotationDensitySelector" Classes="segment-track studio-density-track"
                                                                 HorizontalAlignment="Stretch">
@@ -241,7 +241,7 @@
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Margin="24" Spacing="12" IsVisible="{Binding !HasPreviewBitmap}">
                                 <TextBlock Classes="preview-empty-title" TextWrapping="Wrap" Text="{DynamicResource Studio_EmptyTitle}" IsVisible="{Binding !HasDraft}" />
                                 <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_StartHint}" IsVisible="{Binding !HasDraft}" />
-                                <TextBlock Classes="preview-empty-title" TextWrapping="Wrap" Text="{Binding DraftDisplayName}" IsVisible="{Binding HasDraft}" />
+                                <TextBlock Classes="panel-title" TextWrapping="Wrap" Text="{Binding DraftDisplayName}" IsVisible="{Binding HasDraft}" />
                                 <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_ChoosePreviewPhotoHint}" IsVisible="{Binding ShowsChoosePhotoHint}" />
                                 <TextBlock Classes="preview-empty-caption" TextWrapping="Wrap" Text="{DynamicResource Studio_PreviewRendering}" IsVisible="{Binding IsPreviewBusy}" />
                             </StackPanel>

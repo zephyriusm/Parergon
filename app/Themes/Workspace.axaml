@@ -4,9 +4,6 @@
     <Style Selector="Grid.workspace-header">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Chrome}" />
     </Style>
-    <Style Selector="Grid.workspace-header TextBlock.brand-title">
-        <Setter Property="FontSize" Value="{DynamicResource Typography.SectionTitle}" />
-    </Style>
     <Style Selector="TextBlock.window-document-title">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
@@ -190,7 +187,7 @@
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
@@ -243,7 +240,7 @@
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />

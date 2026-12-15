@@ -415,7 +415,7 @@
                                                            Text="{DynamicResource Settings_LogDirectoryTitle}" />
                                                 <TextBlock x:Name="SettingsLogDirectorySummaryText"
                                                            FontFamily="{DynamicResource Font.Monospace}"
-                                                           FontSize="11.5"
+                                                           FontSize="12"
                                                            Foreground="{DynamicResource Brush.Text.Tertiary}"
                                                            TextTrimming="CharacterEllipsis"
                                                            Text="{Binding DisplayLogDirectorySummary}" />
@@ -503,13 +503,13 @@
                                                         Command="{Binding ApplyMirrorPrefixCommand}" />
                                             </Grid>
                                             <TextBlock x:Name="UpdateMirrorErrorText"
-                                                       FontSize="11.5"
+                                                       FontSize="12"
                                                        TextWrapping="Wrap"
                                                        Foreground="{DynamicResource Brush.Status.Error}"
                                                        IsVisible="{Binding HasMirrorPrefixError}"
                                                        Text="{Binding MirrorPrefixError}" />
                                             <TextBlock x:Name="UpdateMirrorSavedText"
-                                                       FontSize="11.5"
+                                                       FontSize="12"
                                                        TextWrapping="Wrap"
                                                        Foreground="{DynamicResource Brush.Accent.Default}"
                                                        IsVisible="{Binding HasMirrorPrefixSavedMessage}"
@@ -672,7 +672,7 @@
                                                                 Padding="6,1" CornerRadius="8"
                                                                 VerticalAlignment="Center">
                                                             <TextBlock Classes="theme-preset-badge-text"
-                                                                       Text="{Binding BadgeText}" FontSize="11" />
+                                                                       Text="{Binding BadgeText}" FontSize="12" />
                                                         </Border>
                                                         <PathIcon Grid.Column="3" Classes="lucide option-card-check"
                                                                   IsVisible="{Binding IsSelected}"
@@ -832,7 +832,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                                 <Image Width="52" Height="52" Source="/Assets/Branding/zephyrius_yuanjiao_logo.png" />
                                 <StackPanel Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding ProductName}" />
+                                    <TextBlock Classes="display-title" Text="{Binding ProductName}" />
                                     <StackPanel x:Name="AboutVersionTapTarget"
                                                 Orientation="Horizontal"
                                                 Spacing="8"

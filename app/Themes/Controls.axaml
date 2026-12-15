@@ -518,6 +518,7 @@
         <Setter Property="Width" Value="48" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
 
     <!-- Segmented groups: Border.segment-track holds borderless RadioButton.inspector-segment
@@ -952,7 +953,7 @@
     </Style>
 
     <Style Selector="TextBlock.image-data-sub-label">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -964,7 +965,7 @@
         <Setter Property="Margin" Value="0" />
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -1028,7 +1029,7 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
     <Style Selector="TextBlock.image-data-group-title">
-        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -1054,7 +1055,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.image-data-group-badge TextBlock">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
@@ -1074,7 +1075,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.image-data-modified-badge TextBlock">
-        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
@@ -1088,7 +1089,7 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="TextBlock.image-data-notice-text">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -1101,7 +1102,7 @@
         <Setter Property="Padding" Value="8,6" />
     </Style>
     <Style Selector="TextBlock.image-data-reference-note">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
 

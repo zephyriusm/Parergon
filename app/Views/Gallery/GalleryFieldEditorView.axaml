@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:themes="using:Parergon.App.Themes"
              xmlns:vm="using:Parergon.App.ViewModels.Gallery" xmlns:viewsShared="using:Parergon.App.Views.Shared" xmlns:controls="using:Parergon.App.Views.Controls"
              x:Class="Parergon.App.Views.Gallery.GalleryFieldEditorView"
              Classes="gallery-field-editor"
@@ -213,7 +214,8 @@
                         <DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <TextBox Text="{Binding NumberText}" IsVisible="{Binding IsBlockNumber}" />
+                <TextBox Text="{Binding NumberText}" IsVisible="{Binding IsBlockNumber}"
+                         themes:UiRenderingOptions.UseTabularNumbers="True" />
                 <TextBox Text="{Binding StringValue}" IsVisible="{Binding ShowPlainString}" />
                 <CheckBox x:Name="GalleryFieldSimpleStyleInheritToggle" Content="{DynamicResource Gallery_FieldInherit}" IsChecked="{Binding SimpleStyleInherit}" IsVisible="{Binding ShowSimpleStyleInheritToggle}" />
                 <ComboBox x:Name="GalleryFontFamilySelector" ItemsSource="{Binding FontFamilyOptions}" SelectedItem="{Binding SelectedFontFamily}" IsVisible="{Binding IsFontFamily}">

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:themes="using:Parergon.App.Themes"
              x:Class="Parergon.App.Views.Controls.BlockColorPicker"
              x:CompileBindings="False" Width="28" Height="32">
     <UserControl.Resources>
@@ -169,6 +170,7 @@
                             <Setter Property="Padding" Value="2,0" />
                             <Setter Property="FontSize" Value="12" />
                             <Setter Property="VerticalContentAlignment" Value="Center" />
+                            <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
                         </Style>
                         <Style x:CompileBindings="False"
                                Selector="TextBox.block-color-well-input /template/ Border#PART_ContentPresenterBorder,
@@ -187,11 +189,14 @@
                                         <StackPanel Orientation="Horizontal" Spacing="6"
                                                     HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <TextBlock x:Name="ColorPreviewLabel" FontSize="17" FontWeight="SemiBold"
+                                                       themes:UiRenderingOptions.UseTabularNumbers="True"
                                                        VerticalAlignment="Center" />
                                             <Border x:Name="ColorPreviewAlphaBadge" IsVisible="False"
                                                     CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
                                                 <TextBlock x:Name="ColorPreviewAlphaLabel" FontSize="11"
-                                                           FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                           FontWeight="SemiBold"
+                                                           themes:UiRenderingOptions.UseTabularNumbers="True"
+                                                           VerticalAlignment="Center" />
                                             </Border>
                                         </StackPanel>
                                     </Border>
@@ -210,7 +215,7 @@
                                     <Border Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                                             Margin="0,0,0,7" Background="#BF1C1F26" CornerRadius="10" Padding="8,2">
                                         <TextBlock x:Name="ColorAutoPreviewHint" Foreground="#F3F4F6"
-                                                   FontSize="11" FontWeight="Medium" />
+                                                   FontSize="12" FontWeight="Medium" />
                                     </Border>
                                 </Grid>
                             </Grid>

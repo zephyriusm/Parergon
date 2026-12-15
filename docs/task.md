@@ -110,8 +110,8 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :--- |
 | **Batch 1** | 开源字体资产筹备、全仓字符并集子集化与 `Inter` 嵌入瘦身 | `NotoSansSC`（4 字重）+ `SourceSerif4`（600 原版）+ `NotoSerifSC`（600）+ `Inter` 4 字重精准嵌入及溯源材料 | 无 | `[x]` 已完成 |
 | **Batch 2** | `FontManagerOptions`、三族 `FontFamily`、`TopLevel` 自适应 `UiRenderingOptions` 与 `app.manifest` 升级 | 核心字体加载与无子控件遮蔽的 `TopLevel` 自适应抗锯齿管线就位 | Batch 1 | `[x]` 已完成 |
-| **Batch 3** | **视觉检查点**：100% / 125% / 150% 深浅双主题像素级对比验收 | 离线实机渲染对比图（含中西标点与 `Popup` 弹层）与 3x 放大切片，肉眼确认零锯齿、零双重加粗后放行 | Batch 2 | `[ ]` 待开始 |
-| **Batch 4** | 5 处衬线白名单解耦落地、`tnum` 全工作区补齐与 52+11 处字号收口 | 展示标题、顶栏词标、全部复合/裸数值控件、自绘胶囊与紧凑容器防裁切统一收口 | Batch 3（验收通过） | `[ ]` 待开始 |
+| **Batch 3** | **视觉检查点**：100% / 125% / 150% 深浅双主题像素级对比验收 | 离线实机渲染对比图（含中西标点与 `Popup` 弹层）与 3x 放大切片，肉眼确认零锯齿、零双重加粗后放行 | Batch 2 | `[x]` 已完成 |
+| **Batch 4** | 5 处衬线白名单解耦落地、`tnum` 全工作区补齐与 52+11 处字号收口 | 展示标题、顶栏词标、全部复合/裸数值控件、自绘胶囊与紧凑容器防裁切统一收口 | Batch 3（验收通过） | `[x]` 已完成 |
 | **Batch 5** | 动态+静态棘轮契约测试、打包暂存测试与合规文档同步、全量构建验收 | 零伪粗体/`tnum`/`TopLevel` 渲染/XAML 源码守卫测试、`PackageStagingTests` 与安装包全绿 | Batch 4 | `[ ]` 待开始 |
 
 ---
@@ -183,7 +183,7 @@ flowchart LR
 在批量修改全界面控件样式之前，第一时间用真实 Avalonia 12.1 + Skia 管线渲染全套对比样本，供肉眼审视清晰度、锯齿情况、中西文及标点混排协调度、弹层一致性与衬线展示感，确认满意后再进入 Batch 4。
 
 #### 开发清单
-- [ ] 编写临时离线视觉验收工具（置于 scratch 目录，不污染仓库），使用改造后的真实 `App` 字体资源与 `UiRenderingOptions` 渲染以下对比矩阵：
+- [x] 编写临时离线视觉验收工具（置于 scratch 目录，不污染仓库），使用改造后的真实 `App` 字体资源与 `UiRenderingOptions` 渲染以下对比矩阵：
     - **分辨率/缩放**：`100%`（1.0x）、`125%`（1.25x）、`150%`（1.5x）；
     - **主题**：深色（`Dark`）与浅色（`Light`，验证 Windows 1.0x/1.25x 下 `SubpixelAntialias` 与 1.5x 下 `Antialias` 的真实像素表现）；
     - **样本内容**：
@@ -191,7 +191,7 @@ flowchart LR
         2. `tnum` 等宽数字对比（多行快门、光圈、ISO、日期、百分比与像素尺寸纵向对齐）；
         3. `Font.DisplaySerif` 5 处展示位实景模拟（`32px` 顶栏内 `18×18` 图标 + `16px` `Parergon` 词标光学对齐、`20px` Gallery 空舞台标题 + `12px` 引导语、`22px` Studio 开始页标题 + `12px` 副标题、`22px` 关于页 `Parergon` + 版本徽标）；
         4. 生成 3x 最近邻像素放大切片，逐像素检查横竖撇捺、圆弧字母与衬线饰角边缘是否平滑无锯齿、暗底与大号衬线标题零彩边。
-- [ ] 展示渲染对比图给用户验收，根据肉眼反馈微调字重/字号/行高或垂直偏移（如必要）后再启动 Batch 4。
+- [x] 展示渲染对比图给用户验收，根据肉眼反馈微调字重/字号/行高或垂直偏移（如必要）后再启动 Batch 4。
 
 #### 验证与验收标准
 - 100% / 125% / 150% 深浅双主题下：中文 `SemiBold` 笔画清晰锐利无糊团，衬线展示标题横画清晰无锯齿且与顶栏图标垂直居中协调，暗色主题与衬线大字零彩边，`tnum` 数字严格垂直对齐，获用户确认通过。
@@ -206,11 +206,11 @@ flowchart LR
 #### 开发清单
 
 ##### 4.1 衬线展示位精准落地与耦合拆分（严格限 5 处白名单）
-- [ ] 在 `app/Themes/Typography.axaml` 新增 `TextBlock.display-title`（`{DynamicResource Typography.DisplayLarge}` `22px`），调整 `TextBlock.preview-empty-title`（`{DynamicResource Typography.Display}` `20px`）与 `TextBlock.brand-title`（`{DynamicResource Typography.Brand}` `16px`），统一绑定 `FontFamily="{DynamicResource Font.DisplaySerif}"`、`FontWeight="SemiBold"` 与 `themes:UiRenderingOptions.UseDisplaySerifRendering="True"`。
-- [ ] **解除两处存量样式冲突**：
+- [x] 在 `app/Themes/Typography.axaml` 新增 `TextBlock.display-title`（`{DynamicResource Typography.DisplayLarge}` `22px`），调整 `TextBlock.preview-empty-title`（`{DynamicResource Typography.Display}` `20px`）与 `TextBlock.brand-title`（`{DynamicResource Typography.Brand}` `16px`），统一绑定 `FontFamily="{DynamicResource Font.DisplaySerif}"`、`FontWeight="SemiBold"` 与 `themes:UiRenderingOptions.UseDisplaySerifRendering="True"`。
+- [x] **解除两处存量样式冲突**：
     - 移除 `app/Themes/Workspace.axaml:7-9` 中将 `Grid.workspace-header TextBlock.brand-title` 强制锁回 `Typography.SectionTitle`（`13px`）的覆写样式；
     - 将 `app/Views/Studio/StudioView.axaml:244`（`IsVisible="{Binding HasDraft}"` 的用户草稿名 `DraftDisplayName`）的 `Classes` 由 `preview-empty-title` 改为 `panel-title`（保持 `15px` `Font.UI` `SemiBold`）。
-- [ ] 精准应用并核验 5 处白名单视图容器留白与行高：
+- [x] 精准应用并核验 5 处白名单视图容器留白与行高：
     1. `app/Views/Shell/MainWindow.axaml:37`：`brand-title`（`16px`，核验 `32px` 标题栏内与左侧 `18×18` 圆角 Logo 的光学垂直居中）；
     2. `app/Views/Gallery/GalleryView.axaml:245`：`preview-empty-title`（`20px`）；
     3. `app/Views/Studio/StudioTemplateBrowserView.axaml:90`：`Studio_StartTitle` 切至 `Classes="display-title"`（`22px`）；
@@ -218,35 +218,35 @@ flowchart LR
     5. `app/Views/Settings/SettingsWindow.axaml:835`：关于页 `ProductName` 切至 `Classes="display-title"`（`22px`，移除硬编码 `FontSize="20"`）。
 
 ##### 4.2 等宽数字（`tnum`）全工作区无遗漏补齐
-- [ ] **复合输入与滑块控件**（`app/Themes/CompositeInputs.axaml`、`app/Themes/Controls.axaml`、`app/Views/Controls/BlockColorPicker.axaml`）：
+- [x] **复合输入与滑块控件**（`app/Themes/CompositeInputs.axaml`、`app/Themes/Controls.axaml`、`app/Views/Controls/BlockColorPicker.axaml`）：
     - 为 `TextBox.composite-input-box` 启用 `UseTabularNumbers="True"`（覆盖 `UnitNumberField`、`FontSizeEditor`、`LogoSizeEditor`、`SizeModeEditor`、`ColorModeEditor` HEX 输入）；
     - 为 `TextBox.gallery-color-hex`（`ColorField`）启用 `UseTabularNumbers="True"`；
     - 为 **`SliderValueEditor` 双态样式**——`TextBlock.inspector-percentage-value`（`Controls.axaml:517` 显示态）与 `TextBox.slider-value-input`（`SliderValueEditor.axaml:17` 编辑态）同时启用 `UseTabularNumbers="True"`；
     - 为 `BlockColorPicker.axaml` 中的 `TextBox.block-color-well-input`（`ColorHexInput` + `ColorAlphaInput`）以及顶部实时色值 `ColorPreviewLabel`、`ColorPreviewAlphaLabel` 启用 `UseTabularNumbers="True"`。
-- [ ] **通用排版、状态栏与筛选计数**（`app/Themes/Typography.axaml`、`app/Views/Shell/MainWindow.axaml`、`app/Views/Shared/TemplateLibraryFiltersView.axaml`）：
+- [x] **通用排版、状态栏与筛选计数**（`app/Themes/Typography.axaml`、`app/Views/Shell/MainWindow.axaml`、`app/Views/Shared/TemplateLibraryFiltersView.axaml`）：
     - 为 `TextBlock.inspector-value`、`TextBlock.metadata-value`、`TextBlock.export-summary` 启用 `UseTabularNumbers="True"`；
     - 为 `MainWindow.axaml` 底部状态栏的导出进度 `GalleryStatusBarExportProgress` 与照片尺寸 `GalleryStatusBarDimensions` 启用 `UseTabularNumbers="True"`；
     - 为 `TemplateLibraryFiltersView.axaml:17` 的分类计数 `CountLabel` 启用 `UseTabularNumbers="True"`。
-- [ ] **Gallery 与 Studio 裸数值框、计数徽标与溢出表**（`app/Themes/Gallery.axaml`、`app/Themes/Studio.axaml` 及对应视图）：
+- [x] **Gallery 与 Studio 裸数值框、计数徽标与溢出表**（`app/Themes/Gallery.axaml`、`app/Themes/Studio.axaml` 及对应视图）：
     - Gallery：为 `TextBox.gallery-typography-size`、`TextBox.gallery-inline-number`、`GalleryFieldEditorView.axaml:216` 块级数值框（`IsBlockNumber`）、`TextBlock.gallery-photo-position`（照片序号）、`TextBlock.photo-panel-count`、**`TextBlock.photo-panel-summary`**（底栏 `已选 / 总数`）及 `Border.gallery-logo-count TextBlock` 启用 `UseTabularNumbers="True"`；
     - Studio：为 `StudioCanvasInspectorView.axaml` 中的 `StudioWidenRatioInput`（第 157 行）、覆盖层双值框 `StudioOverlayOffsetXInput`/Y（第 260/262 行）与 `StudioOverlayInsetXInput`/Y（第 283/285 行）、溢出表表头比例 `OverflowRatios[0..3]`（第 329–332 行）与单元格数值（第 344 行），`StudioObjectInspectorView.axaml:123` 中的无单位行高框 `StudioStyleLineHeight`，以及 `Studio.axaml:213` 的 `Border.outline-card-badge TextBlock` 启用 `UseTabularNumbers="True"`；
     - Studio 自绘标注层（`app/Views/Studio/StudioPreviewOverlayControl.cs`）：将拖拽与标尺数值标签由无特性支持的 `FormattedText` 升级为带 `tnum` `FontFeatures` 的 `TextLayout`（或等效固定数字前进量渲染），消除实时拖动间距/内边距手柄时尺寸胶囊框的宽度抖动。
 
 ##### 4.3 全仓 52 处 XAML + 11 处自绘 `< 12px` 与半像素字号收口及紧凑容器防裁切核验
-- [ ] **彻底清零全部 `10px`（4 处）、`11.5px`（10 处）、`12.5px`（2 处）**：
+- [x] **彻底清零全部 `10px`（4 处）、`11.5px`（10 处）、`12.5px`（2 处）**：
     - `10px`（4 处）：`TemplateLibraryCardView.axaml:13-14`（`TagsText` 含中文标签、`VersionLabel`）提升至 `12px`；`CompositeInputs.axaml:61`（`TextBlock.composite-input-unit`，纯英文单位 `du`/`%`）与 `Gallery.axaml:643`（`Border.gallery-logo-count TextBlock`，纯数字角标）提升至 `11px` 纯西文/数字微徽标白名单（或 `12px` 并同步调整胶囊高度）；
     - `11.5px`（10 处）：`Controls.axaml:1031`（`image-data-group-title`）、`Controls.axaml:1077`（`image-data-modified-badge`）、`SettingsWindow.axaml:418,506,512`、`DiagnosticDetailCardView.axaml:85`、`MainWindow.axaml:387,402,409,418` 全部归位至整数 **`12px`**；
     - `12.5px`（2 处）：`Studio.axaml:459`（`Button.studio-sample-menu-item`）与 `MainWindow.axaml:371`（`UpdateDialogReleaseNotes`）全部归位至整数 **`12px` 或 `13px`**。
-- [ ] **分类收口全部 36 处 `11px`（`app/Themes/` 13 处 + `app/Views/` 23 处）**：
+- [x] **分类收口全部 36 处 `11px`（`app/Themes/` 13 处 + `app/Views/` 23 处）**：
     - **所有含中文或用户可读名称/说明的样式与控件一律提升至 `12px`**：包括 `Controls.axaml:955,967,1057,1091,1104`（EXIF 子标签/添加品牌按钮/分组状态徽标/提示语）、`Gallery.axaml:240,655`（缩略图文件名 `filmstrip-name`、品牌名 `gallery-logo-caption`）、`Studio.axaml:214,440`（大纲“卡片”徽标 `outline-card-badge`、标注密度分段 `studio-density-segment`）、`Workspace.axaml:193,246`（状态栏按钮 `status-bar-action`、诊断复制按钮 `diagnostic-flyout-copy`）、`BlockColorPicker.axaml:213`（自动对比度中文提示）、`SettingsWindow.axaml:675`（主题预设“内置/自定义”徽标 `BadgeText`）、`TemplateLibraryCardView.axaml:10-11`（模板卡片 `DetailLabel` 与 `Description`）、`DiagnosticDetailCardView.axaml:51,65,76`（路径/上下文/技术详情中文小标题）、`StudioCanvasInspectorView.axaml:17,24,34,41`（四边布局中文摘要）；
     - **显式备案允许保留 `11px` 的纯英文/纯数字微徽标白名单**（须在 Batch 5 静态守卫测试中精确登记选择器/位置，严禁无备案新增）：
         1. 顶栏与关于页 `DEV` / 新版本号等宽胶囊（`MainWindow.axaml:61,78`、`SettingsWindow.axaml:389,856`）；
         2. 主题页三色十六进制只读角标（`SettingsWindow.axaml:717,734,751`，`Font.Monospace` `#RRGGBB`）；
         3. 输入框内嵌纯单位符号与纯数字计数胶囊（`CompositeInputs.axaml:61` `composite-input-unit`、`Controls.axaml:933` `image-data-affix`、`Controls.axaml:1044` `image-data-count-pill`、`Gallery.axaml:643` `gallery-logo-count`、`BlockColorPicker.axaml:193,259` 透明度 `%`、`TemplateLibraryFiltersView.axaml:17` 纯数字计数、`DiagnosticDetailCardView.axaml:23` 时间戳、`StudioCanvasInspectorView.axaml:344` `44px` 窄溢出数值格）。
-- [ ] **同步收口 `StudioPreviewOverlayControl.cs` 自绘层字号**：
+- [x] **同步收口 `StudioPreviewOverlayControl.cs` 自绘层字号**：
     - 将含中文名称的内联胶囊字号 `InlineTagFontSize`（第 63 行）由 `11.0d` 提升至 **`12.0d`**；
     - 核验外围纯数字 `du` 标尺刻度（原 `10d` 9 处、`9d` 1 处），将常规标尺读数提升至 `11.0d`（仅极窄交错段刻度保留 `10.0d` 纯数字并写入自绘常量注释备案）。
-- [ ] **逐一核验 5 处高危固定高度/窄宽容器防裁切**（兼测 `zh-CN` 与 `en-US` 双语言）：
+- [x] **逐一核验 5 处高危固定高度/窄宽容器防裁切**（兼测 `zh-CN` 与 `en-US` 双语言）：
     1. `27px` 底部状态栏内 `Height="20"` 的 `Button.status-bar-action`（`Workspace.axaml:187`）；
     2. `Width="240"` 浮层内四等分的 `RadioButton.studio-density-segment`（`Studio.axaml:435`，重点验证 `en-US` 下 `"Standard"` / `"Detailed"` 在 `12px` 下不截断，必要时将浮层宽度由 `240` 放宽至 `264`）；
     3. `Height="16"` 的 `Border.gallery-logo-count`（`Gallery.axaml:632`，升至 `11px` 后核验上下留白，必要时微调为 `MinWidth="18" Height="18"`）；

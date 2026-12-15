@@ -7,6 +7,7 @@
         xmlns:vmStudio="using:Parergon.App.ViewModels.Studio"
         xmlns:galleryViews="using:Parergon.App.Views.Gallery"
         xmlns:studioViews="using:Parergon.App.Views.Studio"
+        xmlns:themes="using:Parergon.App.Themes"
         xmlns:views="using:Parergon.App.Views.Shell"
         x:Class="Parergon.App.Views.Shell.MainWindow"
         x:DataType="vm:WorkspaceViewModel"
@@ -201,6 +202,7 @@
                                                  IsVisible="{Binding Session.IsExporting}"
                                                  VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" x:Name="GalleryStatusBarExportProgress" Classes="status-bar-text muted"
+                                               themes:UiRenderingOptions.UseTabularNumbers="True"
                                                Text="{Binding Session.ExportProgressText}"
                                                IsVisible="{Binding Session.IsExporting}" />
                                 </Grid>
@@ -213,6 +215,7 @@
                                                ToolTip.Tip="{Binding Session.ExportSummaryToolTip}" />
                                     <Border Classes="status-bar-divider" IsVisible="{Binding HasCurrentPhoto}" />
                                     <TextBlock x:Name="GalleryStatusBarDimensions" Classes="status-bar-text muted"
+                                               themes:UiRenderingOptions.UseTabularNumbers="True"
                                                Text="{Binding CurrentPhotoDimensions}"
                                                IsVisible="{Binding HasCurrentPhoto}" />
                                 </StackPanel>
@@ -368,7 +371,7 @@
                                     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                                   VerticalScrollBarVisibility="Auto">
                                         <TextBlock x:Name="UpdateDialogReleaseNotes"
-                                                   FontSize="12.5"
+                                                   FontSize="13"
                                                    LineHeight="19"
                                                    TextWrapping="Wrap"
                                                    Foreground="{DynamicResource Brush.Text.Primary}"
@@ -384,7 +387,7 @@
                                                    Text="{Binding StatusSummaryText}" />
                                         <TextBlock Grid.Column="1"
                                                    FontFamily="{DynamicResource Font.Monospace}"
-                                                   FontSize="11.5"
+                                                   FontSize="12"
                                                    Foreground="{DynamicResource Brush.Text.Tertiary}"
                                                    Text="{Binding DownloadProgressText}" />
                                     </Grid>
@@ -399,14 +402,14 @@
                                         Padding="10,8"
                                         IsVisible="{Binding HasManualInstallCommand}">
                                     <StackPanel Spacing="6">
-                                        <TextBlock FontSize="11.5"
+                                        <TextBlock FontSize="12"
                                                    Foreground="{DynamicResource Brush.Text.Secondary}"
                                                    TextWrapping="Wrap"
                                                    Text="{DynamicResource Updates_LinuxCommandHint}" />
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                             <SelectableTextBlock x:Name="UpdateManualCommandText"
                                                                  FontFamily="{DynamicResource Font.Monospace}"
-                                                                 FontSize="11.5"
+                                                                 FontSize="12"
                                                                  VerticalAlignment="Center"
                                                                  Text="{Binding ManualInstallCommand}" />
                                             <Button x:Name="CopyUpdateCommandButton"
@@ -415,7 +418,7 @@
                                                     Height="26"
                                                     MinHeight="26"
                                                     Padding="8,0"
-                                                    FontSize="11.5"
+                                                    FontSize="12"
                                                     Click="OnCopyUpdateCommandClick"
                                                     Content="{DynamicResource Updates_CopyCommand}" />
                                         </Grid>

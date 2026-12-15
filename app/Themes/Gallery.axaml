@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:galleryViews="using:Parergon.App.Views.Gallery"
-        xmlns:controls="using:Parergon.App.Views.Controls">
+        xmlns:controls="using:Parergon.App.Views.Controls"
+        xmlns:themes="using:Parergon.App.Themes">
     <Style Selector=".gallery-workspace TextBlock">
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
@@ -48,6 +49,7 @@
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
     <Style Selector=".gallery-workspace TextBlock.gallery-photo-path">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
@@ -67,6 +69,7 @@
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
     <Style Selector=".gallery-workspace TextBlock.photo-panel-empty">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
@@ -237,7 +240,7 @@
         <Setter Property="Height" Value="72" />
     </Style>
     <Style Selector=".gallery-workspace TextBlock.filmstrip-name">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
         <Setter Property="Margin" Value="2,0" />
     </Style>
@@ -633,17 +636,18 @@
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Top" />
         <Setter Property="Margin" Value="0,-4,-4,0" />
-        <Setter Property="MinWidth" Value="16" />
-        <Setter Property="Height" Value="16" />
+        <Setter Property="MinWidth" Value="18" />
+        <Setter Property="Height" Value="18" />
         <Setter Property="Padding" Value="4,0" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
     </Style>
     <Style Selector="Border.gallery-logo-count TextBlock">
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontSize" Value="11" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
     <Style Selector="Button.gallery-logo-back">
         <Setter Property="Height" Value="28" />
@@ -652,7 +656,7 @@
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
     <Style Selector="TextBlock.gallery-logo-caption">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
@@ -818,6 +822,7 @@
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
     <Style Selector="ToggleButton.gallery-separator-option">
         <Setter Property="Width" Value="36" />
@@ -839,6 +844,7 @@
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="themes:UiRenderingOptions.UseTabularNumbers" Value="True" />
     </Style>
     <Style Selector="Button.gallery-appearance-reset">
         <Setter Property="Width" Value="28" />

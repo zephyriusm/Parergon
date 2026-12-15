@@ -3,8 +3,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.Utilities;
 using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Configuration;
 using Parergon.App.Models.Rendering.Containers;
@@ -59,8 +61,11 @@ public sealed class StudioPreviewOverlayControl : Control
     private const double HandleStroke      = 1.0d;
     private const double HandleRadius      = 1.0d;
     private const double BadgeCorner       = 6.0d;
-    private const double BadgeFontSize     = 12.0d;
-    private const double InlineTagFontSize = 11.0d;
+    private const double BadgeFontSize       = 12.0d;
+    private const double InlineTagFontSize   = 12.0d;
+    private const double RulerFontSize       = 11.0d; // 画布外围纯数字/单位 du 标尺刻度
+    private const double CompactTickFontSize = 10.0d; // 极窄交错段/间隙纯数字刻度（显式豁免备案，仅绘制纯数字）
+    private static readonly FontFeatureCollection TabularNumbersFeatures = FontFeatureCollection.Parse("tnum");
     private const double BadgeDotDiameter  = 6.0d;
     private const double BadgeDotGap       = 6.0d;
     private const double InnerTrackGap     = 26.0d;
@@ -379,13 +384,13 @@ public sealed class StudioPreviewOverlayControl : Control
         var targetView = hasTarget ? toView(regions[0]) : toView(ruler.ContentBounds);
         var targetSize = sizeDu ?? new DuSize(ruler.ContentBounds.Width, ruler.ContentBounds.Height);
 
-        FormattedText?             verticalBarHLabel    = null;
-        FormattedText?             verticalTargetHLabel = null;
+        TextLayout?                verticalBarHLabel    = null;
+        TextLayout?                verticalTargetHLabel = null;
         VerticalRulerTrackOffsets? verticalOffsets      = null;
         if (!ruler.IsHorizontal && snap.Density >= AnnotationDensityLevel.Standard)
         {
-            verticalBarHLabel    = CreateDualUnitLabel(ruler.BarBounds.Height, palette, 10d, FontWeight.Medium);
-            verticalTargetHLabel = hasTarget ? CreateDualUnitLabel(targetSize.Height, palette, 10d, FontWeight.SemiBold) : null;
+            verticalBarHLabel    = CreateDualUnitLabel(ruler.BarBounds.Height, palette, RulerFontSize, FontWeight.Medium);
+            verticalTargetHLabel = hasTarget ? CreateDualUnitLabel(targetSize.Height, palette, RulerFontSize, FontWeight.SemiBold) : null;
             verticalOffsets = StudioAnnotationGeometry.ComputeVerticalRulerTrackOffsets(
                 InnerTrackGap,
                 OuterTrackGap,
@@ -588,7 +593,7 @@ public sealed class StudioPreviewOverlayControl : Control
         DrawExternalExtensionVertical(context, extPen, barView.Left, mainEdge, outerY + mainDir * 3d, dpr);
         DrawExternalExtensionVertical(context, extPen, barView.Right, mainEdge, outerY + mainDir * 3d, dpr);
         DrawSecondaryTickHorizontal(context, secondaryPen, barView.Left, barView.Right, outerY, dpr);
-        var barWLabel = CreateDualUnitLabel(ruler.BarBounds.Width, palette, 10d, FontWeight.Medium);
+        var barWLabel = CreateDualUnitLabel(ruler.BarBounds.Width, palette, RulerFontSize, FontWeight.Medium);
         DrawTextRunsCenteredX(context, barWLabel, barView.Center.X,
             placeBelow ? outerY + 4d : outerY - barWLabel.Height - 4d, dpr);
 
@@ -602,7 +607,7 @@ public sealed class StudioPreviewOverlayControl : Control
                 (placeBelow ? tv.Bottom : tv.Top) + mainDir * borderGap, barEdge, mainEdge, innerY + mainDir * 4d, dpr);
             DrawTCapHorizontal(context, primaryPen, capPen, tv.Left, tv.Right, innerY, dpr);
 
-            var wLabel = CreateDualUnitLabel(ts.Width, palette, 10d, FontWeight.SemiBold);
+            var wLabel = CreateDualUnitLabel(ts.Width, palette, RulerFontSize, FontWeight.SemiBold);
             DrawTextRunsCenteredX(context, wLabel, tv.Center.X,
                 placeBelow ? innerY + 4d : innerY - wLabel.Height - 4d, dpr);
 
@@ -618,8 +623,8 @@ public sealed class StudioPreviewOverlayControl : Control
         }
 
         // 交叉轴（左右高度双轨）：单侧空间不足时自动将总高与容器高分置左右两侧
-        var barHLabel         = CreateDualUnitLabel(ruler.BarBounds.Height, palette, 10d, FontWeight.Medium);
-        var targetHLabel      = targetSize is { } tsH ? CreateDualUnitLabel(tsH.Height, palette, 10d, FontWeight.SemiBold) : null;
+        var barHLabel         = CreateDualUnitLabel(ruler.BarBounds.Height, palette, RulerFontSize, FontWeight.Medium);
+        var targetHLabel      = targetSize is { } tsH ? CreateDualUnitLabel(tsH.Height, palette, RulerFontSize, FontWeight.SemiBold) : null;
         var innerHStackedOff  = 22d + Math.Max(barHLabel.WidthIncludingTrailingWhitespace + 14d, 44d);
         CrossAxisDualSides crossSides;
         if (targetView is not null && targetHLabel is not null)
@@ -679,8 +684,8 @@ public sealed class StudioPreviewOverlayControl : Control
         (double PrevEdge, double NextEdge)? neighbor,
         bool placeRight,
         VerticalRulerTrackOffsets verticalOffsets,
-        FormattedText barHLabel,
-        FormattedText? targetHLabel,
+        TextLayout barHLabel,
+        TextLayout? targetHLabel,
         ResolvedPalette palette,
         double dpr)
     {
@@ -764,7 +769,7 @@ public sealed class StudioPreviewOverlayControl : Control
         DrawExternalExtensionVertical(context, extPen, barView.Left, barWEdge, barWTrackY + barWDir * 3d, dpr);
         DrawExternalExtensionVertical(context, extPen, barView.Right, barWEdge, barWTrackY + barWDir * 3d, dpr);
         DrawSecondaryTickHorizontal(context, secondaryPen, barView.Left, barView.Right, barWTrackY, dpr);
-        var barWLabel = CreateDualUnitLabel(ruler.BarBounds.Width, palette, 10d, FontWeight.Medium);
+        var barWLabel = CreateDualUnitLabel(ruler.BarBounds.Width, palette, RulerFontSize, FontWeight.Medium);
         DrawTextRunsCenteredX(context, barWLabel, barView.Center.X,
             barWBelow ? barWTrackY + 4d : barWTrackY - barWLabel.Height - 4d, dpr);
 
@@ -780,7 +785,7 @@ public sealed class StudioPreviewOverlayControl : Control
             DrawPenetratingVertical(context, inPen, extPen, tv2.Right,
                 (targetWBelow ? tv2.Bottom : tv2.Top) + targetWDir * borderGap, targetBarEdge, targetWEdge, innerWTrackY + targetWDir * 4d, dpr);
             DrawTCapHorizontal(context, primaryPen, capPen, tv2.Left, tv2.Right, innerWTrackY, dpr);
-            var wLabel = CreateDualUnitLabel(ts2.Width, palette, 10d, FontWeight.SemiBold);
+            var wLabel = CreateDualUnitLabel(ts2.Width, palette, RulerFontSize, FontWeight.SemiBold);
             DrawTextRunsCenteredX(context, wLabel, tv2.Center.X,
                 targetWBelow ? innerWTrackY + 4d : innerWTrackY - wLabel.Height - 4d, dpr);
         }
@@ -815,7 +820,7 @@ public sealed class StudioPreviewOverlayControl : Control
             new Point(Snap(rightEdge - 2d, SecondaryStroke, dpr), trackY));
 
         var gapDu = (rightEdge - leftEdge) / scaleX;
-        var gTxt  = CreateText(FormatDuNumberOnly(gapDu), palette.BadgeUnitText, 9d, FontWeight.Normal);
+        var gTxt  = CreateText(FormatDuNumberOnly(gapDu), palette.BadgeUnitText, CompactTickFontSize, FontWeight.Normal);
         if (rightEdge - leftEdge >= gTxt.Width + 8d)
         {
             DrawSnappedText(context, gTxt, (leftEdge + rightEdge) * 0.5d - gTxt.Width * 0.5d,
@@ -885,7 +890,7 @@ public sealed class StudioPreviewOverlayControl : Control
             {
                 var sx = Snap(seg.Start, ExtensionStroke, dpr);
                 DrawLine(context, extPen, new Point(sx, trackY - 3d), new Point(sx, trackY + 3d));
-                var text = CreateText(seg.Label, palette.BadgeValueText, 9d, FontWeight.Medium);
+                var text = CreateText(seg.Label, palette.BadgeValueText, CompactTickFontSize, FontWeight.Medium);
                 if (seg.IsStaggered)
                 {
                     var midY = trackY + mainDir * 7d;
@@ -945,7 +950,7 @@ public sealed class StudioPreviewOverlayControl : Control
             {
                 var sy = Snap(seg.Start, ExtensionStroke, dpr);
                 DrawLine(context, extPen, new Point(trackX - 3d, sy), new Point(trackX + 3d, sy));
-                var text = CreateText(seg.Label, palette.BadgeValueText, 9d, FontWeight.Medium);
+                var text = CreateText(seg.Label, palette.BadgeValueText, CompactTickFontSize, FontWeight.Medium);
                 if (seg.IsStaggered)
                 {
                     var midX = trackX + mainDir * 10d;
@@ -1015,7 +1020,7 @@ public sealed class StudioPreviewOverlayControl : Control
                     else
                     {
                         DrawSecondaryTickVertical(context, pen, bandView.Top, bandView.Bottom, trackX, dpr);
-                        var text = CreateText(guide.Label, palette.SecondaryLine, 10d, FontWeight.Normal);
+                        var text = CreateText(guide.Label, palette.SecondaryLine, RulerFontSize, FontWeight.Normal);
                         DrawSnappedText(context, text, placeVerticalOnRight ? trackX + 8d : trackX - text.Width - 8d,
                             bandView.Center.Y - text.Height * 0.5d, dpr);
                     }
@@ -1041,7 +1046,7 @@ public sealed class StudioPreviewOverlayControl : Control
                     else
                     {
                         DrawSecondaryTickHorizontal(context, pen, bandView.Left, bandView.Right, trackY, dpr);
-                        var text = CreateText(guide.Label, palette.SecondaryLine, 10d, FontWeight.Normal);
+                        var text = CreateText(guide.Label, palette.SecondaryLine, RulerFontSize, FontWeight.Normal);
                         DrawSnappedText(context, text, bandView.Center.X - text.Width * 0.5d,
                             placeHorizOnTop ? trackY - text.Height - 4d : trackY + 4d, dpr);
                     }
@@ -1067,7 +1072,7 @@ public sealed class StudioPreviewOverlayControl : Control
 
     private sealed record BadgeBuildResult(
         ExternalBadgePlacement Placement,
-        FormattedText Text,
+        TextLayout Text,
         double InkTop,
         double InkHeight,
         IBrush? StatusDotBrush);
@@ -1339,17 +1344,11 @@ public sealed class StudioPreviewOverlayControl : Control
     }
 
     /// <summary>
-    /// 测量整行 FormattedText 的真实墨迹纵向包围盒，供圆角胶囊把单行文本作为一个整体垂直居中，
+    /// 测量整行 TextLayout 的真实墨迹纵向包围盒，供圆角胶囊把单行文本作为一个整体垂直居中，
     /// 保持行内中西文、数字与分隔符共享唯一自然基线。
     /// </summary>
-    private static (double InkTop, double InkHeight) MeasureSingleLineInkBounds(FormattedText text)
+    private static (double InkTop, double InkHeight) MeasureSingleLineInkBounds(TextLayout text)
     {
-        var bounds = text.BuildGeometry(default)?.Bounds ?? default;
-        if (bounds.Height > 0d && double.IsFinite(bounds.Top) && double.IsFinite(bounds.Bottom))
-        {
-            return (bounds.Top, bounds.Height);
-        }
-
         if (text.Extent > 0d && double.IsFinite(text.Extent))
         {
             var inkCenter = StudioAnnotationGeometry.ComputeOpticalInkCenterY(
@@ -1361,28 +1360,33 @@ public sealed class StudioPreviewOverlayControl : Control
         return (0d, fallbackH);
     }
 
-    private FormattedText CreateText(string text, IBrush brush, double fontSize, FontWeight weight) =>
-        new(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(ResolveUiFontFamily(), FontStyle.Normal, weight), fontSize, brush);
+    private TextLayout CreateText(string text, IBrush brush, double fontSize, FontWeight weight) =>
+        new(text,
+            new Typeface(ResolveUiFontFamily(), FontStyle.Normal, weight),
+            fontSize,
+            brush,
+            Avalonia.Media.TextAlignment.Left,
+            TextWrapping.NoWrap,
+            TextTrimming.None,
+            textDecorations: null,
+            FlowDirection.LeftToRight,
+            maxWidth: double.PositiveInfinity,
+            maxHeight: double.PositiveInfinity,
+            fontFeatures: TabularNumbersFeatures);
 
     /// <summary>
-    /// 在单个 FormattedText 中按区间设置前景色与字重，保证中英文及数字混排共享同一排版基线，
-    /// 并保留完整的词间空格不被段尾截断。
+    /// 在单个 TextLayout 中按区间设置前景色、字重与 tnum 等宽数字，保证中英文及数字混排共享同一排版基线，
+    /// 并在实时拖拽手柄时消除胶囊宽度呼吸抖动。
     /// </summary>
-    private FormattedText CreateRichText(
+    private TextLayout CreateRichText(
         IReadOnlyList<(string Text, IBrush Brush, bool Bold)> segments,
         double fontSize,
         IBrush defaultBrush)
     {
-        var fullText  = string.Concat(segments.Select(static s => s.Text));
-        var formatted = new FormattedText(
-            fullText,
-            CultureInfo.CurrentUICulture,
-            FlowDirection.LeftToRight,
-            new Typeface(ResolveUiFontFamily(), FontStyle.Normal, FontWeight.Normal),
-            fontSize,
-            defaultBrush);
-        var offset = 0;
+        var fontFamily = ResolveUiFontFamily();
+        var fullText   = string.Concat(segments.Select(static s => s.Text));
+        var spans      = new List<ValueSpan<TextRunProperties>>(segments.Count);
+        var offset     = 0;
         foreach (var (text, brush, bold) in segments)
         {
             if (text.Length == 0)
@@ -1390,47 +1394,80 @@ public sealed class StudioPreviewOverlayControl : Control
                 continue;
             }
 
-            formatted.SetForegroundBrush(brush, offset, text.Length);
-            if (bold)
-            {
-                formatted.SetFontWeight(FontWeight.SemiBold, offset, text.Length);
-            }
-
+            var typeface = new Typeface(fontFamily, FontStyle.Normal, bold ? FontWeight.SemiBold : FontWeight.Normal);
+            spans.Add(new ValueSpan<TextRunProperties>(
+                offset,
+                text.Length,
+                new GenericTextRunProperties(
+                    typeface,
+                    fontSize,
+                    foregroundBrush: brush,
+                    fontFeatures: TabularNumbersFeatures)));
             offset += text.Length;
         }
 
-        return formatted;
+        return new TextLayout(
+            fullText,
+            new Typeface(fontFamily, FontStyle.Normal, FontWeight.Normal),
+            fontSize,
+            defaultBrush,
+            Avalonia.Media.TextAlignment.Left,
+            TextWrapping.NoWrap,
+            TextTrimming.None,
+            textDecorations: null,
+            FlowDirection.LeftToRight,
+            maxWidth: double.PositiveInfinity,
+            maxHeight: double.PositiveInfinity,
+            textStyleOverrides: spans,
+            fontFeatures: TabularNumbersFeatures);
     }
 
-    private FormattedText CreateDualUnitLabel(double du, ResolvedPalette palette, double fontSize, FontWeight valueWeight)
+    private TextLayout CreateDualUnitLabel(double du, ResolvedPalette palette, double fontSize, FontWeight valueWeight)
     {
-        var fullText = FormatDuNumberOnly(du) + " du";
-        var numLen   = fullText.Length - 3;
-        var formatted = new FormattedText(
-            fullText,
-            CultureInfo.CurrentUICulture,
-            FlowDirection.LeftToRight,
-            new Typeface(ResolveUiFontFamily(), FontStyle.Normal, FontWeight.Normal),
-            fontSize,
-            palette.BadgeUnitText);
+        var fontFamily = ResolveUiFontFamily();
+        var fullText   = FormatDuNumberOnly(du) + " du";
+        var numLen     = fullText.Length - 3;
+        List<ValueSpan<TextRunProperties>>? spans = null;
         if (numLen > 0)
         {
-            formatted.SetForegroundBrush(palette.BadgeValueText, 0, numLen);
-            formatted.SetFontWeight(valueWeight, 0, numLen);
+            spans =
+            [
+                new ValueSpan<TextRunProperties>(
+                    0,
+                    numLen,
+                    new GenericTextRunProperties(
+                        new Typeface(fontFamily, FontStyle.Normal, valueWeight),
+                        fontSize,
+                        foregroundBrush: palette.BadgeValueText,
+                        fontFeatures: TabularNumbersFeatures)),
+            ];
         }
 
-        return formatted;
+        return new TextLayout(
+            fullText,
+            new Typeface(fontFamily, FontStyle.Normal, FontWeight.Normal),
+            fontSize,
+            palette.BadgeUnitText,
+            Avalonia.Media.TextAlignment.Left,
+            TextWrapping.NoWrap,
+            TextTrimming.None,
+            textDecorations: null,
+            FlowDirection.LeftToRight,
+            maxWidth: double.PositiveInfinity,
+            maxHeight: double.PositiveInfinity,
+            textStyleOverrides: spans,
+            fontFeatures: TabularNumbersFeatures);
     }
 
-    private static void DrawSnappedText(DrawingContext context, FormattedText text, double x, double y, double dpr) =>
-        context.DrawText(text, new Point(
+    private static void DrawSnappedText(DrawingContext context, TextLayout text, double x, double y, double dpr) =>
+        text.Draw(context, new Point(
             StudioAnnotationGeometry.SnapToPhysicalPixel(x, dpr),
             StudioAnnotationGeometry.SnapToPhysicalPixel(y, dpr)));
 
-    private static void DrawTextRunsCenteredX(DrawingContext context, FormattedText label, double centerX, double y, double dpr) =>
+    private static void DrawTextRunsCenteredX(DrawingContext context, TextLayout label, double centerX, double y, double dpr) =>
         DrawSnappedText(context, label, centerX - label.WidthIncludingTrailingWhitespace * 0.5d, y, dpr);
 
-    private static void DrawTextRunsSide(DrawingContext context, FormattedText label, double anchorX, double centerY, bool alignRight, double dpr)
+    private static void DrawTextRunsSide(DrawingContext context, TextLayout label, double anchorX, double centerY, bool alignRight, double dpr)
     {
         var x = alignRight ? anchorX - label.WidthIncludingTrailingWhitespace : anchorX;
         var y = centerY - label.Height * 0.5d;

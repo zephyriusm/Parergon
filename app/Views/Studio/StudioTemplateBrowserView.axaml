@@ -87,7 +87,7 @@
     <Grid RowDefinitions="Auto,*">
         <StackPanel Spacing="12" Margin="24,20,24,12">
             <StackPanel Spacing="4">
-                <TextBlock Classes="preview-empty-title" Text="{DynamicResource Studio_StartTitle}" HorizontalAlignment="Left" />
+                <TextBlock Classes="display-title" Text="{DynamicResource Studio_StartTitle}" HorizontalAlignment="Left" />
                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_StartSubtitle}" TextWrapping="Wrap" HorizontalAlignment="Left" />
             </StackPanel>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">

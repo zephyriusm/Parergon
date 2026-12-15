@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:themes="using:Parergon.App.Themes"
              xmlns:vm="using:Parergon.App.ViewModels.Studio"
              xmlns:views="using:Parergon.App.Views.Controls"
              x:Class="Parergon.App.Views.Studio.StudioCanvasInspectorView"
@@ -14,14 +15,14 @@
                         Command="{Binding TopEdge.SelectCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Grid.ColumnSpan="3" MinHeight="40">
                     <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Text="{Binding TopEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding TopEdge.Summary}" Classes="panel-subtitle" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding TopEdge.Summary}" Classes="panel-subtitle" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="StudioLayoutEdgeLeft" Classes="layout-edge" Classes.selected="{Binding LeftEdge.IsSelected}" Classes.bar="{Binding LeftEdge.IsInfoBar}"
                         Command="{Binding LeftEdge.SelectCommand}" HorizontalAlignment="Stretch" Height="92" Grid.Row="1">
                     <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Text="{Binding LeftEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding LeftEdge.Summary}" Classes="panel-subtitle" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding LeftEdge.Summary}" Classes="panel-subtitle" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Border Grid.Row="1" Grid.Column="1" Classes="layout-photo">
@@ -31,14 +32,14 @@
                         Command="{Binding RightEdge.SelectCommand}" HorizontalAlignment="Stretch" Height="92" Grid.Row="1" Grid.Column="2">
                     <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Text="{Binding RightEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding RightEdge.Summary}" Classes="panel-subtitle" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding RightEdge.Summary}" Classes="panel-subtitle" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="StudioLayoutEdgeBottom" Classes="layout-edge" Classes.selected="{Binding BottomEdge.IsSelected}" Classes.bar="{Binding BottomEdge.IsInfoBar}"
                         Command="{Binding BottomEdge.SelectCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Grid.Row="2" Grid.ColumnSpan="3" MinHeight="40">
                     <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Text="{Binding BottomEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding BottomEdge.Summary}" Classes="panel-subtitle" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding BottomEdge.Summary}" Classes="panel-subtitle" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -154,7 +155,8 @@
                                          IsChecked="{Binding IsWidenCustom, Mode=OneWay}" Command="{Binding WidenCustomCommand}" />
                         </UniformGrid>
                     </Border>
-                    <TextBox x:Name="StudioWidenRatioInput" Text="{Binding WidenRatio, Mode=TwoWay}" IsVisible="{Binding IsWidenCustom}" PlaceholderText="{DynamicResource Studio_WidenRatioHint}" />
+                    <TextBox x:Name="StudioWidenRatioInput" Text="{Binding WidenRatio, Mode=TwoWay}" IsVisible="{Binding IsWidenCustom}" PlaceholderText="{DynamicResource Studio_WidenRatioHint}"
+                             themes:UiRenderingOptions.UseTabularNumbers="True" />
                     <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_WidenHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                 </StackPanel>
             </StackPanel>
@@ -257,9 +259,9 @@
                                             <TextBlock Grid.Row="2" Text="{DynamicResource Studio_OverlayOffset}" VerticalAlignment="Center" />
                                             <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="4">
                                                 <TextBlock Text="X" VerticalAlignment="Center" Classes="panel-subtitle" />
-                                                <TextBox x:Name="StudioOverlayOffsetXInput" Grid.Column="1" Text="{Binding Panel.OverlayOffsetX, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayOffset}" />
+                                                <TextBox x:Name="StudioOverlayOffsetXInput" Grid.Column="1" Text="{Binding Panel.OverlayOffsetX, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayOffset}" themes:UiRenderingOptions.UseTabularNumbers="True" />
                                                 <TextBlock Grid.Column="2" Text="Y" VerticalAlignment="Center" Classes="panel-subtitle" />
-                                                <TextBox Grid.Column="3" Text="{Binding Panel.OverlayOffsetY, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayOffset}" />
+                                                <TextBox Grid.Column="3" Text="{Binding Panel.OverlayOffsetY, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayOffset}" themes:UiRenderingOptions.UseTabularNumbers="True" />
                                             </Grid>
                                             <TextBlock Grid.Row="3" Text="{DynamicResource Studio_PanelWidth}" VerticalAlignment="Center" />
                                             <views:SizeModeEditor x:Name="StudioOverlayWidthInput" Grid.Row="3" Grid.Column="1"
@@ -280,9 +282,9 @@
                                             <TextBlock Grid.Row="5" Text="{DynamicResource Studio_OverlayInset}" VerticalAlignment="Center" />
                                             <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="4">
                                                 <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveHorizontal}" Foreground="{DynamicResource Brush.Text.Secondary}" />
-                                                <TextBox x:Name="StudioOverlayInsetXInput" Grid.Column="1" Text="{Binding Panel.OverlayInsetX, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayInset}" ToolTip.Tip="{DynamicResource Studio_InsetHorizontal}" />
+                                                <TextBox x:Name="StudioOverlayInsetXInput" Grid.Column="1" Text="{Binding Panel.OverlayInsetX, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayInset}" ToolTip.Tip="{DynamicResource Studio_InsetHorizontal}" themes:UiRenderingOptions.UseTabularNumbers="True" />
                                                 <PathIcon Grid.Column="2" Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.MoveVertical}" Foreground="{DynamicResource Brush.Text.Secondary}" />
-                                                <TextBox Grid.Column="3" Text="{Binding Panel.OverlayInsetY, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayInset}" ToolTip.Tip="{DynamicResource Studio_InsetVertical}" />
+                                                <TextBox Grid.Column="3" Text="{Binding Panel.OverlayInsetY, Mode=TwoWay}" IsEnabled="{Binding Panel.CanEditOverlayInset}" ToolTip.Tip="{DynamicResource Studio_InsetVertical}" themes:UiRenderingOptions.UseTabularNumbers="True" />
                                             </Grid>
                                             <TextBlock Grid.Row="6" Text="{DynamicResource Studio_OverlayClip}" VerticalAlignment="Center" />
                                             <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding Panel.ClipOptions}" SelectedItem="{Binding Panel.OverlayClip, Mode=TwoWay}" HorizontalAlignment="Stretch">
@@ -326,10 +328,10 @@
         <ProgressBar Margin="6,0" IsIndeterminate="True" Height="3" IsVisible="{Binding IsCheckingOverflow}" />
         <TextBlock Margin="6,0" Text="{Binding OverflowSummary}" TextWrapping="Wrap" HorizontalAlignment="Left" />
         <Grid Margin="6,0" IsVisible="{Binding HasOverflowRows}" ColumnDefinitions="*,44,44,44,44">
-            <TextBlock Grid.Column="1" Text="{Binding OverflowRatios[0]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
-            <TextBlock Grid.Column="2" Text="{Binding OverflowRatios[1]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
-            <TextBlock Grid.Column="3" Text="{Binding OverflowRatios[2]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
-            <TextBlock Grid.Column="4" Text="{Binding OverflowRatios[3]}" Classes="panel-subtitle" HorizontalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding OverflowRatios[0]}" Classes="panel-subtitle" HorizontalAlignment="Center" themes:UiRenderingOptions.UseTabularNumbers="True" />
+            <TextBlock Grid.Column="2" Text="{Binding OverflowRatios[1]}" Classes="panel-subtitle" HorizontalAlignment="Center" themes:UiRenderingOptions.UseTabularNumbers="True" />
+            <TextBlock Grid.Column="3" Text="{Binding OverflowRatios[2]}" Classes="panel-subtitle" HorizontalAlignment="Center" themes:UiRenderingOptions.UseTabularNumbers="True" />
+            <TextBlock Grid.Column="4" Text="{Binding OverflowRatios[3]}" Classes="panel-subtitle" HorizontalAlignment="Center" themes:UiRenderingOptions.UseTabularNumbers="True" />
         </Grid>
         <ItemsControl x:Name="StudioOverflowRows" Margin="6,0" ItemsSource="{Binding OverflowRows}">
             <ItemsControl.ItemTemplate>
@@ -341,7 +343,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:StudioOverflowCell">
                                     <Border Width="44" Classes="overflow-cell" Classes.fits="{Binding Fits}" Classes.cut="{Binding Cut}" ToolTip.Tip="{Binding Detail}">
-                                        <TextBlock Text="{Binding Text}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Text}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" themes:UiRenderingOptions.UseTabularNumbers="True" />
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
