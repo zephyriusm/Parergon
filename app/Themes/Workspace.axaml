@@ -103,6 +103,20 @@
     <Style Selector="Border.workspace-toolbar Button, Border.workspace-toolbar ToggleButton">
         <Setter Property="MinHeight" Value="32" />
     </Style>
+    <!-- 工作区主侧栏分隔条：1px 视觉线 + 5px 拖拽热区，悬停或拖拽时高亮。 -->
+    <Style Selector="GridSplitter.workspace-splitter">
+        <Setter Property="MinWidth" Value="5" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="ZIndex" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Divider}" />
+    </Style>
+    <Style Selector="GridSplitter.workspace-splitter:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="GridSplitter.workspace-splitter:pressed">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
     <Style Selector="Border.toolbar-divider">
         <Setter Property="Width" Value="1" />
         <Setter Property="Height" Value="20" />

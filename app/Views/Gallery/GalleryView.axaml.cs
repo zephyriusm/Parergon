@@ -465,9 +465,16 @@ public partial class GalleryView : UserControl
             return;
         }
 
-        // The photo panel is a two-column grid; request thumbnails for whole visible rows.
-        const int columns = 2;
-        const double rowExtent = 106d;
+        // 双列缩略图按 3:2 比例随左栏宽度自适应高度，动态推导每行高度以准确估算可视区域。
+        const int    columns                    = 2;
+        const double thumbnailAspectRatio       = 1.5d;
+        const double itemHorizontalChrome       = 14d;
+        const double itemVerticalChromeAndLabel = 34d;
+
+        var contentWidth   = Math.Max(0d, FilmstripList.Bounds.Width - FilmstripList.Padding.Left - FilmstripList.Padding.Right);
+        var thumbnailWidth = Math.Max(1d, contentWidth / columns - itemHorizontalChrome);
+        var rowExtent      = Math.Max(48d, thumbnailWidth / thumbnailAspectRatio + itemVerticalChromeAndLabel);
+
         var firstVisible = Math.Max(0, (int)Math.Floor(_filmstripVerticalOffset / rowExtent)) * columns;
         var visibleCount = Math.Max(1, (int)Math.Ceiling(FilmstripList.Bounds.Height / rowExtent) + 1) * columns;
         _previewViewModel.UpdateFilmstripViewport(firstVisible, visibleCount);

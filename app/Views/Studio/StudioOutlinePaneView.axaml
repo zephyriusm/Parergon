@@ -3,7 +3,7 @@
              xmlns:vm="using:Parergon.App.ViewModels.Studio"
              x:Class="Parergon.App.Views.Studio.StudioOutlinePaneView"
              x:DataType="vm:StudioWorkspaceViewModel">
-    <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0"
+    <Border BorderThickness="0"
             Background="{DynamicResource Brush.Background.Panel}" Padding="12">
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
             <StackPanel Spacing="2">

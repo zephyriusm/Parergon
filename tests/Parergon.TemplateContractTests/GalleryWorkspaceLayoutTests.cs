@@ -364,8 +364,12 @@ public sealed class GalleryWorkspaceLayoutTests
         AssertInside(toolbar, gallery);
 
         var grid = gallery.FindControl<Grid>("GalleryWorkspaceGrid")!;
-        Assert.Equal(240d, grid.ColumnDefinitions[0].ActualWidth, 1);
+        Assert.Equal(280d, grid.ColumnDefinitions[0].ActualWidth, 1);
+        Assert.Equal(200d, grid.ColumnDefinitions[0].MinWidth, 1);
+        Assert.Equal(400d, grid.ColumnDefinitions[0].MaxWidth, 1);
         Assert.Equal(300d, grid.ColumnDefinitions[4].ActualWidth, 1);
+        Assert.Equal(260d, grid.ColumnDefinitions[4].MinWidth, 1);
+        Assert.Equal(420d, grid.ColumnDefinitions[4].MaxWidth, 1);
         Assert.True(grid.ColumnDefinitions[2].ActualWidth >= 320);
         var splitters = grid.Children.OfType<GridSplitter>().ToList();
         Assert.Equal(2, splitters.Count);

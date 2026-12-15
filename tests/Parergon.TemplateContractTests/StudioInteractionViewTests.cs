@@ -1174,6 +1174,107 @@ public sealed class StudioInteractionViewTests
             Assert.False(studio.ImageData.HasCurrentOverride);
         });
 
+    [Fact]
+    public Task Studio_workspace_sidebars_match_gallery_splitters_and_reset_on_double_click() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var localization = new LocalizationService("zh-CN", preferencePath: null);
+            localization.Initialize();
+            using var studio = StudioMinimumLoopTests.CreateWorkspace();
+            await studio.InitializeAsync(TestContext.Current.CancellationToken);
+            studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
+
+            var view   = new StudioView { DataContext = studio };
+            var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                await DrainAsync(window, view);
+
+                var grid = view.FindControl<Grid>("StudioWorkspaceGrid")!;
+                Assert.Equal(5, grid.ColumnDefinitions.Count);
+                Assert.Equal(280d, grid.ColumnDefinitions[0].ActualWidth, 1d);
+                Assert.Equal(200d, grid.ColumnDefinitions[0].MinWidth, 1d);
+                Assert.Equal(400d, grid.ColumnDefinitions[0].MaxWidth, 1d);
+                Assert.True(grid.ColumnDefinitions[2].ActualWidth >= 320d);
+                Assert.Equal(320d, grid.ColumnDefinitions[2].MinWidth, 1d);
+                Assert.Equal(300d, grid.ColumnDefinitions[4].ActualWidth, 1d);
+                Assert.Equal(260d, grid.ColumnDefinitions[4].MinWidth, 1d);
+                Assert.Equal(420d, grid.ColumnDefinitions[4].MaxWidth, 1d);
+
+                var outlinePane   = view.FindControl<StudioOutlinePaneView>("StudioOutlinePane")!;
+                var inspectorPane = view.FindControl<Border>("StudioInspectorPane")!;
+                var leftSplitter  = view.FindControl<GridSplitter>("StudioLeftSplitter")!;
+                var rightSplitter = view.FindControl<GridSplitter>("StudioRightSplitter")!;
+                var startPage     = view.FindControl<Border>("StudioStartPage")!;
+                var drawer        = view.FindControl<Border>("StudioTemplateDrawer")!;
+
+                // 两侧边框交由 GridSplitter 呈现，不再叠加静态 1px 边线。
+                var outlineBorder = Assert.IsType<Border>(outlinePane.Content);
+                Assert.Equal(new Thickness(0), outlineBorder.BorderThickness);
+                Assert.Equal(new Thickness(0), inspectorPane.BorderThickness);
+
+                // 开始页与模板抽屉跨满 5 列且层级高于分隔条。
+                Assert.Equal(5, Grid.GetColumnSpan(startPage));
+                Assert.Equal(5, Grid.GetColumnSpan(drawer));
+                Assert.True(startPage.ZIndex > leftSplitter.ZIndex);
+                Assert.True(drawer.ZIndex > leftSplitter.ZIndex);
+
+                var outlineOrigin   = outlinePane.TranslatePoint(default, grid)!.Value;
+                var inspectorOrigin = inspectorPane.TranslatePoint(default, grid)!.Value;
+                foreach (var splitter in new[] { leftSplitter, rightSplitter })
+                {
+                    Assert.Contains("workspace-splitter", splitter.Classes);
+                    Assert.Equal(5d, splitter.MinWidth, 0.5d);
+                    Assert.Equal(new Thickness(2, 0), splitter.Padding);
+                    var innerLine = splitter.GetVisualDescendants().OfType<Border>()
+                        .Last(border => border.GetVisualParent() is Border);
+                    var lineOrigin = innerLine.TranslatePoint(default, grid)!.Value;
+                    Assert.Equal(1d, innerLine.Bounds.Width, 0.5d);
+                    Assert.Equal(0d, lineOrigin.Y, 0.5d);
+                    Assert.Equal(grid.Bounds.Height, lineOrigin.Y + innerLine.Bounds.Height, 0.5d);
+                    if (ReferenceEquals(splitter, leftSplitter))
+                    {
+                        Assert.Equal(outlineOrigin.X + outlinePane.Bounds.Width, lineOrigin.X, 0.5d);
+                    }
+                    else
+                    {
+                        Assert.Equal(inspectorOrigin.X, lineOrigin.X + innerLine.Bounds.Width, 0.5d);
+                    }
+                }
+
+                // 调整两侧宽度后双击分隔条应分别复位到默认宽度 280px / 300px。
+                grid.ColumnDefinitions[0].Width = new GridLength(220d, GridUnitType.Pixel);
+                grid.ColumnDefinitions[4].Width = new GridLength(390d, GridUnitType.Pixel);
+                await DrainAsync(window, view);
+                Assert.Equal(220d, grid.ColumnDefinitions[0].ActualWidth, 1d);
+                Assert.Equal(390d, grid.ColumnDefinitions[4].ActualWidth, 1d);
+
+                var leftDouble = new PointerPressedEventArgs(
+                    leftSplitter, new Pointer(0, PointerType.Mouse, true), leftSplitter, default, 0,
+                    new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed),
+                    KeyModifiers.None, 2);
+                leftSplitter.RaiseEvent(leftDouble);
+                Assert.True(leftDouble.Handled);
+
+                var rightDouble = new PointerPressedEventArgs(
+                    rightSplitter, new Pointer(0, PointerType.Mouse, true), rightSplitter, default, 0,
+                    new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed),
+                    KeyModifiers.None, 2);
+                rightSplitter.RaiseEvent(rightDouble);
+                Assert.True(rightDouble.Handled);
+
+                await DrainAsync(window, view);
+                Assert.Equal(280d, grid.ColumnDefinitions[0].ActualWidth, 1d);
+                Assert.Equal(300d, grid.ColumnDefinitions[4].ActualWidth, 1d);
+            }
+            finally
+            {
+                view.DataContext = null;
+                window.Close();
+            }
+        });
+
     private static void AssertChevronCenter(Control host, PathIcon chevron)
     {
         var viewbox = chevron.GetVisualDescendants().OfType<Viewbox>().Single();

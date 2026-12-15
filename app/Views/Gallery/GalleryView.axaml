@@ -6,6 +6,7 @@
         xmlns:vm="using:Parergon.App.ViewModels.Gallery"
         xmlns:views="using:Parergon.App.Views.Gallery"
         xmlns:viewsShared="using:Parergon.App.Views.Shared"
+        xmlns:controls="using:Parergon.App.Views.Controls"
         x:Class="Parergon.App.Views.Gallery.GalleryView"
         Classes="gallery-workspace"
         x:DataType="vm:GalleryWorkspaceViewModel"
@@ -80,7 +81,7 @@
             </Border>
             <Grid x:Name="GalleryWorkspaceGrid" Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="240" MinWidth="200" MaxWidth="360" />
+                    <ColumnDefinition Width="280" MinWidth="200" MaxWidth="400" />
                     <ColumnDefinition Width="1" />
                     <ColumnDefinition Width="*" MinWidth="320" />
                     <ColumnDefinition Width="1" />
@@ -130,37 +131,39 @@
                                             PointerPressed="OnFilmstripItemPointerPressed"
                                             PointerReleased="OnFilmstripItemPointerReleased">
                                         <StackPanel Spacing="4">
-                                        <Border Classes="filmstrip-thumbnail">
-                                            <Grid>
-                                                <PathIcon Classes="ui-icon large lucide"
-                                                          IsVisible="{Binding ThumbnailState,
-                                                              Converter={StaticResource EnumEqualsConverter},
-                                                              ConverterParameter={x:Static models:ThumbnailState.Placeholder}}"
-                                                          Data="{StaticResource Geometry.Image}" />
-                                                <Border Classes="filmstrip-skeleton"
-                                                        IsVisible="{Binding ThumbnailState,
-                                                            Converter={StaticResource EnumEqualsConverter},
-                                                            ConverterParameter={x:Static models:ThumbnailState.Loading}}" />
-                                                <PathIcon Classes="ui-icon large lucide"
-                                                          Foreground="{DynamicResource Brush.Status.Error}"
-                                                          IsVisible="{Binding ThumbnailState,
-                                                              Converter={StaticResource EnumEqualsConverter},
-                                                              ConverterParameter={x:Static models:ThumbnailState.Failed}}"
-                                                          Data="{StaticResource Geometry.Warning}" />
-                                                <Image Source="{Binding ThumbnailBitmap}"
-                                                       Stretch="UniformToFill" />
-                                                <Border Classes="filmstrip-selection-indicator"
-                                                        Classes.checked="{Binding IsSelected}"
-                                                        HorizontalAlignment="Left"
-                                                        Margin="{DynamicResource Padding.Inline}"
-                                                        VerticalAlignment="Top">
-                                                    <PathIcon Classes="lucide" Width="10" Height="10"
-                                                              IsVisible="{Binding IsSelected}"
-                                                              Foreground="{DynamicResource Brush.Accent.Foreground}"
-                                                              Data="{StaticResource Geometry.Check}" />
-                                                </Border>
-                                            </Grid>
-                                        </Border>
+                                        <controls:AspectRatioBox AspectRatio="1.5">
+                                            <Border Classes="filmstrip-thumbnail">
+                                                <Grid>
+                                                    <PathIcon Classes="ui-icon large lucide"
+                                                              IsVisible="{Binding ThumbnailState,
+                                                                  Converter={StaticResource EnumEqualsConverter},
+                                                                  ConverterParameter={x:Static models:ThumbnailState.Placeholder}}"
+                                                              Data="{StaticResource Geometry.Image}" />
+                                                    <Border Classes="filmstrip-skeleton"
+                                                            IsVisible="{Binding ThumbnailState,
+                                                                Converter={StaticResource EnumEqualsConverter},
+                                                                ConverterParameter={x:Static models:ThumbnailState.Loading}}" />
+                                                    <PathIcon Classes="ui-icon large lucide"
+                                                              Foreground="{DynamicResource Brush.Status.Error}"
+                                                              IsVisible="{Binding ThumbnailState,
+                                                                  Converter={StaticResource EnumEqualsConverter},
+                                                                  ConverterParameter={x:Static models:ThumbnailState.Failed}}"
+                                                              Data="{StaticResource Geometry.Warning}" />
+                                                    <Image Source="{Binding ThumbnailBitmap}"
+                                                           Stretch="Uniform" />
+                                                    <Border Classes="filmstrip-selection-indicator"
+                                                            Classes.checked="{Binding IsSelected}"
+                                                            HorizontalAlignment="Left"
+                                                            Margin="{DynamicResource Padding.Inline}"
+                                                            VerticalAlignment="Top">
+                                                        <PathIcon Classes="lucide" Width="10" Height="10"
+                                                                  IsVisible="{Binding IsSelected}"
+                                                                  Foreground="{DynamicResource Brush.Accent.Foreground}"
+                                                                  Data="{StaticResource Geometry.Check}" />
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                        </controls:AspectRatioBox>
                                         <TextBlock Classes="filmstrip-name" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                     </Border>
@@ -202,8 +205,11 @@
                     </Grid>
                 </Border>
 
-                <GridSplitter Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                <GridSplitter x:Name="GalleryLeftSplitter" Grid.Column="1" Classes="workspace-splitter"
+                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              controls:GridSplitterResetBehavior.TargetColumnIndex="0"
+                              controls:GridSplitterResetBehavior.DefaultWidth="280" />
                 <Grid Grid.Column="2" RowDefinitions="*,Auto">
                 <Border Grid.Column="2" Classes="preview-pane preview-workspace">
                     <Border Margin="{DynamicResource Margin.Preview}" Classes="preview-canvas">
@@ -300,8 +306,11 @@
                 </Border>
                 </Grid>
 
-                <GridSplitter Grid.Column="3" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                <GridSplitter x:Name="GalleryRightSplitter" Grid.Column="3" Classes="workspace-splitter"
+                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              controls:GridSplitterResetBehavior.TargetColumnIndex="4"
+                              controls:GridSplitterResetBehavior.DefaultWidth="300" />
                 <Border Grid.Column="4" Classes="inspector">
                     <TabControl x:Name="GalleryInspectorTabs" SelectedIndex="{Binding SelectedInspectorTabIndex, Mode=TwoWay}" Classes="gallery-inspector-tabs">
                         <TabItem Header="{DynamicResource Gallery_EffectAdjustments}">

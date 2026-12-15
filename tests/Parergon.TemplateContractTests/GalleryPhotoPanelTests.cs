@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Images;
 using Parergon.App.ViewModels.Gallery;
@@ -15,7 +17,8 @@ public sealed class GalleryPhotoPanelTests
     [Theory]
     [InlineData("zh-CN", 200)]
     [InlineData("zh-CN", 240)]
-    [InlineData("en-US", 240)]
+    [InlineData("zh-CN", 280)]
+    [InlineData("en-US", 280)]
     public Task Photo_actions_fit_the_narrow_sidebar_and_keyboard_selection_removal_returns_to_the_empty_state(
         string culture, int sidebarWidth) => AvaloniaTestRuntime.RunAsync(async () =>
     {
@@ -74,6 +77,93 @@ public sealed class GalleryPhotoPanelTests
         Assert.True(view.FindControl<Button>("GalleryEmptyImportButton")!.IsVisible);
         AssertFooterLayout(view, selectAll, count, remove, "0 / 0");
     });
+
+    [Fact]
+    public Task Filmstrip_keeps_two_column_3_to_2_uniform_thumbnails_across_sidebar_widths_and_splitter_double_click_resets() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 780, ReviewDirectory());
+            var view    = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+            var grid    = view.FindControl<Grid>("GalleryWorkspaceGrid")!;
+            var list    = view.FindControl<ListBox>("FilmstripList")!;
+            var session = fixture.Workspace.Gallery.Session;
+
+            await fixture.PreparePhotoAsync();
+            fixture.Window.ShowInTaskbar = false;
+            fixture.Window.Show();
+            var first = Assert.Single(session.Images);
+            for (var index = 1; index < 4; index++)
+            {
+                session.Images.Add(new ImageItemViewModel(new ImageProbe(
+                    first.Identity + $"|ratio-test-{index}", first.Version, first.SourcePath, first.Format,
+                    first.EncodedPixelSize, first.NormalizedPixelSize, first.Orientation), 100));
+            }
+
+            foreach (var sidebarWidth in new[] { 200d, 280d, 380d })
+            {
+                grid.ColumnDefinitions[0].Width = new GridLength(sidebarWidth, GridUnitType.Pixel);
+                fixture.Arrange();
+
+                var uniformGrid = Assert.Single(list.GetVisualDescendants().OfType<UniformGrid>());
+                Assert.Equal(2, uniformGrid.Columns);
+
+                var thumbnails = list.GetVisualDescendants().OfType<Border>()
+                    .Where(border => border.Classes.Contains("filmstrip-thumbnail"))
+                    .ToList();
+                Assert.Equal(4, thumbnails.Count);
+
+                foreach (var thumb in thumbnails)
+                {
+                    Assert.True(thumb.Bounds.Width > 60d);
+                    Assert.Equal(1.5d, thumb.Bounds.Width / thumb.Bounds.Height, 0.03d);
+                    var image = Assert.Single(thumb.GetVisualDescendants().OfType<Image>());
+                    Assert.Equal(Stretch.Uniform, image.Stretch);
+                }
+
+                // 验证双列并排：第一行第二张卡片在第一张右侧，第三张在第一张下方。
+                var firstRect  = BoundsIn(thumbnails[0], list);
+                var secondRect = BoundsIn(thumbnails[1], list);
+                var thirdRect  = BoundsIn(thumbnails[2], list);
+                Assert.True(secondRect.Left > firstRect.Right);
+                Assert.Equal(firstRect.Top, secondRect.Top, 1d);
+                Assert.True(thirdRect.Top > firstRect.Bottom);
+            }
+
+            // 拖动后双击左右分隔条应分别复位到默认宽度 280px / 300px。
+            var leftSplitter  = view.FindControl<GridSplitter>("GalleryLeftSplitter")!;
+            var rightSplitter = view.FindControl<GridSplitter>("GalleryRightSplitter")!;
+            grid.ColumnDefinitions[0].Width = new GridLength(360d, GridUnitType.Pixel);
+            grid.ColumnDefinitions[4].Width = new GridLength(380d, GridUnitType.Pixel);
+            fixture.Arrange();
+
+            var singlePress = Press(leftSplitter, 1);
+            leftSplitter.RaiseEvent(singlePress);
+            // 单击应交由 GridSplitter 自身处理拖拽，不触发双击复位。
+            Assert.Equal(360d, grid.ColumnDefinitions[0].ActualWidth, 1d);
+
+            var rightClickDouble = Press(leftSplitter, 2, leftButton: false);
+            leftSplitter.RaiseEvent(rightClickDouble);
+            Assert.Equal(360d, grid.ColumnDefinitions[0].ActualWidth, 1d);
+
+            var leftDouble = Press(leftSplitter, 2);
+            leftSplitter.RaiseEvent(leftDouble);
+            Assert.True(leftDouble.Handled);
+            fixture.Arrange();
+            Assert.Equal(280d, grid.ColumnDefinitions[0].ActualWidth, 1d);
+
+            var rightDouble = Press(rightSplitter, 2);
+            rightSplitter.RaiseEvent(rightDouble);
+            Assert.True(rightDouble.Handled);
+            fixture.Arrange();
+            Assert.Equal(300d, grid.ColumnDefinitions[4].ActualWidth, 1d);
+        });
+
+    private static PointerPressedEventArgs Press(Control source, int clickCount, bool leftButton = true) =>
+        new(source, new Pointer(0, PointerType.Mouse, true), source, default, 0,
+            new PointerPointProperties(
+                leftButton ? RawInputModifiers.LeftMouseButton : RawInputModifiers.RightMouseButton,
+                leftButton ? PointerUpdateKind.LeftButtonPressed : PointerUpdateKind.RightButtonPressed),
+            KeyModifiers.None, clickCount);
 
     private static void PressSpace(Button button)
     {

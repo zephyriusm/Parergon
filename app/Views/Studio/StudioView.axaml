@@ -6,6 +6,7 @@
              xmlns:viewsShared="using:Parergon.App.Views.Shared"
              xmlns:views="using:Parergon.App.Views.Studio"
              xmlns:galleryViews="using:Parergon.App.Views.Gallery"
+             xmlns:controls="using:Parergon.App.Views.Controls"
              x:Class="Parergon.App.Views.Studio.StudioView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <UserControl.DataTemplates>
@@ -117,10 +118,23 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1" ColumnDefinitions="280,*,300">
-                <views:StudioOutlinePaneView x:Name="StudioOutlinePane" />
+            <Grid x:Name="StudioWorkspaceGrid" Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="280" MinWidth="200" MaxWidth="400" />
+                    <ColumnDefinition Width="1" />
+                    <ColumnDefinition Width="*" MinWidth="320" />
+                    <ColumnDefinition Width="1" />
+                    <ColumnDefinition Width="300" MinWidth="260" MaxWidth="420" />
+                </Grid.ColumnDefinitions>
+                <views:StudioOutlinePaneView x:Name="StudioOutlinePane" Grid.Column="0" />
 
-                <Grid Grid.Column="1" RowDefinitions="Auto,*" Background="{DynamicResource Brush.Background.Workspace}">
+                <GridSplitter x:Name="StudioLeftSplitter" Grid.Column="1" Classes="workspace-splitter"
+                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              controls:GridSplitterResetBehavior.TargetColumnIndex="0"
+                              controls:GridSplitterResetBehavior.DefaultWidth="280" />
+
+                <Grid Grid.Column="2" RowDefinitions="Auto,*" Background="{DynamicResource Brush.Background.Workspace}">
                     <Border x:Name="StudioPreviewToolbar" Classes="studio-preview-toolbar">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
                             <Border x:Name="StudioCentreMode" Classes="segment-track studio-centre-mode-track" IsVisible="{Binding HasDraft}">
@@ -250,8 +264,14 @@
                     </Grid>
                 </Grid>
 
-                <Border Grid.Column="2" Background="{DynamicResource Brush.Background.Panel}"
-                        BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="1,0,0,0">
+                <GridSplitter x:Name="StudioRightSplitter" Grid.Column="3" Classes="workspace-splitter"
+                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              controls:GridSplitterResetBehavior.TargetColumnIndex="4"
+                              controls:GridSplitterResetBehavior.DefaultWidth="300" />
+
+                <Border x:Name="StudioInspectorPane" Grid.Column="4" Background="{DynamicResource Brush.Background.Panel}"
+                        BorderThickness="0">
                     <Grid IsEnabled="{Binding CanEdit}" IsVisible="{Binding HasDraft}">
                         <TabControl x:Name="StudioInspectorTabs" Classes="studio-inspector-tabs" SelectedIndex="{Binding SelectedInspectorTabIndex, Mode=TwoWay}">
                             <TabItem Header="{DynamicResource Studio_Properties}">
@@ -336,12 +356,12 @@
                     </Grid>
                 </Border>
                 <!-- 开始页：尚未打开草稿时展示模板库列表。 -->
-                <Border x:Name="StudioStartPage" Grid.ColumnSpan="3" Background="{DynamicResource Brush.Background.Workspace}"
+                <Border x:Name="StudioStartPage" Grid.ColumnSpan="5" ZIndex="2" Background="{DynamicResource Brush.Background.Workspace}"
                         IsVisible="{Binding ShowsStartPage}">
                     <views:StudioTemplateBrowserView />
                 </Border>
                 <!-- 模板抽屉：编辑期间覆盖大纲栏，选择模板后收起。 -->
-                <Border x:Name="StudioTemplateDrawer" Grid.ColumnSpan="2" Width="560" HorizontalAlignment="Left"
+                <Border x:Name="StudioTemplateDrawer" Grid.ColumnSpan="5" ZIndex="3" Width="560" HorizontalAlignment="Left"
                         Background="{DynamicResource Brush.Background.Panel}" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0"
                         BoxShadow="4 0 16 0 #33000000" IsVisible="{Binding ShowsTemplateDrawer}">
                     <Grid>
