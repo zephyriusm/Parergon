@@ -2,11 +2,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:themes="using:Parergon.App.Themes">
     <Styles.Resources>
-        <!-- YaHei UI retains clear hinted Chinese strokes at desktop label sizes. -->
-        <FontFamily x:Key="Font.UI">avares://Parergon/Assets/Fonts/Inter#Inter, Microsoft YaHei UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif</FontFamily>
-        <FontFamily x:Key="Font.Monospace">Cascadia Mono, Consolas, Menlo, JetBrains Mono, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, monospace</FontFamily>
+        <!-- 三族字体体系：无衬线主界面 / 展示衬线白名单 / 等宽工具，内嵌静态 TrueType 规避中文伪粗体。 -->
+        <FontFamily x:Key="Font.UI">avares://Parergon/Assets/Fonts/Inter#Inter, avares://Parergon/Assets/Fonts/NotoSansSC#Noto Sans SC, Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, Source Han Sans SC, sans-serif</FontFamily>
+        <FontFamily x:Key="Font.DisplaySerif">avares://Parergon/Assets/Fonts/SourceSerif4#Source Serif 4, avares://Parergon/Assets/Fonts/NotoSerifSC#Noto Serif SC, Songti SC, Noto Serif CJK SC, Source Han Serif SC, SimSun, serif</FontFamily>
+        <FontFamily x:Key="Font.Monospace">Cascadia Mono, Consolas, Menlo, JetBrains Mono, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, avares://Parergon/Assets/Fonts/NotoSansSC#Noto Sans SC, Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, monospace</FontFamily>
 
-        <x:Double x:Key="Typography.Brand">15</x:Double>
+        <x:Double x:Key="Typography.DisplayLarge">22</x:Double>
+        <x:Double x:Key="Typography.Display">20</x:Double>
+        <x:Double x:Key="Typography.Brand">16</x:Double>
         <x:Double x:Key="Typography.PanelTitle">15</x:Double>
         <x:Double x:Key="Typography.SectionTitle">13</x:Double>
         <x:Double x:Key="Typography.Body">13</x:Double>
@@ -25,7 +28,6 @@
     <Style Selector=":is(TemplatedControl)">
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
         <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
-        <Setter Property="themes:UiRenderingOptions.IsEnabled" Value="True" />
     </Style>
 
     <!-- Text reads from the left; only buttons and segments center their content. -->
@@ -37,10 +39,6 @@
 
     <Style Selector="TextBlock.font-menu-preview">
         <Setter Property="themes:UiRenderingOptions.UseNaturalText" Value="True" />
-    </Style>
-
-    <Style Selector=":is(TextBlock)">
-        <Setter Property="themes:UiRenderingOptions.IsEnabled" Value="True" />
     </Style>
 
     <Style Selector="TextBox">

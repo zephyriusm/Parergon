@@ -14,7 +14,19 @@ namespace Parergon.App;
 
 internal static class Program
 {
-    private const string UiFontFamilyName = "avares://Parergon/Assets/Fonts/Inter#Inter";
+    // 将完整的无衬线复合链设为默认字族，而不通过全局 FontFallbacks 覆盖中文：
+    // 在 Avalonia 12.1 中，FontManagerOptions.FontFallbacks 优先级高于复合 FontFamily 的后续段，
+    // 若在全局 FontFallbacks 中配置 Noto Sans SC，会截胡 Font.DisplaySerif 中的 Noto Serif SC。
+    private const string UiFontFamilyName =
+        "avares://Parergon/Assets/Fonts/Inter#Inter, avares://Parergon/Assets/Fonts/NotoSansSC#Noto Sans SC, Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, Source Han Sans SC, sans-serif";
+
+    private static FontManagerOptions CreateFontManagerOptions()
+    {
+        return new FontManagerOptions
+        {
+            DefaultFamilyName = UiFontFamilyName,
+        };
+    }
 
     [STAThread]
     public static int Main(string[] args)
@@ -52,7 +64,7 @@ internal static class Program
     {
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .With(new FontManagerOptions { DefaultFamilyName = UiFontFamilyName, })
+            .With(CreateFontManagerOptions())
             .LogToTrace();
     }
 
@@ -62,7 +74,7 @@ internal static class Program
         // TemplatePreviewGenerationService 的预览位图编码，以及三条 CLI 命令在 autoContrast 模板下
         // 触发的 TemplateAutomaticForegroundResolver（WriteableBitmap 8x8 对比度采样）均依赖 Avalonia Headless Skia。
         AppBuilder.Configure<Application>()
-            .With(new FontManagerOptions { DefaultFamilyName                      = UiFontFamilyName })
+            .With(CreateFontManagerOptions())
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             .UseSkia()
             .LogToTrace()

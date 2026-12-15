@@ -109,7 +109,7 @@ flowchart LR
 | 批次 | 主题 | 关键产出 | 前置依赖 | 状态 |
 | :--- | :--- | :--- | :--- | :--- |
 | **Batch 1** | 开源字体资产筹备、全仓字符并集子集化与 `Inter` 嵌入瘦身 | `NotoSansSC`（4 字重）+ `SourceSerif4`（600 原版）+ `NotoSerifSC`（600）+ `Inter` 4 字重精准嵌入及溯源材料 | 无 | `[x]` 已完成 |
-| **Batch 2** | `FontManagerOptions`、三族 `FontFamily`、`TopLevel` 自适应 `UiRenderingOptions` 与 `app.manifest` 升级 | 核心字体加载与无子控件遮蔽的 `TopLevel` 自适应抗锯齿管线就位 | Batch 1 | `[ ]` 待开始 |
+| **Batch 2** | `FontManagerOptions`、三族 `FontFamily`、`TopLevel` 自适应 `UiRenderingOptions` 与 `app.manifest` 升级 | 核心字体加载与无子控件遮蔽的 `TopLevel` 自适应抗锯齿管线就位 | Batch 1 | `[x]` 已完成 |
 | **Batch 3** | **视觉检查点**：100% / 125% / 150% 深浅双主题像素级对比验收 | 离线实机渲染对比图（含中西标点与 `Popup` 弹层）与 3x 放大切片，肉眼确认零锯齿、零双重加粗后放行 | Batch 2 | `[ ]` 待开始 |
 | **Batch 4** | 5 处衬线白名单解耦落地、`tnum` 全工作区补齐与 52+11 处字号收口 | 展示标题、顶栏词标、全部复合/裸数值控件、自绘胶囊与紧凑容器防裁切统一收口 | Batch 3（验收通过） | `[ ]` 待开始 |
 | **Batch 5** | 动态+静态棘轮契约测试、打包暂存测试与合规文档同步、全量构建验收 | 零伪粗体/`tnum`/`TopLevel` 渲染/XAML 源码守卫测试、`PackageStagingTests` 与安装包全绿 | Batch 4 | `[ ]` 待开始 |
@@ -152,22 +152,22 @@ flowchart LR
 打通三族 `compositefont:` 字体资源与全局回退链，重构 `UiRenderingOptions` 消除子控件本地 `TextOptions` 遮蔽并支持全部 `Window` / `PopupRoot` 自适应抗锯齿，补全标准 Win32 SxS DPI Manifest。
 
 #### 开发清单
-- [ ] **更新 `app/Program.cs`**：
-    - 在 `BuildAvaloniaApp()` 与 `InitializeCommandRendering()` 的 `FontManagerOptions` 中统一配置 `DefaultFamilyName`（`avares://Parergon/Assets/Fonts/Inter#Inter`）与 `FontFallbacks`（首项指向 `avares://Parergon/Assets/Fonts/NotoSansSC#Noto Sans SC`，后接跨平台系统 CJK 字体，确保脱离样式作用域的控件与 Headless 命令渲染均零伪粗体）。
-- [ ] **更新 `app/Themes/Typography.axaml`**：
+- [x] **更新 `app/Program.cs`**：
+    - 在 `BuildAvaloniaApp()` 与 `InitializeCommandRendering()` 的 `FontManagerOptions` 中统一配置 `DefaultFamilyName`（完整无衬线复合链：`Inter` → 内嵌 `Noto Sans SC` → 跨平台系统 CJK 字体，避免全局 `FontFallbacks` 在 Avalonia 12.1 中截胡 `Font.DisplaySerif` 复合链里的 `Noto Serif SC`），确保脱离样式作用域的控件与 Headless 命令渲染均零伪粗体。
+- [x] **更新 `app/Themes/Typography.axaml`**：
     - 更新 `Font.UI`：`avares://Parergon/Assets/Fonts/Inter#Inter, avares://Parergon/Assets/Fonts/NotoSansSC#Noto Sans SC, Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, Source Han Sans SC, sans-serif`；
     - 新增 `Font.DisplaySerif`：`avares://Parergon/Assets/Fonts/SourceSerif4#Source Serif 4, avares://Parergon/Assets/Fonts/NotoSerifSC#Noto Serif SC, Songti SC, Noto Serif CJK SC, Source Han Serif SC, SimSun, serif`；
     - 更新 `Font.Monospace`：`Cascadia Mono, Consolas, Menlo, JetBrains Mono, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, avares://Parergon/Assets/Fonts/NotoSansSC#Noto Sans SC, Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, monospace`；
     - 新增展示级字号令牌：`Typography.Display`（`20`）、`Typography.DisplayLarge`（`22`），调整 `Typography.Brand` 为 `16`；
     - 清理子控件冗余遮蔽：保留 `:is(TopLevel)` 上的 `themes:UiRenderingOptions.IsEnabled="True"`，移除或调整 `:is(TemplatedControl)` 与 `:is(TextBlock)` 上会写入非 `Unspecified` `TextRenderingMode` 的逻辑，使子控件通过渲染栈自然继承所属 `TopLevel` 的文本渲染选项。
-- [ ] **重构 `app/Themes/UiRenderingOptions.cs`**：
+- [x] **重构 `app/Themes/UiRenderingOptions.cs`**：
     - 全局默认 `TextHintingMode` 由 `TextHintingMode.Strong` 改为 **`TextHintingMode.Light`**；
     - 新增附加属性 `UseDisplaySerifRenderingProperty`（或明确扩展 `UseNaturalTextProperty`）：当应用于 5 处展示衬线元素时，在元素本地显式设置 `TextRenderingMode.Antialias` + `TextHintingMode.Light`，强制阻断 `SubpixelAntialias` 继承；
     - 实现 **`TopLevel` 级 Windows 浅色低分屏自适应抗锯齿**：
         1. 当 `IsEnabled` 作用于 `TopLevel`（同时覆盖 `Window` 与 `PopupRoot` 等独立弹层）时，按 `OperatingSystem.IsWindows() && topLevel.ActualThemeVariant == ThemeVariant.Light && topLevel.RenderScaling <= 1.25` 动态设置 `TextOptions.SetTextRenderingMode(topLevel, shouldUseClearType ? TextRenderingMode.SubpixelAntialias : TextRenderingMode.Antialias)`，并设置 `TextHintingMode.Light`、`BaselinePixelAlignment.Aligned` 与 `EdgeMode.Antialias`；
         2. 幂等订阅 `topLevel.ScalingChanged` 与 `topLevel.ActualThemeVariantChanged`，并在 `Window.Closed` / `DetachedFromVisualTree` 或 `IsEnabled=false` 时对称解绑事件处理器，杜绝反复弹出 `Flyout` / `ComboBox` 引起的内存泄漏；
         3. 若 `IsEnabled` 被设置在非 `TopLevel` 的普通 `Visual` 上，其 `TextRenderingMode` 保持 `TextRenderingMode.Unspecified`（不遮蔽父级 `TopLevel`）。
-- [ ] **补全 `app/app.manifest`（遵循 Win32 SxS 双命名空间规范）**：
+- [x] **补全 `app/app.manifest`（遵循 Win32 SxS 双命名空间规范）**：
     - 在 `<assembly>` 内新增 `<asmv3:application xmlns:asmv3="urn:schemas-microsoft-com:asm.v3"><asmv3:windowsSettings>`，同时声明 `<dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>` 与 `<dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor</dpiAwareness>`。
 
 #### 验证与验收标准
