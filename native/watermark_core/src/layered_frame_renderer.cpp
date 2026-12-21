@@ -67,10 +67,20 @@ void append(std::string &key, const std::optional<T> &value)
     append(key, plan.background.blur_intensity);
     append(key, plan.background.shadow_intensity);
     append(key, plan.background.solid_color);
-    append(key, plan.photo.has_value());
-    if (plan.photo.has_value()) {
-        append(key, plan.photo->corner_radius_px);
-    }
+    const auto canonicalize_zero = [](double value) noexcept {
+        return value == 0.0 ? 0.0 : value;
+    };
+    const double corner_radius =
+        plan.photo.has_value() ? canonicalize_zero(plan.photo->corner_radius_px) : 0.0;
+    const NativeNormalizedCropRect effective_crop =
+        (plan.photo.has_value() && plan.photo->source_crop.has_value())
+            ? normalize_crop_rect(*plan.photo->source_crop)
+            : NativeNormalizedCropRect{};
+    append(key, corner_radius);
+    append(key, effective_crop.x);
+    append(key, effective_crop.y);
+    append(key, effective_crop.width);
+    append(key, effective_crop.height);
     for (const auto *side :
          {&plan.layout.top, &plan.layout.right, &plan.layout.bottom, &plan.layout.left}) {
         append(key, side->type);

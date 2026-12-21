@@ -272,7 +272,19 @@ extract_ifd1_thumbnail(std::span<const std::uint8_t> tiff)
         tiff.begin() + static_cast<std::ptrdiff_t>(*jpeg_offset + *jpeg_length));
 }
 
-[[nodiscard]] std::optional<std::vector<std::uint8_t>>
+struct EmbeddedThumbnailInfo {
+    std::vector<std::uint8_t> jpeg_bytes;
+    std::uint32_t             primary_sof_width  = 0U;
+    std::uint32_t             primary_sof_height = 0U;
+};
+
+[[nodiscard]] bool is_jpeg_sof_marker(std::uint8_t marker) noexcept
+{
+    return marker >= 0xC0U && marker <= 0xCFU && marker != 0xC4U && marker != 0xC8U
+           && marker != 0xCCU;
+}
+
+[[nodiscard]] std::optional<EmbeddedThumbnailInfo>
 try_extract_embedded_thumbnail(const std::filesystem::path &path)
 {
     std::ifstream input(path, std::ios::binary);
@@ -286,6 +298,10 @@ try_extract_embedded_thumbnail(const std::filesystem::path &path)
         || signature[1] != 0xD8U) {
         return std::nullopt;
     }
+
+    std::optional<std::vector<std::uint8_t>> thumbnail;
+    std::uint32_t                            primary_sof_width  = 0U;
+    std::uint32_t                            primary_sof_height = 0U;
 
     while (input) {
         std::uint8_t prefix = 0;
@@ -305,7 +321,7 @@ try_extract_embedded_thumbnail(const std::filesystem::path &path)
         } while (marker == 0xFFU);
 
         if (marker == 0xDAU || marker == 0xD9U) {
-            return std::nullopt;
+            break;
         }
         if (marker == 0x01U || (marker >= 0xD0U && marker <= 0xD7U)) {
             continue;
@@ -325,17 +341,33 @@ try_extract_embedded_thumbnail(const std::filesystem::path &path)
             return std::nullopt;
         }
 
-        if (marker == 0xE1U && segment.size() >= 14U
+        if (!thumbnail.has_value() && marker == 0xE1U && segment.size() >= 14U
             && std::memcmp(segment.data(), "Exif\0\0", 6U) == 0) {
             try {
-                const auto thumbnail =
+                thumbnail =
                     extract_ifd1_thumbnail(std::span<const std::uint8_t>(segment).subspan(6U));
-                if (thumbnail.has_value()) {
-                    return thumbnail;
-                }
             } catch (const std::invalid_argument &) {
                 // A malformed optional thumbnail never prevents the main JPEG fallback.
             }
+        } else if (primary_sof_width == 0U && is_jpeg_sof_marker(marker) && segment.size() >= 5U) {
+            const auto sof_height =
+                static_cast<std::uint32_t>((static_cast<std::uint16_t>(segment[1]) << 8U)
+                                           | static_cast<std::uint16_t>(segment[2]));
+            const auto sof_width =
+                static_cast<std::uint32_t>((static_cast<std::uint16_t>(segment[3]) << 8U)
+                                           | static_cast<std::uint16_t>(segment[4]));
+            if (sof_width > 0U && sof_height > 0U) {
+                primary_sof_width  = sof_width;
+                primary_sof_height = sof_height;
+            }
+        }
+
+        if (thumbnail.has_value() && primary_sof_width > 0U && primary_sof_height > 0U) {
+            return EmbeddedThumbnailInfo{
+                .jpeg_bytes         = std::move(*thumbnail),
+                .primary_sof_width  = primary_sof_width,
+                .primary_sof_height = primary_sof_height,
+            };
         }
     }
 
@@ -463,27 +495,40 @@ decode_source(const NativeThumbnailRequest &request, const std::filesystem::path
         if (const auto embedded = try_extract_embedded_thumbnail(source_path);
             embedded.has_value()) {
             auto decoded = decoder.decode_bytes(
-                std::as_bytes(std::span<const std::uint8_t>(*embedded)), decode_options);
+                std::as_bytes(std::span<const std::uint8_t>(embedded->jpeg_bytes)), decode_options);
             if (!decoded.succeeded()) {
                 diag::report_warning(
                     "Native.Thumbnail",
                     "Embedded EXIF thumbnail decode failed; falling back to primary JPEG: "
                         + decoded.error().message);
-            } else if (std::max(decoded.value().pixels().width(), decoded.value().pixels().height())
-                       >= request.target_long_edge) {
-                auto embedded_image = std::move(decoded).take_value();
-                if (!embedded_image.color_profile().has_value()) {
-                    if (auto primary_profile = try_extract_primary_jpeg_color_profile(source_path);
-                        primary_profile.has_value()) {
-                        return watermark::core::ImageResult<watermark::core::DecodedImage>::success(
-                            watermark::core::DecodedImage(std::move(embedded_image.pixels()),
-                                                          embedded_image.source_format(),
-                                                          std::move(primary_profile)));
+            } else {
+                const auto thumb_w = static_cast<double>(decoded.value().pixels().width());
+                const auto thumb_h = static_cast<double>(decoded.value().pixels().height());
+                const auto sof_w   = static_cast<double>(embedded->primary_sof_width);
+                const auto sof_h   = static_cast<double>(embedded->primary_sof_height);
+                const bool aspect_matches =
+                    thumb_w > 0.0 && thumb_h > 0.0 && sof_w > 0.0 && sof_h > 0.0
+                    && (std::abs(thumb_w - sof_w * thumb_h / sof_h) <= 1.0
+                        || std::abs(thumb_h - sof_h * thumb_w / sof_w) <= 1.0);
+                if (aspect_matches
+                    && std::max(decoded.value().pixels().width(), decoded.value().pixels().height())
+                           >= request.target_long_edge) {
+                    auto embedded_image = std::move(decoded).take_value();
+                    if (!embedded_image.color_profile().has_value()) {
+                        if (auto primary_profile =
+                                try_extract_primary_jpeg_color_profile(source_path);
+                            primary_profile.has_value()) {
+                            return watermark::core::ImageResult<watermark::core::DecodedImage>::
+                                success(watermark::core::DecodedImage(
+                                    std::move(embedded_image.pixels()),
+                                    embedded_image.source_format(),
+                                    std::move(primary_profile)));
+                        }
                     }
-                }
 
-                return watermark::core::ImageResult<watermark::core::DecodedImage>::success(
-                    std::move(embedded_image));
+                    return watermark::core::ImageResult<watermark::core::DecodedImage>::success(
+                        std::move(embedded_image));
+                }
             }
         }
 

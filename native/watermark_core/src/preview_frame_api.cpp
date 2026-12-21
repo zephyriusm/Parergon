@@ -1351,6 +1351,59 @@ extern "C" int32_t create_preview_frame_from_proxy(const NativePreviewProxyRende
 }
 
 extern "C" int32_t
+create_raw_preview_frame_from_proxy(const NativePreviewProxyRawFrameRequest *request,
+                                    NativePreviewFrame                      *output) noexcept
+{
+    diag::clear_last_error();
+    if (request == nullptr || output == nullptr) {
+        diag::report_error("Native.Preview",
+                           "Raw proxy preview frame request or output pointer is null.");
+        return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
+    }
+
+    *output = {};
+
+    if (request->proxy_handle == nullptr) {
+        diag::report_error("Native.Contract",
+                           "Raw proxy preview frame request requires a non-null proxy handle.");
+        return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
+    }
+
+    try {
+        const auto *proxy_owner = static_cast<const PreviewProxyOwner *>(request->proxy_handle);
+        const auto &source      = proxy_owner->source();
+        const auto &pixels      = source.pixels();
+        const auto  source_long = std::max(pixels.width(), pixels.height());
+        if (request->target_long_edge > 0U && request->target_long_edge < source_long) {
+            const auto [target_width, target_height] =
+                resolve_proxy_size(pixels, request->target_long_edge);
+            if (target_width != pixels.width() || target_height != pixels.height()) {
+                const auto resized = resize_source(source, target_width, target_height);
+                return publish_decoded_frame(resized, output);
+            }
+        }
+        return publish_decoded_frame(source, output);
+    } catch (const std::bad_alloc &) {
+        diag::report_error("Native.Preview",
+                           "Not enough memory to create raw preview frame from proxy.");
+        return PREVIEW_FRAME_STATUS_ALLOCATION_FAILED;
+    } catch (const std::overflow_error &exception) {
+        diag::report_error("Native.Preview", exception.what());
+        return PREVIEW_FRAME_STATUS_OVERFLOW;
+    } catch (const std::invalid_argument &exception) {
+        diag::report_error("Native.Contract", exception.what());
+        return PREVIEW_FRAME_STATUS_INVALID_CONTRACT;
+    } catch (const std::exception &exception) {
+        diag::report_error("Native.Preview", exception.what());
+        return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
+    } catch (...) {
+        diag::report_error("Native.Preview",
+                           "Unexpected native error while creating raw preview frame from proxy.");
+        return PREVIEW_FRAME_STATUS_INTERNAL_ERROR;
+    }
+}
+
+extern "C" int32_t
 create_layered_preview_frame_from_proxy(const NativePreviewProxyRenderRequest *request,
                                         NativePreviewFrame                    *output,
                                         NativePreviewLayerStatistics          *statistics) noexcept
@@ -1581,6 +1634,23 @@ extern "C" int32_t get_native_preview_proxy_render_request_abi_layout(
             offsetof(NativePreviewProxyRenderRequest, composition_json_utf8)),
         .composition_json_size_offset = static_cast<std::uint32_t>(
             offsetof(NativePreviewProxyRenderRequest, composition_json_size)),
+    };
+    return PREVIEW_FRAME_STATUS_SUCCESS;
+}
+
+extern "C" int32_t get_native_preview_proxy_raw_frame_request_abi_layout(
+    NativePreviewProxyRawFrameRequestAbiLayout *output) noexcept
+{
+    if (output == nullptr) {
+        return PREVIEW_FRAME_STATUS_INVALID_ARGUMENT;
+    }
+
+    *output = NativePreviewProxyRawFrameRequestAbiLayout{
+        .struct_size = static_cast<std::uint32_t>(sizeof(NativePreviewProxyRawFrameRequest)),
+        .proxy_handle_offset =
+            static_cast<std::uint32_t>(offsetof(NativePreviewProxyRawFrameRequest, proxy_handle)),
+        .target_long_edge_offset = static_cast<std::uint32_t>(
+            offsetof(NativePreviewProxyRawFrameRequest, target_long_edge)),
     };
     return PREVIEW_FRAME_STATUS_SUCCESS;
 }

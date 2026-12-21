@@ -49,9 +49,40 @@ struct NativeBackgroundPlan {
     std::optional<NativeArgbColor> solid_color;
 };
 
-struct NativePhotoPlan {
-    double corner_radius_px = 0.0;
+struct NativeNormalizedCropRect {
+    double x      = 0.0;
+    double y      = 0.0;
+    double width  = 1.0;
+    double height = 1.0;
 };
+
+struct NativePhotoPlan {
+    double                                  corner_radius_px = 0.0;
+    std::optional<NativeNormalizedCropRect> source_crop;
+};
+
+/// <summary>
+/// Validates that a normalized source crop rectangle has finite coordinates in [0, 1]
+/// with positive dimensions and stays within 1.0 + 1e-6 on both axes.
+/// </summary>
+[[nodiscard]] bool is_valid_normalized_crop_rect(const NativeNormalizedCropRect &crop) noexcept;
+
+/// <summary>
+/// Clamps a validated normalized crop rectangle to [0, 1] and canonicalizes -0.0 to +0.0.
+/// </summary>
+[[nodiscard]] NativeNormalizedCropRect
+normalize_crop_rect(const NativeNormalizedCropRect &crop) noexcept;
+
+/// <summary>
+/// Checks whether target photo dimensions preserve the effective cropped source aspect ratio
+/// within 1px plus +/-0.5px integer rounding tolerance on the source proxy dimensions.
+/// </summary>
+[[nodiscard]] bool
+preserves_cropped_aspect_ratio(double                                         source_width,
+                               double                                         source_height,
+                               const std::optional<NativeNormalizedCropRect> &source_crop,
+                               double                                         target_width,
+                               double                                         target_height) noexcept;
 
 /// <summary>
 /// A subpixel-capable final content rectangle. It is parsed only after

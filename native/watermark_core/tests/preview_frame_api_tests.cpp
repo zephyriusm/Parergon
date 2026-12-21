@@ -833,12 +833,118 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
     return ok;
 }
 
+[[nodiscard]] bool creates_raw_preview_frame_from_proxy_with_downscale_abi_and_zero_cache_pollution()
+{
+    NativePreviewProxyRawFrameRequestAbiLayout layout{};
+    if (get_native_preview_proxy_raw_frame_request_abi_layout(nullptr)
+            != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT
+        || get_native_preview_proxy_raw_frame_request_abi_layout(&layout)
+               != PREVIEW_FRAME_STATUS_SUCCESS
+        || layout.struct_size != sizeof(NativePreviewProxyRawFrameRequest)
+        || layout.proxy_handle_offset != offsetof(NativePreviewProxyRawFrameRequest, proxy_handle)
+        || layout.target_long_edge_offset
+               != offsetof(NativePreviewProxyRawFrameRequest, target_long_edge)) {
+        return false;
+    }
+
+    NativePreviewFrame frame{};
+    if (create_raw_preview_frame_from_proxy(nullptr, &frame)
+            != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT
+        || create_raw_preview_frame_from_proxy(nullptr, nullptr)
+               != PREVIEW_FRAME_STATUS_INVALID_ARGUMENT) {
+        return false;
+    }
+
+    const NativePreviewProxyRawFrameRequest null_handle_request{
+        .proxy_handle     = nullptr,
+        .target_long_edge = 0U,
+    };
+    if (create_raw_preview_frame_from_proxy(&null_handle_request, &frame)
+        != PREVIEW_FRAME_STATUS_INVALID_CONTRACT) {
+        return false;
+    }
+
+    const auto image_path =
+        std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path()
+        / "tests/TestsPhotos/DSC_0411-3.jpg";
+    const auto                    path_utf8 = image_path.u8string();
+    const NativePreviewProxyRequest proxy_request{
+        .source_image_format = PREVIEW_SOURCE_IMAGE_FORMAT_JPEG,
+        .orientation         = PREVIEW_IMAGE_ORIENTATION_NORMAL,
+        .color_configuration = PREVIEW_COLOR_CONFIGURATION_SOURCE_ICC_TO_SRGB,
+        .target_long_edge    = 512U,
+        .source_path_utf8    = reinterpret_cast<const std::uint8_t *>(path_utf8.data()),
+        .source_path_size    = path_utf8.size(),
+    };
+    NativePreviewProxy proxy{};
+    if (create_preview_proxy(&proxy_request, &proxy) != PREVIEW_FRAME_STATUS_SUCCESS
+        || proxy.proxy_handle == nullptr) {
+        return false;
+    }
+
+    // 1. Full proxy size raw frame (target_long_edge == 0)
+    const NativePreviewProxyRawFrameRequest full_raw_request{
+        .proxy_handle     = proxy.proxy_handle,
+        .target_long_edge = 0U,
+    };
+    NativePreviewFrame full_raw_frame{};
+    bool               ok =
+        create_raw_preview_frame_from_proxy(&full_raw_request, &full_raw_frame)
+            == PREVIEW_FRAME_STATUS_SUCCESS
+        && full_raw_frame.width == proxy.width && full_raw_frame.height == proxy.height
+        && validate_preview_frame(&full_raw_frame) == PREVIEW_FRAME_STATUS_SUCCESS;
+    release_preview_frame(full_raw_frame.frame_handle);
+
+    // 2. Downscaled raw frame (target_long_edge < proxy long edge)
+    const NativePreviewProxyRawFrameRequest small_raw_request{
+        .proxy_handle     = proxy.proxy_handle,
+        .target_long_edge = 128U,
+    };
+    NativePreviewFrame small_raw_frame{};
+    ok = ok
+         && create_raw_preview_frame_from_proxy(&small_raw_request, &small_raw_frame)
+                == PREVIEW_FRAME_STATUS_SUCCESS
+         && std::max(small_raw_frame.width, small_raw_frame.height) == 128U
+         && validate_preview_frame(&small_raw_frame) == PREVIEW_FRAME_STATUS_SUCCESS;
+    release_preview_frame(small_raw_frame.frame_handle);
+
+    // 3. Verify LayeredFrameRenderer base cache was not polluted by raw frames
+    const std::string composition =
+        "{\"layout\":{\"canvasSize\":{\"width\":" + std::to_string(proxy.width)
+        + ",\"height\":" + std::to_string(proxy.height)
+        + "},\"imageBounds\":{\"x\":0,\"y\":0,\"width\":" + std::to_string(proxy.width)
+        + ",\"height\":" + std::to_string(proxy.height)
+        + "},\"frame\":{\"top\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null},"
+        + "\"right\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null},"
+        + "\"bottom\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null},"
+        + "\"left\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null}},"
+        + "\"overlays\":[]},\"infoBarPlacements\":[],"
+        + "\"background\":{\"mode\":\"solid\",\"blurIntensity\":0.0,\"shadowIntensity\":0.0}}";
+    const NativePreviewProxyRenderRequest layered_request{
+        .proxy_handle          = proxy.proxy_handle,
+        .composition_json_utf8 = reinterpret_cast<const std::uint8_t *>(composition.data()),
+        .composition_json_size = composition.size(),
+    };
+    NativePreviewFrame           layered_frame{};
+    NativePreviewLayerStatistics layer_stats{};
+    ok = ok
+         && create_layered_preview_frame_from_proxy(&layered_request, &layered_frame, &layer_stats)
+                == PREVIEW_FRAME_STATUS_SUCCESS
+         && layer_stats.base_reused == 0U && layer_stats.cached_bases == 1U;
+    release_preview_frame(layered_frame.frame_handle);
+    release_preview_proxy(proxy.proxy_handle);
+    return ok;
+}
+
 } // namespace
 
 int main()
 {
-    if (get_native_render_contract_version() != 11) {
+    if (get_native_render_contract_version() != 12) {
         return 19;
+    }
+    if (!creates_raw_preview_frame_from_proxy_with_downscale_abi_and_zero_cache_pollution()) {
+        return 21;
     }
     if (!renders_v11_viewport_roi_through_diagnostic_proxy_api()) {
         return 20;

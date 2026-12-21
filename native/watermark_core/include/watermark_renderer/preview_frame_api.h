@@ -176,6 +176,18 @@ typedef struct NativePreviewProxyRenderRequest {
 } NativePreviewProxyRenderRequest;
 
 /// <summary>
+/// A lightweight raw preview request over an existing NativePreviewProxy.
+/// Publishes the oriented source proxy directly to sRGB BGRA8 without invoking
+/// RasterFrameRenderer or LayeredFrameRenderer. When target_long_edge is
+/// positive and smaller than the proxy long edge, the proxy is downsampled
+/// before color conversion.
+/// </summary>
+typedef struct NativePreviewProxyRawFrameRequest {
+    PreviewProxyHandle proxy_handle;
+    uint32_t           target_long_edge;
+} NativePreviewProxyRawFrameRequest;
+
+/// <summary>
 /// Native layout data for ABI conformance tests.
 /// </summary>
 typedef struct NativePreviewFrameAbiLayout {
@@ -248,6 +260,12 @@ typedef struct NativePreviewProxyRenderRequestAbiLayout {
     uint32_t composition_json_size_offset;
 } NativePreviewProxyRenderRequestAbiLayout;
 
+typedef struct NativePreviewProxyRawFrameRequestAbiLayout {
+    uint32_t struct_size;
+    uint32_t proxy_handle_offset;
+    uint32_t target_long_edge_offset;
+} NativePreviewProxyRawFrameRequestAbiLayout;
+
 /// <summary>
 /// Creates a diagnostic BGRA8-premultiplied frame with a deterministic pixel
 /// pattern. This API performs no image, template, or renderer work.
@@ -292,6 +310,15 @@ WATERMARK_RENDERER_EXPORT int32_t create_preview_proxy(const NativePreviewProxyR
 WATERMARK_RENDERER_EXPORT int32_t
 create_preview_frame_from_proxy(const NativePreviewProxyRenderRequest *request,
                                 NativePreviewFrame *output) WATERMARK_RENDERER_NOEXCEPT;
+
+/// <summary>
+/// Publishes the raw oriented image from an existing preview proxy directly to
+/// sRGB BGRA8-premultiplied without invoking RasterFrameRenderer or polluting
+/// the layered base cache.
+/// </summary>
+WATERMARK_RENDERER_EXPORT int32_t
+create_raw_preview_frame_from_proxy(const NativePreviewProxyRawFrameRequest *request,
+                                    NativePreviewFrame *output) WATERMARK_RENDERER_NOEXCEPT;
 
 typedef struct NativePreviewLayerStatistics {
     uint64_t base_render_microseconds;
@@ -427,6 +454,9 @@ WATERMARK_RENDERER_EXPORT int32_t get_native_preview_proxy_abi_layout(
 
 WATERMARK_RENDERER_EXPORT int32_t get_native_preview_proxy_render_request_abi_layout(
     NativePreviewProxyRenderRequestAbiLayout *output) WATERMARK_RENDERER_NOEXCEPT;
+
+WATERMARK_RENDERER_EXPORT int32_t get_native_preview_proxy_raw_frame_request_abi_layout(
+    NativePreviewProxyRawFrameRequestAbiLayout *output) WATERMARK_RENDERER_NOEXCEPT;
 
 /// <summary>
 /// Releases the complete ownership object represented by FrameHandle. A null

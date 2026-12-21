@@ -1,3 +1,4 @@
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -23,7 +24,7 @@ using watermark::core::RenderRequestEnvelope;
 
 constexpr std::string_view k_valid_render_request = R"json(
 {
-  "contractVersion": 8,
+  "contractVersion": 12,
   "input": {
     "path": "C:/input.png",
     "format": "png",
@@ -111,8 +112,9 @@ constexpr std::string_view k_valid_render_request = R"json(
 }
 )json";
 
-[[nodiscard]] RenderRequestEnvelope make_envelope(std::string_view payload,
-                                                  std::uint32_t    contract_version = 8)
+[[nodiscard]] RenderRequestEnvelope make_envelope(
+    std::string_view payload,
+    std::uint32_t    contract_version = watermark::core::k_render_contract_version)
 {
     return RenderRequestEnvelope{
         .contract_version = contract_version,
@@ -240,7 +242,8 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     }
 
     const auto &request = *result.request;
-    if (request.contract_version != 8 || request.input.format != NativeImageFormat::Png
+    if (request.contract_version != watermark::core::k_render_contract_version
+        || request.input.format != NativeImageFormat::Png
         || request.output.format != NativeImageFormat::Jpeg || request.output.jpeg_quality != 95
         || request.composition.layout.canvas_size.width != 1080
         || request.composition.layout.canvas_size.height != 700
@@ -312,7 +315,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
 {
     constexpr std::string_view request = R"json(
 {
-  "contractVersion": 8,
+  "contractVersion": 12,
   "input": { "path": "C:/input.png", "format": "png", "pixelSize": { "width": 1000, "height": 500 } },
   "output": { "path": "C:/output.png", "format": "png" },
   "composition": {
@@ -369,27 +372,20 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
 
     std::string transparent(solid);
     std::string image(solid);
-    std::string old_version(solid);
     if (!replace_once(transparent, "#FF000000", "#80000000")
-        || !replace_once(image, "\"mode\": \"solid\"", "\"mode\": \"image\"")
-        || !replace_once(old_version, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
+        || !replace_once(image, "\"mode\": \"solid\"", "\"mode\": \"image\"")) {
         return false;
     }
     const auto invalid_alpha =
         watermark::core::parse_native_render_request(make_envelope(transparent));
     const auto invalid_mode = watermark::core::parse_native_render_request(make_envelope(image));
-    const auto invalid_version =
-        watermark::core::parse_native_render_request(make_envelope(old_version, 7));
     return !invalid_alpha.succeeded()
            && invalid_alpha.error.path == "$.composition.background.solidColor"
            && !invalid_mode.succeeded()
-           && invalid_mode.error.path == "$.composition.background.solidColor"
-           && !invalid_version.succeeded()
-           && invalid_version.error.code
-                  == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
+           && invalid_mode.error.path == "$.composition.background.solidColor";
 }
 
-[[nodiscard]] bool accepts_v8_photo_scaling_and_logo_tint_while_preserving_v7()
+[[nodiscard]] bool accepts_photo_scaling_and_logo_tint()
 {
     std::string request(k_valid_render_request);
     if (!replace_once(
@@ -407,42 +403,18 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
         return false;
     }
 
-    const auto v8_result = watermark::core::parse_native_render_request(make_envelope(request));
-    if (!v8_result.succeeded() || !v8_result.request.has_value()
-        || !v8_result.request->composition.photo.has_value()
-        || v8_result.request->composition.photo->corner_radius_px != 20.0) {
+    const auto result = watermark::core::parse_native_render_request(make_envelope(request));
+    if (!result.succeeded() || !result.request.has_value()
+        || !result.request->composition.photo.has_value()
+        || result.request->composition.photo->corner_radius_px != 20.0) {
         return false;
     }
 
     const auto *logo = std::get_if<NativeLogoInfoBarItem>(
-        &v8_result.request->composition.info_bars.front().items.front());
+        &result.request->composition.info_bars.front().items.front());
     if (logo == nullptr || !logo->logo.tint_color.has_value() || logo->logo.tint_color->alpha != 255
         || logo->logo.tint_color->red != 255 || logo->logo.tint_color->green != 255
         || logo->logo.tint_color->blue != 255) {
-        return false;
-    }
-
-    std::string legacy_request(k_valid_render_request);
-    if (!replace_once(legacy_request, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
-        return false;
-    }
-    const auto legacy_result = watermark::core::parse_native_render_request(
-        make_envelope(legacy_request, watermark::core::k_legacy_render_contract_version));
-    if (!legacy_result.succeeded() || !legacy_result.request.has_value()
-        || legacy_result.request->composition.photo.has_value()) {
-        return false;
-    }
-
-    std::string legacy_with_v8_fields(request);
-    if (!replace_once(legacy_with_v8_fields, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
-        return false;
-    }
-    const auto rejected_legacy = watermark::core::parse_native_render_request(
-        make_envelope(legacy_with_v8_fields, watermark::core::k_legacy_render_contract_version));
-    if (rejected_legacy.succeeded()
-        || rejected_legacy.error.code
-               != NativeRenderRequestParseErrorCode::UnsupportedContractVersion
-        || rejected_legacy.error.path != "$.composition.photo") {
         return false;
     }
 
@@ -481,33 +453,48 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
            && invalid_blur_result.error.path == "$.composition.background";
 }
 
-[[nodiscard]] bool rejects_contract_v5()
+[[nodiscard]] bool rejects_legacy_contract_versions_and_string_view_overload()
 {
-    std::string request(k_valid_render_request);
-    if (!replace_once(request, "\"contractVersion\": 8", "\"contractVersion\": 5")) {
+    const auto accepted_sv = watermark::core::parse_native_render_request(k_valid_render_request);
+    if (!accepted_sv.succeeded() || !accepted_sv.request.has_value()
+        || accepted_sv.request->contract_version != 12u) {
         return false;
     }
 
-    const auto result = watermark::core::parse_native_render_request(make_envelope(request));
-    return !result.succeeded()
-           && result.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
-}
+    for (const auto version : {5u, 7u, 8u, 9u, 10u, 11u, 13u}) {
+        std::string request(k_valid_render_request);
+        if (!replace_once(request,
+                          "\"contractVersion\": 12",
+                          "\"contractVersion\": " + std::to_string(version))) {
+            return false;
+        }
+        const auto envelope_res =
+            watermark::core::parse_native_render_request(make_envelope(request, version));
+        if (envelope_res.succeeded()
+            || envelope_res.error.code != NativeRenderRequestParseErrorCode::InvalidEnvelope) {
+            return false;
+        }
+        const auto sv_res = watermark::core::parse_native_render_request(std::string_view(request));
+        if (sv_res.succeeded()
+            || sv_res.error.code
+                   != NativeRenderRequestParseErrorCode::UnsupportedContractVersion) {
+            return false;
+        }
+    }
 
-[[nodiscard]] bool rejects_legacy_composition_fields_even_with_v7_version()
+    constexpr std::string_view legacy_fields = R"json(
 {
-    constexpr std::string_view request = R"json(
-{
-  "contractVersion": 7,
+  "contractVersion": 12,
   "input": { "path": "C:/input.png", "format": "png", "pixelSize": { "width": 1, "height": 1 } },
   "output": { "path": "C:/output.png", "format": "png" },
   "composition": { "effectiveTemplate": { "canvasReference": "width" }, "infoBars": [] }
 }
 )json";
-
-    const auto result = watermark::core::parse_native_render_request(
-        make_envelope(request, watermark::core::k_legacy_render_contract_version));
-    return !result.succeeded()
-           && result.error.code == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
+    const auto legacy_fields_res =
+        watermark::core::parse_native_render_request(make_envelope(legacy_fields));
+    return !legacy_fields_res.succeeded()
+           && legacy_fields_res.error.code
+                  == NativeRenderRequestParseErrorCode::UnsupportedContractVersion;
 }
 
 [[nodiscard]] bool rejects_invalid_json_and_color()
@@ -700,29 +687,21 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
 
 [[nodiscard]] bool parses_optional_rectangle_paint_and_preserves_legacy_dividers()
 {
-    for (const auto version : {7u, 8u}) {
-        std::string legacy(k_valid_render_request);
-        if (version == 7u
-            && !replace_once(legacy, "\"contractVersion\": 8", "\"contractVersion\": 7")) {
-            return false;
-        }
-        const auto parsed =
-            watermark::core::parse_native_render_request(make_envelope(legacy, version));
-        if (!parsed.succeeded()
-            || std::get<NativeDividerInfoBarItem>(parsed.request->composition.info_bars[0].items[1])
-                   .decoration.has_value()) {
-            return false;
-        }
-    }
-    std::string payload(k_valid_render_request);
-    if (!replace_once(payload, "\"contractVersion\": 8", "\"contractVersion\": 9")
-        || !replace_once(payload,
-                         "\"id\": \"metadata-divider\",",
-                         "\"id\": \"metadata-divider\", \"decoration\": { \"cornerRadiusPx\": 4.5, "
-                         "\"strokeWidthPx\": 0.25, \"strokeColor\": \"#80FF0000\" },")) {
+    const auto baseline =
+        watermark::core::parse_native_render_request(make_envelope(k_valid_render_request));
+    if (!baseline.succeeded()
+        || std::get<NativeDividerInfoBarItem>(baseline.request->composition.info_bars[0].items[1])
+               .decoration.has_value()) {
         return false;
     }
-    const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload, 9));
+    std::string payload(k_valid_render_request);
+    if (!replace_once(payload,
+                      "\"id\": \"metadata-divider\",",
+                      "\"id\": \"metadata-divider\", \"decoration\": { \"cornerRadiusPx\": 4.5, "
+                      "\"strokeWidthPx\": 0.25, \"strokeColor\": \"#80FF0000\" },")) {
+        return false;
+    }
+    const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload));
     if (!parsed.succeeded()) {
         return false;
     }
@@ -734,27 +713,12 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
         || decoration->stroke_color->alpha != 128) {
         return false;
     }
-    for (const auto version : {7u, 8u}) {
-        auto older = payload;
-        if (!replace_once(older,
-                          "\"contractVersion\": 9",
-                          "\"contractVersion\": " + std::to_string(version))) {
-            return false;
-        }
-        const auto rejected =
-            watermark::core::parse_native_render_request(make_envelope(older, version));
-        if (rejected.succeeded()
-            || rejected.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion
-            || rejected.error.path != "$.composition.infoBarPlacements[0].items[1].decoration") {
-            return false;
-        }
-    }
     const auto rejects = [&](std::string_view from, std::string_view to, std::string_view field) {
         auto invalid = payload;
         if (!replace_once(invalid, from, to)) {
             return false;
         }
-        const auto result = watermark::core::parse_native_render_request(make_envelope(invalid, 9));
+        const auto result = watermark::core::parse_native_render_request(make_envelope(invalid));
         return !result.succeeded()
                && result.error.path
                       == "$.composition.infoBarPlacements[0].items[1].decoration"
@@ -769,40 +733,32 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
 
 [[nodiscard]] bool parses_graphic_opacity_without_changing_legacy_defaults()
 {
-    const auto legacy =
-        watermark::core::parse_native_render_request(make_envelope(k_valid_render_request, 8));
-    if (!legacy.succeeded()
-        || std::get<NativeLogoInfoBarItem>(legacy.request->composition.info_bars[0].items[0])
+    const auto baseline =
+        watermark::core::parse_native_render_request(make_envelope(k_valid_render_request));
+    if (!baseline.succeeded()
+        || std::get<NativeLogoInfoBarItem>(baseline.request->composition.info_bars[0].items[0])
                    .logo.opacity
                != 1.0) {
         return false;
     }
     std::string payload(k_valid_render_request);
-    if (!replace_once(payload, "\"contractVersion\": 8", "\"contractVersion\": 10")
-        || !replace_once(payload,
-                         "\"assetId\": \"brand.nikon\"",
-                         "\"assetId\": \"brand.nikon\", \"opacity\": 0.5")) {
+    if (!replace_once(payload,
+                      "\"assetId\": \"brand.nikon\"",
+                      "\"assetId\": \"brand.nikon\", \"opacity\": 0.5")) {
         return false;
     }
-    const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload, 10));
+    const auto parsed = watermark::core::parse_native_render_request(make_envelope(payload));
     if (!parsed.succeeded()
         || std::get<NativeLogoInfoBarItem>(parsed.request->composition.info_bars[0].items[0])
                    .logo.opacity
-               != 0.5)
+               != 0.5) {
         return false;
-    auto older = payload;
-    if (!replace_once(older, "\"contractVersion\": 10", "\"contractVersion\": 9"))
-        return false;
-    const auto rejected = watermark::core::parse_native_render_request(make_envelope(older, 9));
-    if (rejected.succeeded()
-        || rejected.error.code != NativeRenderRequestParseErrorCode::UnsupportedContractVersion)
-        return false;
+    }
     for (const auto value : {"-0.1", "1.1", "null", "\"half\""}) {
         auto invalid = payload;
         if (!replace_once(invalid, "\"opacity\": 0.5", "\"opacity\": " + std::string(value)))
             return false;
-        const auto result =
-            watermark::core::parse_native_render_request(make_envelope(invalid, 10));
+        const auto result = watermark::core::parse_native_render_request(make_envelope(invalid));
         if (result.succeeded()
             || result.error.path != "$.composition.infoBarPlacements[0].items[0].logo.opacity")
             return false;
@@ -810,7 +766,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     auto transparent = payload;
     if (!replace_once(transparent, "\"opacity\": 0.5", "\"opacity\": 0"))
         return false;
-    const auto zero = watermark::core::parse_native_render_request(make_envelope(transparent, 10));
+    const auto zero = watermark::core::parse_native_render_request(make_envelope(transparent));
     return zero.succeeded()
            && std::get<NativeLogoInfoBarItem>(zero.request->composition.info_bars[0].items[0])
                       .logo.opacity
@@ -820,19 +776,18 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
 [[nodiscard]] bool parses_preview_viewport_and_rejects_it_for_export()
 {
     std::string export_payload(k_valid_render_request);
-    if (!replace_once(export_payload, "\"contractVersion\": 8", "\"contractVersion\": 11")
-        || !replace_once(export_payload,
-                         "\"composition\": {",
-                         "\"composition\": { \"viewport\": { \"virtualCanvasWidthPx\": 1080, "
-                         "\"virtualCanvasHeightPx\": 700, "
-                         "\"photoBoundsPx\": { \"x\": 40, \"y\": 40, \"width\": 1000, \"height\": 500 }, "
-                         "\"originXPx\": 0, \"originYPx\": 520, "
-                         "\"outputSize\": { \"width\": 1080, \"height\": 180 }, "
-                         "\"shadowRadiusScale\": 1.0 },")) {
+    if (!replace_once(export_payload,
+                      "\"composition\": {",
+                      "\"composition\": { \"viewport\": { \"virtualCanvasWidthPx\": 1080, "
+                      "\"virtualCanvasHeightPx\": 700, "
+                      "\"photoBoundsPx\": { \"x\": 40, \"y\": 40, \"width\": 1000, \"height\": 500 }, "
+                      "\"originXPx\": 0, \"originYPx\": 520, "
+                      "\"outputSize\": { \"width\": 1080, \"height\": 180 }, "
+                      "\"shadowRadiusScale\": 1.0 },")) {
         return false;
     }
     const auto rejected_export =
-        watermark::core::parse_native_render_request(make_envelope(export_payload, 11));
+        watermark::core::parse_native_render_request(make_envelope(export_payload));
     if (rejected_export.succeeded()
         || rejected_export.error.code != NativeRenderRequestParseErrorCode::InvalidPropertyValue
         || rejected_export.error.path != "$.composition.viewport") {
@@ -891,10 +846,132 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     return true;
 }
 
+[[nodiscard]] bool parses_and_validates_source_crop_and_proxy_aspect_tolerance()
+{
+    // 1000x500 source cropped to 1:1 center square (500x500): x=0.25, y=0.0, width=0.5, height=1.0
+    std::string cropped(k_valid_render_request);
+    if (!replace_once(cropped,
+                      "\"composition\": {\n    \"layout\": {",
+                      "\"composition\": {\n    \"photo\": { \"cornerRadiusPx\": 8.0, "
+                      "\"sourceCrop\": { \"x\": 0.25, \"y\": -0.0, \"width\": 0.5, \"height\": 1.0 } },\n"
+                      "    \"layout\": {")
+        || !replace_once(cropped,
+                         "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 1000, \"height\": 500 }",
+                         "\"imageBounds\": { \"x\": 40, \"y\": 40, \"width\": 500, \"height\": 500 }")) {
+        return false;
+    }
+    const auto parsed = watermark::core::parse_native_render_request(make_envelope(cropped));
+    if (!parsed.succeeded() || !parsed.request->composition.photo.has_value()
+        || !parsed.request->composition.photo->source_crop.has_value()) {
+        return false;
+    }
+    const auto &sc = *parsed.request->composition.photo->source_crop;
+    if (sc.x != 0.25 || sc.y != 0.0 || std::signbit(sc.y) || sc.width != 0.5 || sc.height != 1.0) {
+        return false;
+    }
+
+    // Null sourceCrop is treated as omitted.
+    std::string null_crop(k_valid_render_request);
+    if (!replace_once(null_crop,
+                      "\"composition\": {\n    \"layout\": {",
+                      "\"composition\": {\n    \"photo\": { \"cornerRadiusPx\": 0.0, \"sourceCrop\": null },\n"
+                      "    \"layout\": {")) {
+        return false;
+    }
+    const auto null_parsed = watermark::core::parse_native_render_request(make_envelope(null_crop));
+    if (!null_parsed.succeeded() || !null_parsed.request->composition.photo.has_value()
+        || null_parsed.request->composition.photo->source_crop.has_value()) {
+        return false;
+    }
+
+    // Slight floating-point overshoot within 1e-6 tolerance is accepted and clamped to [0, 1].
+    std::string clamped_crop(cropped);
+    if (!replace_once(clamped_crop,
+                      "{ \"x\": 0.25, \"y\": -0.0, \"width\": 0.5, \"height\": 1.0 }",
+                      "{ \"x\": 0.5, \"y\": 0.0, \"width\": 0.5000005, \"height\": 1.0 }")) {
+        return false;
+    }
+    const auto clamped_parsed =
+        watermark::core::parse_native_render_request(make_envelope(clamped_crop));
+    if (!clamped_parsed.succeeded() || !clamped_parsed.request->composition.photo.has_value()
+        || !clamped_parsed.request->composition.photo->source_crop.has_value()
+        || clamped_parsed.request->composition.photo->source_crop->width != 0.5) {
+        return false;
+    }
+
+    // Out-of-bounds rejection.
+    for (const auto *bad_crop : {
+             "{ \"x\": -0.01, \"y\": 0.0, \"width\": 0.5, \"height\": 1.0 }",
+             "{ \"x\": 1.0, \"y\": 0.0, \"width\": 0.1, \"height\": 1.0 }",
+             "{ \"x\": 0.5, \"y\": 0.0, \"width\": 0.0, \"height\": 1.0 }",
+             "{ \"x\": 0.5, \"y\": 0.0, \"width\": 0.6, \"height\": 1.0 }",
+             "{ \"x\": 0.5, \"y\": 0.0, \"width\": 0.500002, \"height\": 1.0 }",
+         }) {
+        auto invalid = cropped;
+        if (!replace_once(invalid,
+                          "{ \"x\": 0.25, \"y\": -0.0, \"width\": 0.5, \"height\": 1.0 }",
+                          bad_crop)) {
+            return false;
+        }
+        const auto res = watermark::core::parse_native_render_request(make_envelope(invalid));
+        if (res.succeeded() || res.error.path != "$.composition.photo.sourceCrop") {
+            return false;
+        }
+    }
+
+    // High-zoom proxy aspect tolerance: 1000x667 proxy (from 6000x4000) with 20% crop zoomed to 4000x2667
+    constexpr std::string_view k_proxy_zoom_viewport = R"json(
+{
+  "photo": {
+    "cornerRadiusPx": 0.0,
+    "sourceCrop": { "x": 0.4, "y": 0.4, "width": 0.2, "height": 0.2 }
+  },
+  "viewport": {
+    "virtualCanvasWidthPx": 4200.0,
+    "virtualCanvasHeightPx": 2867.0,
+    "photoBoundsPx": { "x": 100.0, "y": 100.0, "width": 4000.0, "height": 2667.0 },
+    "originXPx": 0.0,
+    "originYPx": 0.0,
+    "outputSize": { "width": 400, "height": 300 },
+    "shadowRadiusScale": 1.0
+  },
+  "layout": {
+    "canvasSize": { "width": 400, "height": 300 },
+    "imageBounds": { "x": 0, "y": 0, "width": 1, "height": 1 },
+    "frame": {
+      "top": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null },
+      "right": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null },
+      "bottom": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null },
+      "left": { "type": "none", "bounds": { "x": 0, "y": 0, "width": 0, "height": 0 }, "color": null, "placementId": null }
+    },
+    "overlays": []
+  },
+  "infoBarPlacements": [],
+  "background": { "mode": "solid", "blurIntensity": 0.0, "shadowIntensity": 0.0 }
+}
+)json";
+    const auto zoom_ok = watermark::core::parse_native_preview_composition(
+        k_proxy_zoom_viewport, watermark::core::NativePixelSize{1000, 667});
+    if (!zoom_ok.succeeded()) {
+        return false;
+    }
+
+    // Wrong aspect ratio (e.g. 4000x2250 for 3:2 crop) must still be rejected.
+    std::string zoom_bad(k_proxy_zoom_viewport);
+    if (!replace_once(zoom_bad, "\"height\": 2667.0", "\"height\": 2250.0")) {
+        return false;
+    }
+    const auto zoom_bad_res = watermark::core::parse_native_preview_composition(
+        zoom_bad, watermark::core::NativePixelSize{1000, 667});
+    return !zoom_bad_res.succeeded();
+}
+
 } // namespace
 
 int main()
 {
+    if (!parses_and_validates_source_crop_and_proxy_aspect_tolerance())
+        return 20;
     if (!parses_preview_viewport_and_rejects_it_for_export())
         return 19;
     if (!parses_graphic_opacity_without_changing_legacy_defaults())
@@ -927,7 +1004,7 @@ int main()
         return 12;
     }
 
-    if (!accepts_v8_photo_scaling_and_logo_tint_while_preserving_v7()) {
+    if (!accepts_photo_scaling_and_logo_tint()) {
         return 3;
     }
 
@@ -935,12 +1012,8 @@ int main()
         return 4;
     }
 
-    if (!rejects_legacy_composition_fields_even_with_v7_version()) {
+    if (!rejects_legacy_contract_versions_and_string_view_overload()) {
         return 5;
-    }
-
-    if (!rejects_legacy_composition_fields_even_with_v7_version()) {
-        return 6;
     }
 
     if (!rejects_invalid_json_and_color()) {

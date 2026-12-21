@@ -199,6 +199,39 @@ exercise(PixelFormat format, const std::optional<ColorProfile> &profile, const s
     viewport_plan.viewport->origin_y_px = 128.0;
     if (!verify(layered, source, viewport_plan, false, "viewport origin change"))
         return false;
+
+    // Crop invalidation and full-frame / -0.0 canonicalization.
+    auto full_none  = composition(font);
+    full_none.photo = std::nullopt;
+    auto full_explicit = full_none;
+    full_explicit.photo = NativePhotoPlan{
+        .corner_radius_px = -0.0,
+        .source_crop      = NativeNormalizedCropRect{-0.0, -0.0, 1.0, 1.0},
+    };
+    if (!verify(layered, source, full_none, false, "full photo none cold")
+        || !verify(layered, source, full_explicit, true, "full photo canonicalized hit"))
+        return false;
+
+    auto cropped_plan = composition(font);
+    cropped_plan.layout.image_bounds = {10, 5, 48, 64};
+    cropped_plan.layout.canvas_size  = {68, 90};
+    cropped_plan.layout.top.bounds   = {0, 0, 68, 5};
+    cropped_plan.layout.right.bounds = {58, 5, 10, 64};
+    cropped_plan.layout.bottom.bounds = {0, 69, 68, 21};
+    cropped_plan.info_bars[0].items.resize(1);
+    auto &crop_text       = std::get<NativeTextInfoBarItem>(cropped_plan.info_bars[0].items[0]);
+    crop_text.bounds      = {4, 71, 60, 17};
+    crop_text.clip_bounds = {0, 69, 68, 21};
+    cropped_plan.photo    = NativePhotoPlan{
+           .corner_radius_px = 4.5,
+           .source_crop      = NativeNormalizedCropRect{0.0, 0.0, 0.5, 1.0},
+    };
+    if (!verify(layered, source, cropped_plan, false, "crop left cold")
+        || !verify(layered, source, cropped_plan, true, "crop left warm"))
+        return false;
+    cropped_plan.photo->source_crop = NativeNormalizedCropRect{0.5, 0.0, 0.5, 1.0};
+    if (!verify(layered, source, cropped_plan, false, "crop shifted must invalidate base"))
+        return false;
     text.text.clear();
     if (layered.render(plan).succeeded())
         return false;

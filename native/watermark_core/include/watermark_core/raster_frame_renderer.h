@@ -79,30 +79,33 @@ struct RasterFrameRenderTiming {
 /// <summary>
 /// Bounded 512px-tier blurred background cache reused across viewport ROI renders.
 /// </summary>
+struct BlurredBackgroundWorkKey {
+    std::uint64_t virtual_width_bits  = 0;
+    std::uint64_t virtual_height_bits = 0;
+    std::uint64_t blur_intensity_bits = 0;
+    std::uint64_t crop_x_bits         = 0;
+    std::uint64_t crop_y_bits         = 0;
+    std::uint64_t crop_width_bits     = 0;
+    std::uint64_t crop_height_bits    = 0;
+    PixelFormat   format              = PixelFormat::Rgb8;
+
+    [[nodiscard]] bool operator==(const BlurredBackgroundWorkKey &) const noexcept = default;
+};
+
 class BlurredBackgroundWorkCache final {
 public:
     explicit BlurredBackgroundWorkCache(std::size_t entry_limit = 2) noexcept
         : _entry_limit(entry_limit)
     {}
 
-    [[nodiscard]] const DecodedImage *find(std::uint64_t virtual_width_bits,
-                                           std::uint64_t virtual_height_bits,
-                                           std::uint64_t blur_intensity_bits,
-                                           PixelFormat   format) noexcept;
+    [[nodiscard]] const DecodedImage *find(const BlurredBackgroundWorkKey &key) noexcept;
 
-    void insert(std::uint64_t       virtual_width_bits,
-                std::uint64_t       virtual_height_bits,
-                std::uint64_t       blur_intensity_bits,
-                PixelFormat         format,
-                const DecodedImage &blurred_work) noexcept;
+    void insert(const BlurredBackgroundWorkKey &key, const DecodedImage &blurred_work) noexcept;
 
 private:
     struct Entry {
-        std::uint64_t virtual_width_bits  = 0;
-        std::uint64_t virtual_height_bits = 0;
-        std::uint64_t blur_intensity_bits = 0;
-        PixelFormat   format              = PixelFormat::Rgb8;
-        DecodedImage  blurred_work;
+        BlurredBackgroundWorkKey key;
+        DecodedImage             blurred_work;
     };
 
     std::size_t      _entry_limit;

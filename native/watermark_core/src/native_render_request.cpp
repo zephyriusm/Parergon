@@ -1494,11 +1494,55 @@ parse_resolved_overlay(const Json &value, const std::string &path, ParseContext 
     };
 }
 
+[[nodiscard]] std::optional<NativeNormalizedCropRect>
+parse_normalized_crop_rect(const Json &value, const std::string &path, ParseContext &context)
+{
+    if (!ensure_object(value, path, context)) {
+        return std::nullopt;
+    }
+
+    const Json *x_value      = required_member(value, "x", path, context);
+    const Json *y_value      = required_member(value, "y", path, context);
+    const Json *width_value  = required_member(value, "width", path, context);
+    const Json *height_value = required_member(value, "height", path, context);
+    if (x_value == nullptr || y_value == nullptr || width_value == nullptr
+        || height_value == nullptr) {
+        return std::nullopt;
+    }
+
+    NativeNormalizedCropRect crop{};
+    if (!parse_number(*x_value, property_path(path, "x"), context, crop.x)
+        || !parse_number(*y_value, property_path(path, "y"), context, crop.y)
+        || !parse_number(*width_value, property_path(path, "width"), context, crop.width)
+        || !parse_number(*height_value, property_path(path, "height"), context, crop.height)) {
+        return std::nullopt;
+    }
+
+    if (!is_valid_normalized_crop_rect(crop)) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                     path,
+                     "Normalized sourceCrop requires finite x/y in [0, 1), positive width/height, "
+                     "and bounds within [0, 1].");
+        return std::nullopt;
+    }
+
+    crop = normalize_crop_rect(crop);
+    if (crop.width <= 0.0 || crop.height <= 0.0) {
+        context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                     path,
+                     "Normalized sourceCrop collapsed to zero width or height after clamping.");
+        return std::nullopt;
+    }
+
+    return crop;
+}
+
 [[nodiscard]] std::optional<NativeRenderViewport>
-parse_render_viewport(const Json            &value,
-                      const std::string     &path,
-                      const NativePixelSize &source_image_size,
-                      ParseContext          &context)
+parse_render_viewport(const Json                                    &value,
+                      const std::string                             &path,
+                      const NativePixelSize                         &source_image_size,
+                      const std::optional<NativeNormalizedCropRect> &source_crop,
+                      ParseContext                                  &context)
 {
     if (!ensure_object(value, path, context)) {
         return std::nullopt;
@@ -1564,17 +1608,14 @@ parse_render_viewport(const Json            &value,
         return std::nullopt;
     }
 
-    if (std::abs(viewport.photo_bounds_px.width
-                 - static_cast<double>(source_image_size.width) * viewport.photo_bounds_px.height
-                       / source_image_size.height)
-            > 1.0
-        && std::abs(viewport.photo_bounds_px.height
-                    - static_cast<double>(source_image_size.height) * viewport.photo_bounds_px.width
-                          / source_image_size.width)
-               > 1.0) {
+    if (!preserves_cropped_aspect_ratio(static_cast<double>(source_image_size.width),
+                                        static_cast<double>(source_image_size.height),
+                                        source_crop,
+                                        viewport.photo_bounds_px.width,
+                                        viewport.photo_bounds_px.height)) {
         context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
                      property_path(path, "photoBoundsPx"),
-                     "Viewport photo bounds must preserve the source aspect ratio within one pixel.");
+                     "Viewport photo bounds must preserve the cropped source aspect ratio.");
         return std::nullopt;
     }
 
@@ -1598,12 +1639,13 @@ parse_render_viewport(const Json            &value,
 }
 
 [[nodiscard]] std::optional<ResolvedLayout>
-parse_resolved_layout(const Json            &value,
-                      const std::string     &path,
-                      const NativePixelSize &source_image_size,
-                      bool                   allow_photo_scaling,
-                      bool                   viewport_mode,
-                      ParseContext          &context)
+parse_resolved_layout(const Json                                    &value,
+                      const std::string                             &path,
+                      const NativePixelSize                         &source_image_size,
+                      const std::optional<NativeNormalizedCropRect> &source_crop,
+                      bool                                           allow_photo_scaling,
+                      bool                                           viewport_mode,
+                      ParseContext                                  &context)
 {
     if (!ensure_object(value, path, context)) {
         return std::nullopt;
@@ -1646,18 +1688,15 @@ parse_resolved_layout(const Json            &value,
         }
 
         if (allow_photo_scaling
-            && std::abs(static_cast<double>(image_bounds->width)
-                        - static_cast<double>(source_image_size.width) * image_bounds->height
-                              / source_image_size.height)
-                   > 1.0
-            && std::abs(static_cast<double>(image_bounds->height)
-                        - static_cast<double>(source_image_size.height) * image_bounds->width
-                              / source_image_size.width)
-                   > 1.0) {
+            && !preserves_cropped_aspect_ratio(static_cast<double>(source_image_size.width),
+                                               static_cast<double>(source_image_size.height),
+                                               source_crop,
+                                               static_cast<double>(image_bounds->width),
+                                               static_cast<double>(image_bounds->height))) {
             context.fail(NativeRenderRequestParseErrorCode::InvalidResolvedLayout,
                          property_path(path, "imageBounds"),
-                         "Photo bounds must retain the source aspect ratio within one target pixel of "
-                         "rounding.");
+                         "Photo bounds must retain the cropped source aspect ratio within rounding "
+                         "tolerance.");
             return std::nullopt;
         }
     }
@@ -1732,8 +1771,7 @@ parse_composition_plan(const Json            &value,
                        const std::string     &path,
                        const NativePixelSize &source_image_size,
                        ParseContext          &context,
-                       std::uint32_t          contract_version = k_render_contract_version,
-                       bool                   allow_viewport   = false)
+                       bool                   allow_viewport = false)
 {
     if (!ensure_object(value, path, context)) {
         return std::nullopt;
@@ -1765,23 +1803,11 @@ parse_composition_plan(const Json            &value,
         }
 
         background = *parsed_background;
-        if (contract_version < 8 && background.solid_color.has_value()) {
-            context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
-                         property_path(property_path(path, "background"), "solidColor"),
-                         "A full-canvas solid color requires native render contract version 8.");
-            return std::nullopt;
-        }
     }
 
     std::optional<NativePhotoPlan> photo;
-    if (value.contains("photo")) {
-        const auto photo_path = property_path(path, "photo");
-        if (contract_version < 8) {
-            context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
-                         photo_path,
-                         "Photo scaling and corners require native render contract version 8.");
-            return std::nullopt;
-        }
+    if (value.contains("photo") && !value.at("photo").is_null()) {
+        const auto  photo_path  = property_path(path, "photo");
         const auto &photo_value = value["photo"];
         if (!ensure_object(photo_value, photo_path, context)) {
             return std::nullopt;
@@ -1800,8 +1826,23 @@ parse_composition_plan(const Json            &value,
                          "Photo corner radius must be nonnegative and finite.");
             return std::nullopt;
         }
-        photo = NativePhotoPlan{.corner_radius_px = radius};
+        std::optional<NativeNormalizedCropRect> source_crop;
+        if (const auto *crop_value = optional_member(photo_value, "sourceCrop");
+            crop_value != nullptr) {
+            source_crop = parse_normalized_crop_rect(
+                *crop_value, property_path(photo_path, "sourceCrop"), context);
+            if (!source_crop.has_value()) {
+                return std::nullopt;
+            }
+        }
+        photo = NativePhotoPlan{
+            .corner_radius_px = radius == 0.0 ? 0.0 : radius,
+            .source_crop      = source_crop,
+        };
     }
+
+    const std::optional<NativeNormalizedCropRect> source_crop =
+        photo.has_value() ? photo->source_crop : std::nullopt;
 
     std::optional<NativeRenderViewport> viewport;
     if (value.contains("viewport") && !value.at("viewport").is_null()) {
@@ -1812,14 +1853,8 @@ parse_composition_plan(const Json            &value,
                          "Viewport ROI rendering is supported only for preview compositions.");
             return std::nullopt;
         }
-        if (contract_version < 11) {
-            context.fail(NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
-                         viewport_path,
-                         "Viewport ROI rendering requires native render contract version 11.");
-            return std::nullopt;
-        }
         viewport = parse_render_viewport(
-            value.at("viewport"), viewport_path, source_image_size, context);
+            value.at("viewport"), viewport_path, source_image_size, source_crop, context);
         if (!viewport.has_value()) {
             return std::nullopt;
         }
@@ -1828,6 +1863,7 @@ parse_composition_plan(const Json            &value,
     auto layout = parse_resolved_layout(*layout_value,
                                         property_path(path, "layout"),
                                         source_image_size,
+                                        source_crop,
                                         photo.has_value(),
                                         viewport.has_value(),
                                         context);
@@ -1873,48 +1909,6 @@ parse_composition_plan(const Json            &value,
             parse_info_bar_plan((*info_bar_placements_value)[index], info_bar_path, context);
         if (!info_bar.has_value()) {
             return std::nullopt;
-        }
-
-        if (contract_version < 10) {
-            for (std::size_t item_index = 0; item_index < info_bar->items.size(); ++item_index) {
-                const auto *logo = std::get_if<NativeLogoInfoBarItem>(&info_bar->items[item_index]);
-                if (logo != nullptr && logo->logo.opacity != 1.0) {
-                    context.fail(
-                        NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
-                        property_path(index_path(property_path(info_bar_path, "items"), item_index),
-                                      "logo.opacity"),
-                        "Graphic opacity requires native render contract version 10.");
-                    return std::nullopt;
-                }
-            }
-        }
-        if (contract_version < 9) {
-            for (std::size_t item_index = 0; item_index < info_bar->items.size(); ++item_index) {
-                const auto *divider =
-                    std::get_if<NativeDividerInfoBarItem>(&info_bar->items[item_index]);
-                if (divider != nullptr && divider->decoration.has_value()) {
-                    context.fail(
-                        NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
-                        property_path(index_path(property_path(info_bar_path, "items"), item_index),
-                                      "decoration"),
-                        "Rectangle decoration requires native render contract version 9.");
-                    return std::nullopt;
-                }
-            }
-        }
-
-        if (contract_version < 8) {
-            for (std::size_t item_index = 0; item_index < info_bar->items.size(); ++item_index) {
-                const auto *logo = std::get_if<NativeLogoInfoBarItem>(&info_bar->items[item_index]);
-                if (logo != nullptr && logo->logo.tint_color.has_value()) {
-                    context.fail(
-                        NativeRenderRequestParseErrorCode::UnsupportedContractVersion,
-                        property_path(index_path(property_path(info_bar_path, "items"), item_index),
-                                      "logo.tintColor"),
-                        "Logo tint requires native render contract version 8.");
-                    return std::nullopt;
-                }
-            }
         }
 
         if (!info_bar_ids.insert(info_bar->id).second) {
@@ -2128,11 +2122,8 @@ parse_output_image(const Json &value, const std::string &path, ParseContext &con
         return std::nullopt;
     }
 
-    auto composition = parse_composition_plan(*composition_value,
-                                              "$.composition",
-                                              input->pixel_size,
-                                              context,
-                                              static_cast<std::uint32_t>(contract_version));
+    auto composition =
+        parse_composition_plan(*composition_value, "$.composition", input->pixel_size, context);
     if (!input.has_value() || !output.has_value() || !composition.has_value()) {
         return std::nullopt;
     }
@@ -2172,6 +2163,77 @@ parse_request_payload(std::string_view payload, std::optional<std::uint32_t> env
 }
 
 } // namespace
+
+bool is_valid_normalized_crop_rect(const NativeNormalizedCropRect &crop) noexcept
+{
+    constexpr double k_bound_epsilon = 1e-6;
+    return std::isfinite(crop.x) && std::isfinite(crop.y) && std::isfinite(crop.width)
+           && std::isfinite(crop.height) && crop.x >= 0.0 && crop.x < 1.0 && crop.y >= 0.0
+           && crop.y < 1.0 && crop.width > 0.0 && crop.height > 0.0
+           && crop.x + crop.width <= 1.0 + k_bound_epsilon
+           && crop.y + crop.height <= 1.0 + k_bound_epsilon;
+}
+
+NativeNormalizedCropRect normalize_crop_rect(const NativeNormalizedCropRect &crop) noexcept
+{
+    const auto canonicalize_zero = [](double value) noexcept {
+        return value == 0.0 ? 0.0 : value;
+    };
+    const auto x      = canonicalize_zero(std::clamp(crop.x, 0.0, 1.0));
+    const auto y      = canonicalize_zero(std::clamp(crop.y, 0.0, 1.0));
+    const auto width  = canonicalize_zero(std::clamp(crop.width, 0.0, 1.0 - x));
+    const auto height = canonicalize_zero(std::clamp(crop.height, 0.0, 1.0 - y));
+    return NativeNormalizedCropRect{
+        .x      = x,
+        .y      = y,
+        .width  = width,
+        .height = height,
+    };
+}
+
+bool preserves_cropped_aspect_ratio(double                                         source_width,
+                                    double                                         source_height,
+                                    const std::optional<NativeNormalizedCropRect> &source_crop,
+                                    double                                         target_width,
+                                    double                                         target_height) noexcept
+{
+    if (!std::isfinite(source_width) || !std::isfinite(source_height)
+        || !std::isfinite(target_width) || !std::isfinite(target_height) || source_width <= 0.0
+        || source_height <= 0.0 || target_width <= 0.0 || target_height <= 0.0) {
+        return false;
+    }
+
+    double crop_w = 1.0;
+    double crop_h = 1.0;
+    if (source_crop.has_value()) {
+        if (!is_valid_normalized_crop_rect(*source_crop)) {
+            return false;
+        }
+        const auto normalized = normalize_crop_rect(*source_crop);
+        if (normalized.width <= 0.0 || normalized.height <= 0.0) {
+            return false;
+        }
+        crop_w = normalized.width;
+        crop_h = normalized.height;
+    }
+
+    const auto min_src_w = std::max(0.5, source_width - 0.5);
+    const auto max_src_w = source_width + 0.5;
+    const auto min_src_h = std::max(0.5, source_height - 0.5);
+    const auto max_src_h = source_height + 0.5;
+
+    const auto min_ratio = (min_src_w * crop_w) / (max_src_h * crop_h);
+    const auto max_ratio = (max_src_w * crop_w) / (min_src_h * crop_h);
+
+    const bool width_within_tolerance =
+        target_width >= min_ratio * target_height - 1.0
+        && target_width <= max_ratio * target_height + 1.0;
+    const bool height_within_tolerance =
+        target_height >= target_width / max_ratio - 1.0
+        && target_height <= target_width / min_ratio + 1.0;
+
+    return width_within_tolerance || height_within_tolerance;
+}
 
 NativeRenderRequestParseResult parse_native_render_request(const RenderRequestEnvelope &envelope)
 {
@@ -2255,12 +2317,8 @@ parse_native_preview_composition(std::string_view composition_json_utf8,
         }
 
         ParseContext context;
-        auto         composition = parse_composition_plan(root,
-                                                          "$.composition",
-                                                          source_image_size,
-                                                          context,
-                                                          k_render_contract_version,
-                                                          true);
+        auto         composition = parse_composition_plan(
+            root, "$.composition", source_image_size, context, true);
         if (!composition.has_value()) {
             return context.preview_failure();
         }

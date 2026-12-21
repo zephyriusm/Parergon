@@ -567,6 +567,7 @@ if(BUILD_TESTING)
         watermark_renderer_thumbnail_api_tests
         PRIVATE
             watermark_renderer
+            watermark_core
     )
     target_compile_features(watermark_renderer_thumbnail_api_tests PRIVATE cxx_std_20)
     add_test(

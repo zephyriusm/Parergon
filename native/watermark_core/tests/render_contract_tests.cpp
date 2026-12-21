@@ -5,9 +5,13 @@
 
 int main()
 {
-    for (const auto version : std::array<std::uint32_t, 4>{7u, 8u, 9u, 10u}) {
-        if (!watermark::core::is_supported_render_contract_version(version)) {
-            return 6;
+    if (watermark::core::k_render_contract_version != 12u
+        || !watermark::core::is_supported_render_contract_version(12u)) {
+        return 6;
+    }
+    for (const auto version : std::array<std::uint32_t, 6>{7u, 8u, 9u, 10u, 11u, 13u}) {
+        if (watermark::core::is_supported_render_contract_version(version)) {
+            return 7;
         }
     }
     constexpr std::array<std::byte, 2> payload{

@@ -2166,6 +2166,200 @@ preserves_a_prophoto_profile_and_rgba16_alpha(const std::vector<std::byte> &prof
                   == std::array<unsigned char, 3>{11, 22, 33};
 }
 
+[[nodiscard]] bool crops_8_and_16_bit_rgb_rgba_losslessly_without_bleed_and_matches_viewport_blur()
+{
+    using watermark::core::BlurredBackgroundWorkCache;
+    using watermark::core::NativeNormalizedCropRect;
+    using watermark::core::NativeRenderViewport;
+
+    const RasterFrameRenderer renderer;
+
+    // 1. Verify all 4 1:1 crop fast paths across 8-bit & 16-bit RGB/RGBA with non-tight row stride.
+    // Source is 32x24: left half (x < 16) is distinct pattern, right half (x >= 16) is bright blue.
+    for (const auto format :
+         {PixelFormat::Rgb8, PixelFormat::Rgba8, PixelFormat::Rgb16, PixelFormat::Rgba16}) {
+        const auto info = get_pixel_format_info(format);
+        PixelBuffer src_pixels(32, 24, format, 32 * info.bytes_per_pixel + 16);
+        for (std::size_t y = 0; y < 24; ++y) {
+            auto row = src_pixels.row(y);
+            for (std::size_t x = 0; x < 32; ++x) {
+                const bool          left_half = x < 16;
+                const std::uint16_t r =
+                    left_half ? (info.bits_per_channel == 16 ? static_cast<std::uint16_t>(50000U + x * 50U)
+                                                             : static_cast<std::uint16_t>(200U + x))
+                              : 0U;
+                const std::uint16_t g =
+                    left_half ? (info.bits_per_channel == 16 ? static_cast<std::uint16_t>(1000U + y * 40U)
+                                                             : static_cast<std::uint16_t>(10U + y))
+                              : 0U;
+                const std::uint16_t b =
+                    left_half ? 0U
+                              : (info.bits_per_channel == 16 ? 65535U : 255U);
+                const std::uint16_t a =
+                    info.bits_per_channel == 16 ? static_cast<std::uint16_t>(40000U + y * 500U)
+                                                : static_cast<std::uint16_t>(180U + y * 2U);
+                const auto offset = x * info.bytes_per_pixel;
+                if (info.bits_per_channel == 8) {
+                    row[offset + 0] = static_cast<std::byte>(r);
+                    row[offset + 1] = static_cast<std::byte>(g);
+                    row[offset + 2] = static_cast<std::byte>(b);
+                    if (info.has_alpha) {
+                        row[offset + 3] = static_cast<std::byte>(a);
+                    }
+                } else {
+                    std::memcpy(row.data() + offset + 0, &r, 2);
+                    std::memcpy(row.data() + offset + 2, &g, 2);
+                    std::memcpy(row.data() + offset + 4, &b, 2);
+                    if (info.has_alpha) {
+                        std::memcpy(row.data() + offset + 6, &a, 2);
+                    }
+                }
+            }
+        }
+        DecodedImage source(std::move(src_pixels), ImageFormat::Png, std::nullopt);
+
+        for (const double radius : {0.0, 4.0}) {
+            NativeCompositionPlan plan;
+            plan.layout.canvas_size  = PixelSize{.width = 24, .height = 24};
+            plan.layout.image_bounds = PixelRect{.x = 4, .y = 4, .width = 16, .height = 16};
+            plan.photo               = NativePhotoPlan{
+                              .corner_radius_px = radius,
+                              .source_crop      = NativeNormalizedCropRect{0.0, 4.0 / 24.0, 0.5, 16.0 / 24.0},
+            };
+            plan.background.mode = NativeBackgroundMode::Solid;
+
+            RasterFrameRenderTiming timing{};
+            const auto              rendered = renderer.render(source, plan, nullptr, &timing);
+            if (!rendered.succeeded()) {
+                return false;
+            }
+            if (timing.diagnostics.source_pixels != 16U * 16U) {
+                return false;
+            }
+            const auto &dst = rendered.value().pixels();
+            const auto &src = source.pixels();
+            // Interior pixels (away from 4px rounded corners) must match source crop 100% bit-exact.
+            for (std::size_t y = 5; y < 11; ++y) {
+                for (std::size_t x = 5; x < 11; ++x) {
+                    const auto src_offset = x * info.bytes_per_pixel;
+                    const auto dst_offset = (4 + x) * info.bytes_per_pixel;
+                    if (std::memcmp(src.row(4 + y).data() + src_offset,
+                                    dst.row(4 + y).data() + dst_offset,
+                                    info.bytes_per_pixel)
+                        != 0) {
+                        return false;
+                    }
+                }
+            }
+            if (radius > 0.0 && info.has_alpha) {
+                // Top-left corner pixel (4, 4) should be fully transparent after rounding.
+                const auto corner_row    = dst.row(4);
+                const auto corner_offset = 4 * info.bytes_per_pixel;
+                if (info.bits_per_channel == 8) {
+                    if (std::to_integer<std::uint8_t>(corner_row[corner_offset + 3]) != 0U) {
+                        return false;
+                    }
+                } else {
+                    std::uint16_t corner_alpha = 1U;
+                    std::memcpy(&corner_alpha, corner_row.data() + corner_offset + 6, 2);
+                    if (corner_alpha != 0U) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Crop boundary zero-bleed in full-canvas blur, scaled photo, and viewport ROI blur cache invalidation.
+    // 64x32 RGB8: left half (x < 32) is pure red (240, 20, 0), right half (x >= 32) is pure blue (0, 20, 240).
+    PixelBuffer split_pixels(64, 32, PixelFormat::Rgb8);
+    for (std::size_t y = 0; y < 32; ++y) {
+        auto row = split_pixels.row(y);
+        for (std::size_t x = 0; x < 64; ++x) {
+            row[x * 3 + 0] = static_cast<std::byte>(x < 32 ? 240 : 0);
+            row[x * 3 + 1] = static_cast<std::byte>(20);
+            row[x * 3 + 2] = static_cast<std::byte>(x < 32 ? 0 : 240);
+        }
+    }
+    DecodedImage split_source(std::move(split_pixels), ImageFormat::Png, std::nullopt);
+
+    // Full canvas with left-half crop + image blur + upscaled photo: blue channel must be 0 everywhere!
+    NativeCompositionPlan full_blur_plan;
+    full_blur_plan.layout.canvas_size  = PixelSize{.width = 80, .height = 80};
+    full_blur_plan.layout.image_bounds = PixelRect{.x = 8, .y = 8, .width = 64, .height = 64};
+    full_blur_plan.background = NativeBackgroundPlan{
+        .mode             = NativeBackgroundMode::Image,
+        .blur_intensity   = 0.5,
+        .shadow_intensity = 0.0,
+    };
+    full_blur_plan.photo = NativePhotoPlan{
+        .corner_radius_px = 0.0,
+        .source_crop      = NativeNormalizedCropRect{0.0, 0.0, 0.5, 1.0},
+    };
+    const auto full_blur_res = renderer.render(split_source, full_blur_plan);
+    if (!full_blur_res.succeeded()) {
+        return false;
+    }
+    for (std::size_t y = 0; y < 80; ++y) {
+        for (std::size_t x = 0; x < 80; ++x) {
+            const auto px = get_rgb8(full_blur_res.value().pixels(), x, y);
+            if (px[2] != 0 || px[0] < 235) {
+                return false;
+            }
+        }
+    }
+
+    // Viewport ROI blur with BlurredBackgroundWorkCache across 512px reduced path & local halo & zero blur:
+    // Switching crop from left half (red) to right half (blue) must invalidate BlurredBackgroundWorkCache.
+    BlurredBackgroundWorkCache blur_cache(4);
+    for (const double blur_val : {0.0, 0.05, 0.6}) {
+        const double vw = blur_val > 0.5 ? 1200.0 : 80.0;
+        const double vh = blur_val > 0.5 ? 1200.0 : 80.0;
+        const double pb = blur_val > 0.5 ? 900.0 : 64.0;
+        const double off = (vw - pb) / 2.0;
+
+        auto make_vp_plan = [&](NativeNormalizedCropRect crop) {
+            NativeCompositionPlan plan;
+            plan.viewport = NativeRenderViewport{
+                .virtual_canvas_width_px  = vw,
+                .virtual_canvas_height_px = vh,
+                .photo_bounds_px          = {off, off, pb, pb},
+                .origin_x_px              = 0.0,
+                .origin_y_px              = 0.0,
+                .output_size              = PixelSize{.width = 64, .height = 64},
+                .shadow_radius_scale      = 1.0,
+            };
+            plan.layout.canvas_size  = plan.viewport->output_size;
+            plan.layout.image_bounds = PixelRect{.x = 0, .y = 0, .width = 1, .height = 1};
+            plan.background          = NativeBackgroundPlan{
+                         .mode             = NativeBackgroundMode::Image,
+                         .blur_intensity   = blur_val,
+                         .shadow_intensity = 0.0,
+            };
+            plan.photo = NativePhotoPlan{
+                .corner_radius_px = 0.0,
+                .source_crop      = crop,
+            };
+            return plan;
+        };
+
+        const auto left_res = renderer.render_base(
+            split_source, make_vp_plan(NativeNormalizedCropRect{0.0, 0.0, 0.5, 1.0}), nullptr, &blur_cache);
+        const auto right_res = renderer.render_base(
+            split_source, make_vp_plan(NativeNormalizedCropRect{0.5, 0.0, 0.5, 1.0}), nullptr, &blur_cache);
+        if (!left_res.succeeded() || !right_res.succeeded()) {
+            return false;
+        }
+        const auto left_bg  = get_rgb8(left_res.value().pixels(), 2, 2);
+        const auto right_bg = get_rgb8(right_res.value().pixels(), 2, 2);
+        if (left_bg[2] != 0 || left_bg[0] < 235 || right_bg[0] != 0 || right_bg[2] < 235) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 } // namespace
 
 int main(int argument_count, char *arguments[])
@@ -2177,6 +2371,9 @@ int main(int argument_count, char *arguments[])
     const auto profile_data = read_binary_file(std::filesystem::u8path(arguments[1]));
     if (profile_data.empty()) {
         return 2;
+    }
+    if (!crops_8_and_16_bit_rgb_rgba_losslessly_without_bleed_and_matches_viewport_blur()) {
+        return 30;
     }
     if (!renders_viewport_roi_consistently_with_full_canvas_and_upscales_sharply()) {
         return 29;

@@ -414,6 +414,27 @@ accounted_render_microseconds(const RasterFrameRenderTiming &timing) noexcept
         return false;
     }
 
+    std::optional<NativeNormalizedCropRect> normalized_crop;
+    if (composition.photo.has_value() && composition.photo->source_crop.has_value()) {
+        const auto &raw_crop = *composition.photo->source_crop;
+        if (!is_valid_normalized_crop_rect(raw_crop)) {
+            error = ImageError{
+                .code    = ImageErrorCode::InvalidInput,
+                .message = "Photo sourceCrop must use finite normalized bounds within [0, 1].",
+            };
+            return false;
+        }
+        const auto candidate = normalize_crop_rect(raw_crop);
+        if (candidate.width <= 0.0 || candidate.height <= 0.0) {
+            error = ImageError{
+                .code    = ImageErrorCode::InvalidInput,
+                .message = "Photo sourceCrop collapsed to empty dimensions after clamping.",
+            };
+            return false;
+        }
+        normalized_crop = candidate;
+    }
+
     if (composition.viewport.has_value()) {
         const auto &viewport = *composition.viewport;
         if (viewport.output_size.width != layout.canvas_size.width
@@ -445,17 +466,14 @@ accounted_render_microseconds(const RasterFrameRenderTiming &timing) noexcept
             return false;
         }
 
-        if (std::abs(pb.width
-                     - static_cast<double>(source_pixels.width()) * pb.height
-                           / source_pixels.height())
-                > 1.0
-            && std::abs(pb.height
-                        - static_cast<double>(source_pixels.height()) * pb.width
-                              / source_pixels.width())
-                   > 1.0) {
+        if (!preserves_cropped_aspect_ratio(static_cast<double>(source_pixels.width()),
+                                            static_cast<double>(source_pixels.height()),
+                                            normalized_crop,
+                                            pb.width,
+                                            pb.height)) {
             error = ImageError{
                 .code    = ImageErrorCode::InvalidInput,
-                .message = "Viewport photo bounds must preserve source aspect ratio within 1px.",
+                .message = "Viewport photo bounds must preserve the cropped source aspect ratio.",
             };
             return false;
         }
@@ -492,19 +510,17 @@ accounted_render_microseconds(const RasterFrameRenderTiming &timing) noexcept
             const auto width  = static_cast<double>(layout.image_bounds.width);
             const auto height = static_cast<double>(layout.image_bounds.height);
             if (!std::isfinite(radius) || radius < 0.0 || radius > std::min(width, height) / 2.0
-                || (std::abs(width
-                             - static_cast<double>(source_pixels.width()) * height
-                                   / source_pixels.height())
-                        > 1.0
-                    && std::abs(height
-                                - static_cast<double>(source_pixels.height()) * width
-                                      / source_pixels.width())
-                           > 1.0)) {
+                || !preserves_cropped_aspect_ratio(static_cast<double>(source_pixels.width()),
+                                                   static_cast<double>(source_pixels.height()),
+                                                   normalized_crop,
+                                                   width,
+                                                   height)) {
                 error = ImageError{
                     .code = ImageErrorCode::InvalidInput,
                     .message =
-                        "Photo bounds must preserve the source aspect ratio within one target "
-                        "pixel; corner radius must be finite and within half the target short edge.",
+                        "Photo bounds must preserve the cropped source aspect ratio within rounding "
+                        "tolerance; corner radius must be finite and within half the target short "
+                        "edge.",
                 };
                 return false;
             }
@@ -598,10 +614,126 @@ accounted_render_microseconds(const RasterFrameRenderTiming &timing) noexcept
                                                        });
 }
 
-[[nodiscard]] ImageResult<void> copy_opaque_source(DecodedImage       &destination,
-                                                   const DecodedImage &source,
-                                                   std::size_t         destination_x,
-                                                   std::size_t         destination_y)
+struct CropWindow {
+    double      begin_x = 0.0;
+    double      end_x   = 0.0;
+    double      begin_y = 0.0;
+    double      end_y   = 0.0;
+    std::size_t min_x   = 0;
+    std::size_t max_x   = 0;
+    std::size_t min_y   = 0;
+    std::size_t max_y   = 0;
+
+    [[nodiscard]] double width() const noexcept { return end_x - begin_x; }
+    [[nodiscard]] double height() const noexcept { return end_y - begin_y; }
+};
+
+struct ExactIntegerCrop {
+    std::size_t x      = 0;
+    std::size_t y      = 0;
+    std::size_t width  = 0;
+    std::size_t height = 0;
+};
+
+[[nodiscard]] CropWindow
+resolve_crop_window(const PixelBuffer &source_pixels,
+                    const std::optional<NativePhotoPlan> &photo) noexcept
+{
+    const auto src_w = source_pixels.width();
+    const auto src_h = source_pixels.height();
+    if (!photo.has_value() || !photo->source_crop.has_value()) {
+        return CropWindow{
+            .begin_x = 0.0,
+            .end_x   = static_cast<double>(src_w),
+            .begin_y = 0.0,
+            .end_y   = static_cast<double>(src_h),
+            .min_x   = 0,
+            .max_x   = src_w - 1,
+            .min_y   = 0,
+            .max_y   = src_h - 1,
+        };
+    }
+
+    const auto crop    = normalize_crop_rect(*photo->source_crop);
+    const auto begin_x = crop.x * static_cast<double>(src_w);
+    const auto end_x   = (crop.x + crop.width) * static_cast<double>(src_w);
+    const auto begin_y = crop.y * static_cast<double>(src_h);
+    const auto end_y   = (crop.y + crop.height) * static_cast<double>(src_h);
+
+    const auto clamp_min = [](double begin, std::size_t length) noexcept {
+        const auto floor_val = static_cast<std::int64_t>(std::floor(begin));
+        return static_cast<std::size_t>(
+            std::clamp<std::int64_t>(floor_val, 0, static_cast<std::int64_t>(length - 1)));
+    };
+    const auto clamp_max = [](double end, std::size_t min_idx, std::size_t length) noexcept {
+        const auto ceil_minus_one = static_cast<std::int64_t>(std::ceil(end)) - 1;
+        return static_cast<std::size_t>(std::clamp<std::int64_t>(
+            ceil_minus_one,
+            static_cast<std::int64_t>(min_idx),
+            static_cast<std::int64_t>(length - 1)));
+    };
+
+    const auto min_x = clamp_min(begin_x, src_w);
+    const auto max_x = clamp_max(end_x, min_x, src_w);
+    const auto min_y = clamp_min(begin_y, src_h);
+    const auto max_y = clamp_max(end_y, min_y, src_h);
+
+    return CropWindow{
+        .begin_x = begin_x,
+        .end_x   = end_x,
+        .begin_y = begin_y,
+        .end_y   = end_y,
+        .min_x   = min_x,
+        .max_x   = max_x,
+        .min_y   = min_y,
+        .max_y   = max_y,
+    };
+}
+
+[[nodiscard]] std::optional<ExactIntegerCrop>
+try_exact_integer_crop(const PixelBuffer &source_pixels,
+                       const CropWindow  &window,
+                       std::size_t        target_width,
+                       std::size_t        target_height) noexcept
+{
+    constexpr double k_epsilon = 1e-3;
+    const auto       rx0       = std::llround(window.begin_x);
+    const auto       ry0       = std::llround(window.begin_y);
+    const auto       rw        = std::llround(window.width());
+    const auto       rh        = std::llround(window.height());
+    if (rx0 < 0 || ry0 < 0 || rw <= 0 || rh <= 0) {
+        return std::nullopt;
+    }
+    if (static_cast<std::size_t>(rw) != target_width
+        || static_cast<std::size_t>(rh) != target_height) {
+        return std::nullopt;
+    }
+    if (static_cast<std::size_t>(rx0) + target_width > source_pixels.width()
+        || static_cast<std::size_t>(ry0) + target_height > source_pixels.height()) {
+        return std::nullopt;
+    }
+    if (std::abs(window.begin_x - static_cast<double>(rx0)) > k_epsilon
+        || std::abs(window.begin_y - static_cast<double>(ry0)) > k_epsilon
+        || std::abs(window.width() - static_cast<double>(rw)) > k_epsilon
+        || std::abs(window.height() - static_cast<double>(rh)) > k_epsilon) {
+        return std::nullopt;
+    }
+    return ExactIntegerCrop{
+        .x      = static_cast<std::size_t>(rx0),
+        .y      = static_cast<std::size_t>(ry0),
+        .width  = target_width,
+        .height = target_height,
+    };
+}
+
+[[nodiscard]] ImageResult<void> copy_opaque_source_rect(DecodedImage       &destination,
+                                                        const DecodedImage &source,
+                                                        std::size_t         source_x,
+                                                        std::size_t         source_y,
+                                                        std::size_t         width,
+                                                        std::size_t         height,
+                                                        std::size_t         destination_x,
+                                                        std::size_t         destination_y)
 {
     const auto &source_pixels      = source.pixels();
     auto       &destination_pixels = destination.pixels();
@@ -613,18 +745,34 @@ accounted_render_microseconds(const RasterFrameRenderTiming &timing) noexcept
 
     const auto bytes_per_pixel =
         static_cast<std::size_t>(source_pixels.format_info().bytes_per_pixel);
-    const auto source_row_bytes   = source_pixels.tight_row_stride();
+    const auto row_bytes          = width * bytes_per_pixel;
+    const auto source_offset      = source_x * bytes_per_pixel;
     const auto destination_offset = destination_x * bytes_per_pixel;
 
-    for (std::size_t y = 0; y < source_pixels.height(); ++y) {
-        const auto source_row      = source_pixels.row(y);
+    for (std::size_t y = 0; y < height; ++y) {
+        const auto source_row      = source_pixels.row(source_y + y);
         auto       destination_row = destination_pixels.row(destination_y + y);
-        std::copy_n(source_row.begin(),
-                    source_row_bytes,
-                    destination_row.subspan(destination_offset).begin());
+        std::memcpy(destination_row.data() + destination_offset,
+                    source_row.data() + source_offset,
+                    row_bytes);
     }
 
     return ImageResult<void>::success();
+}
+
+[[nodiscard]] ImageResult<void> copy_opaque_source(DecodedImage       &destination,
+                                                   const DecodedImage &source,
+                                                   std::size_t         destination_x,
+                                                   std::size_t         destination_y)
+{
+    return copy_opaque_source_rect(destination,
+                                   source,
+                                   0,
+                                   0,
+                                   source.pixels().width(),
+                                   source.pixels().height(),
+                                   destination_x,
+                                   destination_y);
 }
 
 struct BackgroundPixel {
@@ -781,51 +929,78 @@ struct PhotoAxisSamples {
 };
 
 [[nodiscard]] PhotoAxisSamples photo_axis_samples(std::size_t destination_index,
-                                                  std::size_t source_size,
+                                                  double      crop_begin,
+                                                  double      crop_end,
+                                                  std::size_t min_idx,
+                                                  std::size_t max_idx,
                                                   std::size_t target_size) noexcept
 {
-    const auto scale = static_cast<double>(source_size) / static_cast<double>(target_size);
-    if (source_size > target_size) {
-        const auto begin = static_cast<double>(destination_index) * scale;
-        const auto end   = std::min(static_cast<double>(destination_index + 1) * scale,
-                                  static_cast<double>(source_size));
+    const auto crop_length = crop_end - crop_begin;
+    const auto scale       = crop_length / static_cast<double>(target_size);
+    if (crop_length > static_cast<double>(target_size)) {
+        const auto begin = crop_begin + static_cast<double>(destination_index) * scale;
+        const auto end =
+            std::min(crop_begin + static_cast<double>(destination_index + 1) * scale, crop_end);
+        const auto first = static_cast<std::size_t>(std::clamp<std::int64_t>(
+            static_cast<std::int64_t>(std::floor(begin)),
+            static_cast<std::int64_t>(min_idx),
+            static_cast<std::int64_t>(max_idx)));
+        const auto last  = static_cast<std::size_t>(std::clamp<std::int64_t>(
+            static_cast<std::int64_t>(std::ceil(end)) - 1,
+            static_cast<std::int64_t>(first),
+            static_cast<std::int64_t>(max_idx)));
         return PhotoAxisSamples{
-            .first = std::min(static_cast<std::size_t>(std::floor(begin)), source_size - 1),
-            .last  = std::min(static_cast<std::size_t>(std::ceil(end)) - 1, source_size - 1),
+            .first = first,
+            .last  = last,
             .begin = begin,
             .end   = end,
             .area  = true,
         };
     }
-    // Clamp the coordinate before finding either neighbor so enlargement
-    // extends the edge pixel rather than sampling an artificial border.
-    const auto coordinate = std::clamp((static_cast<double>(destination_index) + 0.5) * scale - 0.5,
-                                       0.0,
-                                       static_cast<double>(source_size - 1));
-    const auto first      = static_cast<std::size_t>(std::floor(coordinate));
+    // Clamp the coordinate within the crop index bounds so enlargement extends
+    // the cropped edge pixel rather than bleeding across the crop boundary.
+    const auto coordinate =
+        std::clamp(crop_begin + (static_cast<double>(destination_index) + 0.5) * scale - 0.5,
+                   static_cast<double>(min_idx),
+                   static_cast<double>(max_idx));
+    const auto first = static_cast<std::size_t>(std::floor(coordinate));
     return PhotoAxisSamples{
         .first = first,
-        .last  = std::min(first + 1, source_size - 1),
+        .last  = std::min(first + 1, max_idx),
         .begin = coordinate,
         .end   = coordinate,
         .area  = false,
     };
 }
 
+[[nodiscard]] PhotoAxisSamples photo_axis_samples(std::size_t destination_index,
+                                                  std::size_t source_size,
+                                                  std::size_t target_size) noexcept
+{
+    return photo_axis_samples(destination_index,
+                              0.0,
+                              static_cast<double>(source_size),
+                              0,
+                              source_size - 1,
+                              target_size);
+}
+
 template <typename Sample>
 void prepare_same_size_rounded_rgb_photo(const PixelBuffer &source,
                                          PixelBuffer       &target,
+                                         std::size_t        source_x,
+                                         std::size_t        source_y,
                                          double             radius) noexcept
 {
     constexpr auto rgb_bytes    = 3 * sizeof(Sample);
     constexpr auto rgba_bytes   = 4 * sizeof(Sample);
     constexpr auto opaque_alpha = std::numeric_limits<Sample>::max();
     for (std::size_t y = 0; y < target.height(); ++y) {
-        const auto source_row = source.row(y);
+        const auto source_row = source.row(source_y + y);
         auto       target_row = target.row(y);
         for (std::size_t x = 0; x < target.width(); ++x) {
             auto *destination = target_row.data() + x * rgba_bytes;
-            std::memcpy(destination, source_row.data() + x * rgb_bytes, rgb_bytes);
+            std::memcpy(destination, source_row.data() + (source_x + x) * rgb_bytes, rgb_bytes);
             std::memcpy(destination + rgb_bytes, &opaque_alpha, sizeof(Sample));
         }
     }
@@ -874,9 +1049,72 @@ void prepare_same_size_rounded_rgb_photo(const PixelBuffer &source,
     }
 }
 
+template <typename Sample>
+void prepare_same_size_rounded_rgba_photo(const PixelBuffer &source,
+                                          PixelBuffer       &target,
+                                          std::size_t        source_x,
+                                          std::size_t        source_y,
+                                          double             radius) noexcept
+{
+    constexpr auto rgb_bytes    = 3 * sizeof(Sample);
+    constexpr auto rgba_bytes   = 4 * sizeof(Sample);
+    constexpr auto opaque_alpha = std::numeric_limits<Sample>::max();
+    const auto     row_bytes    = target.width() * rgba_bytes;
+    const auto     src_offset   = source_x * rgba_bytes;
+    for (std::size_t y = 0; y < target.height(); ++y) {
+        const auto source_row = source.row(source_y + y);
+        auto       target_row = target.row(y);
+        std::memcpy(target_row.data(), source_row.data() + src_offset, row_bytes);
+    }
+
+    const auto corner_extent     = std::ceil(radius) + 1.0;
+    const auto corner_width      = corner_extent >= static_cast<double>(target.width())
+                                       ? target.width()
+                                       : static_cast<std::size_t>(corner_extent);
+    const auto corner_height     = corner_extent >= static_cast<double>(target.height())
+                                       ? target.height()
+                                       : static_cast<std::size_t>(corner_extent);
+    const auto right_start       = std::max(corner_width, target.width() - corner_width);
+    const auto bottom_start      = std::max(corner_height, target.height() - corner_height);
+    const auto update_corner_row = [&](std::size_t y) {
+        auto       row          = target.row(y);
+        const auto update_alpha = [&](std::size_t x) {
+            const auto coverage =
+                std::clamp(0.5
+                               - rounded_photo_distance(static_cast<double>(x) + 0.5,
+                                                        static_cast<double>(y) + 0.5,
+                                                        static_cast<double>(target.width()),
+                                                        static_cast<double>(target.height()),
+                                                        radius),
+                           0.0,
+                           1.0);
+            Sample original_alpha = 0;
+            std::memcpy(&original_alpha, row.data() + x * rgba_bytes + rgb_bytes, sizeof(Sample));
+            const auto alpha = static_cast<Sample>(
+                std::clamp(std::round(static_cast<double>(original_alpha) * coverage),
+                           0.0,
+                           static_cast<double>(opaque_alpha)));
+            std::memcpy(row.data() + x * rgba_bytes + rgb_bytes, &alpha, sizeof(Sample));
+        };
+        for (std::size_t x = 0; x < corner_width; ++x) {
+            update_alpha(x);
+        }
+        for (std::size_t x = right_start; x < target.width(); ++x) {
+            update_alpha(x);
+        }
+    };
+    for (std::size_t y = 0; y < corner_height; ++y) {
+        update_corner_row(y);
+    }
+    for (std::size_t y = bottom_start; y < target.height(); ++y) {
+        update_corner_row(y);
+    }
+}
+
 [[nodiscard]] DecodedImage prepare_photo_layer(const DecodedImage    &source,
                                                const PixelRect       &bounds,
-                                               const NativePhotoPlan &photo)
+                                               const NativePhotoPlan &photo,
+                                               const CropWindow      &crop_window)
 {
     const auto &pixels        = source.pixels();
     const auto  source_format = pixels.format_info();
@@ -886,25 +1124,63 @@ void prepare_same_size_rounded_rgb_photo(const PixelBuffer &source,
              ? (source_format.bits_per_channel == 16 ? PixelFormat::Rgba16 : PixelFormat::Rgba8)
              : pixels.format();
     PixelBuffer target(bounds.width, bounds.height, target_format);
-    if (!source_format.has_alpha && photo.corner_radius_px > 0.0 && target.width() == pixels.width()
-        && target.height() == pixels.height()) {
-        if (source_format.bits_per_channel == 16) {
-            prepare_same_size_rounded_rgb_photo<std::uint16_t>(
-                pixels, target, photo.corner_radius_px);
-        } else {
-            prepare_same_size_rounded_rgb_photo<std::uint8_t>(
-                pixels, target, photo.corner_radius_px);
+
+    const auto exact_crop =
+        try_exact_integer_crop(pixels, crop_window, target.width(), target.height());
+    if (exact_crop.has_value()) {
+        if (!source_format.has_alpha && photo.corner_radius_px > 0.0) {
+            if (source_format.bits_per_channel == 16) {
+                prepare_same_size_rounded_rgb_photo<std::uint16_t>(
+                    pixels, target, exact_crop->x, exact_crop->y, photo.corner_radius_px);
+            } else {
+                prepare_same_size_rounded_rgb_photo<std::uint8_t>(
+                    pixels, target, exact_crop->x, exact_crop->y, photo.corner_radius_px);
+            }
+            return DecodedImage(std::move(target), source.source_format(), source.color_profile());
         }
-        return DecodedImage(std::move(target), source.source_format(), source.color_profile());
+
+        if (source_format.has_alpha && photo.corner_radius_px <= 0.0) {
+            const auto bytes_per_pixel = static_cast<std::size_t>(source_format.bytes_per_pixel);
+            const auto row_bytes       = target.width() * bytes_per_pixel;
+            const auto src_offset      = exact_crop->x * bytes_per_pixel;
+            for (std::size_t y = 0; y < target.height(); ++y) {
+                const auto source_row = pixels.row(exact_crop->y + y);
+                auto       target_row = target.row(y);
+                std::memcpy(target_row.data(), source_row.data() + src_offset, row_bytes);
+            }
+            return DecodedImage(std::move(target), source.source_format(), source.color_profile());
+        }
+
+        if (source_format.has_alpha && photo.corner_radius_px > 0.0) {
+            if (source_format.bits_per_channel == 16) {
+                prepare_same_size_rounded_rgba_photo<std::uint16_t>(
+                    pixels, target, exact_crop->x, exact_crop->y, photo.corner_radius_px);
+            } else {
+                prepare_same_size_rounded_rgba_photo<std::uint8_t>(
+                    pixels, target, exact_crop->x, exact_crop->y, photo.corner_radius_px);
+            }
+            return DecodedImage(std::move(target), source.source_format(), source.color_profile());
+        }
     }
+
     const auto maximum  = source_format.bits_per_channel == 16 ? 65535.0 : 255.0;
     const auto quantize = [maximum](double value) {
         return static_cast<std::uint16_t>(std::clamp(std::round(value), 0.0, maximum));
     };
     for (std::size_t y = 0; y < target.height(); ++y) {
-        const auto ys = photo_axis_samples(y, pixels.height(), target.height());
+        const auto ys = photo_axis_samples(y,
+                                           crop_window.begin_y,
+                                           crop_window.end_y,
+                                           crop_window.min_y,
+                                           crop_window.max_y,
+                                           target.height());
         for (std::size_t x = 0; x < target.width(); ++x) {
-            const auto            xs    = photo_axis_samples(x, pixels.width(), target.width());
+            const auto xs = photo_axis_samples(x,
+                                               crop_window.begin_x,
+                                               crop_window.end_x,
+                                               crop_window.min_x,
+                                               crop_window.max_x,
+                                               target.width());
             double                alpha = 0.0;
             std::array<double, 3> premultiplied{};
             for (auto source_y = ys.first; source_y <= ys.last; ++source_y) {
@@ -963,24 +1239,26 @@ struct BackgroundCoverAxisSamples {
 
 [[nodiscard]] BackgroundCoverAxisSamples
 background_cover_axis_samples(std::size_t destination_index,
-                              std::size_t source_size,
+                              std::size_t min_idx,
+                              std::size_t max_idx,
                               double      scale,
                               double      source_crop) noexcept
 {
     const auto coordinate =
         std::clamp(((static_cast<double>(destination_index) + 0.5) / scale) + source_crop - 0.5,
-                   0.0,
-                   static_cast<double>(source_size - 1));
+                   static_cast<double>(min_idx),
+                   static_cast<double>(max_idx));
     const auto first = static_cast<std::size_t>(std::floor(coordinate));
     return BackgroundCoverAxisSamples{
         .first  = first,
-        .last   = std::min(first + 1, source_size - 1),
+        .last   = std::min(first + 1, max_idx),
         .weight = coordinate - static_cast<double>(first),
     };
 }
 
 [[nodiscard]] std::optional<std::vector<BackgroundCoverAxisSamples>>
-try_background_cover_columns(std::size_t                     source_width,
+try_background_cover_columns(std::size_t                     min_x,
+                             std::size_t                     max_x,
                              std::size_t                     destination_width,
                              const BackgroundCoverTransform &transform) noexcept
 {
@@ -992,7 +1270,7 @@ try_background_cover_columns(std::size_t                     source_width,
         std::vector<BackgroundCoverAxisSamples> columns(destination_width);
         for (std::size_t x = 0; x < destination_width; ++x) {
             columns[x] = background_cover_axis_samples(
-                x, source_width, transform.scale, transform.source_crop_x);
+                x, min_x, max_x, transform.scale, transform.source_crop_x);
         }
         return columns;
     } catch (const std::bad_alloc &) {
@@ -1001,18 +1279,20 @@ try_background_cover_columns(std::size_t                     source_width,
 }
 
 [[nodiscard]] BackgroundCoverTransform
-make_background_cover_transform(const PixelBuffer &source, const PixelBuffer &destination) noexcept
+make_background_cover_transform(const CropWindow &crop,
+                                double            destination_width,
+                                double            destination_height) noexcept
 {
+    const auto crop_w = crop.width();
+    const auto crop_h = crop.height();
     const auto scale =
-        std::max(static_cast<double>(destination.width()) / static_cast<double>(source.width()),
-                 static_cast<double>(destination.height()) / static_cast<double>(source.height()));
-    const auto scaled_width  = static_cast<double>(source.width()) * scale;
-    const auto scaled_height = static_cast<double>(source.height()) * scale;
+        std::max(destination_width / crop_w, destination_height / crop_h);
+    const auto scaled_width  = crop_w * scale;
+    const auto scaled_height = crop_h * scale;
     return BackgroundCoverTransform{
         .scale         = scale,
-        .source_crop_x = (scaled_width - static_cast<double>(destination.width())) / (2.0 * scale),
-        .source_crop_y =
-            (scaled_height - static_cast<double>(destination.height())) / (2.0 * scale),
+        .source_crop_x = crop.begin_x + (scaled_width - destination_width) / (2.0 * scale),
+        .source_crop_y = crop.begin_y + (scaled_height - destination_height) / (2.0 * scale),
     };
 }
 
@@ -1092,6 +1372,7 @@ read_cover_background_pixel(const PixelBuffer                &source,
 }
 
 [[nodiscard]] BackgroundPixel read_cover_background_pixel(const PixelBuffer              &source,
+                                                          const CropWindow               &crop,
                                                           const BackgroundCoverTransform &transform,
                                                           const BackgroundPixel          &fallback,
                                                           std::size_t                     x,
@@ -1100,9 +1381,9 @@ read_cover_background_pixel(const PixelBuffer                &source,
     return read_cover_background_pixel(
         source,
         fallback,
-        background_cover_axis_samples(x, source.width(), transform.scale, transform.source_crop_x),
+        background_cover_axis_samples(x, crop.min_x, crop.max_x, transform.scale, transform.source_crop_x),
         background_cover_axis_samples(
-            y, source.height(), transform.scale, transform.source_crop_y));
+            y, crop.min_y, crop.max_y, transform.scale, transform.source_crop_y));
 }
 
 [[nodiscard]] BackgroundPixel make_opaque_background_fallback(PixelFormatInfo format_info) noexcept
@@ -1118,7 +1399,8 @@ read_cover_background_pixel(const PixelBuffer                &source,
 }
 
 [[nodiscard]] ImageResult<void> fill_sampled_background(DecodedImage       &destination,
-                                                        const DecodedImage &source)
+                                                        const DecodedImage &source,
+                                                        const CropWindow   &crop)
 {
     const auto &source_pixels      = source.pixels();
     auto       &destination_pixels = destination.pixels();
@@ -1128,14 +1410,17 @@ read_cover_background_pixel(const PixelBuffer                &source,
             "Image Background sampling requires matching source and destination pixel formats.");
     }
 
-    const auto transform = make_background_cover_transform(source_pixels, destination_pixels);
+    const auto transform = make_background_cover_transform(
+        crop,
+        static_cast<double>(destination_pixels.width()),
+        static_cast<double>(destination_pixels.height()));
     const auto fallback  = make_opaque_background_fallback(source_pixels.format_info());
 
     if (const auto columns = try_background_cover_columns(
-            source_pixels.width(), destination_pixels.width(), transform)) {
+            crop.min_x, crop.max_x, destination_pixels.width(), transform)) {
         for (std::size_t y = 0; y < destination_pixels.height(); ++y) {
             const auto ys = background_cover_axis_samples(
-                y, source_pixels.height(), transform.scale, transform.source_crop_y);
+                y, crop.min_y, crop.max_y, transform.scale, transform.source_crop_y);
             for (std::size_t x = 0; x < destination_pixels.width(); ++x) {
                 write_background_pixel(
                     destination_pixels,
@@ -1155,7 +1440,7 @@ read_cover_background_pixel(const PixelBuffer                &source,
                 destination_pixels,
                 x,
                 y,
-                read_cover_background_pixel(source_pixels, transform, fallback, x, y));
+                read_cover_background_pixel(source_pixels, crop, transform, fallback, x, y));
         }
     }
 
@@ -1308,7 +1593,9 @@ try_background_resample_columns(std::size_t source_width, std::size_t destinatio
 }
 
 [[nodiscard]] std::optional<PixelRect>
-opaque_photo_interior(const DecodedImage &source, const NativeCompositionPlan &composition) noexcept
+opaque_photo_interior(const DecodedImage          &source,
+                      const NativeCompositionPlan &composition,
+                      const CropWindow            &crop_window) noexcept
 {
     if (source.pixels().format_info().has_alpha) {
         return std::nullopt;
@@ -1321,7 +1608,8 @@ opaque_photo_interior(const DecodedImage &source, const NativeCompositionPlan &c
     const auto &bounds = composition.layout.image_bounds;
     const auto  radius = composition.photo.has_value() ? composition.photo->corner_radius_px : 0.0;
     if (radius > 0.0
-        && (bounds.width != source.pixels().width() || bounds.height != source.pixels().height())) {
+        && !try_exact_integer_crop(source.pixels(), crop_window, bounds.width, bounds.height)
+                .has_value()) {
         return std::nullopt;
     }
     const auto margin = radius > 0.0 ? static_cast<std::uint32_t>(std::ceil(radius)) + 1U : 0U;
@@ -2185,35 +2473,20 @@ quarter_circle_area(double radius, double left, double top, double right, double
                         / std::sqrt(3.0));
 }
 
-[[nodiscard]] BackgroundCoverTransform
-make_virtual_background_cover_transform(const PixelBuffer &source,
-                                        double             virtual_width,
-                                        double             virtual_height) noexcept
-{
-    const auto scale = std::max(virtual_width / static_cast<double>(source.width()),
-                                virtual_height / static_cast<double>(source.height()));
-    const auto scaled_width  = static_cast<double>(source.width()) * scale;
-    const auto scaled_height = static_cast<double>(source.height()) * scale;
-    return BackgroundCoverTransform{
-        .scale         = scale,
-        .source_crop_x = (scaled_width - virtual_width) / (2.0 * scale),
-        .source_crop_y = (scaled_height - virtual_height) / (2.0 * scale),
-    };
-}
-
 [[nodiscard]] BackgroundCoverAxisSamples
 viewport_cover_axis_samples(double      virtual_coordinate,
-                            std::size_t source_size,
+                            std::size_t min_idx,
+                            std::size_t max_idx,
                             double      scale,
                             double      source_crop) noexcept
 {
     const auto coordinate = std::clamp(((virtual_coordinate + 0.5) / scale) + source_crop - 0.5,
-                                       0.0,
-                                       static_cast<double>(source_size - 1));
+                                       static_cast<double>(min_idx),
+                                       static_cast<double>(max_idx));
     const auto first      = static_cast<std::size_t>(std::floor(coordinate));
     return BackgroundCoverAxisSamples{
         .first  = first,
-        .last   = std::min(first + 1, source_size - 1),
+        .last   = std::min(first + 1, max_idx),
         .weight = coordinate - static_cast<double>(first),
     };
 }
@@ -2253,13 +2526,15 @@ viewport_opaque_photo_interior(const DecodedImage           &source,
 }
 
 [[nodiscard]] ImageResult<void>
-render_viewport_image_background(DecodedImage                 &destination,
-                                 const DecodedImage           &source,
-                                 const NativeRenderViewport   &viewport,
-                                 double                        blur_intensity,
-                                 const PixelRect              *opaque_photo_region,
-                                 RasterFrameRenderTiming      *timing,
-                                 BlurredBackgroundWorkCache   *blur_cache)
+render_viewport_image_background(DecodedImage                                  &destination,
+                                 const DecodedImage                            &source,
+                                 const NativeRenderViewport                    &viewport,
+                                 const CropWindow                              &crop_window,
+                                 const std::optional<NativeNormalizedCropRect> &normalized_crop,
+                                 double                                         blur_intensity,
+                                 const PixelRect                               *opaque_photo_region,
+                                 RasterFrameRenderTiming                       *timing,
+                                 BlurredBackgroundWorkCache                    *blur_cache)
 {
     const auto &source_pixels      = source.pixels();
     auto       &destination_pixels = destination.pixels();
@@ -2271,8 +2546,8 @@ render_viewport_image_background(DecodedImage                 &destination,
 
     const auto cover_started = timing != nullptr ? SteadyClock::now() : SteadyClock::time_point{};
     const auto fallback      = make_opaque_background_fallback(source_pixels.format_info());
-    const auto transform     = make_virtual_background_cover_transform(
-        source_pixels, viewport.virtual_canvas_width_px, viewport.virtual_canvas_height_px);
+    const auto transform     = make_background_cover_transform(
+        crop_window, viewport.virtual_canvas_width_px, viewport.virtual_canvas_height_px);
     const auto out_w = destination_pixels.width();
     const auto out_h = destination_pixels.height();
 
@@ -2291,7 +2566,8 @@ render_viewport_image_background(DecodedImage                 &destination,
     if (blur_intensity <= std::numeric_limits<double>::epsilon()) {
         for (std::size_t vy = 0; vy < out_h; ++vy) {
             const auto ys = viewport_cover_axis_samples(viewport.origin_y_px + static_cast<double>(vy),
-                                                        source_pixels.height(),
+                                                        crop_window.min_y,
+                                                        crop_window.max_y,
                                                         transform.scale,
                                                         transform.source_crop_y);
             for (std::size_t vx = 0; vx < out_w; ++vx) {
@@ -2300,7 +2576,8 @@ render_viewport_image_background(DecodedImage                 &destination,
                 }
                 const auto xs =
                     viewport_cover_axis_samples(viewport.origin_x_px + static_cast<double>(vx),
-                                                source_pixels.width(),
+                                                crop_window.min_x,
+                                                crop_window.max_x,
                                                 transform.scale,
                                                 transform.source_crop_x);
                 write_background_pixel(destination_pixels,
@@ -2330,23 +2607,37 @@ render_viewport_image_background(DecodedImage                 &destination,
                >= 2.0;
 
     if (reduced) {
-        const auto vw_bits   = std::bit_cast<std::uint64_t>(virtual_w);
-        const auto vh_bits   = std::bit_cast<std::uint64_t>(virtual_h);
-        const auto blur_bits = std::bit_cast<std::uint64_t>(blur_intensity);
+        const auto canonicalize_bits = [](double value) noexcept {
+            return std::bit_cast<std::uint64_t>(value == 0.0 ? 0.0 : value);
+        };
+        const auto effective_crop = normalized_crop.value_or(NativeNormalizedCropRect{});
+        const BlurredBackgroundWorkKey cache_key{
+            .virtual_width_bits  = canonicalize_bits(virtual_w),
+            .virtual_height_bits = canonicalize_bits(virtual_h),
+            .blur_intensity_bits = canonicalize_bits(blur_intensity),
+            .crop_x_bits         = canonicalize_bits(effective_crop.x),
+            .crop_y_bits         = canonicalize_bits(effective_crop.y),
+            .crop_width_bits     = canonicalize_bits(effective_crop.width),
+            .crop_height_bits    = canonicalize_bits(effective_crop.height),
+            .format              = source_pixels.format(),
+        };
         const DecodedImage *cached_work =
-            blur_cache != nullptr
-                ? blur_cache->find(vw_bits, vh_bits, blur_bits, source_pixels.format())
-                : nullptr;
+            blur_cache != nullptr ? blur_cache->find(cache_key) : nullptr;
         std::optional<DecodedImage> owned_work;
         if (cached_work == nullptr) {
             PixelBuffer work_pixels(work_width, work_height, source_pixels.format());
-            const auto  work_transform = make_background_cover_transform(source_pixels, work_pixels);
+            const auto  work_transform = make_background_cover_transform(
+                crop_window, static_cast<double>(work_width), static_cast<double>(work_height));
             for (std::size_t y = 0; y < work_height; ++y) {
-                const auto ys = background_cover_axis_samples(
-                    y, source_pixels.height(), work_transform.scale, work_transform.source_crop_y);
+                const auto ys = background_cover_axis_samples(y,
+                                                              crop_window.min_y,
+                                                              crop_window.max_y,
+                                                              work_transform.scale,
+                                                              work_transform.source_crop_y);
                 for (std::size_t x = 0; x < work_width; ++x) {
                     const auto xs = background_cover_axis_samples(x,
-                                                                  source_pixels.width(),
+                                                                  crop_window.min_x,
+                                                                  crop_window.max_x,
                                                                   work_transform.scale,
                                                                   work_transform.source_crop_x);
                     write_background_pixel(
@@ -2371,7 +2662,7 @@ render_viewport_image_background(DecodedImage                 &destination,
             }
             owned_work.emplace(std::move(work_pixels), source.source_format(), source.color_profile());
             if (blur_cache != nullptr) {
-                blur_cache->insert(vw_bits, vh_bits, blur_bits, source_pixels.format(), *owned_work);
+                blur_cache->insert(cache_key, *owned_work);
             }
             cached_work = &*owned_work;
         } else if (timing != nullptr) {
@@ -2446,7 +2737,8 @@ render_viewport_image_background(DecodedImage                 &destination,
         // Fallback to direct virtual cover sampling if local halo exceeds work budget.
         for (std::size_t vy = 0; vy < out_h; ++vy) {
             const auto ys = viewport_cover_axis_samples(viewport.origin_y_px + static_cast<double>(vy),
-                                                        source_pixels.height(),
+                                                        crop_window.min_y,
+                                                        crop_window.max_y,
                                                         transform.scale,
                                                         transform.source_crop_y);
             for (std::size_t vx = 0; vx < out_w; ++vx) {
@@ -2455,7 +2747,8 @@ render_viewport_image_background(DecodedImage                 &destination,
                 }
                 const auto xs =
                     viewport_cover_axis_samples(viewport.origin_x_px + static_cast<double>(vx),
-                                                source_pixels.width(),
+                                                crop_window.min_x,
+                                                crop_window.max_x,
                                                 transform.scale,
                                                 transform.source_crop_x);
                 write_background_pixel(destination_pixels,
@@ -2478,15 +2771,21 @@ render_viewport_image_background(DecodedImage                 &destination,
             static_cast<std::int64_t>(std::floor(viewport.origin_y_px)) + static_cast<std::int64_t>(wy)
             - static_cast<std::int64_t>(radius_y);
         const auto ry = reflected_background_index(virt_y, v_len_y);
-        const auto ys = viewport_cover_axis_samples(
-            static_cast<double>(ry), source_pixels.height(), transform.scale, transform.source_crop_y);
+        const auto ys = viewport_cover_axis_samples(static_cast<double>(ry),
+                                                    crop_window.min_y,
+                                                    crop_window.max_y,
+                                                    transform.scale,
+                                                    transform.source_crop_y);
         for (std::size_t wx = 0; wx < win_w; ++wx) {
             const auto virt_x = static_cast<std::int64_t>(std::floor(viewport.origin_x_px))
                                 + static_cast<std::int64_t>(wx)
                                 - static_cast<std::int64_t>(radius_x);
             const auto rx = reflected_background_index(virt_x, v_len_x);
-            const auto xs = viewport_cover_axis_samples(
-                static_cast<double>(rx), source_pixels.width(), transform.scale, transform.source_crop_x);
+            const auto xs = viewport_cover_axis_samples(static_cast<double>(rx),
+                                                        crop_window.min_x,
+                                                        crop_window.max_x,
+                                                        transform.scale,
+                                                        transform.source_crop_x);
             write_background_pixel(window, wx, wy, read_cover_background_pixel(source_pixels, fallback, xs, ys));
         }
     }
@@ -2540,7 +2839,10 @@ struct ViewportAxisSamples {
 
 [[nodiscard]] ViewportAxisSamples viewport_photo_axis_samples(double      p0,
                                                                 double      p1,
-                                                                std::size_t source_size,
+                                                                double      crop_begin,
+                                                                double      crop_end,
+                                                                std::size_t min_idx,
+                                                                std::size_t max_idx,
                                                                 double      target_size) noexcept
 {
     const auto overlap_start = std::max(p0, 0.0);
@@ -2550,16 +2852,25 @@ struct ViewportAxisSamples {
         return ViewportAxisSamples{.coverage = 0.0};
     }
 
-    const auto scale = static_cast<double>(source_size) / target_size;
-    if (static_cast<double>(source_size) > target_size) {
-        const auto begin = overlap_start * scale;
-        const auto end   = std::min(overlap_end * scale, static_cast<double>(source_size));
+    const auto crop_length = crop_end - crop_begin;
+    const auto scale       = crop_length / target_size;
+    if (crop_length > target_size) {
+        const auto begin = crop_begin + overlap_start * scale;
+        const auto end   = std::min(crop_begin + overlap_end * scale, crop_end);
         if (end <= begin) {
             return ViewportAxisSamples{.coverage = 0.0};
         }
+        const auto first = static_cast<std::size_t>(std::clamp<std::int64_t>(
+            static_cast<std::int64_t>(std::floor(begin)),
+            static_cast<std::int64_t>(min_idx),
+            static_cast<std::int64_t>(max_idx)));
+        const auto last  = static_cast<std::size_t>(std::clamp<std::int64_t>(
+            static_cast<std::int64_t>(std::ceil(end)) - 1,
+            static_cast<std::int64_t>(first),
+            static_cast<std::int64_t>(max_idx)));
         return ViewportAxisSamples{
-            .first    = std::min(static_cast<std::size_t>(std::floor(begin)), source_size - 1),
-            .last     = std::min(static_cast<std::size_t>(std::ceil(end)) - 1, source_size - 1),
+            .first    = first,
+            .last     = last,
             .begin    = begin,
             .end      = end,
             .area     = true,
@@ -2567,13 +2878,13 @@ struct ViewportAxisSamples {
         };
     }
 
-    const auto coordinate = std::clamp((p0 + 0.5) * scale - 0.5,
-                                       0.0,
-                                       static_cast<double>(source_size - 1));
+    const auto coordinate = std::clamp(crop_begin + (p0 + 0.5) * scale - 0.5,
+                                       static_cast<double>(min_idx),
+                                       static_cast<double>(max_idx));
     const auto first      = static_cast<std::size_t>(std::floor(coordinate));
     return ViewportAxisSamples{
         .first    = first,
-        .last     = std::min(first + 1, source_size - 1),
+        .last     = std::min(first + 1, max_idx),
         .begin    = coordinate,
         .end      = coordinate,
         .area     = false,
@@ -2586,6 +2897,7 @@ render_viewport_photo(DecodedImage                &destination,
                       const DecodedImage          &source,
                       const NativeCompositionPlan &composition,
                       const NativeRenderViewport  &viewport,
+                      const CropWindow            &crop_window,
                       RasterFrameRenderTiming     *timing)
 {
     const auto &src_pixels = source.pixels();
@@ -2622,15 +2934,25 @@ render_viewport_photo(DecodedImage                &destination,
         auto &dst_pixels = destination.pixels();
         for (std::size_t ry = 0; ry < roi_h; ++ry) {
             const auto vy = static_cast<double>(vy0 + static_cast<std::int64_t>(ry));
-            const auto ys =
-                viewport_photo_axis_samples(vy - p_top, vy + 1.0 - p_top, src_pixels.height(), photo_h);
+            const auto ys = viewport_photo_axis_samples(vy - p_top,
+                                                        vy + 1.0 - p_top,
+                                                        crop_window.begin_y,
+                                                        crop_window.end_y,
+                                                        crop_window.min_y,
+                                                        crop_window.max_y,
+                                                        photo_h);
             if (ys.coverage <= 0.0) {
                 continue;
             }
             for (std::size_t rx = 0; rx < roi_w; ++rx) {
                 const auto vx = static_cast<double>(vx0 + static_cast<std::int64_t>(rx));
-                const auto xs = viewport_photo_axis_samples(
-                    vx - p_left, vx + 1.0 - p_left, src_pixels.width(), photo_w);
+                const auto xs = viewport_photo_axis_samples(vx - p_left,
+                                                            vx + 1.0 - p_left,
+                                                            crop_window.begin_x,
+                                                            crop_window.end_x,
+                                                            crop_window.min_x,
+                                                            crop_window.max_x,
+                                                            photo_w);
                 if (xs.coverage <= 0.0) {
                     continue;
                 }
@@ -2663,12 +2985,22 @@ render_viewport_photo(DecodedImage                &destination,
     PixelBuffer roi_pixels(roi_w, roi_h, roi_format);
     for (std::size_t ry = 0; ry < roi_h; ++ry) {
         const auto vy = static_cast<double>(vy0 + static_cast<std::int64_t>(ry));
-        const auto ys =
-            viewport_photo_axis_samples(vy - p_top, vy + 1.0 - p_top, src_pixels.height(), photo_h);
+        const auto ys = viewport_photo_axis_samples(vy - p_top,
+                                                    vy + 1.0 - p_top,
+                                                    crop_window.begin_y,
+                                                    crop_window.end_y,
+                                                    crop_window.min_y,
+                                                    crop_window.max_y,
+                                                    photo_h);
         for (std::size_t rx = 0; rx < roi_w; ++rx) {
             const auto vx = static_cast<double>(vx0 + static_cast<std::int64_t>(rx));
-            const auto xs = viewport_photo_axis_samples(
-                vx - p_left, vx + 1.0 - p_left, src_pixels.width(), photo_w);
+            const auto xs = viewport_photo_axis_samples(vx - p_left,
+                                                        vx + 1.0 - p_left,
+                                                        crop_window.begin_x,
+                                                        crop_window.end_x,
+                                                        crop_window.min_x,
+                                                        crop_window.max_x,
+                                                        photo_w);
             const auto edge_coverage = xs.coverage * ys.coverage;
             if (edge_coverage <= 0.0) {
                 write_background_pixel(roi_pixels, rx, ry, BackgroundPixel{});
@@ -2784,18 +3116,13 @@ render_viewport_shadow(DecodedImage               &destination,
 
 } // namespace
 
-const DecodedImage *BlurredBackgroundWorkCache::find(std::uint64_t virtual_width_bits,
-                                                     std::uint64_t virtual_height_bits,
-                                                     std::uint64_t blur_intensity_bits,
-                                                     PixelFormat   format) noexcept
+const DecodedImage *BlurredBackgroundWorkCache::find(const BlurredBackgroundWorkKey &key) noexcept
 {
     if (_entry_limit == 0) {
         return nullptr;
     }
     for (auto it = _entries.begin(); it != _entries.end(); ++it) {
-        if (it->virtual_width_bits == virtual_width_bits
-            && it->virtual_height_bits == virtual_height_bits
-            && it->blur_intensity_bits == blur_intensity_bits && it->format == format) {
+        if (it->key == key) {
             _entries.splice(_entries.begin(), _entries, it);
             return &it->blurred_work;
         }
@@ -2803,11 +3130,8 @@ const DecodedImage *BlurredBackgroundWorkCache::find(std::uint64_t virtual_width
     return nullptr;
 }
 
-void BlurredBackgroundWorkCache::insert(std::uint64_t       virtual_width_bits,
-                                        std::uint64_t       virtual_height_bits,
-                                        std::uint64_t       blur_intensity_bits,
-                                        PixelFormat         format,
-                                        const DecodedImage &blurred_work) noexcept
+void BlurredBackgroundWorkCache::insert(const BlurredBackgroundWorkKey &key,
+                                        const DecodedImage             &blurred_work) noexcept
 {
     if (_entry_limit == 0) {
         return;
@@ -2817,11 +3141,8 @@ void BlurredBackgroundWorkCache::insert(std::uint64_t       virtual_width_bits,
             _entries.pop_back();
         }
         _entries.push_front(Entry{
-            .virtual_width_bits  = virtual_width_bits,
-            .virtual_height_bits = virtual_height_bits,
-            .blur_intensity_bits = blur_intensity_bits,
-            .format              = format,
-            .blurred_work        = clone_decoded_image(blurred_work),
+            .key          = key,
+            .blurred_work = clone_decoded_image(blurred_work),
         });
     } catch (...) {
     }
@@ -2864,8 +3185,18 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
     }
 
     try {
-        const auto &layout = composition.layout;
+        const auto &layout      = composition.layout;
+        const auto  crop_window = resolve_crop_window(source.pixels(), composition.photo);
+        const std::optional<NativeNormalizedCropRect> normalized_crop =
+            (composition.photo.has_value() && composition.photo->source_crop.has_value())
+                ? std::optional<NativeNormalizedCropRect>(
+                      normalize_crop_rect(*composition.photo->source_crop))
+                : std::nullopt;
         if (timing != nullptr) {
+            const auto cropped_w = static_cast<std::uint64_t>(crop_window.max_x - crop_window.min_x + 1);
+            const auto cropped_h = static_cast<std::uint64_t>(crop_window.max_y - crop_window.min_y + 1);
+            const auto bytes_per_pixel =
+                static_cast<std::uint64_t>(source.pixels().format_info().bytes_per_pixel);
             timing->diagnostics = RasterFrameRenderDiagnostics{
                 .source_placement_mode = (source.pixels().format_info().has_alpha
                                           || (composition.photo.has_value()
@@ -2874,11 +3205,8 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
                                              : SourcePlacementMode::Copy,
                 .source_format         = source.pixels().format(),
                 .destination_format    = source.pixels().format(),
-                .source_pixels         = static_cast<std::uint64_t>(source.pixels().width())
-                                 * static_cast<std::uint64_t>(source.pixels().height()),
-                .source_bytes_processed =
-                    static_cast<std::uint64_t>(source.pixels().tight_row_stride())
-                    * static_cast<std::uint64_t>(source.pixels().height()),
+                .source_pixels         = cropped_w * cropped_h,
+                .source_bytes_processed = cropped_w * bytes_per_pixel * cropped_h,
             };
         }
 
@@ -2925,6 +3253,8 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
                     destination,
                     source,
                     viewport,
+                    crop_window,
+                    normalized_crop,
                     composition.background.blur_intensity,
                     opaque_region.has_value() ? &*opaque_region : nullptr,
                     timing,
@@ -2970,7 +3300,7 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
             const auto source_place_started =
                 timing != nullptr ? SteadyClock::now() : SteadyClock::time_point{};
             const auto photo_result =
-                render_viewport_photo(destination, source, composition, viewport, timing);
+                render_viewport_photo(destination, source, composition, viewport, crop_window, timing);
             if (timing != nullptr) {
                 timing->source_place_microseconds = elapsed_microseconds(source_place_started);
             }
@@ -3022,7 +3352,8 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
 
         if (composition.background.mode == NativeBackgroundMode::Image) {
             const auto background_cover_started = SteadyClock::now();
-            const auto background_result        = fill_sampled_background(destination, source);
+            const auto background_result =
+                fill_sampled_background(destination, source, crop_window);
             if (timing != nullptr) {
                 timing->background_cover_microseconds =
                     elapsed_microseconds(background_cover_started);
@@ -3032,7 +3363,7 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
             }
 
             const auto background_blur_started = SteadyClock::now();
-            const auto opaque_region           = opaque_photo_interior(source, composition);
+            const auto opaque_region = opaque_photo_interior(source, composition, crop_window);
             const auto blur_result =
                 blur_background(destination,
                                 layout.canvas_size,
@@ -3056,35 +3387,55 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
             }
         }
 
-        const auto                  source_place_started = SteadyClock::now();
-        std::optional<DecodedImage> photo_layer;
-        const DecodedImage         *foreground = &source;
-        if (composition.photo.has_value()
-            && (layout.image_bounds.width != source.pixels().width()
-                || layout.image_bounds.height != source.pixels().height()
-                || composition.photo->corner_radius_px > 0.0)) {
-            const auto photo_started =
-                timing != nullptr ? SteadyClock::now() : SteadyClock::time_point{};
-            photo_layer.emplace(
-                prepare_photo_layer(source, layout.image_bounds, *composition.photo));
-            foreground = &*photo_layer;
-            if (timing != nullptr) {
-                timing->photo_prepare_microseconds = elapsed_microseconds(photo_started);
+        const auto source_place_started = SteadyClock::now();
+        const auto corner_radius =
+            composition.photo.has_value() ? composition.photo->corner_radius_px : 0.0;
+        const auto exact_crop = try_exact_integer_crop(
+            source.pixels(), crop_window, layout.image_bounds.width, layout.image_bounds.height);
+        const bool is_full_source_rect =
+            exact_crop.has_value() && exact_crop->x == 0 && exact_crop->y == 0
+            && exact_crop->width == source.pixels().width()
+            && exact_crop->height == source.pixels().height();
+
+        ImageResult<void> source_result = ImageResult<void>::success();
+        if (!source.pixels().format_info().has_alpha && corner_radius <= 0.0
+            && exact_crop.has_value()) {
+            source_result =
+                copy_opaque_source_rect(destination,
+                                        source,
+                                        exact_crop->x,
+                                        exact_crop->y,
+                                        exact_crop->width,
+                                        exact_crop->height,
+                                        static_cast<std::size_t>(layout.image_bounds.x),
+                                        static_cast<std::size_t>(layout.image_bounds.y));
+        } else {
+            std::optional<DecodedImage> photo_layer;
+            const DecodedImage         *foreground = &source;
+            if (composition.photo.has_value() && (!is_full_source_rect || corner_radius > 0.0)) {
+                const auto photo_started =
+                    timing != nullptr ? SteadyClock::now() : SteadyClock::time_point{};
+                photo_layer.emplace(prepare_photo_layer(
+                    source, layout.image_bounds, *composition.photo, crop_window));
+                foreground = &*photo_layer;
+                if (timing != nullptr) {
+                    timing->photo_prepare_microseconds = elapsed_microseconds(photo_started);
+                }
             }
+            source_result =
+                foreground->pixels().format_info().has_alpha
+                    ? ColorManagedCompositor::composite(
+                          destination,
+                          *foreground,
+                          layout.image_bounds.x,
+                          layout.image_bounds.y,
+                          ColorRenderingIntent::RelativeColorimetric,
+                          timing != nullptr ? &timing->photo_composite : nullptr)
+                    : copy_opaque_source(destination,
+                                         *foreground,
+                                         static_cast<std::size_t>(layout.image_bounds.x),
+                                         static_cast<std::size_t>(layout.image_bounds.y));
         }
-        const auto source_result =
-            foreground->pixels().format_info().has_alpha
-                ? ColorManagedCompositor::composite(destination,
-                                                    *foreground,
-                                                    layout.image_bounds.x,
-                                                    layout.image_bounds.y,
-                                                    ColorRenderingIntent::RelativeColorimetric,
-                                                    timing != nullptr ? &timing->photo_composite
-                                                                      : nullptr)
-                : copy_opaque_source(destination,
-                                     *foreground,
-                                     static_cast<std::size_t>(layout.image_bounds.x),
-                                     static_cast<std::size_t>(layout.image_bounds.y));
         if (timing != nullptr) {
             timing->source_place_microseconds = elapsed_microseconds(source_place_started);
         }
