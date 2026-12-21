@@ -228,4 +228,8 @@ public sealed record ContainerCompositionLayout(
     DuRect Canvas,
     DuRect Photo,
     IReadOnlyList<ContainerPlacementLayout> Placements,
-    RasterImageSize CanvasPixelSize);
+    RasterImageSize CanvasPixelSize,
+    CanvasPaddingAppliedSource PaddingSource = CanvasPaddingAppliedSource.None,
+    double? AppliedTemplateMinimumAspectRatio = null,
+    int OuterPadLeftPx = 0,
+    int OuterPadTopPx = 0);

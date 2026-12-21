@@ -9,11 +9,15 @@ public sealed class ContainerNativeContractTests
     [Theory]
     [InlineData(7u)]
     [InlineData(8u)]
-    public void ContainerRenderingRejectsOlderNativeContracts(uint version)
+    [InlineData(9u)]
+    [InlineData(10u)]
+    [InlineData(11u)]
+    [InlineData(13u)]
+    public void ContainerRenderingRejectsMismatchedNativeContracts(uint version)
     {
         var error = Assert.Throws<NotSupportedException>(() =>
             ContainerNativeRenderer.EnsureNativeContract(() => version));
-        Assert.Contains("version 9 or later", error.Message);
+        Assert.Contains($"version {NativeRenderContract.Version}", error.Message);
         Assert.Contains($"version {version}", error.Message);
     }
 
@@ -27,31 +31,14 @@ public sealed class ContainerNativeContractTests
         Assert.Contains("does not expose its contract version", error.Message);
     }
 
-    [Theory]
-    [InlineData(9u)]
-    [InlineData(10u)]
-    public void ContainerRenderingAcceptsSupportedNativeContracts(uint version) =>
-        ContainerNativeRenderer.EnsureNativeContract(() => version);
+    [Fact]
+    public void ContainerRenderingAcceptsExactCurrentContractVersion() =>
+        ContainerNativeRenderer.EnsureNativeContract(() => (uint)NativeRenderContract.Version);
 
     [Fact]
-    public void V8PreviewRequiresNativeContract10()
+    public void LoadedNativeRendererReportsTheCurrentContract()
     {
-        var error = Assert.Throws<NotSupportedException>(() =>
-            ContainerNativeRenderer.EnsureTemplateNativeContract(() => 9));
-        Assert.Contains("version 10 or later", error.Message);
-        ContainerNativeRenderer.EnsureTemplateNativeContract(() => 10);
-    }
-
-    [Fact]
-    public void ViewportPreviewRequiresNativeContract11()
-    {
-        var error = Assert.Throws<NotSupportedException>(() =>
-            ContainerNativeRenderer.EnsureViewportNativeContract(() => 10));
-        Assert.Contains("version 11 or later", error.Message);
-        ContainerNativeRenderer.EnsureViewportNativeContract(() => 11);
-    }
-
-    [Fact]
-    public void LoadedNativeRendererReportsTheCurrentContract() =>
+        Assert.Equal(12, NativeRenderContract.Version);
         Assert.Equal((uint)NativeRenderContract.Version, NativePreviewFrameInterop.GetNativeRenderContractVersion());
+    }
 }

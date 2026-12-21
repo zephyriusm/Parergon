@@ -151,7 +151,7 @@ internal static class TemplateAutomaticForegroundResolver
                 {
                     SolidColor = new ArgbColor(255, 255, 255, 255)
                 },
-                new NativePhotoPlan(0))
+                new NativePhotoPlan(0, plan.Composition.Photo?.SourceCrop))
         };
     }
 

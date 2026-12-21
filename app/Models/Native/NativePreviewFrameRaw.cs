@@ -154,6 +154,16 @@ public struct NativePreviewProxyRenderRequestRaw
 }
 
 /// <summary>
+/// Borrowed lightweight raw preview request over an owned ManagedNativePreviewProxy.
+/// </summary>
+[StructLayout(LayoutKind.Sequential, Pack = 8)]
+public struct NativePreviewProxyRawFrameRequestRaw
+{
+    public IntPtr ProxyHandle;
+    public uint   TargetLongEdge;
+}
+
+/// <summary>
 /// Borrowed request for the independent source-thumbnail native producer.
 /// It intentionally has no template, preview revision, zoom, or composition
 /// fields. Native returns the existing owned BGRA8 frame contract.
@@ -252,4 +262,12 @@ public struct NativePreviewProxyRenderRequestAbiLayout
     public uint ProxyHandleOffset;
     public uint CompositionJsonUtf8Offset;
     public uint CompositionJsonSizeOffset;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct NativePreviewProxyRawFrameRequestAbiLayout
+{
+    public uint StructSize;
+    public uint ProxyHandleOffset;
+    public uint TargetLongEdgeOffset;
 }

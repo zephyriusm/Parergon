@@ -17,7 +17,9 @@ public sealed class ContainerOutputContext
     public ContainerOutputContext(
         RasterImageSize orientedSourceSize,
         RasterImageSize targetPhotoSize,
-        double? outputPpi = null)
+        double? outputPpi = null,
+        NormalizedCropRect? sourceCrop = null,
+        double? targetCanvasAspectRatio = null)
     {
         ValidateDimensions(orientedSourceSize, "outputContext.orientedSourceSize");
         ValidateDimensions(targetPhotoSize, "outputContext.targetPhotoSize");
@@ -26,20 +28,56 @@ public sealed class ContainerOutputContext
             throw new ContainerLayoutException("outputContext.outputPpi", "Output PPI must be positive and finite.");
         }
 
-        if (!CanRoundUniformScale(orientedSourceSize, targetPhotoSize))
+        if (targetCanvasAspectRatio is { } canvasRatio && (!double.IsFinite(canvasRatio) || canvasRatio <= 0))
         {
-            throw new ContainerLayoutException("outputContext.targetPhotoSize",
-                "Target dimensions must preserve the oriented photo ratio, allowing only final nearest-pixel rounding.");
+            throw new ContainerLayoutException("outputContext.targetCanvasAspectRatio",
+                "Target canvas aspect ratio must be positive and finite.");
         }
 
-        OrientedSourceSize = orientedSourceSize;
-        TargetPhotoSize    = targetPhotoSize;
-        OutputPpi          = outputPpi;
-        PixelsPerDu        = Math.Max(targetPhotoSize.Width, targetPhotoSize.Height) / 1000d;
-        PhotoSizeDu        = new DuSize(targetPhotoSize.Width / PixelsPerDu, targetPhotoSize.Height / PixelsPerDu);
+        NormalizedCropRect? effectiveCrop = null;
+        var                 croppedSize   = orientedSourceSize;
+        if (sourceCrop is { IsFullFrame: false } rawCrop)
+        {
+            var aligned = rawCrop.ToPixelAlignedNormalized(orientedSourceSize);
+            if (!aligned.IsFullFrame)
+            {
+                effectiveCrop = aligned;
+                croppedSize   = aligned.ToPixelRect(orientedSourceSize).Size;
+            }
+        }
+
+        if (!CanRoundUniformScale(croppedSize, targetPhotoSize))
+        {
+            throw new ContainerLayoutException("outputContext.targetPhotoSize",
+                "Target dimensions must preserve the cropped photo ratio, allowing only final nearest-pixel rounding.");
+        }
+
+        OrientedSourceSize      = orientedSourceSize;
+        CroppedSourceSize       = croppedSize;
+        SourceCrop              = effectiveCrop;
+        TargetCanvasAspectRatio = targetCanvasAspectRatio;
+        TargetPhotoSize         = targetPhotoSize;
+        OutputPpi               = outputPpi;
+        PixelsPerDu             = Math.Max(targetPhotoSize.Width, targetPhotoSize.Height) / 1000d;
+        PhotoSizeDu             = new DuSize(targetPhotoSize.Width / PixelsPerDu, targetPhotoSize.Height / PixelsPerDu);
     }
 
     public RasterImageSize OrientedSourceSize
+    {
+        get;
+    }
+
+    public RasterImageSize CroppedSourceSize
+    {
+        get;
+    }
+
+    public NormalizedCropRect? SourceCrop
+    {
+        get;
+    }
+
+    public double? TargetCanvasAspectRatio
     {
         get;
     }

@@ -63,6 +63,14 @@ public static class ManagedNativePreviewFrameFactory
         return CreateFromRaw(raw, status);
     }
 
+    internal static ManagedNativePreviewFrame CreateRawPreviewFrameFromProxy(
+        in NativePreviewProxyRawFrameRequestRaw request)
+    {
+        var status = NativePreviewFrameInterop.CreateRawPreviewFrameFromProxy(in request, out var raw);
+
+        return CreateFromRaw(raw, status);
+    }
+
     internal static ManagedNativePreviewFrame CreateLayeredPreviewFrameFromProxy(
         in NativePreviewProxyRenderRequestRaw request,
         out NativePreviewLayerStatisticsRaw statistics)

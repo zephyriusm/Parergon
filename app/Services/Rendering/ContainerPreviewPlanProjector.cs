@@ -46,23 +46,23 @@ internal static class ContainerPreviewPlanProjector
         var originalPhoto = composition.Layout.ImageBounds;
         var photoWidth    = Math.Min(canvas.Width, (int)Math.Round(originalPhoto.Width * scale));
         var photoHeight   = Math.Min(canvas.Height, (int)Math.Round(originalPhoto.Height * scale));
-        // 根据源图宽高比推算短边，避免双边独立取整超出 Native 的 1px 容差。
-        if (sourceSize.Width >= sourceSize.Height)
+        // 根据裁后照片实际宽高比（ImageBounds）推算短边，避免双边独立取整超出 Native 比例容差。
+        if (originalPhoto.Width >= originalPhoto.Height)
         {
-            photoHeight = (int)Math.Round(photoWidth * (double)sourceSize.Height / sourceSize.Width);
+            photoHeight = (int)Math.Round(photoWidth * (double)originalPhoto.Height / originalPhoto.Width);
             if (photoHeight > canvas.Height)
             {
                 photoHeight = canvas.Height;
-                photoWidth  = (int)Math.Round(photoHeight * (double)sourceSize.Width / sourceSize.Height);
+                photoWidth  = (int)Math.Round(photoHeight * (double)originalPhoto.Width / originalPhoto.Height);
             }
         }
         else
         {
-            photoWidth = (int)Math.Round(photoHeight * (double)sourceSize.Width / sourceSize.Height);
+            photoWidth = (int)Math.Round(photoHeight * (double)originalPhoto.Width / originalPhoto.Height);
             if (photoWidth > canvas.Width)
             {
                 photoWidth  = canvas.Width;
-                photoHeight = (int)Math.Round(photoWidth * (double)sourceSize.Height / sourceSize.Width);
+                photoHeight = (int)Math.Round(photoWidth * (double)originalPhoto.Height / originalPhoto.Width);
             }
         }
 

@@ -18,16 +18,18 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
     public ContainerCompositionLayout Resolve(
         ContainerLayoutDocument document,
         RasterImageSize photoPixels,
-        ILayoutLeafMeasurer measurer)
+        ILayoutLeafMeasurer measurer,
+        double? targetCanvasAspectRatio = null)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return Resolve(ValidatedLayoutDocument.Validate(document), photoPixels, measurer);
+        return Resolve(ValidatedLayoutDocument.Validate(document), photoPixels, measurer, targetCanvasAspectRatio);
     }
 
     public ContainerCompositionLayout Resolve(
         ValidatedLayoutDocument validated,
         RasterImageSize photoPixels,
-        ILayoutLeafMeasurer measurer)
+        ILayoutLeafMeasurer measurer,
+        double? targetCanvasAspectRatio = null)
     {
         ArgumentNullException.ThrowIfNull(validated);
         ArgumentNullException.ThrowIfNull(measurer);
@@ -62,6 +64,8 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
         var pixelWidth =
             CanvasPixels(photoPixels.Width + (sides[CanvasSide.Left].Extent + sides[CanvasSide.Right].Extent) * k,
                 "canvas.width");
+        var     paddingSource            = CanvasPaddingAppliedSource.None;
+        double? appliedTemplateMinAspect = null;
         if (document.Canvas.MinimumAspectRatio is { } ratio)
         {
             var requiredWidth = CanvasPixels(ratio * pixelHeight, "canvas.minimumAspectRatio");
@@ -90,15 +94,57 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
                     }
                 }
 
-                sides[side] = target with { Extent = Math.Max(target.Extent, extent) };
-                pixelWidth  = requiredWidth;
+                sides[side]              = target with { Extent = Math.Max(target.Extent, extent) };
+                pixelWidth               = requiredWidth;
+                paddingSource            = CanvasPaddingAppliedSource.TemplateMinimumAspect;
+                appliedTemplateMinAspect = ratio;
             }
         }
 
-        var photo = new DuRect(sides[CanvasSide.Left].Extent, sides[CanvasSide.Top].Extent, photoSize.Width,
-            photoSize.Height);
-        var canvas = new DuRect(0, 0,
-            photoSize.Width + sides[CanvasSide.Left].Extent + sides[CanvasSide.Right].Extent, canvasHeight);
+        var innerCanvasWidth  = photoSize.Width + sides[CanvasSide.Left].Extent + sides[CanvasSide.Right].Extent;
+        var innerCanvasHeight = canvasHeight;
+        var outerPadLeftPx    = 0;
+        var outerPadTopPx     = 0;
+
+        // 模板补白优先；仅在未触发模板 minimumAspectRatio 补白且用户要求成片补白时，前置计算外装裱对称偏移。
+        if (paddingSource == CanvasPaddingAppliedSource.None && targetCanvasAspectRatio is { } targetRatio)
+        {
+            if (!double.IsFinite(targetRatio) || targetRatio <= 0d)
+            {
+                throw new ContainerLayoutException("outputContext.targetCanvasAspectRatio",
+                    "Target canvas aspect ratio must be positive and finite.");
+            }
+
+            var finalW       = pixelWidth;
+            var finalH       = pixelHeight;
+            var currentRatio = (double)pixelWidth / pixelHeight;
+            if (currentRatio < targetRatio)
+            {
+                finalW = Math.Max(pixelWidth, CanvasPixels(pixelHeight * targetRatio, "canvas.targetAspectRatio"));
+            }
+            else if (currentRatio > targetRatio)
+            {
+                finalH = Math.Max(pixelHeight, CanvasPixels(pixelWidth / targetRatio, "canvas.targetAspectRatio"));
+            }
+
+            if (finalW > pixelWidth || finalH > pixelHeight)
+            {
+                outerPadLeftPx = (finalW - pixelWidth) / 2;
+                outerPadTopPx  = (finalH - pixelHeight) / 2;
+                pixelWidth     = finalW;
+                pixelHeight    = finalH;
+                paddingSource  = CanvasPaddingAppliedSource.OuterMatSymmetric;
+            }
+        }
+
+        var padLeftDu   = outerPadLeftPx / k;
+        var padTopDu    = outerPadTopPx / k;
+        var innerCanvas = new DuRect(padLeftDu, padTopDu, innerCanvasWidth, innerCanvasHeight);
+        var outerCanvas = paddingSource == CanvasPaddingAppliedSource.OuterMatSymmetric
+            ? new DuRect(0, 0, pixelWidth / k, pixelHeight / k)
+            : new DuRect(0, 0, innerCanvasWidth, innerCanvasHeight);
+        var photo = new DuRect(innerCanvas.X + sides[CanvasSide.Left].Extent,
+            innerCanvas.Y + sides[CanvasSide.Top].Extent, photoSize.Width, photoSize.Height);
         var arranged = new List<ContainerPlacementLayout>();
         foreach (var side in ContainerLayoutValidation.AllCanvasSides)
         {
@@ -111,15 +157,15 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
             var fullHeight = placement.Span == LayoutFrameSpan.Canvas;
             var bounds = side switch
             {
-                CanvasSide.Top => new DuRect(photo.X, 0, photo.Width, measured.Extent),
-                CanvasSide.Right => new DuRect(photo.X + photo.Width, fullHeight ? 0 : photo.Y,
-                    measured.Extent, fullHeight ? canvas.Height : photo.Height),
+                CanvasSide.Top => new DuRect(photo.X, innerCanvas.Y, photo.Width, measured.Extent),
+                CanvasSide.Right => new DuRect(photo.X + photo.Width, fullHeight ? innerCanvas.Y : photo.Y,
+                    measured.Extent, fullHeight ? innerCanvas.Height : photo.Height),
                 CanvasSide.Bottom => new DuRect(photo.X, photo.Y + photo.Height, photo.Width, measured.Extent),
-                CanvasSide.Left => new DuRect(0, fullHeight ? 0 : photo.Y,
-                    measured.Extent, fullHeight ? canvas.Height : photo.Height),
+                CanvasSide.Left => new DuRect(innerCanvas.X, fullHeight ? innerCanvas.Y : photo.Y,
+                    measured.Extent, fullHeight ? innerCanvas.Height : photo.Height),
                 _ => throw new ArgumentOutOfRangeException(nameof(side)),
             };
-            arranged.Add(Arrange(placement, measured.Measurement!, bounds, bounds.Intersect(canvas), false));
+            arranged.Add(Arrange(placement, measured.Measurement!, bounds, bounds.Intersect(innerCanvas), false));
         }
 
         foreach (var placement in validated.Overlays)
@@ -128,7 +174,7 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
             var reference = placement.Reference.Kind switch
             {
                 LayoutOverlayReferenceKind.Photo => photo,
-                LayoutOverlayReferenceKind.Canvas => canvas,
+                LayoutOverlayReferenceKind.Canvas => innerCanvas,
                 LayoutOverlayReferenceKind.FramePlacement => arranged
                     .Single(item => item.Id == placement.Reference.PlacementId).Bounds,
                 _ => throw new ContainerLayoutException(path, "Unknown overlay reference."),
@@ -165,12 +211,13 @@ public sealed class ContainerPlacementResolver(ContainerLayoutEngine engine)
                 : placement.OffsetY;
             var bounds = new DuRect(reference.X + (reference.Width - outerWidth) * anchorX + offsetX,
                 reference.Y + (reference.Height - outerHeight) * anchorY + offsetY, outerWidth, outerHeight);
-            var clip = placement.Clip == LayoutOverlayClip.Reference ? reference.Intersect(canvas) : canvas;
+            var clip = placement.Clip == LayoutOverlayClip.Reference ? reference.Intersect(innerCanvas) : innerCanvas;
             arranged.Add(Arrange(placement, measured, bounds, bounds.Intersect(clip), true));
         }
 
-        return new ContainerCompositionLayout(canvas, photo, arranged.AsReadOnly(),
-            new RasterImageSize(pixelWidth, pixelHeight));
+        return new ContainerCompositionLayout(outerCanvas, photo, arranged.AsReadOnly(),
+            new RasterImageSize(pixelWidth, pixelHeight), paddingSource, appliedTemplateMinAspect,
+            outerPadLeftPx, outerPadTopPx);
 
         void MeasureSide(CanvasSide side, double alongLength)
         {

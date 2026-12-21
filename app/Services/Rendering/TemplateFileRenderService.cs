@@ -59,7 +59,7 @@ public sealed class TemplateFileRenderService(
     public ContainerNativePlan BuildPlan(string templatePath, LoadedImage source, double? outputPpi = null)
     {
         var snapshot = LoadSnapshot(templatePath);
-        ContainerNativeRenderer.EnsureTemplateNativeContract();
+        ContainerNativeRenderer.EnsureNativeContract();
         var oriented = PreviewImageGeometry.GetOrientedPixelSize(source);
         return _previews.BuildPlan(snapshot, source, new ContainerOutputContext(oriented, oriented, outputPpi));
     }
@@ -70,7 +70,7 @@ public sealed class TemplateFileRenderService(
 
     public void Export(ContainerNativePlan plan, LoadedImage source, NativeOutputImage output)
     {
-        ContainerNativeRenderer.EnsureTemplateNativeContract();
+        ContainerNativeRenderer.EnsureNativeContract();
         _renderer.Export(plan, source, output);
     }
 }

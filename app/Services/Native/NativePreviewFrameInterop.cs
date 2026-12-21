@@ -67,6 +67,15 @@ internal static class NativePreviewFrameInterop
 
     [DllImport(
         NativeLibraryName,
+        EntryPoint = "create_raw_preview_frame_from_proxy",
+        CallingConvention = CallingConvention.Cdecl,
+        ExactSpelling = true)]
+    internal static extern NativePreviewFrameStatus CreateRawPreviewFrameFromProxy(
+        in NativePreviewProxyRawFrameRequestRaw request,
+        out NativePreviewFrameRaw output);
+
+    [DllImport(
+        NativeLibraryName,
         EntryPoint = "create_layered_preview_frame_from_proxy",
         CallingConvention = CallingConvention.Cdecl,
         ExactSpelling = true)]
@@ -160,6 +169,14 @@ internal static class NativePreviewFrameInterop
         ExactSpelling = true)]
     internal static extern NativePreviewFrameStatus GetNativePreviewProxyRenderRequestAbiLayout(
         out NativePreviewProxyRenderRequestAbiLayout output);
+
+    [DllImport(
+        NativeLibraryName,
+        EntryPoint = "get_native_preview_proxy_raw_frame_request_abi_layout",
+        CallingConvention = CallingConvention.Cdecl,
+        ExactSpelling = true)]
+    internal static extern NativePreviewFrameStatus GetNativePreviewProxyRawFrameRequestAbiLayout(
+        out NativePreviewProxyRawFrameRequestAbiLayout output);
 
     [DllImport(
         NativeLibraryName,

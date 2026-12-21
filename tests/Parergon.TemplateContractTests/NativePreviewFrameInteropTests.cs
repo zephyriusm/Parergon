@@ -163,6 +163,19 @@ public sealed class NativePreviewFrameInteropTests
             renderLayout.CompositionJsonUtf8Offset);
         Assert.Equal(OffsetOfProxyRenderRequest(nameof(NativePreviewProxyRenderRequestRaw.CompositionJsonSize)),
             renderLayout.CompositionJsonSizeOffset);
+
+        Assert.Equal(
+            NativePreviewFrameStatus.Success,
+            NativePreviewFrameInterop.GetNativePreviewProxyRawFrameRequestAbiLayout(out var rawFrameLayout));
+        Assert.Equal((uint)Marshal.SizeOf<NativePreviewProxyRawFrameRequestRaw>(), rawFrameLayout.StructSize);
+        Assert.Equal(
+            (uint)Marshal.OffsetOf<NativePreviewProxyRawFrameRequestRaw>(
+                nameof(NativePreviewProxyRawFrameRequestRaw.ProxyHandle)),
+            rawFrameLayout.ProxyHandleOffset);
+        Assert.Equal(
+            (uint)Marshal.OffsetOf<NativePreviewProxyRawFrameRequestRaw>(
+                nameof(NativePreviewProxyRawFrameRequestRaw.TargetLongEdge)),
+            rawFrameLayout.TargetLongEdgeOffset);
     }
 
     [Fact]

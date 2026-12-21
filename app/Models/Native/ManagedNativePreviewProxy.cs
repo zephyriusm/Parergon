@@ -92,6 +92,35 @@ public sealed class ManagedNativePreviewProxy : IDisposable
         out NativePreviewDiagnosticsV2Raw diagnostics) =>
         CreateFrame(compositionJsonUtf8, compositionJsonSize, useLayeredPreview, true, out _, out diagnostics);
 
+    internal ManagedNativePreviewFrame CreateRawFrame(uint targetLongEdge = 0)
+    {
+        var proxyHandle = Volatile.Read(ref _proxyHandle)
+                          ?? throw new ObjectDisposedException(nameof(ManagedNativePreviewProxy));
+        var addReferenceSucceeded = false;
+        try
+        {
+            proxyHandle.DangerousAddRef(ref addReferenceSucceeded);
+            if (proxyHandle.IsInvalid)
+            {
+                throw new ObjectDisposedException(nameof(ManagedNativePreviewProxy));
+            }
+
+            var request = new NativePreviewProxyRawFrameRequestRaw
+            {
+                ProxyHandle    = proxyHandle.DangerousGetHandle(),
+                TargetLongEdge = targetLongEdge,
+            };
+            return ManagedNativePreviewFrameFactory.CreateRawPreviewFrameFromProxy(in request);
+        }
+        finally
+        {
+            if (addReferenceSucceeded)
+            {
+                proxyHandle.DangerousRelease();
+            }
+        }
+    }
+
     private ManagedNativePreviewFrame CreateFrame(
         IntPtr compositionJsonUtf8, ulong compositionJsonSize, bool useLayeredPreview, bool collectDiagnostics,
         out NativePreviewLayerStatisticsRaw statistics, out NativePreviewDiagnosticsV2Raw diagnostics)

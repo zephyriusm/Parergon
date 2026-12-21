@@ -14,7 +14,7 @@ namespace Parergon.App.Models.Native;
 /// </summary>
 public static class NativeRenderContract
 {
-    public const int Version = 11;
+    public const int Version = 12;
 
     public const int DefaultJpegQuality = 95;
 }
@@ -118,8 +118,14 @@ public sealed record NativeRenderViewport(
     RasterImageSize OutputSize,
     double ShadowRadiusScale = 1d);
 
-/// <summary>The complete source is resampled into Layout.ImageBounds, without cropping.</summary>
-public sealed record NativePhotoPlan(double CornerRadiusPx);
+/// <summary>归一化源图裁剪矩形（Contract v12）。</summary>
+public sealed record NativeNormalizedCropRect(double X, double Y, double Width, double Height);
+
+/// <summary>The photo placement parameters, with optional normalized source crop (Contract v12).</summary>
+public sealed record NativePhotoPlan(
+    double CornerRadiusPx,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    NativeNormalizedCropRect? SourceCrop = null);
 
 public sealed record NativeBackgroundPlan(
     NativeBackgroundMode Mode,

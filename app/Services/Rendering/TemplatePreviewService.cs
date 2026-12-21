@@ -136,14 +136,7 @@ public sealed class TemplatePreviewService(
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (target is PreviewRenderTarget.Viewport)
-                {
-                    ContainerNativeRenderer.EnsureViewportNativeContract();
-                }
-                else
-                {
-                    ContainerNativeRenderer.EnsureTemplateNativeContract();
-                }
+                ContainerNativeRenderer.EnsureNativeContract();
 
                 operation?.SetSource(plan.OutputContext.OrientedSourceSize,
                     _renderer.SelectProxyLevel(plan, target));
@@ -202,7 +195,7 @@ public sealed class TemplatePreviewService(
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                ContainerNativeRenderer.EnsureTemplateNativeContract();
+                ContainerNativeRenderer.EnsureNativeContract();
                 LoadedImage source;
                 using (PreviewTimingOperation.MeasureCurrent("source_load"))
                 {
@@ -228,10 +221,6 @@ public sealed class TemplatePreviewService(
                 }
 
                 var target = targetSelector(plan);
-                if (target is PreviewRenderTarget.Viewport)
-                {
-                    ContainerNativeRenderer.EnsureViewportNativeContract();
-                }
 
                 operation?.SetSource(oriented, _renderer.SelectProxyLevel(plan, target));
                 cancellationToken.ThrowIfCancellationRequested();
@@ -383,14 +372,23 @@ public sealed class TemplatePreviewService(
         }
     }
 
+    public const long MaxCanvasPixels   = 128_000_000L;
+    public const int  MaxCanvasEdgePx   = 32_768;
+
     private static void ValidateBudget(ContainerNativePlan plan)
     {
         // A displayed proxy never changes the requested output or makes an oversized design valid.
         var size = plan.Layout.CanvasPixelSize;
-        if ((long)size.Width * size.Height > 64_000_000)
+        if (size.Width > MaxCanvasEdgePx || size.Height > MaxCanvasEdgePx)
         {
-            throw new ContainerLayoutException("outputContext.canvas",
-                "The canvas exceeds the 64 megapixel preview layout budget.");
+            throw new ContainerLayoutException("outputContext.canvas.budget",
+                $"The canvas ({size.Width}x{size.Height}) exceeds the {MaxCanvasEdgePx} px single-edge limit.");
+        }
+
+        if ((long)size.Width * size.Height > MaxCanvasPixels)
+        {
+            throw new ContainerLayoutException("outputContext.canvas.budget",
+                $"The canvas ({size.Width}x{size.Height}) exceeds the 128 megapixel layout budget.");
         }
     }
 

@@ -98,6 +98,45 @@ public sealed class ContainerNativeRenderer(
             cancellationToken);
     }
 
+    public WriteableBitmap RenderRawPreview(LoadedImage source, int maximumLongEdge = 0, double renderScaling = 1d,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (maximumLongEdge < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maximumLongEdge));
+        }
+
+        if (source.Metadata.Orientation is not (null or >= 1 and <= 8))
+        {
+            throw new ContainerLayoutException("source.orientation",
+                "Source orientation must be EXIF 1 through 8 or absent.");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        EnsureNativeContract();
+
+        var oriented       = PreviewImageGeometry.GetOrientedPixelSize(source);
+        var sourceLongEdge = Math.Max(oriented.Width, oriented.Height);
+        PreviewProxyLevel level;
+        if (maximumLongEdge <= 0 || maximumLongEdge >= sourceLongEdge)
+        {
+            level = PreviewProxyLevel.Original;
+        }
+        else
+        {
+            var requirement = new PreviewResolutionRequirement(true, (double)maximumLongEdge / sourceLongEdge,
+                maximumLongEdge, maximumLongEdge, maximumLongEdge);
+            level = _levelSelector.Select(requirement, sourceLongEdge, currentLevel: null);
+        }
+
+        using var lease = AcquireProxy(source, level);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var frame = lease.Proxy.CreateRawFrame((uint)maximumLongEdge);
+        cancellationToken.ThrowIfCancellationRequested();
+        return NativePreviewFrameBitmapBridge.Create(frame, renderScaling);
+    }
+
     internal PreviewProxyLevel SelectProxyLevel(ContainerNativePlan plan, int maximumLongEdge) =>
         SelectProxyLevel(plan, new PreviewRenderTarget.FullCanvas(maximumLongEdge));
 
@@ -110,11 +149,23 @@ public sealed class ContainerNativeRenderer(
             return PreviewProxyLevel.Original;
         }
 
-        var sourceLongEdge = Math.Max(plan.OutputContext.OrientedSourceSize.Width,
-            plan.OutputContext.OrientedSourceSize.Height);
+        var sourceW        = plan.OutputContext.OrientedSourceSize.Width;
+        var sourceH        = plan.OutputContext.OrientedSourceSize.Height;
+        var sourceLongEdge = Math.Max(sourceW, sourceH);
         if (sourceLongEdge <= 0)
         {
             return PreviewProxyLevel.Original;
+        }
+
+        var cropW = plan.Composition.Photo.SourceCrop?.Width ?? 1d;
+        var cropH = plan.Composition.Photo.SourceCrop?.Height ?? 1d;
+
+        int ComputeEffectiveSourceLongEdge(double reqPhotoW, double reqPhotoH)
+        {
+            var scaleX = reqPhotoW / (sourceW * cropW);
+            var scaleY = reqPhotoH / (sourceH * cropH);
+            var needed = (int)Math.Ceiling(sourceLongEdge * Math.Max(scaleX, scaleY));
+            return Math.Clamp(needed, 1, sourceLongEdge);
         }
 
         if (target is PreviewRenderTarget.Viewport viewportTarget)
@@ -125,10 +176,9 @@ public sealed class ContainerNativeRenderer(
                 return PreviewProxyLevel.LongEdge1024;
             }
 
-            var reqLong    = Math.Max(reqSize.Width, reqSize.Height);
-            var cappedLong = Math.Min(reqLong, sourceLongEdge);
-            var vpReq = new PreviewResolutionRequirement(true, (double)cappedLong / sourceLongEdge,
-                cappedLong, cappedLong, cappedLong);
+            var effectiveLong = ComputeEffectiveSourceLongEdge(reqSize.Width, reqSize.Height);
+            var vpReq = new PreviewResolutionRequirement(true, (double)effectiveLong / sourceLongEdge,
+                effectiveLong, effectiveLong, effectiveLong);
             return _levelSelector.Select(vpReq, sourceLongEdge, currentLevel: null);
         }
 
@@ -140,14 +190,22 @@ public sealed class ContainerNativeRenderer(
 
         var canvasLongEdge = Math.Max(plan.Composition.Layout.CanvasSize.Width,
             plan.Composition.Layout.CanvasSize.Height);
-        if (canvasLongEdge <= 0 || canvasLongEdge <= maximumLongEdge)
+        if (canvasLongEdge <= 0)
         {
             return PreviewProxyLevel.Original;
         }
 
-        var requiredLongEdge = Math.Min(maximumLongEdge, sourceLongEdge);
-        var requirement = new PreviewResolutionRequirement(true, (double)maximumLongEdge / canvasLongEdge,
-            requiredLongEdge, requiredLongEdge, requiredLongEdge);
+        var displayScale = Math.Min(1d, (double)maximumLongEdge / canvasLongEdge);
+        var imageBounds  = plan.Composition.Layout.ImageBounds;
+        var effectiveReq = ComputeEffectiveSourceLongEdge(imageBounds.Width * displayScale,
+            imageBounds.Height * displayScale);
+        if (effectiveReq >= sourceLongEdge)
+        {
+            return PreviewProxyLevel.Original;
+        }
+
+        var requirement = new PreviewResolutionRequirement(true, (double)effectiveReq / sourceLongEdge,
+            effectiveReq, effectiveReq, effectiveReq);
         return _levelSelector.Select(requirement, sourceLongEdge, currentLevel: null);
     }
 
@@ -163,20 +221,7 @@ public sealed class ContainerNativeRenderer(
         ArgumentNullException.ThrowIfNull(target);
         ValidateSource(plan, source);
         cancellationToken.ThrowIfCancellationRequested();
-        var isViewportTarget = target is PreviewRenderTarget.Viewport;
-        if (isViewportTarget)
-        {
-            EnsureViewportNativeContract();
-        }
-        else if (plan.Composition.InfoBarPlacements.SelectMany(bar => bar.Items)
-                 .OfType<NativeLogoInfoBarItem>().Any(item => item.Logo.Opacity is { } opacity && opacity != 1))
-        {
-            EnsureTemplateNativeContract();
-        }
-        else
-        {
-            EnsureNativeContract();
-        }
+        EnsureNativeContract();
 
         if (target is PreviewRenderTarget.FullCanvas fullTarget && fullTarget.MaximumLongEdge < 0)
         {
@@ -595,23 +640,8 @@ public sealed class ContainerNativeRenderer(
     }
 
     // Preview transports bare composition JSON, so its existing ABI cannot
-    // reject new paint fields by request version. Refuse older DLLs explicitly.
+    // reject mismatched contract versions by envelope. Enforce exact Contract v12.
     internal static void EnsureNativeContract(Func<uint>? queryVersion = null)
-    {
-        EnsureVersion(9, queryVersion);
-    }
-
-    internal static void EnsureTemplateNativeContract(Func<uint>? queryVersion = null)
-    {
-        EnsureVersion(10, queryVersion);
-    }
-
-    internal static void EnsureViewportNativeContract(Func<uint>? queryVersion = null)
-    {
-        EnsureVersion(11, queryVersion);
-    }
-
-    private static void EnsureVersion(uint minimum, Func<uint>? queryVersion)
     {
         uint version;
         try
@@ -621,14 +651,14 @@ public sealed class ContainerNativeRenderer(
         catch (EntryPointNotFoundException error)
         {
             throw new NotSupportedException(
-                $"Container rendering requires Native render contract version {minimum} or later; the loaded renderer does not expose its contract version.",
+                $"Container rendering requires Native render contract version {NativeRenderContract.Version}; the loaded renderer does not expose its contract version.",
                 error);
         }
 
-        if (version < minimum)
+        if (version != NativeRenderContract.Version)
         {
             throw new NotSupportedException(
-                $"Container rendering requires Native render contract version {minimum} or later; the loaded renderer reports version {version}.");
+                $"Container rendering requires Native render contract version {NativeRenderContract.Version}; the loaded renderer reports version {version}.");
         }
     }
 

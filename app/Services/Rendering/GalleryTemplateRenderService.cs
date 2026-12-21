@@ -2,6 +2,7 @@ using Avalonia.Media.Imaging;
 using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Exporting;
@@ -17,7 +18,8 @@ public sealed record GalleryPhotoRenderInput(
     string SourcePath,
     TemplateSnapshot Snapshot,
     ImageMetadataOverride? MetadataOverride = null,
-    double? OutputPpi = null)
+    double? OutputPpi = null,
+    PhotoCropSpec? Crop = null)
 {
     // A viewport may borrow its already loaded source. Validation and export always read their own source.
     public LoadedImage? PreviewSource
@@ -198,7 +200,7 @@ public sealed class GalleryTemplateRenderService(
         LoadedImage? previewSource = null, int? previewLongEdgeHint = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ContainerNativeRenderer.EnsureTemplateNativeContract();
+        ContainerNativeRenderer.EnsureNativeContract();
         LoadedImage source;
         using (PreviewTimingOperation.MeasureCurrent("source_load"))
         {
@@ -215,13 +217,36 @@ public sealed class GalleryTemplateRenderService(
             throw new ContainerLayoutException("source.metadata", source.Metadata.ReadError);
         }
 
-        var                 size = PreviewImageGeometry.GetOrientedPixelSize(source);
+        var size = PreviewImageGeometry.GetOrientedPixelSize(source);
+        NormalizedCropRect? sourceCrop              = null;
+        var                 croppedSize             = size;
+        double?             targetCanvasAspectRatio = null;
+        if (input.Crop is { } cropSpec)
+        {
+            if (!cropSpec.Region.IsFullFrame)
+            {
+                var aligned = cropSpec.Region.ToPixelAlignedNormalized(size);
+                if (!aligned.IsFullFrame)
+                {
+                    sourceCrop  = aligned;
+                    croppedSize = aligned.ToPixelRect(size).Size;
+                }
+            }
+
+            if (cropSpec.CanvasPadMode == CanvasAspectPadMode.FollowPhotoCrop)
+            {
+                targetCanvasAspectRatio = sourceCrop is not null
+                    ? (double)croppedSize.Width / croppedSize.Height
+                    : PhotoCropGeometry.ResolveEffectiveAspectRatio(size, cropSpec.Preset, cropSpec.Orientation);
+            }
+        }
+
         ContainerNativePlan plan;
         using (PreviewTimingOperation.MeasureCurrent("evaluate_plan"))
         {
             plan = _previews.BuildPlanCore(input.Snapshot, source,
-                new ContainerOutputContext(size, size, input.OutputPpi), previewLongEdgeHint, cancellationToken,
-                snapshotValidated: true);
+                new ContainerOutputContext(size, croppedSize, input.OutputPpi, sourceCrop, targetCanvasAspectRatio),
+                previewLongEdgeHint, cancellationToken, snapshotValidated: true);
         }
 
         cancellationToken.ThrowIfCancellationRequested();

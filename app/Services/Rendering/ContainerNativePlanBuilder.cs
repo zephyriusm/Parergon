@@ -86,14 +86,20 @@ public sealed partial class ContainerNativePlanBuilder(
         const string paintLayer = "container-paint";
         var          canvasRect = new PixelRect(0, 0, layout.CanvasPixelSize.Width, layout.CanvasPixelSize.Height);
         var          none       = new NativeResolvedFrameSide(FrameSideType.None, PixelRect.Empty, null, null);
-        var photoPixels = new PixelRect(checked((int)Math.Floor(layout.Photo.X * k)),
-            checked((int)Math.Floor(layout.Photo.Y * k)),
+        var innerPhotoXDu = layout.OuterPadLeftPx == 0 ? layout.Photo.X : layout.Photo.X - layout.OuterPadLeftPx / k;
+        var innerPhotoYDu = layout.OuterPadTopPx == 0 ? layout.Photo.Y : layout.Photo.Y - layout.OuterPadTopPx / k;
+        var photoPixels = new PixelRect(
+            checked(layout.OuterPadLeftPx + (int)Math.Floor(innerPhotoXDu * k)),
+            checked(layout.OuterPadTopPx + (int)Math.Floor(innerPhotoYDu * k)),
             output.TargetPhotoSize.Width, output.TargetPhotoSize.Height);
         var nativeLayout = new NativeResolvedLayout(layout.CanvasPixelSize, photoPixels,
             new NativeResolvedFrame(none, none, none, none),
             commands.Count == 0
                 ? []
                 : Array.AsReadOnly(new[] { new NativeResolvedOverlay(paintLayer, canvasRect, paintLayer) }));
+        var nativeSourceCrop = output.SourceCrop is { IsFullFrame: false } crop
+            ? new NativeNormalizedCropRect(crop.X, crop.Y, crop.Width, crop.Height)
+            : null;
         var composition = new NativeCompositionPlan(nativeLayout,
             commands.Count == 0
                 ? []
@@ -101,7 +107,8 @@ public sealed partial class ContainerNativePlanBuilder(
             document.Background ??
             new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = document.CanvasColor },
             new NativePhotoPlan(Math.Min(document.PhotoCornerRadiusDu * k,
-                Math.Min(output.TargetPhotoSize.Width, output.TargetPhotoSize.Height) / 2d)));
+                Math.Min(output.TargetPhotoSize.Width, output.TargetPhotoSize.Height) / 2d),
+                nativeSourceCrop));
         return new ContainerNativePlan(output, layout, composition);
 
         string CommandId() => "paint-" + commands.Count.ToString(CultureInfo.InvariantCulture);

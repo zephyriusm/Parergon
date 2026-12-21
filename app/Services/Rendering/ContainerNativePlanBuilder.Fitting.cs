@@ -33,7 +33,8 @@ public sealed partial class ContainerNativePlanBuilder
         ContainerOutputContext output, Dictionary<string, ContainerLeafPaint> leaves)
     {
         var measurer = new PaintMeasurer(leaves, output, _fonts, _logos, _text);
-        return (_placements.Resolve(document, output.TargetPhotoSize, measurer), measurer);
+        return (_placements.Resolve(document, output.TargetPhotoSize, measurer, output.TargetCanvasAspectRatio),
+            measurer);
     }
 
     private const double FitTolerance     = 0.25;
@@ -138,7 +139,8 @@ public sealed partial class ContainerNativePlanBuilder
         (ContainerCompositionLayout Layout, PaintMeasurer Measurer) Resolve()
         {
             var measurer = new PaintMeasurer(leaves, output, _fonts, _logos, _text);
-            return (_placements.Resolve(document, output.TargetPhotoSize, measurer), measurer);
+            return (_placements.Resolve(document, output.TargetPhotoSize, measurer, output.TargetCanvasAspectRatio),
+            measurer);
         }
 
         IReadOnlyDictionary<string, double> Over((ContainerCompositionLayout Layout, PaintMeasurer Measurer) state) =>
