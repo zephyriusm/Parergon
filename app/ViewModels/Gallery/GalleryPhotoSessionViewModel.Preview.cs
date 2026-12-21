@@ -85,6 +85,19 @@ public sealed partial class GalleryPhotoSessionViewModel
             result.Bitmap.PixelSize.Height);
     }
 
+    internal void CommitRawPreview(WriteableBitmap bitmap, PixelSize orientedPixelSize)
+    {
+        ArgumentNullException.ThrowIfNull(bitmap);
+        if (IsDisposed)
+        {
+            bitmap.Dispose();
+            return;
+        }
+
+        _fullCanvasPixelSize = orientedPixelSize;
+        SetPreviewBitmap(bitmap);
+    }
+
     internal void ReportPreviewRequiresTemplate()
     {
         if (IsDisposed)

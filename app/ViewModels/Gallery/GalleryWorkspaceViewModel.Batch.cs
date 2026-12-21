@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates.Gallery;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.Services.Templates.Gallery;
@@ -18,6 +19,7 @@ public sealed partial class GalleryWorkspaceViewModel
         GalleryWatermarkInstance Instance,
         long Revision,
         ImageFileVersion Version,
+        PhotoCropSpec Crop,
         ImageMetadataOverride? Metadata,
         GalleryInstanceCandidate Candidate,
         PhotoState Before);
@@ -68,11 +70,12 @@ public sealed partial class GalleryWorkspaceViewModel
 
             try
             {
+                var crop      = photo.Crop;
                 var before    = CapturePhotoState(photo);
                 var candidate = _instances.CaptureCandidate(instance, peerEdits, peerResets);
                 var input     = Input(photo, candidate.Materialized.Snapshot, ppi);
                 await _renderer.ValidateAsync(input, cancellationToken);
-                prepared.Add(new(photo, instance, instance.EditRevision, photo.Version, input.MetadataOverride,
+                prepared.Add(new(photo, instance, instance.EditRevision, photo.Version, crop, input.MetadataOverride,
                     candidate, before));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -93,7 +96,7 @@ public sealed partial class GalleryWorkspaceViewModel
 
     private bool IsPeerCurrent(PeerEdit peer) => Session.Images.Contains(peer.Photo) && peer.Photo.IsSelected
         && ReferenceEquals(peer.Photo.WatermarkInstance, peer.Instance) && peer.Instance.EditRevision == peer.Revision
-        && Equals(peer.Photo.Version, peer.Version) &&
+        && Equals(peer.Photo.Version, peer.Version) && Equals(peer.Photo.Crop, peer.Crop) &&
         Equals(Session.CaptureMetadataOverride(peer.Photo), peer.Metadata);
 
     /// <summary>Commits the previewed photo and its still-current peers as one atomic, single-step change.</summary>

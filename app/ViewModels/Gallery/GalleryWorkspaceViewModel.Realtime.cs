@@ -57,7 +57,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
 
         RememberCurrentTemplate(photo);
-        if (photo.WatermarkInstance is not null && !_initialPhotoStates.ContainsKey(photo.PhotoId))
+        if (!_initialPhotoStates.ContainsKey(photo.PhotoId))
         {
             _initialPhotoStates[photo.PhotoId] = CapturePhotoState(photo);
         }
@@ -246,6 +246,7 @@ public sealed partial class GalleryWorkspaceViewModel
         var before    = CapturePhotoState(photo, accepted);
         var revision  = instance.EditRevision;
         var version   = photo.Version;
+        var crop      = photo.Crop;
         var context   = _contextRevision;
         var revisions = accepted.Select(field => (Field: field, Revision: field.InputRevision)).ToArray();
         try
@@ -257,6 +258,7 @@ public sealed partial class GalleryWorkspaceViewModel
             cancellationToken.ThrowIfCancellationRequested();
             if (IsDisposed || !Session.Images.Contains(photo) || photo.Version != version || context != _contextRevision
                 || !ReferenceEquals(photo.WatermarkInstance, instance) || instance.EditRevision != revision
+                || !Equals(photo.Crop, crop)
                 || requireCurrent && !ReferenceEquals(Session.SelectedImage, photo)
                 || !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)
                 || revisions.Any(item => item.Field.InputRevision != item.Revision))
@@ -343,7 +345,7 @@ public sealed partial class GalleryWorkspaceViewModel
 
         CancelAutoEdits();
         var contexts = photos.Select(photo => (Photo: photo, Instance: photo.WatermarkInstance,
-            photo.Version, Metadata: Session.CaptureMetadataOverride(photo))).ToArray();
+            photo.Version, Crop: photo.Crop, Metadata: Session.CaptureMetadataOverride(photo))).ToArray();
         _isFlushingEdits = true;
         OnPropertyChanged(nameof(IsFlushingEdits));
         RefreshCommands();
@@ -361,6 +363,7 @@ public sealed partial class GalleryWorkspaceViewModel
             return contexts.All(context => Session.Images.Contains(context.Photo) &&
                                            context.Photo.Version == context.Version
                                            && ReferenceEquals(context.Photo.WatermarkInstance, context.Instance)
+                                           && Equals(context.Photo.Crop, context.Crop)
                                            && Equals(Session.CaptureMetadataOverride(context.Photo), context.Metadata)
                                            && (!_fieldEditors.TryGetValue(context.Instance!.InstanceId,
                                                out var cached) || !cached.Fields.Any(field => field.IsDirty)));

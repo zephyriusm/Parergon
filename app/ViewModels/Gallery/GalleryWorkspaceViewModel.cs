@@ -77,6 +77,7 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
         Session.Images.CollectionChanged     += OnPhotosChanged;
         Session.ImageData.PropertyChanged    += OnImageDataCloseStateChanged;
         InitializeInstanceEditing(fonts, fontHints);
+        InitializeCropTracking();
     }
 
     public event Action<StudioDraft, string?, ImageMetadataOverride?, double?>? StudioDraftRequested;
@@ -297,7 +298,7 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
     }
 
     private GalleryPhotoRenderInput Input(ImageItemViewModel photo, TemplateSnapshot snapshot, double? ppi) =>
-        new(photo.PhotoId, photo.SourcePath, snapshot, Session.CaptureMetadataOverride(photo), ppi);
+        new(photo.PhotoId, photo.SourcePath, snapshot, Session.CaptureMetadataOverride(photo), ppi, photo.Crop);
 
     public async Task<bool> ApplyDraftAsync(StudioDraft draft, CancellationToken cancellationToken = default)
     {
@@ -393,7 +394,8 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
         CancelAutoEdits();
         var targets = Session.Images.Where(photo => photo.IsSelected).Select(photo => (Photo: photo,
                 Previous: photo.WatermarkInstance,
-                Revision: photo.WatermarkInstance?.EditRevision, Metadata: Session.CaptureMetadataOverride(photo)))
+                Revision: photo.WatermarkInstance?.EditRevision, Crop: photo.Crop,
+                Metadata: Session.CaptureMetadataOverride(photo)))
             .ToArray();
         var contextRevision = _contextRevision;
         SetError("");
@@ -406,10 +408,11 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
             var candidates =
                 new List<(ImageItemViewModel Photo, GalleryWatermarkInstance? Previous, GalleryWatermarkInstance Applied
                     )>();
-            foreach (var (photo, previous, revision, metadata) in targets)
+            foreach (var (photo, previous, revision, crop, metadata) in targets)
             {
                 var candidate = createInstance(photo.PhotoId);
-                await _renderer.ValidateAsync(new(photo.PhotoId, photo.SourcePath, candidate.Snapshot, metadata, ppi),
+                await _renderer.ValidateAsync(
+                    Input(photo, candidate.Snapshot, ppi) with { MetadataOverride = metadata, Crop = crop },
                     cancellation.Token);
                 candidates.Add((photo, previous, candidate));
             }
@@ -419,6 +422,7 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
                     !Session.Images.Contains(item.Photo)
                     || !ReferenceEquals(item.Photo.WatermarkInstance, item.Previous) ||
                     item.Photo.WatermarkInstance?.EditRevision != item.Revision
+                    || !Equals(item.Photo.Crop, item.Crop)
                     || !Equals(Session.CaptureMetadataOverride(item.Photo), item.Metadata)))
             {
                 throw new InvalidOperationException(Text("Gallery_StaleOperation",
@@ -500,6 +504,11 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
         if (!CanExport)
         {
             return;
+        }
+
+        if (IsCropMode)
+        {
+            SetCropMode(false);
         }
 
         IsExportDialogOpen        = false;
@@ -649,6 +658,7 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
             OnPropertyChanged(nameof(HasCurrentPhoto));
             OnPropertyChanged(nameof(CurrentPhotoDimensions));
             OnPropertyChanged(nameof(CurrentPhotoPosition));
+            RefreshCropState();
         }
 
         if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.IsExporting))
@@ -705,10 +715,17 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
         }
 
         PrunePhotoState();
+        SyncCropPhotoSubscriptions(e);
+        if (Session.Images.Count == 0 && IsCropMode)
+        {
+            SetCropMode(false);
+        }
+
         OnPropertyChanged(nameof(HasCurrentPhoto));
         OnPropertyChanged(nameof(CurrentPhotoDimensions));
         OnPropertyChanged(nameof(CurrentPhotoPosition));
         OnPropertyChanged(nameof(HasClosePendingInputs));
+        RefreshCropState();
         RefreshCommands();
     }
 
@@ -727,6 +744,7 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
         RequestExportCommand.NotifyCanExecuteChanged();
         ConfirmExportCommand.NotifyCanExecuteChanged();
         RefreshHistoryCommands();
+        RefreshCropCommands();
         Session.RefreshExportCommands();
         RefreshInstanceEditingState();
     }
@@ -791,6 +809,7 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
         InvalidatePreview();
         DisposeLifetime();
         DisposeInspectorCards();
+        DisposeCropTracking();
         DisposeGalleryLibrary();
         LibraryBrowser.Dispose();
         Session.DisconnectExport();

@@ -116,8 +116,8 @@ public sealed class GalleryPhotoPanelTests
                 {
                     Assert.True(thumb.Bounds.Width > 60d);
                     Assert.Equal(1.5d, thumb.Bounds.Width / thumb.Bounds.Height, 0.03d);
-                    var image = Assert.Single(thumb.GetVisualDescendants().OfType<Image>());
-                    Assert.Equal(Stretch.Uniform, image.Stretch);
+                    var preview = Assert.Single(thumb.GetVisualDescendants().OfType<FilmstripThumbnailControl>());
+                    Assert.False(preview.IsCropMode);
                 }
 
                 // 验证双列并排：第一行第二张卡片在第一张右侧，第三张在第一张下方。

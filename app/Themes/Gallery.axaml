@@ -228,6 +228,20 @@
     <Style Selector=".gallery-workspace Border.filmstrip-thumbnail">
         <Setter Property="BorderThickness" Value="0" />
     </Style>
+    <Style Selector=".gallery-workspace Border.filmstrip-crop-badge">
+        <Setter Property="Background" Value="#A6000000" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Padding" Value="5,1" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.filmstrip-crop-badge-label">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="#F5FFFFFF" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=".gallery-workspace Ellipse.filmstrip-crop-pending-dot">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+    </Style>
     <Style Selector=".gallery-workspace TextBlock.filmstrip-name">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />

@@ -45,6 +45,11 @@ public interface IGalleryTemplateRenderService
     Task<TemplatePreviewResult> PreviewAsync(GalleryPhotoRenderInput input, int previewLongEdge = 1280,
         CancellationToken cancellationToken = default);
 
+    Task<TemplatePreviewResult.RawFrame> PreviewRawAsync(string sourcePath, LoadedImage? previewSource = null,
+        ImageFileVersion? previewSourceVersion = null, int previewLongEdge = 1280, double renderScaling = 1d,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This gallery render service does not support raw preview rendering.");
+
     Task<ExportResult> ExportAsync(IReadOnlyList<GalleryPhotoRenderInput> inputs, string destinationFolder,
         OutputFormatMode formatMode, int jpegQuality, IProgress<ExportProgress>? progress = null,
         CancellationToken cancellationToken = default);
@@ -128,6 +133,39 @@ public sealed class GalleryTemplateRenderService(
                 operation?.Complete("failed", exception);
                 throw;
             }
+        }, cancellationToken);
+    }
+
+    public Task<TemplatePreviewResult.RawFrame> PreviewRawAsync(string sourcePath, LoadedImage? previewSource = null,
+        ImageFileVersion? previewSourceVersion = null, int previewLongEdge = 1280, double renderScaling = 1d,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
+        if (previewLongEdge is < 0 or > 8192)
+        {
+            throw new ArgumentOutOfRangeException(nameof(previewLongEdge));
+        }
+
+        var fullPath = Path.GetFullPath(sourcePath);
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            LoadedImage? reusable = null;
+            if (previewSource is not null && previewSourceVersion is { } version
+                && string.Equals(previewSource.SourcePath, fullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                var file = new FileInfo(fullPath);
+                if (file.Exists && file.Length == version.Length
+                    && file.LastWriteTimeUtc.Ticks == version.LastWriteUtcTicks)
+                {
+                    reusable = previewSource;
+                }
+            }
+
+            var source = reusable ?? _images.Open(fullPath);
+            cancellationToken.ThrowIfCancellationRequested();
+            var bitmap = _renderer.RenderRawPreview(source, previewLongEdge, renderScaling, cancellationToken);
+            return new TemplatePreviewResult.RawFrame(bitmap, source);
         }, cancellationToken);
     }
 

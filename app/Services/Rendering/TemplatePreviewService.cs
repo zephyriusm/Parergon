@@ -22,6 +22,9 @@ public sealed record TemplatePreviewResult(WriteableBitmap Bitmap, ContainerNati
         get;
         init;
     }
+
+    /// <summary>构图裁剪态轻量裸原图预览结果。</summary>
+    public sealed record RawFrame(WriteableBitmap Bitmap, LoadedImage Source);
 }
 
 public interface ITemplatePreviewService

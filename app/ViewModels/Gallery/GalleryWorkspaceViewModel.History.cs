@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates.Gallery;
 
 namespace Parergon.App.ViewModels.Gallery;
@@ -10,6 +11,7 @@ public sealed partial class GalleryWorkspaceViewModel
     private sealed record PhotoState(
         ImageItemViewModel Photo,
         GalleryWatermarkInstance? Instance,
+        PhotoCropSpec Crop,
         ImmutableArray<GalleryFieldOverride> Overrides,
         Dictionary<GalleryFieldKey, GalleryFieldEditorViewModel.InputBuffer> Inputs,
         Dictionary<GalleryFieldKey, string> InputErrors,
@@ -85,7 +87,7 @@ public sealed partial class GalleryWorkspaceViewModel
             }
         }
 
-        return new(photo, instance, instance?.Overrides ?? [], inputs, errors,
+        return new(photo, instance, photo.Crop, instance?.Overrides ?? [], inputs, errors,
             _photoTemplates.Where(pair => ReferenceEquals(pair.Value, instance)).Select(pair => pair.Key).ToArray());
     }
 
@@ -116,6 +118,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
 
         RememberCurrentTemplate(photo);
+        photo.Crop              = state.Crop;
         photo.WatermarkInstance = state.Instance;
         if (state.Instance is { } instance)
         {
@@ -214,7 +217,9 @@ public sealed partial class GalleryWorkspaceViewModel
         SetError("");
         RefreshFields();
         ReportInputErrors(Fields);
-        InvalidatePreview();
+        OnPropertyChanged(nameof(CurrentPhotoDimensions));
+        RefreshCropState();
+        InvalidatePreview(clearBitmap: false);
         RequestPreview(_currentSource);
         RefreshHistoryCommands();
     }

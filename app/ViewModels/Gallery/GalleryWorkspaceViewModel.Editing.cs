@@ -75,6 +75,7 @@ public sealed partial class GalleryWorkspaceViewModel
         var before         = CapturePhotoState(photo, resets.Count == 0 ? affected : null);
         var context        = _contextRevision;
         var version        = photo.Version;
+        var crop           = photo.Crop;
         var editors        = Fields.ToArray();
         var inputRevisions = affected.Select(editor => (Editor: editor, Revision: editor.InputRevision)).ToArray();
         var keys = affected.Select(editor => new GalleryFieldKey(editor.Field.Target, editor.Field.Rule.Property))
@@ -89,7 +90,7 @@ public sealed partial class GalleryWorkspaceViewModel
             var peers = await PreparePeerEditsAsync(photo, edits, resets, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (IsDisposed || context != _contextRevision || !Session.Images.Contains(photo) || photo.Version != version
-                || !ReferenceEquals(photo.WatermarkInstance, instance) ||
+                || !ReferenceEquals(photo.WatermarkInstance, instance) || !Equals(photo.Crop, crop) ||
                 !Equals(Session.CaptureMetadataOverride(photo), input.MetadataOverride)
                 || inputRevisions.Any(item => item.Editor.InputRevision != item.Revision))
             {

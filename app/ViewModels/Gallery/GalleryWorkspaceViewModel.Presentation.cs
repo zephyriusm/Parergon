@@ -5,7 +5,7 @@ public sealed partial class GalleryWorkspaceViewModel
     public bool HasCurrentPhoto => Session.SelectedImage is not null;
 
     public string CurrentPhotoDimensions => Session.SelectedImage is { } photo
-        ? $"{photo.NormalizedPixelSize.Width} × {photo.NormalizedPixelSize.Height}"
+        ? $"{photo.CroppedPixelSize.Width} × {photo.CroppedPixelSize.Height}"
         : "";
 
     public string CurrentPhotoPosition => Session.Images.Count == 0

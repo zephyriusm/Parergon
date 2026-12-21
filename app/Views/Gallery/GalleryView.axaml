@@ -149,8 +149,10 @@
                                                                   Converter={StaticResource EnumEqualsConverter},
                                                                   ConverterParameter={x:Static models:ThumbnailState.Failed}}"
                                                               Data="{StaticResource Geometry.Warning}" />
-                                                    <Image Source="{Binding ThumbnailBitmap}"
-                                                           Stretch="Uniform" />
+                                                    <views:FilmstripThumbnailControl Source="{Binding ThumbnailBitmap}"
+                                                                                     CropRegion="{Binding CropNormalizedRect}"
+                                                                                     HasCrop="{Binding HasCrop}"
+                                                                                     IsCropMode="{Binding $parent[views:GalleryView].((vm:GalleryWorkspaceViewModel)DataContext).IsCropMode, FallbackValue=False}" />
                                                     <Border Classes="filmstrip-selection-indicator"
                                                             Classes.checked="{Binding IsSelected}"
                                                             HorizontalAlignment="Left"
@@ -160,6 +162,25 @@
                                                                   IsVisible="{Binding IsSelected}"
                                                                   Foreground="{DynamicResource Brush.Accent.Foreground}"
                                                                   Data="{StaticResource Geometry.Check}" />
+                                                    </Border>
+                                                    <Border Classes="filmstrip-crop-badge"
+                                                            IsVisible="{Binding HasCrop}"
+                                                            IsHitTestVisible="False"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Top"
+                                                            Margin="{DynamicResource Padding.Inline}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                            <Ellipse Classes="filmstrip-crop-pending-dot"
+                                                                     IsVisible="{Binding IsAutoCenteredCrop}"
+                                                                     Width="6" Height="6"
+                                                                     VerticalAlignment="Center" />
+                                                            <TextBlock Classes="filmstrip-crop-badge-label"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center"
+                                                                       FontSize="12"
+                                                                       FontFeatures="tnum"
+                                                                       Text="{Binding EffectiveCropRatioLabel}" />
+                                                        </StackPanel>
                                                     </Border>
                                                 </Grid>
                                             </Border>

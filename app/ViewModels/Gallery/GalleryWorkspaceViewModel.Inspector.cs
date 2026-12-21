@@ -147,7 +147,9 @@ public sealed partial class GalleryWorkspaceViewModel
 
         try
         {
-            return new(photo.NormalizedPixelSize, photo.NormalizedPixelSize, CapturePpi());
+            var sourceCrop  = photo.Crop.Region.IsFullFrame ? (Models.Rendering.NormalizedCropRect?)null : photo.Crop.Region;
+            var croppedSize = photo.CroppedPixelSize;
+            return new(photo.NormalizedPixelSize, croppedSize, CapturePpi(), sourceCrop);
         }
         catch (ArgumentException)
         {
