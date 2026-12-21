@@ -32,14 +32,17 @@ public sealed class MinimalImageRenderPipeline
         }
 
         var sourceImage = _imageService.Open(inputPath);
-        var plan        = _templates.BuildPlan(templatePath, sourceImage, request.OutputPpi);
+        var plan        = _templates.BuildPlan(templatePath, sourceImage, request.OutputPpi, request.Crop);
         _templates.Export(plan, sourceImage,
             new NativeOutputImage(outputPath, NativeImageFormat.Jpeg, request.JpegQuality));
         var layout = plan.Composition.Layout;
         var photo  = layout.ImageBounds;
         return new MinimalRenderResult(inputPath, templatePath, outputPath, plan.OutputContext.OrientedSourceSize,
             layout.CanvasSize, new FrameThickness(photo.Y, layout.CanvasSize.Width - photo.X - photo.Width,
-                layout.CanvasSize.Height - photo.Y - photo.Height, photo.X));
+                layout.CanvasSize.Height - photo.Y - photo.Height, photo.X))
+        {
+            CroppedPhotoSize = plan.OutputContext.CroppedSourceSize,
+        };
     }
 
     private static string GetExistingInputPath(string inputPath)

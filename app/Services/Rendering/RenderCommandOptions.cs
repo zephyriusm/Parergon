@@ -9,7 +9,8 @@ namespace Parergon.App.Services.Rendering;
 internal static class RenderCommandOptions
 {
     public const string Usage =
-        "Usage: Parergon render --input <input.jpg|input.png> --template <v8-template.json> --output <output.jpg> [--ppi <positive-number>]";
+        "Usage: Parergon render --input <input.jpg|input.png> --template <v8-template.json> --output <output.jpg> [--ppi <positive-number>] "
+        + CliCropOptionParser.UsageSuffix;
 
     public static bool IsRenderCommand(IReadOnlyList<string> arguments)
     {
@@ -32,16 +33,27 @@ internal static class RenderCommandOptions
         string? templatePath = null;
         string? outputPath   = null;
         string? ppiText      = null;
+        var     cropBuilder  = new CliCropOptionParser.Builder();
 
         for (var index = 1; index < arguments.Count; index++)
         {
             var option = arguments[index];
+            if (cropBuilder.TryConsumeFlag(option))
+            {
+                continue;
+            }
+
             if (index == arguments.Count - 1 || arguments[index + 1].StartsWith("--", StringComparison.Ordinal))
             {
                 throw new ArgumentException($"Option '{option}' requires a value.", nameof(arguments));
             }
 
             var value = arguments[++index];
+            if (cropBuilder.TryConsumeValueOption(option, value))
+            {
+                continue;
+            }
+
             switch (option)
             {
                 case "--input":
@@ -82,7 +94,11 @@ internal static class RenderCommandOptions
             ppi = value;
         }
 
-        return new MinimalRenderRequest(inputPath, templatePath, outputPath) { OutputPpi = ppi };
+        return new MinimalRenderRequest(inputPath, templatePath, outputPath)
+        {
+            OutputPpi = ppi,
+            Crop = cropBuilder.Build(),
+        };
     }
 
     private static void SetValue(ref string? destination, string option, string value)

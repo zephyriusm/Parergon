@@ -1,5 +1,6 @@
 using System.Globalization;
 using Parergon.App.Models.Native;
+using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.Services.Native;
 
@@ -9,7 +10,8 @@ namespace Parergon.App.Services.Native;
 internal static class NativeReviewRequestCommandOptions
 {
     public const string Usage =
-        "Usage: Parergon native-review-request --input <input.jpg|input.png> --template <template.json> --output <new-output.jpg|new-output.png> --request <new-request.json> [--ppi <positive-number>]";
+        "Usage: Parergon native-review-request --input <input.jpg|input.png> --template <template.json> --output <new-output.jpg|new-output.png> --request <new-request.json> [--ppi <positive-number>] "
+        + CliCropOptionParser.UsageSuffix;
 
     public static bool IsCommand(IReadOnlyList<string> arguments)
     {
@@ -34,15 +36,26 @@ internal static class NativeReviewRequestCommandOptions
         string? outputPath   = null;
         string? requestPath  = null;
         string? ppiText      = null;
+        var     cropBuilder  = new CliCropOptionParser.Builder();
         for (var index = 1; index < arguments.Count; index++)
         {
             var option = arguments[index];
+            if (cropBuilder.TryConsumeFlag(option))
+            {
+                continue;
+            }
+
             if (index == arguments.Count - 1 || arguments[index + 1].StartsWith("--", StringComparison.Ordinal))
             {
                 throw new ArgumentException($"Option '{option}' requires a value.", nameof(arguments));
             }
 
             var value = arguments[++index];
+            if (cropBuilder.TryConsumeValueOption(option, value))
+            {
+                continue;
+            }
+
             switch (option)
             {
                 case "--input":
@@ -87,7 +100,11 @@ internal static class NativeReviewRequestCommandOptions
             ppi = value;
         }
 
-        return new NativeReviewRequestCommand(inputPath, templatePath, outputPath, requestPath) { OutputPpi = ppi };
+        return new NativeReviewRequestCommand(inputPath, templatePath, outputPath, requestPath)
+        {
+            OutputPpi = ppi,
+            Crop = cropBuilder.Build(),
+        };
     }
 
     private static void SetValue(ref string? destination, string option, string value)

@@ -1,3 +1,5 @@
+using Parergon.App.Models.Rendering;
+
 namespace Parergon.App.Models.Native;
 
 /// <summary>
@@ -12,6 +14,12 @@ public sealed record NativeReviewRequestCommand(
     string RequestPath)
 {
     public double? OutputPpi
+    {
+        get;
+        init;
+    }
+
+    public CliCropOptions? Crop
     {
         get;
         init;

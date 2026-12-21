@@ -22,4 +22,10 @@ public sealed record MinimalRenderRequest(
         get;
         init;
     }
+
+    public CliCropOptions? Crop
+    {
+        get;
+        init;
+    }
 }

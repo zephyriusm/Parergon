@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Parergon.App.Models.Images;
 using Parergon.App.Models.Native;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Rendering.Containers;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Native;
@@ -56,12 +57,61 @@ public sealed class TemplateFileRenderService(
         }
     }
 
-    public ContainerNativePlan BuildPlan(string templatePath, LoadedImage source, double? outputPpi = null)
+    public ContainerNativePlan BuildPlan(string templatePath, LoadedImage source, double? outputPpi = null,
+        CliCropOptions? cropOptions = null)
     {
         var snapshot = LoadSnapshot(templatePath);
         ContainerNativeRenderer.EnsureNativeContract();
         var oriented = PreviewImageGeometry.GetOrientedPixelSize(source);
-        return _previews.BuildPlan(snapshot, source, new ContainerOutputContext(oriented, oriented, outputPpi));
+        var context  = ResolveOutputContext(oriented, outputPpi, cropOptions);
+        return _previews.BuildPlan(snapshot, source, context);
+    }
+
+    private static ContainerOutputContext ResolveOutputContext(
+        RasterImageSize oriented,
+        double? outputPpi,
+        CliCropOptions? cropOptions)
+    {
+        if (cropOptions is null || !cropOptions.HasEffect)
+        {
+            return new ContainerOutputContext(oriented, oriented, outputPpi);
+        }
+
+        NormalizedCropRect? alignedRegion = null;
+        if (cropOptions.ExplicitRegion is { } explicitRect)
+        {
+            var aligned = explicitRect.ToPixelAlignedNormalized(oriented);
+            if (!aligned.IsFullFrame)
+            {
+                alignedRegion = aligned;
+            }
+        }
+        else if (cropOptions.AspectPreset is { } preset && preset != CropAspectPreset.Original)
+        {
+            var centered = PhotoCropGeometry.ComputeCenteredCrop(oriented, preset, cropOptions.Orientation)
+                .ToPixelAlignedNormalized(oriented);
+            if (!centered.IsFullFrame)
+            {
+                alignedRegion = centered;
+            }
+        }
+
+        var croppedSize = alignedRegion is { } region
+            ? region.ToPixelRect(oriented).Size
+            : oriented;
+
+        double? targetCanvasAspectRatio = null;
+        if (cropOptions.PadCanvasToCrop)
+        {
+            targetCanvasAspectRatio = cropOptions.ExplicitRegion is not null
+                ? (double)croppedSize.Width / croppedSize.Height
+                : PhotoCropGeometry.ResolveEffectiveAspectRatio(
+                    oriented,
+                    cropOptions.AspectPreset ?? CropAspectPreset.Original,
+                    cropOptions.Orientation);
+        }
+
+        return new ContainerOutputContext(oriented, croppedSize, outputPpi, alignedRegion, targetCanvasAspectRatio);
     }
 
     public NativeRenderRequest CreateExportRequest(ContainerNativePlan plan, LoadedImage source,

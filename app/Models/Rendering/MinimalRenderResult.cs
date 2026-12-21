@@ -9,4 +9,12 @@ public sealed record MinimalRenderResult(
     string OutputPath,
     RasterImageSize SourceImageSize,
     RasterImageSize OutputImageSize,
-    FrameThickness FrameThickness);
+    FrameThickness FrameThickness)
+{
+    /// <summary>裁剪后的照片物理像素尺寸（无裁剪时等于 SourceImageSize）。</summary>
+    public RasterImageSize CroppedPhotoSize
+    {
+        get;
+        init;
+    } = SourceImageSize;
+}

@@ -47,7 +47,7 @@ public sealed class NativeReviewRequestService
                 "The standalone native review tool cannot apply EXIF orientation. Use the render command to export oriented v8 photos.");
         }
 
-        var plan          = _templates.BuildPlan(templatePath, sourceImage, command.OutputPpi);
+        var plan          = _templates.BuildPlan(templatePath, sourceImage, command.OutputPpi, command.Crop);
         var renderRequest = _templates.CreateExportRequest(plan, sourceImage, output);
         var json          = _contractSerializer.SerializeUtf8(renderRequest);
         try

@@ -1,6 +1,6 @@
 # 栅格绘制与输出准备
 
-整理日期：`2026-12-03`。本文定义原生栅格绘制、输出准备与视觉审核工具；请求字段见[原生请求约束](render.md)，布局契约见[模型契约](model-contract.md)，色彩算法见[色彩管理](color.md)。
+整理日期：`2026-12-21`。本文定义原生栅格绘制、输出准备与视觉审核工具；请求字段见[原生请求约束](render.md)，布局契约见[模型契约](model-contract.md)，色彩算法见[色彩管理](color.md)。
 
 ## 绘制流程与职责
 
@@ -21,7 +21,7 @@ DecodedImage + NativeCompositionPlan
 | `Rgb8`、`Rgb16` | 与源相同 | 目标色彩配置中的不透明白色 |
 | `Rgba8`、`Rgba16` | 与源相同 | 透明黑色，保留非预乘透明度 |
 
-显式画布纯色或图像背景覆盖缺省初始化。`imageBounds` 内按保持比例的高质量重采样放入照片并应用 `cornerRadiusPx`。同尺寸且有圆角的 `Rgb8`/`Rgb16` 照片先逐行扩为 RGBA，仅在四角 `ceil(radius) + 1` 保守窗口计算遮罩；不透明无圆角 `RGB` 原尺寸照片可逐行复制（尊重 `row_stride`）。
+显式画布纯色或图像背景覆盖缺省初始化。`imageBounds` 内依据可选 `photo.sourceCrop` 划定子矩形 `[crop_begin, crop_end)`，所有面积积分与双线性采样坐标均夹紧在裁剪窗口内，防止裁剪区外像素渗色。当目标尺寸与裁后物理像素 1:1 匹配时走四路位级无损快路径（8/16-bit RGB/RGBA 无圆角按行 `memcpy`；1:1 有圆角 RGB 扩为 RGBA 后仅在四角 `ceil(radius) + 1` 保守窗口计算遮罩，1:1 有圆角 RGBA 仅对四角窗口将原 `alpha` 乘以圆角 `coverage`，保持 RGB 原值不变）。
 
 生产模板的边框与 `InfoBar` 本身始终透明，统一透出画布整体背景；非根容器装饰与各内容项在各自 `clipBounds` 内绘制。
 

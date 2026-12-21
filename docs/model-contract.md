@@ -1,6 +1,6 @@
 # Parergon 模型契约
 
-整理日期：`2026-12-03`。本文定义 V1.0.0 模板库、Gallery 与 Studio 的领域模型、样式字体、动态绑定、单位与布局规则。文件写法与仓库事务见[模板系统](template.md)，共享资源注册见[资产管理](assets.md)。
+整理日期：`2026-12-21`。本文定义 V1.0.0 模板库、Gallery 与 Studio 的领域模型、样式字体、动态绑定、单位与布局规则。文件写法与仓库事务见[模板系统](template.md)，共享资源注册见[资产管理](assets.md)。
 
 ## 1. 核心原则与数据结构
 
@@ -114,7 +114,11 @@ k             = 目标输出照片长边像素 / 1000
 
 - 节点与 Grid 轨道使用 `AxisSize`（`fixed` / `content` / `fill` + `min` / `max`）；`Measure` 区分 `Definite` 与 `Intrinsic(min, max)`，同轴禁止循环依赖。根容器无 `size`，直接接收 `InfoBar` 扣除 `inset` 后的分配盒。
 - 测量顺序：先求上/下厚度确定 `canvasHeightDu`，再以各自 `span`（`photo` 或 `canvas`）的沿边高度求左/右厚度，每侧只测量一次；`span=canvas` 时外盒与硬裁切跨越完整画布高度。
-- 最小画布比例：声明 `canvas.minimumAspectRatio` 时，按向上取整后的画布像素高度求 `ceil(minimumAspectRatio × canvasHeightPx)` 所需像素宽；仅当不足时向 `canvas.widthExpansionSide`（`left` / `right`）指定的 `content` 侧栏追加留白（仍受 `max` 约束，不改变照片尺寸、字号或画布高度）。
+- 最小画布比例与外装裱对称补白（四步画布管线与二选一规则）：
+  1. 先依据照片裁剪规格（`PhotoCropSpec`）从 EXIF 纠偏原图求得裁后像素尺寸作为 `1000 du` 基准；
+  2. 完成四侧 `InfoBar` 测量并检查模板 `canvas.minimumAspectRatio`：若实际触发模板自带扩宽（`pixelWidth < requiredWidth`），则向 `canvas.widthExpansionSide` 指定的 `content` 侧栏追加留白并标记 `TemplateMinimumAspect`，此时跳过外装裱对称补白；
+  3. 若未触发模板补白且用户开启成片对称补白（`CanvasAspectPadMode.FollowPhotoCrop`），则在调用 `Arrange` 之前计算目标画布整数像素尺寸与对称偏移 `(OuterPadLeftPx, OuterPadTopPx)`，以平移后的内画布一次性完成放置并标记 `OuterMatSymmetric`；
+  4. 最终画布同时受 `128,000,000 px`（128MP）面积预算与单边 `<= 32,768 px` 长度守卫约束。
 
 ### 6.2 容器排版、分隔符与裁切
 

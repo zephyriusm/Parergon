@@ -1,6 +1,6 @@
 # 图像模型与整体渲染管线
 
-整理日期：`2026-12-03`。本文定义应用分层、渲染数据流、像素内存模型与托管/原生元数据边界；请求字段见[原生请求约束](render.md)，像素绘制见[栅格绘制](frame.md)。
+整理日期：`2026-12-21`。本文定义应用分层、渲染数据流、像素内存模型与托管/原生元数据边界；请求字段见[原生请求约束](render.md)，像素绘制见[栅格绘制](frame.md)。
 
 ## 应用分层与依赖方向
 
@@ -34,7 +34,7 @@ Gallery 实例预览/导出、Studio 样片预览、离线 `render` 与模板预
 
 `GalleryPhotoSessionViewModel` 持有照片集合、元数据、当前 `LoadedImage` 与导出状态（源图未变时直接复用）；`GalleryWorkspaceViewModel` 编排实例、实时预览与字体提示。主预览、候选试用与 Studio 样片各自捕获照片、修订与请求代次：新请求取消旧任务，进入同步原生调用的工作虽可完成但迟到结果不会提交到界面；释放时按代次解绑并释放 `SafeHandle` 与图像资源。
 
-`ContainerNativeRenderer` 缩放已完成的物理计划供视口显示，不用预览代理尺寸重算 `du`/`pt`。原生分层基底缓存（`PARERGON_PREVIEW_LAYERS=1`）默认关闭，开启后每不可变源代理最多缓存 6 项或 128 MiB 基底像素（见[性能测量](performance.md)）。
+`ContainerNativeRenderer` 缩放已完成的物理计划供视口显示，不用预览代理尺寸重算 `du`/`pt`；构图裁剪视图通过轻量裸图预览 C ABI（`create_raw_preview_frame_from_proxy`）复用同一代理缓存直出 EXIF 纠偏裸原图，不经过 `LayeredFrameRenderer` 或 JSON 序列化，零基底缓存污染。原生分层基底缓存默认开启（可通过 `PARERGON_PREVIEW_LAYERS=0` 关闭），每不可变源代理最多缓存 6 项或 128 MiB 基底像素，缓存键包含规范化后的 `sourceCrop`（见[性能测量](performance.md)）。
 
 ## 像素格式与内存所有权
 
