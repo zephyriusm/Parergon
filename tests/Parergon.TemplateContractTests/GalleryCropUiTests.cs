@@ -3,11 +3,13 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Views.Gallery;
 using Xunit;
+using Pointer = Avalonia.Input.Pointer;
 
 namespace Parergon.TemplateContractTests;
 
@@ -97,6 +99,173 @@ public sealed class GalleryCropUiTests
             var args    = new PointerPressedEventArgs(overlay, pointer, overlay, new Point(5, 5), 0, props, KeyModifiers.None, 1);
             overlay.RaiseEvent(args);
             Assert.True(args.Handled);
+        });
+
+    [Fact]
+    public Task Crop_overlay_hit_tests_interior_and_handle_margins_and_supports_drag_move_and_resize() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 780,
+                Path.Combine("build", "gallery-crop-ui-tests"));
+            var view    = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+            var gallery = fixture.Workspace.Gallery;
+
+            await fixture.PreparePhotoAsync();
+            fixture.Window.ShowInTaskbar = false;
+            fixture.Window.Show();
+            fixture.Arrange();
+
+            gallery.ApplyCropPresetToSelectionCommand.Execute(CropAspectPreset.Ratio4x3);
+            gallery.SetCropMode(true);
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            fixture.Arrange();
+            Dispatcher.UIThread.RunJobs();
+
+            var overlay = view.FindControl<GalleryCropOverlayControl>("GalleryCropOverlay")!;
+            Assert.True(overlay.IsVisible);
+            Assert.True(overlay.ImageBounds.Width > 1d && overlay.ImageBounds.Height > 1d);
+
+            Point ToWindowPoint(Point localPoint) =>
+                overlay.TranslatePoint(localPoint, fixture.Window)
+                ?? throw new InvalidOperationException("Failed to translate overlay point to window coordinates.");
+
+            Rect CurrentCropRect()
+            {
+                var region = gallery.CurrentCropSpec.Region;
+                var img    = overlay.ImageBounds;
+                return new Rect(
+                    img.X + region.X * img.Width,
+                    img.Y + region.Y * img.Height,
+                    region.Width * img.Width,
+                    region.Height * img.Height);
+            }
+
+            // 1. 真实命中测试：透明裁剪框内部、角/边手柄内侧热区及框外暗罩都必须命中 GalleryCropOverlay。
+            var initialCropRect = CurrentCropRect();
+            var interior        = new Point(initialCropRect.X + initialCropRect.Width * 0.2d, initialCropRect.Y + initialCropRect.Height * 0.2d);
+            var innerCorner     = new Point(initialCropRect.Left + 5d, initialCropRect.Top + 5d);
+            var innerEdge       = new Point(initialCropRect.Left + 5d, initialCropRect.Y + initialCropRect.Height * 0.5d);
+            var outerScrim      = new Point(Math.Max(2d, initialCropRect.Left - 8d), initialCropRect.Y + initialCropRect.Height * 0.5d);
+
+            Assert.Same(overlay, fixture.Window.InputHitTest(ToWindowPoint(interior)));
+            Assert.Same(overlay, fixture.Window.InputHitTest(ToWindowPoint(innerCorner)));
+            Assert.Same(overlay, fixture.Window.InputHitTest(ToWindowPoint(innerEdge)));
+            Assert.Same(overlay, fixture.Window.InputHitTest(ToWindowPoint(outerScrim)));
+
+            // 2. 框内悬停应切换为移动光标并复用缓存实例，避免每次移动重复分配原生光标。
+            var hoverPointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+            overlay.RaiseEvent(new PointerEventArgs(
+                InputElement.PointerMovedEvent,
+                overlay,
+                hoverPointer,
+                fixture.Window,
+                ToWindowPoint(interior),
+                0,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other),
+                KeyModifiers.None));
+            var firstMoveCursor = overlay.Cursor;
+            Assert.NotNull(firstMoveCursor);
+            Assert.NotSame(Cursor.Default, firstMoveCursor);
+
+            overlay.RaiseEvent(new PointerEventArgs(
+                InputElement.PointerMovedEvent,
+                overlay,
+                hoverPointer,
+                fixture.Window,
+                ToWindowPoint(new Point(interior.X + 4d, interior.Y + 4d)),
+                1,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other),
+                KeyModifiers.None));
+            Assert.Same(firstMoveCursor, overlay.Cursor);
+
+            // 3. 框内拖拽平移：按真实命中目标派发 Press -> Move -> Release。
+            var beforeMove  = gallery.CurrentCropSpec.Region;
+            var moveTarget  = Assert.IsType<GalleryCropOverlayControl>(fixture.Window.InputHitTest(ToWindowPoint(interior)));
+            var movePointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+            var moveEnd     = new Point(interior.X + 24d, interior.Y);
+
+            moveTarget.RaiseEvent(new PointerPressedEventArgs(
+                moveTarget,
+                movePointer,
+                fixture.Window,
+                ToWindowPoint(interior),
+                2,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed),
+                KeyModifiers.None,
+                1));
+            Assert.Same(overlay, movePointer.Captured);
+
+            moveTarget.RaiseEvent(new PointerEventArgs(
+                InputElement.PointerMovedEvent,
+                moveTarget,
+                movePointer,
+                fixture.Window,
+                ToWindowPoint(moveEnd),
+                3,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other),
+                KeyModifiers.None));
+            Assert.True(gallery.CurrentCropSpec.Region.X > beforeMove.X);
+
+            moveTarget.RaiseEvent(new PointerReleasedEventArgs(
+                moveTarget,
+                movePointer,
+                fixture.Window,
+                ToWindowPoint(moveEnd),
+                4,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased),
+                KeyModifiers.None,
+                MouseButton.Left));
+            Assert.Null(movePointer.Captured);
+            Assert.True(gallery.CurrentCropSpec.Region.X > beforeMove.X);
+            Assert.Equal(beforeMove.Width, gallery.CurrentCropSpec.Region.Width, 6);
+
+            // 4. 角手柄内侧热区拖拽等比缩放：从左上角内偏 (+5, +5) 拖入框内。
+            var movedCropRect = CurrentCropRect();
+            var beforeResize  = gallery.CurrentCropSpec.Region;
+            var resizeStart   = new Point(movedCropRect.Left + 5d, movedCropRect.Top + 5d);
+            var resizeEnd     = new Point(resizeStart.X + 48d, resizeStart.Y + 36d);
+            var resizeTarget  = Assert.IsType<GalleryCropOverlayControl>(fixture.Window.InputHitTest(ToWindowPoint(resizeStart)));
+            var resizePointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+
+            resizeTarget.RaiseEvent(new PointerPressedEventArgs(
+                resizeTarget,
+                resizePointer,
+                fixture.Window,
+                ToWindowPoint(resizeStart),
+                5,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed),
+                KeyModifiers.None,
+                1));
+            Assert.Same(overlay, resizePointer.Captured);
+
+            resizeTarget.RaiseEvent(new PointerEventArgs(
+                InputElement.PointerMovedEvent,
+                resizeTarget,
+                resizePointer,
+                fixture.Window,
+                ToWindowPoint(resizeEnd),
+                6,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other),
+                KeyModifiers.None));
+
+            resizeTarget.RaiseEvent(new PointerReleasedEventArgs(
+                resizeTarget,
+                resizePointer,
+                fixture.Window,
+                ToWindowPoint(resizeEnd),
+                7,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased),
+                KeyModifiers.None,
+                MouseButton.Left));
+            Assert.Null(resizePointer.Captured);
+            Assert.True(gallery.CurrentCropSpec.Region.Width < beforeResize.Width);
+            Assert.True(gallery.CurrentCropSpec.Region.Height < beforeResize.Height);
+
+            // 5. 退出裁剪态后，覆盖层隐藏且不再截获预览视口命中测试。
+            gallery.SetCropMode(false);
+            fixture.Arrange();
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotSame(overlay, fixture.Window.InputHitTest(ToWindowPoint(interior)));
         });
 
     [Fact]

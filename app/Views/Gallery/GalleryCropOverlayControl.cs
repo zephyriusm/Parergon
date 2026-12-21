@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Rendering;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Rendering;
 
@@ -14,7 +15,7 @@ namespace Parergon.App.Views.Gallery;
 /// 自绘暗罩、三分线九宫格、锁定比例四角/四边手柄、可选安全区参考线与 tnum 像素胶囊，
 /// 支持 60fps 拖拽平移/等比缩放与双击居中，并在所有指针按下事件中严格阻止冒泡拖走主窗口。
 /// </summary>
-public sealed class GalleryCropOverlayControl : Control
+public sealed class GalleryCropOverlayControl : Control, ICustomHitTest
 {
     private const double CornerHitRadius = 14d;
     private const double EdgeHitMargin   = 10d;
@@ -27,6 +28,12 @@ public sealed class GalleryCropOverlayControl : Control
     private static readonly IBrush PillBackBrush    = new SolidColorBrush(Color.FromArgb(196, 18, 18, 20));
     private static readonly IBrush PillBorderBrush  = new SolidColorBrush(Color.FromArgb(72, 255, 255, 255));
     private static readonly FontFeatureCollection TabularFeatures = FontFeatureCollection.Parse("tnum");
+
+    private static Cursor? _topLeftCursor;
+    private static Cursor? _topRightCursor;
+    private static Cursor? _westEastCursor;
+    private static Cursor? _northSouthCursor;
+    private static Cursor? _moveCursor;
 
     public static readonly StyledProperty<Rect> ImageBoundsProperty =
         AvaloniaProperty.Register<GalleryCropOverlayControl, Rect>(nameof(ImageBounds));
@@ -106,6 +113,12 @@ public sealed class GalleryCropOverlayControl : Control
         get => GetValue(ShowSafeAreaGuidesProperty);
         set => SetValue(ShowSafeAreaGuidesProperty, value);
     }
+
+    /// <summary>
+    /// 整个覆盖层区域均参与指针命中测试（含透明裁剪框内部与手柄内侧热区），
+    /// 避免 Avalonia 仅对已绘制暗罩和细描边图元命中导致框内拖拽穿透到底层视图。
+    /// </summary>
+    public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
 
     public override void Render(DrawingContext context)
     {
@@ -347,17 +360,21 @@ public sealed class GalleryCropOverlayControl : Control
         {
             Cursor = handle switch
             {
-                CropCornerHandle.TopLeft or CropCornerHandle.BottomRight => new Cursor(StandardCursorType.TopLeftCorner),
-                CropCornerHandle.TopRight or CropCornerHandle.BottomLeft => new Cursor(StandardCursorType.TopRightCorner),
-                CropCornerHandle.Left or CropCornerHandle.Right => new Cursor(StandardCursorType.SizeWestEast),
-                CropCornerHandle.Top or CropCornerHandle.Bottom => new Cursor(StandardCursorType.SizeNorthSouth),
+                CropCornerHandle.TopLeft or CropCornerHandle.BottomRight =>
+                    _topLeftCursor ??= new Cursor(StandardCursorType.TopLeftCorner),
+                CropCornerHandle.TopRight or CropCornerHandle.BottomLeft =>
+                    _topRightCursor ??= new Cursor(StandardCursorType.TopRightCorner),
+                CropCornerHandle.Left or CropCornerHandle.Right =>
+                    _westEastCursor ??= new Cursor(StandardCursorType.SizeWestEast),
+                CropCornerHandle.Top or CropCornerHandle.Bottom =>
+                    _northSouthCursor ??= new Cursor(StandardCursorType.SizeNorthSouth),
                 _ => Cursor.Default,
             };
             return;
         }
 
         Cursor = cropRect.Contains(point)
-            ? new Cursor(StandardCursorType.SizeAll)
+            ? _moveCursor ??= new Cursor(StandardCursorType.SizeAll)
             : Cursor.Default;
     }
 
