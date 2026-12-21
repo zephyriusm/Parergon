@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Parergon.App.Models.Rendering;
 using Parergon.App.Services.Rendering;
@@ -10,6 +11,7 @@ public sealed partial class GalleryWorkspaceViewModel
 {
     private readonly HashSet<ImageItemViewModel> _trackedCropPhotos = [];
     private          bool                        _isCropMode;
+    private          bool                        _showCropSafeAreaGuides;
     private          int                         _pendingAutoCenteredCropCount;
 
     private RelayCommand?                      _toggleCropModeCommand;
@@ -26,14 +28,43 @@ public sealed partial class GalleryWorkspaceViewModel
     /// <summary>当前预览舞台是否处于构图裁剪视图（裸原图 + 交互裁剪框）。</summary>
     public bool IsCropMode => _isCropMode;
 
+    /// <summary>是否在构图裁剪覆盖层显示安全区参考线。</summary>
+    public bool ShowCropSafeAreaGuides
+    {
+        get => _showCropSafeAreaGuides;
+        set => SetProperty(ref _showCropSafeAreaGuides, value);
+    }
+
+    /// <summary>成片补白是否跟随当前裁剪比例（供开关双向绑定）。</summary>
+    public bool IsCropPadCanvasEnabled
+    {
+        get => CurrentPhotoCanvasPadMode == CanvasAspectPadMode.FollowPhotoCrop;
+        set
+        {
+            var desired = value ? CanvasAspectPadMode.FollowPhotoCrop : CanvasAspectPadMode.None;
+            if (CurrentPhotoCanvasPadMode != desired)
+            {
+                SetCanvasPadModeToSelection(desired);
+            }
+        }
+    }
+
     /// <summary>会话中所有仍处于批量自动居中待审阅状态的 photo 数量。</summary>
     public int PendingAutoCenteredCropCount => _pendingAutoCenteredCropCount;
 
     /// <summary>是否存在待审阅的自动居中裁剪照片。</summary>
     public bool HasPendingAutoCenteredCrops => _pendingAutoCenteredCropCount > 0;
 
+    /// <summary>顶部子工具条待审阅快捷按钮文案。</summary>
+    public string PendingAutoCenteredCropLabel => string.Format(
+        CultureInfo.CurrentCulture,
+        Text("Gallery_CropPendingReview", "{0} to review"),
+        _pendingAutoCenteredCropCount);
+
     /// <summary>当前预览照片的裁剪规格。</summary>
     public PhotoCropSpec CurrentCropSpec => Session.SelectedImage?.Crop ?? PhotoCropSpec.None;
+
+    public RasterImageSize CurrentPhotoOrientedSize => Session.SelectedImage?.NormalizedPixelSize ?? default;
 
     public CropAspectPreset CurrentPhotoCropPreset => CurrentCropSpec.Preset;
 
@@ -46,6 +77,112 @@ public sealed partial class GalleryWorkspaceViewModel
     public bool IsCurrentPhotoAutoCenteredCrop => Session.SelectedImage?.IsAutoCenteredCrop ?? false;
 
     public string CurrentPhotoCropRatioLabel => Session.SelectedImage?.EffectiveCropRatioLabel ?? string.Empty;
+
+    public string CroppedPhotoMetricsLabel
+    {
+        get
+        {
+            if (Session.SelectedImage is not { } photo)
+            {
+                return "—";
+            }
+
+            var cropped = photo.CroppedPixelSize;
+            var mp      = (double)cropped.Width * cropped.Height / 1_000_000d;
+            return string.Create(CultureInfo.CurrentCulture, $"{cropped.Width} × {cropped.Height} px · {mp:F1} MP");
+        }
+    }
+
+    public string FinalCanvasMetricsLabel
+    {
+        get
+        {
+            if (PreviewPlan is { } plan)
+            {
+                var canvas = plan.Layout.CanvasPixelSize;
+                var mp     = (double)canvas.Width * canvas.Height / 1_000_000d;
+                return string.Create(CultureInfo.CurrentCulture, $"{canvas.Width} × {canvas.Height} px · {mp:F1} MP");
+            }
+
+            return CroppedPhotoMetricsLabel;
+        }
+    }
+
+    public string CropRetentionLabel
+    {
+        get
+        {
+            var percent = ComputeCropRetentionPercent();
+            return percent is { } value ? $"{value}%" : "—";
+        }
+    }
+
+    public bool HasCropLowResolutionWarning
+    {
+        get
+        {
+            if (Session.SelectedImage is not { HasCrop: true } photo)
+            {
+                return false;
+            }
+
+            var cropped   = photo.CroppedPixelSize;
+            var shortEdge = Math.Min(cropped.Width, cropped.Height);
+            var percent   = ComputeCropRetentionPercent() ?? 100;
+            return percent < 30 || shortEdge < 1200;
+        }
+    }
+
+    public string CropLowResolutionWarningText
+    {
+        get
+        {
+            if (!HasCropLowResolutionWarning || Session.SelectedImage is not { } photo)
+            {
+                return string.Empty;
+            }
+
+            var cropped   = photo.CroppedPixelSize;
+            var shortEdge = Math.Min(cropped.Width, cropped.Height);
+            var percent   = ComputeCropRetentionPercent() ?? 100;
+            return string.Format(
+                CultureInfo.CurrentCulture,
+                Text("Gallery_CropLowResWarning",
+                    "Low post-crop resolution ({0}%, short edge {1} px); detail may soften on export."),
+                percent,
+                shortEdge);
+        }
+    }
+
+    public bool HasTemplatePaddingYieldHint =>
+        IsCropPadCanvasEnabled
+        && PreviewPlan?.Layout.PaddingSource == CanvasPaddingAppliedSource.TemplateMinimumAspect
+        && PreviewPlan.Layout.AppliedTemplateMinimumAspectRatio is > 0d;
+
+    public string TemplatePaddingYieldHintText
+    {
+        get
+        {
+            if (!HasTemplatePaddingYieldHint
+                || PreviewPlan?.Layout.AppliedTemplateMinimumAspectRatio is not { } ratio)
+            {
+                return string.Empty;
+            }
+
+            var orientationText = Math.Abs(ratio - 1d) <= 0.01d
+                ? Text("Gallery_CropPadOrientationSquare", "square")
+                : ratio > 1d
+                    ? Text("Gallery_CropPadOrientationLandscape", "landscape")
+                    : Text("Gallery_CropPadOrientationPortrait", "portrait");
+            var ratioText = FormatTemplateMinimumRatio(ratio);
+            return string.Format(
+                CultureInfo.CurrentCulture,
+                Text("Gallery_CropPadYieldHint",
+                    "This template already enforces a {0} canvas aspect (≥ {1}); outer padding yields to the template."),
+                orientationText,
+                ratioText);
+        }
+    }
 
     private bool CanExecuteCropCommand =>
         !IsDisposed && !IsBusy && !Session.IsExporting && Session.SelectedImage is not null;
@@ -285,6 +422,7 @@ public sealed partial class GalleryWorkspaceViewModel
         _pendingAutoCenteredCropCount = count;
         OnPropertyChanged(nameof(PendingAutoCenteredCropCount));
         OnPropertyChanged(nameof(HasPendingAutoCenteredCrops));
+        OnPropertyChanged(nameof(PendingAutoCenteredCropLabel));
         _jumpToNextAutoCenteredCommand?.NotifyCanExecuteChanged();
     }
 
@@ -292,12 +430,21 @@ public sealed partial class GalleryWorkspaceViewModel
     {
         RecalculatePendingAutoCenteredCropCount();
         OnPropertyChanged(nameof(CurrentCropSpec));
+        OnPropertyChanged(nameof(CurrentPhotoOrientedSize));
         OnPropertyChanged(nameof(CurrentPhotoCropPreset));
         OnPropertyChanged(nameof(CurrentPhotoCropOrientation));
         OnPropertyChanged(nameof(CurrentPhotoCanvasPadMode));
+        OnPropertyChanged(nameof(IsCropPadCanvasEnabled));
         OnPropertyChanged(nameof(IsCurrentPhotoCropped));
         OnPropertyChanged(nameof(IsCurrentPhotoAutoCenteredCrop));
         OnPropertyChanged(nameof(CurrentPhotoCropRatioLabel));
+        OnPropertyChanged(nameof(CroppedPhotoMetricsLabel));
+        OnPropertyChanged(nameof(FinalCanvasMetricsLabel));
+        OnPropertyChanged(nameof(CropRetentionLabel));
+        OnPropertyChanged(nameof(HasCropLowResolutionWarning));
+        OnPropertyChanged(nameof(CropLowResolutionWarningText));
+        OnPropertyChanged(nameof(HasTemplatePaddingYieldHint));
+        OnPropertyChanged(nameof(TemplatePaddingYieldHintText));
         RefreshCropCommands();
     }
 
@@ -566,5 +713,68 @@ public sealed partial class GalleryWorkspaceViewModel
         }
 
         return new RasterImageSize(1, 1);
+    }
+
+    private int? ComputeCropRetentionPercent()
+    {
+        if (Session.SelectedImage is not { } photo)
+        {
+            return null;
+        }
+
+        var full = photo.NormalizedPixelSize;
+        if (full.Width <= 0 || full.Height <= 0)
+        {
+            return null;
+        }
+
+        var cropped = photo.CroppedPixelSize;
+        var ratio   = (double)cropped.Width * cropped.Height / ((double)full.Width * full.Height);
+        return Math.Clamp((int)Math.Round(ratio * 100d, MidpointRounding.AwayFromZero), 1, 100);
+    }
+
+    private static string FormatTemplateMinimumRatio(double ratio)
+    {
+        if (Math.Abs(ratio - 1d) <= 0.01d)
+        {
+            return "1:1";
+        }
+
+        if (Math.Abs(ratio - 4d / 3d) <= 0.01d)
+        {
+            return "4:3";
+        }
+
+        if (Math.Abs(ratio - 3d / 4d) <= 0.01d)
+        {
+            return "3:4";
+        }
+
+        if (Math.Abs(ratio - 3d / 2d) <= 0.01d)
+        {
+            return "3:2";
+        }
+
+        if (Math.Abs(ratio - 16d / 9d) <= 0.01d)
+        {
+            return "16:9";
+        }
+
+        return string.Create(CultureInfo.InvariantCulture, $"{ratio:F2}:1");
+    }
+
+    internal string FormatWorkspaceErrorMessage(Exception exception)
+    {
+        var message = exception.Message;
+        if (!string.IsNullOrEmpty(message)
+            && (message.Contains("outputContext.canvas.budget", StringComparison.OrdinalIgnoreCase)
+                || message.Contains("128000000", StringComparison.Ordinal)
+                || message.Contains("32768", StringComparison.Ordinal)))
+        {
+            return Text("Gallery_CropBudgetExceeded",
+                "Canvas dimensions exceed the safety limit (max 128 MP and 32,768 px per side). Disable canvas padding or choose a closer aspect ratio.");
+        }
+
+        return message;
     }
 }

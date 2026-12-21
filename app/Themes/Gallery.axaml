@@ -242,6 +242,76 @@
     <Style Selector=".gallery-workspace Ellipse.filmstrip-crop-pending-dot">
         <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
     </Style>
+
+    <!-- 预览区顶部 42px 双态切换子工具条与裁剪面板样式 -->
+    <Style Selector=".gallery-workspace Border.gallery-preview-subbar">
+        <Setter Property="Height" Value="42" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Base}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-crop-pending-pill">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Muted}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-crop-pending-pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-crop-preset-chip">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Muted}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-crop-preset-chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-crop-preset-chip.selected">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector=".gallery-workspace Button.gallery-crop-preset-chip.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
+    </Style>
+    <Style Selector=".gallery-workspace Border.gallery-crop-info-card">
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Muted}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.gallery-crop-section-title">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.gallery-crop-warning">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector=".gallery-workspace TextBlock.gallery-crop-hint">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
     <Style Selector=".gallery-workspace TextBlock.filmstrip-name">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />

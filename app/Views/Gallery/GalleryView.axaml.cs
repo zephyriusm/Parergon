@@ -52,6 +52,7 @@ public partial class GalleryView : UserControl
         GalleryDropTarget.AddHandler(DragDrop.DragOverEvent, OnPhotoDragOver);
         GalleryDropTarget.AddHandler(DragDrop.DragLeaveEvent, OnPhotoDragLeave);
         GalleryDropTarget.AddHandler(DragDrop.DropEvent, OnPhotoDrop);
+        InitializeCropInteractions();
     }
 
     /// <summary>Files dragged over the workspace show the drop overlay; anything else is refused.</summary>
@@ -121,6 +122,7 @@ public partial class GalleryView : UserControl
     {
         EndPreviewPan();
         _scalingObserver.Detach();
+        UnbindCropWorkspace();
         UnbindObjectLocations();
         if (_previewViewModel is not null)
         {
@@ -178,6 +180,7 @@ public partial class GalleryView : UserControl
             _previewViewModel.PropertyChanged += OnPreviewViewModelPropertyChanged;
         }
 
+        BindCropWorkspace();
         BindObjectLocations();
         UpdatePreviewViewportTransform();
     }
@@ -265,10 +268,16 @@ public partial class GalleryView : UserControl
                 PreviewRenderScaling);
         }
 
+        var canvasSize = GetPreviewCanvasPixelSize();
+        if (TryApplyCropModeViewportTransform(canvasSize))
+        {
+            return;
+        }
+
         var transform = _previewViewportTransformCalculator.Calculate(
             _previewViewportState,
             PreviewViewport.Bounds.Size,
-            GetPreviewCanvasPixelSize(),
+            canvasSize,
             PreviewRenderScaling);
 
         if (!transform.IsValid)
@@ -294,6 +303,12 @@ public partial class GalleryView : UserControl
 
     private void OnPreviewViewportPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
+        if (_cropWorkspace?.IsCropMode == true)
+        {
+            e.Handled = true;
+            return;
+        }
+
         var pointerPosition = e.GetPosition(PreviewViewport);
         if (e.Handled || _previewViewModel?.PreviewBitmap is null
                       || !IsInsidePreviewViewport(pointerPosition)
@@ -349,12 +364,29 @@ public partial class GalleryView : UserControl
             return;
         }
 
+        if (_cropWorkspace?.IsCropMode == true)
+        {
+            e.Handled = true;
+            return;
+        }
+
         EndPreviewPan();
+        if (TryBeginSlipSlide(e))
+        {
+            return;
+        }
+
         BeginObjectClick(e);
+        var canvasSize = GetPreviewCanvasPixelSize();
+        if (TryApplyCropModeViewportTransform(canvasSize))
+        {
+            return;
+        }
+
         var transform = _previewViewportTransformCalculator.Calculate(
             _previewViewportState,
             PreviewViewport.Bounds.Size,
-            GetPreviewCanvasPixelSize(),
+            canvasSize,
             PreviewRenderScaling);
         if (!transform.IsValid)
         {
@@ -379,6 +411,11 @@ public partial class GalleryView : UserControl
 
     private void OnPreviewViewportPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (TryContinueSlipSlide(e))
+        {
+            return;
+        }
+
         TrackObjectClick(e);
         if (!_isPanning)
         {
@@ -410,12 +447,19 @@ public partial class GalleryView : UserControl
 
     private void OnPreviewViewportPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (EndSlipSlide(commit: true, e.Pointer))
+        {
+            e.Handled = true;
+            return;
+        }
+
         FinishObjectClick(e);
         EndPreviewPan(e.Pointer);
     }
 
     private void OnPreviewViewportPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
+        EndSlipSlide(commit: true, e.Pointer);
         EndPreviewPan(e.Pointer);
     }
 

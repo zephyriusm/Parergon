@@ -1512,4 +1512,38 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Updates_Retry" xml:space="preserve"><value>Retry Download</value></data>
   <data name="Updates_ProgressBytes" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Updates_ProgressReceivedOnly" xml:space="preserve"><value>{0} downloaded</value></data>
+  <data name="Gallery_StyledView" xml:space="preserve"><value>Final View</value></data>
+  <data name="Gallery_CropMode" xml:space="preserve"><value>Crop &amp; Frame</value></data>
+  <data name="Gallery_CropPendingReview" xml:space="preserve"><value>{0} to review</value></data>
+  <data name="Gallery_CropPendingReviewTip" xml:space="preserve"><value>Jump to the next auto-centered crop awaiting review</value></data>
+  <data name="Gallery_CropCardTitle" xml:space="preserve"><value>Aspect &amp; Crop</value></data>
+  <data name="Gallery_CropEnterMode" xml:space="preserve"><value>Adjust Crop</value></data>
+  <data name="Gallery_CropExitMode" xml:space="preserve"><value>Done</value></data>
+  <data name="Gallery_CropPresetOriginal" xml:space="preserve"><value>Original</value></data>
+  <data name="Gallery_CropPresetSection" xml:space="preserve"><value>Aspect ratio</value></data>
+  <data name="Gallery_CropOrientationSection" xml:space="preserve"><value>Orientation</value></data>
+  <data name="Gallery_CropOrientationAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="Gallery_CropOrientationLandscape" xml:space="preserve"><value>Landscape</value></data>
+  <data name="Gallery_CropOrientationPortrait" xml:space="preserve"><value>Portrait</value></data>
+  <data name="Gallery_CropAlignSection" xml:space="preserve"><value>Alignment</value></data>
+  <data name="Gallery_CropAlignCenter" xml:space="preserve"><value>Center</value></data>
+  <data name="Gallery_CropAlignLeft" xml:space="preserve"><value>Left</value></data>
+  <data name="Gallery_CropAlignRight" xml:space="preserve"><value>Right</value></data>
+  <data name="Gallery_CropAlignTop" xml:space="preserve"><value>Top</value></data>
+  <data name="Gallery_CropAlignBottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="Gallery_CropPadCanvasToggle" xml:space="preserve"><value>Pad final canvas to match ratio</value></data>
+  <data name="Gallery_CropPadYieldHint" xml:space="preserve"><value>This template already enforces a {0} canvas aspect (≥ {1}); outer padding yields to the template.</value></data>
+  <data name="Gallery_CropPadOrientationLandscape" xml:space="preserve"><value>landscape</value></data>
+  <data name="Gallery_CropPadOrientationPortrait" xml:space="preserve"><value>portrait</value></data>
+  <data name="Gallery_CropPadOrientationSquare" xml:space="preserve"><value>square</value></data>
+  <data name="Gallery_CropMetricsSection" xml:space="preserve"><value>Output dimensions</value></data>
+  <data name="Gallery_CropCroppedPhotoSize" xml:space="preserve"><value>Cropped photo</value></data>
+  <data name="Gallery_CropFinalCanvasSize" xml:space="preserve"><value>Final canvas</value></data>
+  <data name="Gallery_CropRetention" xml:space="preserve"><value>Retained</value></data>
+  <data name="Gallery_CropLowResWarning" xml:space="preserve"><value>Low post-crop resolution ({0}%, short edge {1} px); detail may soften on export.</value></data>
+  <data name="Gallery_CropFlipOrientation" xml:space="preserve"><value>Flip</value></data>
+  <data name="Gallery_CropReset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Gallery_CropMarkReviewedNext" xml:space="preserve"><value>Confirm &amp; Next</value></data>
+  <data name="Gallery_CropSafeAreaGuides" xml:space="preserve"><value>Overlay safe guides</value></data>
+  <data name="Gallery_CropBudgetExceeded" xml:space="preserve"><value>Canvas dimensions exceed the safety limit (max 128 MP and 32,768 px per side). Disable canvas padding or choose a closer aspect ratio.</value></data>
 </root>

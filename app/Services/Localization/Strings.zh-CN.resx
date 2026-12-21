@@ -1512,4 +1512,38 @@
   <data name="Updates_Retry" xml:space="preserve"><value>重新下载</value></data>
   <data name="Updates_ProgressBytes" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="Updates_ProgressReceivedOnly" xml:space="preserve"><value>已下载 {0}</value></data>
+  <data name="Gallery_StyledView" xml:space="preserve"><value>成片视图</value></data>
+  <data name="Gallery_CropMode" xml:space="preserve"><value>构图裁剪</value></data>
+  <data name="Gallery_CropPendingReview" xml:space="preserve"><value>待审阅 {0} 张</value></data>
+  <data name="Gallery_CropPendingReviewTip" xml:space="preserve"><value>跳转到下一张批量自动居中待审阅照片</value></data>
+  <data name="Gallery_CropCardTitle" xml:space="preserve"><value>画幅与比例</value></data>
+  <data name="Gallery_CropEnterMode" xml:space="preserve"><value>进入构图裁剪</value></data>
+  <data name="Gallery_CropExitMode" xml:space="preserve"><value>完成裁剪</value></data>
+  <data name="Gallery_CropPresetOriginal" xml:space="preserve"><value>原图</value></data>
+  <data name="Gallery_CropPresetSection" xml:space="preserve"><value>画幅比例</value></data>
+  <data name="Gallery_CropOrientationSection" xml:space="preserve"><value>方向策略</value></data>
+  <data name="Gallery_CropOrientationAuto" xml:space="preserve"><value>自动</value></data>
+  <data name="Gallery_CropOrientationLandscape" xml:space="preserve"><value>横幅</value></data>
+  <data name="Gallery_CropOrientationPortrait" xml:space="preserve"><value>竖幅</value></data>
+  <data name="Gallery_CropAlignSection" xml:space="preserve"><value>快捷对齐</value></data>
+  <data name="Gallery_CropAlignCenter" xml:space="preserve"><value>居中</value></data>
+  <data name="Gallery_CropAlignLeft" xml:space="preserve"><value>靠左</value></data>
+  <data name="Gallery_CropAlignRight" xml:space="preserve"><value>靠右</value></data>
+  <data name="Gallery_CropAlignTop" xml:space="preserve"><value>靠顶</value></data>
+  <data name="Gallery_CropAlignBottom" xml:space="preserve"><value>靠底</value></data>
+  <data name="Gallery_CropPadCanvasToggle" xml:space="preserve"><value>成片补白保持该比例</value></data>
+  <data name="Gallery_CropPadYieldHint" xml:space="preserve"><value>当前模板已自带{0}画布补白（≥ {1}），优先保持模板设计比例。</value></data>
+  <data name="Gallery_CropPadOrientationLandscape" xml:space="preserve"><value>横向</value></data>
+  <data name="Gallery_CropPadOrientationPortrait" xml:space="preserve"><value>纵向</value></data>
+  <data name="Gallery_CropPadOrientationSquare" xml:space="preserve"><value>方形</value></data>
+  <data name="Gallery_CropMetricsSection" xml:space="preserve"><value>裁后画幅信息</value></data>
+  <data name="Gallery_CropCroppedPhotoSize" xml:space="preserve"><value>裁后照片</value></data>
+  <data name="Gallery_CropFinalCanvasSize" xml:space="preserve"><value>成片画布</value></data>
+  <data name="Gallery_CropRetention" xml:space="preserve"><value>保留占比</value></data>
+  <data name="Gallery_CropLowResWarning" xml:space="preserve"><value>裁后分辨率偏低（{0}%，短边 {1} px），放大导出可能损失细节。</value></data>
+  <data name="Gallery_CropFlipOrientation" xml:space="preserve"><value>翻转横竖</value></data>
+  <data name="Gallery_CropReset" xml:space="preserve"><value>重置</value></data>
+  <data name="Gallery_CropMarkReviewedNext" xml:space="preserve"><value>确认并下一张</value></data>
+  <data name="Gallery_CropSafeAreaGuides" xml:space="preserve"><value>显示安全区参考线</value></data>
+  <data name="Gallery_CropBudgetExceeded" xml:space="preserve"><value>画布尺寸超出安全上限（最大 128MP，单边不超过 32,768 px）。请关闭画布补白或改用更接近原图的画幅比例。</value></data>
 </root>

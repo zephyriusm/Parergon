@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Parergon.App.ViewModels.Gallery" xmlns:views="using:Parergon.App.Views.Gallery"
+             xmlns:rendering="using:Parergon.App.Models.Rendering"
              x:Class="Parergon.App.Views.Gallery.GalleryInspectorView"
              x:DataType="vm:GalleryWorkspaceViewModel">
     <UserControl.DataTemplates>
@@ -25,6 +26,109 @@
                 <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Link}" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1" Text="{Binding BatchEditStatus}" TextWrapping="Wrap" VerticalAlignment="Center" />
             </Grid>
+        </Border>
+        <!-- 成片视图顶部的默认折叠“画幅与比例”卡片：复用 gallery-object-card 视觉，零侵占且不使用 GalleryObjectCardView 类型 -->
+        <Border x:Name="GalleryCropSummaryCard"
+                Margin="6,0"
+                Classes="gallery-object-card"
+                IsVisible="{Binding HasCurrentPhoto}"
+                IsEnabled="{Binding Session.IsNotExporting}">
+            <Expander x:Name="GalleryCropSummaryExpander"
+                      Classes="gallery-object-expander"
+                      IsExpanded="False">
+                <Expander.Resources>
+                    <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
+                    <Thickness x:Key="ExpanderHeaderPadding">12,10</Thickness>
+                    <Thickness x:Key="ExpanderIconMargin">12,2,0,0</Thickness>
+                    <Thickness x:Key="ExpanderContentPadding">0</Thickness>
+                </Expander.Resources>
+                <Expander.Header>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Crop}" />
+                            <TextBlock Classes="gallery-object-name"
+                                       Text="{DynamicResource Gallery_CropCardTitle}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1"
+                                   Classes="gallery-object-summary"
+                                   FontFeatures="tnum"
+                                   VerticalAlignment="Center"
+                                   Text="{Binding CurrentPhotoCropRatioLabel}"
+                                   IsVisible="{Binding IsCurrentPhotoCropped}" />
+                    </Grid>
+                </Expander.Header>
+                <StackPanel Margin="12,4,12,12" Spacing="10">
+                    <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6">
+                        <Button Classes="gallery-crop-preset-chip"
+                                Classes.selected="{Binding CurrentPhotoCropPreset, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropAspectPreset.Original}}"
+                                Command="{Binding ApplyCropPresetToSelectionCommand}"
+                                CommandParameter="{x:Static rendering:CropAspectPreset.Original}"
+                                Content="{DynamicResource Gallery_CropPresetOriginal}" />
+                        <Button Classes="gallery-crop-preset-chip"
+                                Classes.selected="{Binding CurrentPhotoCropPreset, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropAspectPreset.Ratio16x9}}"
+                                Command="{Binding ApplyCropPresetToSelectionCommand}"
+                                CommandParameter="{x:Static rendering:CropAspectPreset.Ratio16x9}"
+                                Content="16:9" />
+                        <Button Classes="gallery-crop-preset-chip"
+                                Classes.selected="{Binding CurrentPhotoCropPreset, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropAspectPreset.Ratio3x2}}"
+                                Command="{Binding ApplyCropPresetToSelectionCommand}"
+                                CommandParameter="{x:Static rendering:CropAspectPreset.Ratio3x2}"
+                                Content="3:2" />
+                        <Button Classes="gallery-crop-preset-chip"
+                                Classes.selected="{Binding CurrentPhotoCropPreset, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropAspectPreset.Ratio4x3}}"
+                                Command="{Binding ApplyCropPresetToSelectionCommand}"
+                                CommandParameter="{x:Static rendering:CropAspectPreset.Ratio4x3}"
+                                Content="4:3" />
+                        <Button Classes="gallery-crop-preset-chip"
+                                Classes.selected="{Binding CurrentPhotoCropPreset, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropAspectPreset.Ratio5x4}}"
+                                Command="{Binding ApplyCropPresetToSelectionCommand}"
+                                CommandParameter="{x:Static rendering:CropAspectPreset.Ratio5x4}"
+                                Content="5:4" />
+                        <Button Classes="gallery-crop-preset-chip"
+                                Classes.selected="{Binding CurrentPhotoCropPreset, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropAspectPreset.Ratio1x1}}"
+                                Command="{Binding ApplyCropPresetToSelectionCommand}"
+                                CommandParameter="{x:Static rendering:CropAspectPreset.Ratio1x1}"
+                                Content="1:1" />
+                    </UniformGrid>
+                    <Border Classes="segment-track">
+                        <UniformGrid Columns="3">
+                            <RadioButton GroupName="InspectorCropOrientation"
+                                         Classes="inspector-segment"
+                                         IsChecked="{Binding CurrentPhotoCropOrientation, Mode=OneWay, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropOrientationMode.Auto}}"
+                                         Command="{Binding ApplyCropOrientationToSelectionCommand}"
+                                         CommandParameter="{x:Static rendering:CropOrientationMode.Auto}"
+                                         Content="{DynamicResource Gallery_CropOrientationAuto}" />
+                            <RadioButton GroupName="InspectorCropOrientation"
+                                         Classes="inspector-segment"
+                                         IsChecked="{Binding CurrentPhotoCropOrientation, Mode=OneWay, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropOrientationMode.Landscape}}"
+                                         Command="{Binding ApplyCropOrientationToSelectionCommand}"
+                                         CommandParameter="{x:Static rendering:CropOrientationMode.Landscape}"
+                                         Content="{DynamicResource Gallery_CropOrientationLandscape}" />
+                            <RadioButton GroupName="InspectorCropOrientation"
+                                         Classes="inspector-segment"
+                                         IsChecked="{Binding CurrentPhotoCropOrientation, Mode=OneWay, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropOrientationMode.Portrait}}"
+                                         Command="{Binding ApplyCropOrientationToSelectionCommand}"
+                                         CommandParameter="{x:Static rendering:CropOrientationMode.Portrait}"
+                                         Content="{DynamicResource Gallery_CropOrientationPortrait}" />
+                        </UniformGrid>
+                    </Border>
+                    <CheckBox IsChecked="{Binding IsCropPadCanvasEnabled, Mode=TwoWay}"
+                              Content="{DynamicResource Gallery_CropPadCanvasToggle}" />
+                    <TextBlock Classes="gallery-crop-hint"
+                               IsVisible="{Binding HasTemplatePaddingYieldHint}"
+                               Text="{Binding TemplatePaddingYieldHintText}" />
+                    <Button x:Name="GalleryEnterCropModeButton"
+                            Classes="ghost"
+                            Height="30"
+                            MinHeight="30"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            FontSize="12"
+                            Command="{Binding ToggleCropModeCommand}"
+                            Content="{DynamicResource Gallery_CropEnterMode}" />
+                </StackPanel>
+            </Expander>
         </Border>
         <TextBlock Margin="6,0" Text="{DynamicResource Gallery_InspectorNoInstance}" IsVisible="{Binding !HasInstance}" Classes="panel-subtitle" TextWrapping="Wrap" />
         <ItemsControl x:Name="GalleryObjectCards" Margin="6,0" ItemsSource="{Binding ObjectCardGroups}" IsEnabled="{Binding Session.IsNotExporting}">

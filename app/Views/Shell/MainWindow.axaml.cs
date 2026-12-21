@@ -14,6 +14,7 @@ using Parergon.App.ViewModels.Gallery;
 using Parergon.App.ViewModels.Settings;
 using Parergon.App.ViewModels.Shell;
 using Parergon.App.Views.Controls;
+using Parergon.App.Views.Gallery;
 using Parergon.App.Views.Settings;
 using Parergon.Updates;
 
@@ -393,7 +394,8 @@ public partial class MainWindow : Window
         for (var visual = e.Source as Visual; visual is not null; visual = visual.GetVisualParent())
         {
             if (visual is Button or ToggleButton or CheckBox or ComboBox or TextBox or SelectableTextBlock
-                or ListBoxItem or ScrollBar or Slider or SliderValueEditor or GridSplitter)
+                or ListBoxItem or ScrollBar or Slider or SliderValueEditor or GridSplitter
+                or GalleryCropOverlayControl or FilmstripThumbnailControl)
             {
                 return;
             }

@@ -31,6 +31,8 @@ public sealed partial class GalleryWorkspaceViewModel
 
     public ContainerNativePlan? PreviewPlan => _previewPlan;
 
+    internal void RequestCurrentPreview() => RequestPreview(_currentSource);
+
     internal void RequestPreview(LoadedImage? source)
     {
         if (IsDisposed || source is null || Session.SelectedImage is not { } photo
@@ -179,6 +181,9 @@ public sealed partial class GalleryWorkspaceViewModel
 
             _previewPlan = result.Plan;
             OnPropertyChanged(nameof(PreviewPlan));
+            OnPropertyChanged(nameof(FinalCanvasMetricsLabel));
+            OnPropertyChanged(nameof(HasTemplatePaddingYieldHint));
+            OnPropertyChanged(nameof(TemplatePaddingYieldHintText));
             Session.CommitPreview(result, ActiveTemplateName);
             var elapsedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             var canvasPx  = result.Plan.Layout.CanvasPixelSize;
@@ -195,8 +200,9 @@ public sealed partial class GalleryWorkspaceViewModel
         {
             if (!IsDisposed && generation == _previewGeneration)
             {
-                Session.ReportPreviewRenderFailure(ActiveTemplateName, exception.Message);
-                ReportPreviewFailure(exception, Session.StatusMessage);
+                var friendly = FormatWorkspaceErrorMessage(exception);
+                Session.ReportPreviewRenderFailure(ActiveTemplateName, friendly);
+                ReportPreviewFailure(exception, friendly);
             }
         }
         finally
