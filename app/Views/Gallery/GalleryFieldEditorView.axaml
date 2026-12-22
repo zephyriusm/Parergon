@@ -72,10 +72,11 @@
                                                             <DataTemplate x:DataType="vm:GalleryTextFieldOption">
                                                                 <Button Classes="ghost gallery-chip-option" Classes.checked="{Binding IsChecked}" Click="OnChipFieldClick">
                                                                     <Grid ColumnDefinitions="18,Auto,*" ColumnSpacing="6">
-                                                                        <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Check}" IsVisible="{Binding IsChecked}" />
-                                                                        <TextBlock Grid.Column="1" Text="{Binding Label}" />
-                                                                        <TextBlock Grid.Column="2" Classes="gallery-option-detail" Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
-                                                                                   TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" />
+                                                                        <PathIcon Classes="lucide" Width="14" Height="14" VerticalAlignment="Center" Data="{StaticResource Geometry.Check}" IsVisible="{Binding IsChecked}" />
+                                                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Label}" />
+                                                                        <TextBlock Grid.Column="2" Classes="gallery-option-detail" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                                   Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
+                                                                                   TextTrimming="CharacterEllipsis" />
                                                                     </Grid>
                                                                 </Button>
                                                             </DataTemplate>
@@ -85,11 +86,12 @@
                                                 <Separator Margin="0,2" />
                                                 <Button x:Name="GalleryTextChipAddLiteral" Classes="ghost gallery-chip-option" Click="OnChipLiteralClick">
                                                     <Grid ColumnDefinitions="18,Auto,*" ColumnSpacing="6">
-                                                        <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Plus}" />
-                                                        <TextBlock Grid.Column="1" Text="{DynamicResource Gallery_TextChipLiteral}" />
-                                                        <TextBlock Grid.Column="2" x:Name="GalleryCustomTextExample" Classes="gallery-option-detail" Text="{Binding CustomTextExample}"
-                                                                   IsVisible="{Binding ShowsFieldExamples}" TextTrimming="CharacterEllipsis"
-                                                                   HorizontalAlignment="Right" />
+                                                        <PathIcon Classes="lucide" Width="14" Height="14" VerticalAlignment="Center" Data="{StaticResource Geometry.Plus}" />
+                                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{DynamicResource Gallery_TextChipLiteral}" />
+                                                        <TextBlock x:Name="GalleryCustomTextExample" Grid.Column="2" Classes="gallery-option-detail"
+                                                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                   Text="{Binding CustomTextExample}" IsVisible="{Binding ShowsFieldExamples}"
+                                                                   TextTrimming="CharacterEllipsis" />
                                                     </Grid>
                                                 </Button>
                                             </StackPanel>
@@ -139,10 +141,10 @@
                                 <PathIcon Classes="lucide gallery-logo-none" Data="{StaticResource Geometry.Ban}" IsVisible="{Binding SelectedLogo.IsNone}" />
                             </Panel>
                         </Border>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <TextBlock x:Name="GalleryLogoPickerLabel" Text="{Binding SelectedLogo.Label}" />
-                            <TextBlock Classes="gallery-option-detail" Text="{Binding SelectedLogo.Detail}" IsVisible="{Binding SelectedLogo.HasDetail}" />
-                        </StackPanel>
+                        <TextBlock x:Name="GalleryLogoPickerLabel" Grid.Column="1" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis">
+                            <Run Text="{Binding SelectedLogo.Label}" /><Run x:Name="GalleryLogoPickerDetail" Classes="gallery-option-detail" Text="{Binding SelectedLogo.DetailInlineText}" />
+                        </TextBlock>
                         <PathIcon Grid.Column="2" Classes="lucide gallery-logo-chevron" Data="{StaticResource Geometry.ChevronDown}" />
                     </Grid>
                     <Button.Flyout>

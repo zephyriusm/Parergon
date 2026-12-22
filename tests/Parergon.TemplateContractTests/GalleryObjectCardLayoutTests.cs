@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Parergon.App.ViewModels.Gallery;
@@ -103,6 +105,18 @@ public sealed class GalleryObjectCardLayoutTests
                 combo => ReferenceEquals(combo.DataContext, editor) &&
                          combo.GetSelfAndVisualAncestors().OfType<Visual>().All(item => item.IsVisible));
             Assert.True(trigger.GetVisualDescendants().OfType<LogoThumbnail>().Single().HasImage);
+            // 自动档位的标签与品牌说明应在同一 TextBlock 内以 Run 共用基线，避免中英文字体行高差导致上下错位。
+            var pickerLabel = Assert.Single(trigger.GetVisualDescendants().OfType<TextBlock>());
+            Assert.Equal("GalleryLogoPickerLabel", pickerLabel.Name);
+            Assert.Equal(VerticalAlignment.Center, pickerLabel.VerticalAlignment);
+            var pickerRuns = Assert.IsAssignableFrom<InlineCollection>(pickerLabel.Inlines).OfType<Run>().ToArray();
+            Assert.Equal(2, pickerRuns.Length);
+            Assert.Equal("自动", pickerRuns[0].Text);
+            Assert.Equal("\u2002" + editor.SelectedLogo!.Detail, pickerRuns[1].Text);
+            Assert.Contains("gallery-option-detail", pickerRuns[1].Classes);
+            Assert.NotNull(pickerRuns[1].Foreground);
+            Assert.NotEqual(pickerLabel.Foreground, pickerRuns[1].Foreground);
+            Assert.Single(pickerLabel.TextLayout.TextLines);
             fixture.Capture("cards-logo");
 
             var flyout = Assert.IsType<Flyout>(trigger.Flyout);
@@ -157,6 +171,13 @@ public sealed class GalleryObjectCardLayoutTests
             Assert.True(card.IsModified);
             Assert.StartsWith("Canon", card.Summary, StringComparison.Ordinal);
             fixture.Arrange();
+            var updatedTrigger = fixture.Window.GetVisualDescendants().OfType<Button>()
+                .Single(button =>
+                    button.Name == "GalleryLogoPickerButton" && ReferenceEquals(button.DataContext, card.GraphicField));
+            var updatedLabel = Assert.Single(updatedTrigger.GetVisualDescendants().OfType<TextBlock>());
+            var updatedRuns  = updatedLabel.Inlines!.OfType<Run>().ToArray();
+            Assert.Equal("Canon", updatedRuns[0].Text);
+            Assert.Equal(string.Empty, updatedRuns[1].Text);
             fixture.Capture("cards-logo-registered");
         });
 
@@ -320,6 +341,21 @@ public sealed class GalleryObjectCardLayoutTests
             var panel = Assert.IsType<Border>(flyout.Content);
             panel.Measure(new Size(400, 600));
             panel.Arrange(new Rect(panel.DesiredSize));
+            var optionButtons = panel.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Classes.Contains("gallery-chip-option")).ToArray();
+            Assert.NotEmpty(optionButtons);
+            foreach (var optionButton in optionButtons)
+            {
+                var optionTexts = optionButton.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(text => text.IsVisible).ToArray();
+                Assert.All(optionTexts, text => Assert.Equal(VerticalAlignment.Center, text.VerticalAlignment));
+                if (optionTexts.Length == 2)
+                {
+                    var leftCenter  = optionTexts[0].TranslatePoint(default, optionButton)!.Value.Y + optionTexts[0].Bounds.Height / 2.0;
+                    var rightCenter = optionTexts[1].TranslatePoint(default, optionButton)!.Value.Y + optionTexts[1].Bounds.Height / 2.0;
+                    Assert.Equal(leftCenter, rightCenter, 1.0);
+                }
+            }
             fixture.CaptureControl(panel, "cards-text-chips-fields");
             flyout.Hide();
 

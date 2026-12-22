@@ -85,6 +85,9 @@ public sealed class GalleryLogoOption(
     public bool   HasChildren => Children.Count != 0;
     public string ChildCount  => Children.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>Inline suffix shown beside the label on a shared baseline (e.g. "\u2002Sony").</summary>
+    public string DetailInlineText => HasDetail ? "\u2002" + Detail : string.Empty;
+
     /// <summary>Full name for tooltips and accessibility: "Automatic · Sony".</summary>
     public string Description => HasDetail ? Label + " · " + Detail : Label;
 
