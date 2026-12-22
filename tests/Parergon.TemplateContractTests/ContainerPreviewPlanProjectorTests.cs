@@ -74,11 +74,11 @@ public sealed class ContainerPreviewPlanProjectorTests
         var plan = new ContainerNativePlan(output, compLayout,
             new NativeCompositionPlan(nativeLayout,
                 [new NativeInfoBarPlan("container-paint", null, [topBarText, smallLogo, overlayText])],
-                new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0.5)
+                new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0)
                 {
                     SolidColor = new ArgbColor(255, 255, 255, 255),
                 },
-                new NativePhotoPlan(10 * k)));
+                new NativePhotoPlan(10 * k, Shadow: new NativePhotoShadow(12 * k, 0.28))));
 
         var target =
             new PreviewRenderTarget.Viewport(new DuRect(380, 480, 200, 50), new RasterImageSize(1600, 900), 2.0);
@@ -87,7 +87,14 @@ public sealed class ContainerPreviewPlanProjectorTests
         Assert.NotNull(projection.Composition.Viewport);
         Assert.Equal(1600, projection.OutputSize.Width);
         Assert.Equal(400, projection.OutputSize.Height);
-        Assert.Equal(8.0 / k, projection.Composition.Viewport!.ShadowRadiusScale, 6);
+        Assert.NotNull(projection.Composition.Photo?.Shadow);
+        Assert.Equal(12 * 8.0, projection.Composition.Photo!.Shadow!.BlurRadiusPx, 6);
+        Assert.Equal(0.28, projection.Composition.Photo!.Shadow!.Opacity, 6);
+
+        var fullProjected = ContainerPreviewPlanProjector.ProjectFullCanvas(plan, 768, new RasterImageSize(1536, 1024));
+        Assert.NotNull(fullProjected.Photo?.Shadow);
+        Assert.Equal(12 * k * (768.0 / 1536.0), fullProjected.Photo!.Shadow!.BlurRadiusPx, 6);
+        Assert.Equal(0.28, fullProjected.Photo!.Shadow!.Opacity, 6);
 
         var projectedItems = Assert.Single(projection.Composition.InfoBarPlacements).Items;
         // 顶栏文字在视口外被剔除；Overlay 的微小 Logo 在 8 px/du 密度下变为 2.4 px 并被保留
@@ -115,7 +122,7 @@ public sealed class ContainerPreviewPlanProjectorTests
             []);
         var plan = new ContainerNativePlan(output, compLayout,
             new NativeCompositionPlan(nativeLayout, [],
-                new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0.5)
+                new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0)
                 {
                     SolidColor = new ArgbColor(255, 255, 255, 255),
                 },

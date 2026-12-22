@@ -6,7 +6,9 @@ namespace Parergon.App.Models.Native;
 
 /// <summary>
 /// Versioned data contract shared by the Managed render planner and Native
-/// rasterizer. Version 11 adds optional preview-only Viewport ROI rendering.
+/// rasterizer. Version 13 moves photo drop shadow into <see cref="NativePhotoPlan"/>
+/// as physical pixel blur radius and opacity, replacing legacy background shadow intensity.
+/// Version 12 adds optional normalized source crop. Version 11 adds optional preview-only Viewport ROI rendering.
 /// Version 10 adds independent graphic opacity. Version 9 adds subpixel rectangle decoration and inner strokes;
 /// version 8 added an optional independently scaled photo with
 /// rounded corners and an optional full-canvas solid color. Compositions
@@ -14,7 +16,7 @@ namespace Parergon.App.Models.Native;
 /// </summary>
 public static class NativeRenderContract
 {
-    public const int Version = 12;
+    public const int Version = 13;
 
     public const int DefaultJpegQuality = 95;
 }
@@ -107,7 +109,7 @@ public sealed record NativeCompositionPlan
 }
 
 /// <summary>
-/// 预览专用的视口 ROI 投影描述（Contract v11）。
+/// 预览专用的视口 ROI 投影描述（Contract v11+）。
 /// </summary>
 public sealed record NativeRenderViewport(
     double VirtualCanvasWidthPx,
@@ -115,22 +117,25 @@ public sealed record NativeRenderViewport(
     ContentPixelRect PhotoBoundsPx,
     double OriginXPx,
     double OriginYPx,
-    RasterImageSize OutputSize,
-    double ShadowRadiusScale = 1d);
+    RasterImageSize OutputSize);
 
-/// <summary>归一化源图裁剪矩形（Contract v12）。</summary>
+/// <summary>归一化源图裁剪矩形（Contract v12+）。</summary>
 public sealed record NativeNormalizedCropRect(double X, double Y, double Width, double Height);
 
-/// <summary>The photo placement parameters, with optional normalized source crop (Contract v12).</summary>
+/// <summary>照片四向均匀柔和外阴影的物理渲染参数（Contract v13）。</summary>
+public sealed record NativePhotoShadow(double BlurRadiusPx, double Opacity);
+
+/// <summary>The photo placement parameters, with optional normalized source crop and shadow (Contract v13).</summary>
 public sealed record NativePhotoPlan(
     double CornerRadiusPx,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    NativeNormalizedCropRect? SourceCrop = null);
+    NativeNormalizedCropRect? SourceCrop = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    NativePhotoShadow? Shadow = null);
 
 public sealed record NativeBackgroundPlan(
     NativeBackgroundMode Mode,
-    double BlurIntensity,
-    double ShadowIntensity)
+    double BlurIntensity)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArgbColor? SolidColor
@@ -144,7 +149,6 @@ public sealed record NativeBackgroundPlan(
         get;
     } = new(
         NativeBackgroundMode.Solid,
-        0d,
         0d);
 }
 

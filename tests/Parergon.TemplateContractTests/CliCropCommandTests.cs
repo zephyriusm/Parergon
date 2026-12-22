@@ -154,7 +154,7 @@ public sealed class CliCropCommandTests
 
         using var doc = JsonDocument.Parse(File.ReadAllText(requestPath));
         var root      = doc.RootElement;
-        Assert.Equal(12, root.GetProperty("contractVersion").GetInt32());
+        Assert.Equal(13, root.GetProperty("contractVersion").GetInt32());
 
         var composition = root.GetProperty("composition");
         var canvas      = composition.GetProperty("layout").GetProperty("canvasSize");

@@ -155,6 +155,16 @@ public sealed record DesignCanvas
         init;
     }
 
+    /// <summary>照片四向均匀柔和外阴影大小（du，非负；省略或 0 表示无阴影）。</summary>
+    public double? PhotoShadow
+    {
+        get;
+        init;
+    }
+
+    [JsonIgnore]
+    public double EffectivePhotoShadow => PhotoShadow ?? 0d;
+
     public double? MinimumAspectRatio
     {
         get;

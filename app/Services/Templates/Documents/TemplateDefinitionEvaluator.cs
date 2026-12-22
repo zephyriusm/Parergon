@@ -106,12 +106,12 @@ public sealed partial class TemplateDefinitionEvaluator
             };
             var background = _definition.Background switch
             {
-                SolidBackground solid => new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0)
+                SolidBackground solid => new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0)
                 {
                     SolidColor = Color(solid.Color)
                 },
                 BlurredPhotoBackground blur =>
-                    new NativeBackgroundPlan(NativeBackgroundMode.Image, blur.Blur / 100d, 0),
+                    new NativeBackgroundPlan(NativeBackgroundMode.Image, blur.Blur / 100d),
                 _ => throw Failure("$.definition.background", "The background kind is unsupported."),
             };
             var document = new ContainerPaintDocument
@@ -137,6 +137,7 @@ public sealed partial class TemplateDefinitionEvaluator
                 CanvasColor         = background.SolidColor ?? new TemplateModels.ArgbColor(0, 0, 0, 0),
                 Background          = background,
                 PhotoCornerRadiusDu = _definition.Canvas.PhotoCornerRadius,
+                PhotoShadowDu       = _definition.Canvas.EffectivePhotoShadow,
             };
             return new(document, ReadOnly(_automatic), ReadOnly(_occurrences))
             {

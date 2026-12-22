@@ -105,10 +105,11 @@ public sealed partial class ContainerNativePlanBuilder(
                 ? []
                 : Array.AsReadOnly(new[] { new NativeInfoBarPlan(paintLayer, null, commands.AsReadOnly()) }),
             document.Background ??
-            new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0) { SolidColor = document.CanvasColor },
+            new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0) { SolidColor = document.CanvasColor },
             new NativePhotoPlan(Math.Min(document.PhotoCornerRadiusDu * k,
-                Math.Min(output.TargetPhotoSize.Width, output.TargetPhotoSize.Height) / 2d),
-                nativeSourceCrop));
+                    Math.Min(output.TargetPhotoSize.Width, output.TargetPhotoSize.Height) / 2d),
+                nativeSourceCrop,
+                ResolvePhotoShadow(document.PhotoShadowDu, k)));
         return new ContainerNativePlan(output, layout, composition);
 
         string CommandId() => "paint-" + commands.Count.ToString(CultureInfo.InvariantCulture);
@@ -597,4 +598,17 @@ public sealed partial class ContainerNativePlanBuilder(
         double FontSizePx,
         IReadOnlyList<TextLine> Lines,
         DuSize NaturalSize);
+
+    internal static NativePhotoShadow? ResolvePhotoShadow(double shadowDu, double pixelsPerDu)
+    {
+        if (shadowDu <= 0d)
+        {
+            return null;
+        }
+
+        var blurRadiusPx = shadowDu * pixelsPerDu;
+        // 平滑饱和曲线：小值清透可见（6 du ≈ 0.50），12 du 约 0.60，大值柔和封顶 0.70，仅依赖 du 不受预览缩放影响。
+        var opacity = Math.Clamp(0.32d + 0.38d * (1d - Math.Exp(-shadowDu / 9d)), 0d, 0.70d);
+        return new NativePhotoShadow(blurRadiusPx, opacity);
+    }
 }

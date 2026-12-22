@@ -89,6 +89,9 @@ internal static class ContainerPreviewPlanProjector
                 {
                     CornerRadiusPx = Math.Min(photo.CornerRadiusPx * scale,
                         Math.Min(photoBounds.Width, photoBounds.Height) / 2d),
+                    Shadow = photo.Shadow is { } shadow
+                        ? shadow with { BlurRadiusPx = shadow.BlurRadiusPx * scale }
+                        : null,
                 }
                 : null);
 
@@ -216,8 +219,7 @@ internal static class ContainerPreviewPlanProjector
             photoBoundsPx,
             originXPx,
             originYPx,
-            outputSize,
-            ShadowRadiusScale: lengthScale);
+            outputSize);
 
         var composition   = plan.Composition;
         var originalFrame = composition.Layout.Frame;
@@ -264,6 +266,9 @@ internal static class ContainerPreviewPlanProjector
             {
                 CornerRadiusPx = Math.Min(photo.CornerRadiusPx * lengthScale,
                     Math.Min(photoBoundsPx.Width, photoBoundsPx.Height) / 2d),
+                Shadow = photo.Shadow is { } shadow
+                    ? shadow with { BlurRadiusPx = shadow.BlurRadiusPx * lengthScale }
+                    : null,
             }
             : null;
 

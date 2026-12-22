@@ -360,6 +360,8 @@ internal static class TemplateFileShapes
     private static readonly ObjectShape Canvas = new ObjectShape("the canvas")
         .WithDescription("画布级几何与扩宽构图策略。")
         .Add("photoCornerRadius", Nonnegative, fallback: 0, description: "照片四角圆角半径（du，非负）。")
+        .Add("photoShadow", Nonnegative, fallback: 0, fill: false,
+            description: "照片四向均匀柔和外阴影大小（du，非负；0 表示无阴影）。")
         .Add("minimumAspectRatio", Positive,
             description: "最小画布宽高比（宽 / 高，须大于 0）；设置时 widthExpansionSide 对应侧须为 content 厚度 InfoBar。")
         .Add("widthExpansionSide", E<WidthExpansionSide>(), fallback: "left",

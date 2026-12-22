@@ -470,6 +470,11 @@ public sealed class ValidatedPaintDocument
         {
             throw new ContainerLayoutException("photo.cornerRadius", "Photo radius must be non-negative and finite.");
         }
+
+        if (!double.IsFinite(document.PhotoShadowDu) || document.PhotoShadowDu < 0)
+        {
+            throw new ContainerLayoutException("photo.shadow", "Photo shadow must be non-negative and finite.");
+        }
     }
 
     private static ValidatedPaintDocument ValidatePaintDocumentCore(

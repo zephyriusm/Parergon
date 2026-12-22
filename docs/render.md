@@ -6,8 +6,8 @@
 
 托管端负责模板解析、元数据读取、绑定求值、样式级联、文字测量与容器布局求解（Stack/Grid/Placement），并将字体与图形解析为绝对路径；原生端仅解析并绘制最终物理像素计划，不读取模板定义或扫描系统资源。
 
-- **渲染请求版本**：当前正式协议为 **`contractVersion = 12`**（在 `11` 基础上新增可选 `composition.photo.sourceCrop` 归一化裁剪矩形，采用破坏性单版本升级，原生与托管严格绑定 `version == 12`，拒绝 `11` 及更早版本）。
-- **预览 ABI 校验**：预览、导出与轻量裸图预览入口在调用前均通过 `get_native_render_contract_version()` 严格校验动态库版本 `== 12`。
+- **渲染请求版本**：当前正式协议为 **`contractVersion = 13`**（在 `12` 基础上将照片阴影迁入 `composition.photo.shadow { blurRadiusPx, opacity }` 物理参数，并移除旧的 `background.shadowIntensity` 与 `viewport.shadowRadiusScale`；采用破坏性单版本升级，原生与托管严格绑定 `version == 13`，拒绝 `12` 及更早版本）。
+- **预览 ABI 校验**：预览、导出与轻量裸图预览入口在调用前均通过 `get_native_render_contract_version()` 严格校验动态库版本 `== 13`。
 
 ## 传输与所有权
 
@@ -26,8 +26,8 @@
 `NativeRenderRequest` 顶层包含 `contractVersion`、`input`（源路径、格式与已应用 EXIF 方向的尺寸）、`output`（输出路径、格式与可选 `jpegQuality`）及 `composition`：
 
 - `composition.layout`：最终 `canvasSize`、`imageBounds`、四侧 `frame` 与 `overlays`。
-- `composition.background`：背景模式、`blurIntensity`、`shadowIntensity` 与可选不透明 `solidColor`。
-- `composition.photo`：可选照片计划（含 `cornerRadiusPx` 与可选 `sourceCrop { x, y, width, height }`，基于 EXIF 纠偏后整图 `[0, 1]` 归一化坐标；无裁剪时省略 `sourceCrop`）；存在时原生仅在 `sourceCrop` 子矩形内按比例裁剪/重采样放入 `imageBounds` 并应用圆角。
+- `composition.background`：背景模式、`blurIntensity` 与可选不透明 `solidColor`。
+- `composition.photo`：可选照片计划（含 `cornerRadiusPx`、可选 `sourceCrop { x, y, width, height }` 归一化裁剪矩形与可选 `shadow { blurRadiusPx, opacity }` 四向均匀解析式高斯外阴影）；存在时原生先在画布背景上绘制外阴影，再按 `sourceCrop` 裁剪/重采样放入 `imageBounds` 并应用圆角。
 - `composition.infoBarPlacements`：按放置组织的最终绘制项（每个放置含 `id`、可选背景色与 `items`；每个项目均自带最终 `bounds` 与 `clipBounds`）。
 
 | `type` | 专用参数 |

@@ -55,6 +55,8 @@
     "canvas": {
         // 照片四角圆角半径（du，>= 0，默认 0）
         "photoCornerRadius": 16,
+        // 照片四向均匀柔和外阴影大小（du，>= 0，默认 0）
+        "photoShadow": 12,
         // 最小画布宽高比（宽 / 高，> 0，可选）。
         // 约束：一旦设置，widthExpansionSide 对应侧的 frame 边必须是 content 厚度 infoBar。
         "minimumAspectRatio": 1.05,

@@ -54,6 +54,11 @@ public sealed partial class TemplateDocumentValidator
             if (definition.Canvas is { } canvas)
             {
                 Nonnegative(canvas.PhotoCornerRadius, path + ".canvas.photoCornerRadius");
+                if (canvas.PhotoShadow is { } shadow)
+                {
+                    Nonnegative(shadow, path + ".canvas.photoShadow");
+                }
+
                 EnumValue(canvas.WidthExpansionSide, path + ".canvas.widthExpansionSide");
                 if (canvas.MinimumAspectRatio is { } ratio)
                 {

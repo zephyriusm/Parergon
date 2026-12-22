@@ -66,6 +66,12 @@ public sealed record ContainerPaintDocument
         get;
         init;
     }
+
+    public double PhotoShadowDu
+    {
+        get;
+        init;
+    }
 }
 
 public abstract record ContainerLeafPaint;

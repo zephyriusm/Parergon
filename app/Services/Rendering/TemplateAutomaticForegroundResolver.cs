@@ -147,7 +147,7 @@ internal static class TemplateAutomaticForegroundResolver
         {
             Composition = new NativeCompositionPlan(layout, [],
                 // White is used only while scoring transparent source samples.
-                new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0, 0)
+                new NativeBackgroundPlan(NativeBackgroundMode.Solid, 0)
                 {
                     SolidColor = new ArgbColor(255, 255, 255, 255)
                 },

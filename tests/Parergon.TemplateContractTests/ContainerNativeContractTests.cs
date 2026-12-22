@@ -12,7 +12,8 @@ public sealed class ContainerNativeContractTests
     [InlineData(9u)]
     [InlineData(10u)]
     [InlineData(11u)]
-    [InlineData(13u)]
+    [InlineData(12u)]
+    [InlineData(14u)]
     public void ContainerRenderingRejectsMismatchedNativeContracts(uint version)
     {
         var error = Assert.Throws<NotSupportedException>(() =>
@@ -38,7 +39,7 @@ public sealed class ContainerNativeContractTests
     [Fact]
     public void LoadedNativeRendererReportsTheCurrentContract()
     {
-        Assert.Equal(12, NativeRenderContract.Version);
+        Assert.Equal(13, NativeRenderContract.Version);
         Assert.Equal((uint)NativeRenderContract.Version, NativePreviewFrameInterop.GetNativeRenderContractVersion());
     }
 }

@@ -203,8 +203,16 @@ public sealed class TemplateDocumentSerializer
         return new ContentPayload { Definition = NormalizeDefinition(definition) };
     }
 
-    internal static TemplateDefinition NormalizeDefinition(TemplateDefinition definition) =>
-        definition.MapBars(infoBar => infoBar with { Root = NormalizeNode(infoBar.Root, isRoot: true) });
+    internal static TemplateDefinition NormalizeDefinition(TemplateDefinition definition)
+    {
+        var normalized = definition.MapBars(infoBar => infoBar with { Root = NormalizeNode(infoBar.Root, isRoot: true) });
+        if (normalized.Canvas.PhotoShadow is 0d)
+        {
+            normalized = normalized with { Canvas = normalized.Canvas with { PhotoShadow = null } };
+        }
+
+        return normalized;
+    }
 
     private static DesignNode NormalizeNode(DesignNode node, bool isRoot)
     {
