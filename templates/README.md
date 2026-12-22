@@ -4,6 +4,7 @@
 
 - `template.json`：`formatVersion: 10` 的紧凑模板文件（含 `builtin.` 命名空间头部与设计体，可选 `previewSample`）。
 - `preview.png`：长边 `768` px 的自包含静态预览图；若构建时缺失或无效会自动校验模板并生成。
+- 语法校验与速查参考：Schema 定义见同目录 [`template.schema.json`](template.schema.json)（自动导出字段默认值、取值范围与中文说明），带完整中文注释的全字段与全变体速查样例见 [`docs/template-reference.jsonc`](../docs/template-reference.jsonc)。
 
 `BundledTemplateLibraryRepository` 严格读取每套 `template.json` 并计算 snapshot 内容 hash，再包装成 `schemaVersion: 2` 的只读库文档，与用户模板库合并为同一集合。内置修改通过 Studio 另存为用户条目；内置身份不可被用户文件冒名或覆盖。
 

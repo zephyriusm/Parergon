@@ -51,7 +51,7 @@
 
 读取严格拒绝未知属性、重复键、类型不符、越界枚举、显式 `null` 或混用留白写法，并输出行列与字段路径诊断。
 
-模板文件读写与 `templates/template.schema.json` 统一出自声明表 `Services/Templates/Documents/Compact/TemplateFileShapes.cs`。增删字段时，须同步更新模型与声明表，再将环境变量 `PARERGON_WRITE_SCHEMA` 设为仓库根目录并运行 `TemplateFileSchemaTests` 重新生成 Schema。
+模板文件读写与 `templates/template.schema.json` 统一出自声明表 `Services/Templates/Documents/Compact/TemplateFileShapes.cs`（Schema 自动导出各可选字段默认值、数值范围与中文说明）。增删字段时，须同步更新模型、声明表与带注释的全字段速查参考 [`docs/template-reference.jsonc`](template-reference.jsonc)，再将环境变量 `PARERGON_WRITE_SCHEMA` 设为仓库根目录并运行 `TemplateFileSchemaTests` 重新生成 Schema 并验证参考文件覆盖率。
 
 ## 模板库存储与保存事务
 

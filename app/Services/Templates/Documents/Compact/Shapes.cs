@@ -19,6 +19,9 @@ internal abstract class Shape
     public virtual JsonObject WriteAsObject(JsonNode? full, string path) =>
         throw new InvalidOperationException(path + ": this value has no object form.");
 
+    /// <summary>将序列化器完整形态的默认值转换为紧凑文件写法，用于写入 JSON Schema 的 default。</summary>
+    public virtual JsonNode? WriteDefault(JsonNode full, string path) => Write(full, path);
+
     /// <summary>The property names this shape reads from an object it shares with its owner.</summary>
     public virtual IEnumerable<string> Claim(PNode host) => [];
 
@@ -44,15 +47,23 @@ internal sealed class LazyShape(Func<Shape> source) : Shape
 
     public override JsonNode? Write(JsonNode? full, string path) => Inner.Write(full, path);
     public override JsonObject WriteAsObject(JsonNode? full, string path) => Inner.WriteAsObject(full, path);
+    public override JsonNode? WriteDefault(JsonNode full, string path) => Inner.WriteDefault(full, path);
     public override IEnumerable<string> Claim(PNode host) => Inner.Claim(host);
     public override bool   HasRequired => Inner.HasRequired;
     public override string Expected    => Inner.Expected;
 }
 
-internal sealed class NumberShape(bool integer = false) : Shape
+internal sealed class NumberShape(
+    bool integer = false,
+    double? minimum = null,
+    double? maximum = null,
+    double? exclusiveMinimum = null) : Shape
 {
-    public          bool   Integer  => integer;
-    public override string Expected => integer ? "a whole number" : "a number";
+    public          bool    Integer          => integer;
+    public          double? Minimum          => minimum;
+    public          double? Maximum          => maximum;
+    public          double? ExclusiveMinimum => exclusiveMinimum;
+    public override string  Expected         => integer ? "a whole number" : "a number";
 
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
     {
@@ -187,9 +198,10 @@ internal sealed class WeightShape : Shape
             : throw Undeclared(path, "expected a font weight.");
 }
 
-internal sealed class ArrayShape(Shape item) : Shape
+internal sealed class ArrayShape(Shape item, int? minItems = null) : Shape
 {
     public          Shape  Item     => item;
+    public          int?   MinItems => minItems;
     public override string Expected => "a list";
 
     public override JsonNode? Read(PNode node, string path, PositionedDocument document)
@@ -451,6 +463,13 @@ internal sealed class Field
         get;
         init;
     }
+
+    /// <summary>写入 JSON Schema 的字段说明，供编辑器悬停提示与文档查阅。</summary>
+    public string? Description
+    {
+        get;
+        init;
+    }
 }
 
 internal sealed class ObjectShape(string typeName) : Shape
@@ -458,6 +477,13 @@ internal sealed class ObjectShape(string typeName) : Shape
     private readonly List<Field>          _fields = [];
     public           string               TypeName => typeName;
     public           IReadOnlyList<Field> Fields   => _fields;
+
+    /// <summary>写入 JSON Schema 的对象类型说明。</summary>
+    public string? Description
+    {
+        get;
+        private set;
+    }
 
     /// <summary>The one property that may be written alone as a bare value when every other property is default.</summary>
     public string? Primary
@@ -468,7 +494,7 @@ internal sealed class ObjectShape(string typeName) : Shape
 
     public ObjectShape Add(string name, Shape shape, bool required = false, JsonNode? fallback = null,
         string? full = null,
-        bool inline = false, bool fill = true)
+        bool inline = false, bool fill = true, string? description = null)
     {
         _fields.Add(new Field
         {
@@ -479,7 +505,14 @@ internal sealed class ObjectShape(string typeName) : Shape
             Default     = fallback,
             Inline      = inline,
             FillDefault = fill,
+            Description = description,
         });
+        return this;
+    }
+
+    public ObjectShape WithDescription(string description)
+    {
+        Description = description;
         return this;
     }
 
@@ -652,6 +685,40 @@ internal sealed class ObjectShape(string typeName) : Shape
 
         return result;
     }
+
+    public override JsonNode? WriteDefault(JsonNode full, string path)
+    {
+        if (full is not JsonObject map)
+        {
+            return Write(full, path);
+        }
+
+        // 复合对象作为其他字段的默认值时，保留其已声明的默认子项（每个子项仍采用紧凑写法），
+        // 避免在 JSON Schema 中被折叠成信息量不足的空对象 {}。
+        var result = new JsonObject();
+        foreach (var field in _fields)
+        {
+            var value = map[field.FullName];
+            if (value is null)
+            {
+                continue;
+            }
+
+            if (field.Inline)
+            {
+                foreach (var (name, part) in field.Shape.WriteAsObject(value, path).ToArray())
+                {
+                    result[name] = part?.DeepClone();
+                }
+            }
+            else
+            {
+                result[field.Name] = field.Shape.Write(value, path + "." + field.Name);
+            }
+        }
+
+        return result;
+    }
 }
 
 internal sealed class Variant
@@ -701,11 +768,24 @@ internal sealed class UnionShape(string typeName, string fullTag, string tag = "
     public           string                 Tag      => tag;
     public           IReadOnlyList<Variant> Variants => _variants;
 
+    /// <summary>写入 JSON Schema 的联合类型说明。</summary>
+    public string? Description
+    {
+        get;
+        private set;
+    }
+
     /// <summary>The kind that may be written as its primary value alone.</summary>
     public Variant? Shorthand
     {
         get;
         private set;
+    }
+
+    public UnionShape WithDescription(string description)
+    {
+        Description = description;
+        return this;
     }
 
     public UnionShape Add(string name, ObjectShape? body = null, string? full = null, JsonObject? constants = null,

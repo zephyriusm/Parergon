@@ -4,21 +4,49 @@
     "description": "Generated from the template file table. Do not edit by hand.",
     "type": "object",
     "properties": {
-        "$schema": { "type": "string" },
-        "formatVersion": { "const": 10 },
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "category": { "enum": ["none", "horizontal", "vertical", "overlay", "composite", "frame"] },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "previewSample": { "type": "string" },
-        "canvas": { "$ref": "#/definitions/canvas" },
-        "background": { "$ref": "#/definitions/background" },
-        "textStyle": { "$ref": "#/definitions/textStyle" },
-        "textStyles": { "type": "array", "items": { "$ref": "#/definitions/sharedTextStyle" } },
-        "formatting": { "$ref": "#/definitions/formatting" },
-        "frame": { "$ref": "#/definitions/frame" },
-        "overlays": { "type": "array", "items": { "$ref": "#/definitions/overlay" } }
+        "$schema": { "type": "string", "description": "JSON Schema 文件路径，供编辑器提供字段说明、默认值提示与校验，不参与模板设计。" },
+        "formatVersion": { "const": 10, "description": "模板定义格式版本，固定为 10。" },
+        "id": { "type": "string", "description": "模板稳定唯一标识（与 name 成对出现；内置模板须以 \"builtin.\" 开头）。" },
+        "name": { "type": "string", "description": "模板显示名称（与 id 成对出现）。" },
+        "description": { "type": "string", "default": "", "description": "模板简介文字。" },
+        "category": {
+            "enum": ["none", "horizontal", "vertical", "overlay", "composite", "frame"],
+            "description": "可选分类覆盖；内置模板省略此字段以随结构自动派生。"
+        },
+        "tags": { "type": "array", "items": { "type": "string" }, "default": [], "description": "用于检索筛选的标签列表。" },
+        "previewSample": { "type": "string", "description": "生成预览图时使用的样片 ID（见 assets/samples/samples.json，省略使用默认样片）。" },
+        "canvas": {
+            "$ref": "#/definitions/canvas",
+            "default": { "photoCornerRadius": 0, "widthExpansionSide": "left" },
+            "description": "画布圆角与最小宽高比扩宽策略。"
+        },
+        "background": { "$ref": "#/definitions/background", "description": "画布整体背景（纯色或模糊照片）。" },
+        "textStyle": {
+            "$ref": "#/definitions/textStyle",
+            "description": "模板根文字样式（须显式写全 font / weight / slant / fallbackFonts / fontSize / lineHeight / color，不可 inherit）。"
+        },
+        "textStyles": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/sharedTextStyle" },
+            "default": [],
+            "description": "可复用的命名共享文字样式表（供 InfoBar 或节点通过 styleId 引用）。"
+        },
+        "formatting": {
+            "$ref": "#/definitions/formatting",
+            "default": { "locale": "invariant", "cameraModelSymbols": true, "onMissing": "hideSegment" },
+            "description": "模板默认格式化区域、型号符号与缺失值策略。"
+        },
+        "frame": {
+            "$ref": "#/definitions/frame",
+            "default": { "top": "none", "right": "none", "bottom": "none", "left": "none" },
+            "description": "照片四侧的边框与结构信息栏配置。"
+        },
+        "overlays": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/overlay" },
+            "default": [],
+            "description": "叠加层列表（按数组顺序从下到上绘制）。"
+        }
     },
     "required": ["formatVersion", "background", "textStyle"],
     "dependencies": {
@@ -36,242 +64,528 @@
                 { "enum": ["blurredPhoto"] },
                 { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" },
                 {
+                    "description": "纯色背景；规范形式简写为 \"#AARRGGBB\"。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "solid" },
-                        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" }
+                        "color": {
+                            "type": "string",
+                            "pattern": "^#[0-9A-Fa-f]{8}$",
+                            "description": "8 位 ARGB 十六进制颜色（\"#AARRGGBB\"）。"
+                        }
                     },
                     "required": ["kind", "color"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "模糊照片背景（仅支持顶层画布）；blur 为默认值 50 时规范形式简写为 \"blurredPhoto\"。",
                     "type": "object",
-                    "properties": { "kind": { "const": "blurredPhoto" }, "blur": { "type": "number" } },
+                    "properties": {
+                        "kind": { "const": "blurredPhoto" },
+                        "blur": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100,
+                            "default": 50,
+                            "description": "背景高斯模糊强度（0–100，默认 50，为 0 时不模糊；渲染时按 blur / 100 映射为强度系数）。"
+                        }
+                    },
                     "required": ["kind"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "背景设置：纯色可简写为 \"#AARRGGBB\"；模糊照片取默认模糊度 50 时可简写为 \"blurredPhoto\"（容器仅支持纯色）。"
         },
         "canvas": {
+            "description": "画布级几何与扩宽构图策略。",
             "type": "object",
             "properties": {
-                "photoCornerRadius": { "type": "number" },
-                "minimumAspectRatio": { "type": "number" },
-                "widthExpansionSide": { "enum": ["left", "right"] }
+                "photoCornerRadius": {
+                    "type": "number",
+                    "minimum": 0,
+                    "default": 0,
+                    "description": "照片四角圆角半径（du，非负）。"
+                },
+                "minimumAspectRatio": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "最小画布宽高比（宽 / 高，须大于 0）；设置时 widthExpansionSide 对应侧须为 content 厚度 InfoBar。"
+                },
+                "widthExpansionSide": {
+                    "enum": ["left", "right"],
+                    "default": "left",
+                    "description": "触发 minimumAspectRatio 扩宽时追加留白的一侧：left 或 right。"
+                }
             },
             "additionalProperties": false
         },
         "child": {
             "anyOf": [
                 {
+                    "description": "横向 Stack 堆叠布局。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "container" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
                         "layout": { "const": "horizontal" },
-                        "gap": { "type": "number" },
-                        "mainAlign": { "enum": ["start", "center", "end", "spaceBetween"] },
-                        "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "separator": { "$ref": "#/definitions/separator" },
-                        "asCard": { "type": "boolean" },
+                        "gap": { "type": "number", "minimum": 0, "default": 0, "description": "相邻子项主轴间距（du，非负）。" },
+                        "mainAlign": {
+                            "enum": ["start", "center", "end", "spaceBetween"],
+                            "default": "start",
+                            "description": "主轴对齐方式：start / center / end / spaceBetween。"
+                        },
+                        "crossAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "default": "center",
+                            "description": "交叉轴对齐方式：start / center / end / stretch。"
+                        },
+                        "separator": { "$ref": "#/definitions/separator", "description": "相邻可见子项之间的自动分隔符（可选）。" },
+                        "asCard": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "是否标记为 Gallery 组合卡片（仅影响编辑器分组与开放项，不可嵌套卡片）。"
+                        },
                         "padding": {
                             "anyOf": [
-                                { "type": "number" },
+                                { "type": "number", "minimum": 0 },
                                 {
                                     "type": "object",
-                                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                                    "properties": {
+                                        "x": { "type": "number", "minimum": 0 },
+                                        "y": { "type": "number", "minimum": 0 }
+                                    },
                                     "additionalProperties": false
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "top": { "type": "number" },
-                                        "right": { "type": "number" },
-                                        "bottom": { "type": "number" },
-                                        "left": { "type": "number" }
+                                        "top": { "type": "number", "minimum": 0 },
+                                        "right": { "type": "number", "minimum": 0 },
+                                        "bottom": { "type": "number", "minimum": 0 },
+                                        "left": { "type": "number", "minimum": 0 }
                                     },
                                     "additionalProperties": false
                                 }
-                            ]
+                            ],
+                            "default": 0,
+                            "description": "内边距（du，非负）：单数、{ x, y } 或 { top, right, bottom, left }。"
                         },
-                        "background": { "$ref": "#/definitions/background" },
-                        "border": { "$ref": "#/definitions/containerBorder" },
-                        "radius": { "type": "number" },
-                        "overflow": { "enum": ["clip", "visible"] },
-                        "children": { "type": "array", "items": { "$ref": "#/definitions/child" } },
-                        "row": { "type": "integer" },
-                        "column": { "type": "integer" },
-                        "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
-                        "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+                        "background": {
+                            "$ref": "#/definitions/background",
+                            "description": "容器局部背景（仅支持纯色 \"#AARRGGBB\"，不支持 blurredPhoto）。"
+                        },
+                        "border": { "$ref": "#/definitions/containerBorder", "description": "容器内描边边框（可选）。" },
+                        "radius": {
+                            "type": "number",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "容器背景/边框圆角半径（du，非负）。"
+                        },
+                        "overflow": {
+                            "enum": ["clip", "visible"],
+                            "default": "clip",
+                            "description": "内容溢出策略：clip（硬裁切，默认）或 visible（不裁切）。"
+                        },
+                        "children": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/child" },
+                            "default": [],
+                            "description": "有序子节点列表。"
+                        },
+                        "row": { "type": "integer", "minimum": 0, "description": "Grid 子项所在行索引（从 0 起，仅 Grid 容器子项可用）。" },
+                        "column": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Grid 子项所在列索引（从 0 起，仅 Grid 容器子项可用）。"
+                        },
+                        "alignSelf": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Stack 子项交叉轴独立对齐覆写（仅 Stack 容器子项可用）。"
+                        },
+                        "horizontalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内水平对齐（仅 Grid 容器子项可用）。"
+                        },
+                        "verticalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内垂直对齐（仅 Grid 容器子项可用）。"
+                        }
                     },
                     "required": ["kind", "id", "layout"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "纵向 Stack 堆叠布局。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "container" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
                         "layout": { "const": "vertical" },
-                        "gap": { "type": "number" },
-                        "mainAlign": { "enum": ["start", "center", "end", "spaceBetween"] },
-                        "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "separator": { "$ref": "#/definitions/separator" },
-                        "asCard": { "type": "boolean" },
+                        "gap": { "type": "number", "minimum": 0, "default": 0, "description": "相邻子项主轴间距（du，非负）。" },
+                        "mainAlign": {
+                            "enum": ["start", "center", "end", "spaceBetween"],
+                            "default": "start",
+                            "description": "主轴对齐方式：start / center / end / spaceBetween。"
+                        },
+                        "crossAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "default": "center",
+                            "description": "交叉轴对齐方式：start / center / end / stretch。"
+                        },
+                        "separator": { "$ref": "#/definitions/separator", "description": "相邻可见子项之间的自动分隔符（可选）。" },
+                        "asCard": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "是否标记为 Gallery 组合卡片（仅影响编辑器分组与开放项，不可嵌套卡片）。"
+                        },
                         "padding": {
                             "anyOf": [
-                                { "type": "number" },
+                                { "type": "number", "minimum": 0 },
                                 {
                                     "type": "object",
-                                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                                    "properties": {
+                                        "x": { "type": "number", "minimum": 0 },
+                                        "y": { "type": "number", "minimum": 0 }
+                                    },
                                     "additionalProperties": false
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "top": { "type": "number" },
-                                        "right": { "type": "number" },
-                                        "bottom": { "type": "number" },
-                                        "left": { "type": "number" }
+                                        "top": { "type": "number", "minimum": 0 },
+                                        "right": { "type": "number", "minimum": 0 },
+                                        "bottom": { "type": "number", "minimum": 0 },
+                                        "left": { "type": "number", "minimum": 0 }
                                     },
                                     "additionalProperties": false
                                 }
-                            ]
+                            ],
+                            "default": 0,
+                            "description": "内边距（du，非负）：单数、{ x, y } 或 { top, right, bottom, left }。"
                         },
-                        "background": { "$ref": "#/definitions/background" },
-                        "border": { "$ref": "#/definitions/containerBorder" },
-                        "radius": { "type": "number" },
-                        "overflow": { "enum": ["clip", "visible"] },
-                        "children": { "type": "array", "items": { "$ref": "#/definitions/child" } },
-                        "row": { "type": "integer" },
-                        "column": { "type": "integer" },
-                        "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
-                        "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+                        "background": {
+                            "$ref": "#/definitions/background",
+                            "description": "容器局部背景（仅支持纯色 \"#AARRGGBB\"，不支持 blurredPhoto）。"
+                        },
+                        "border": { "$ref": "#/definitions/containerBorder", "description": "容器内描边边框（可选）。" },
+                        "radius": {
+                            "type": "number",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "容器背景/边框圆角半径（du，非负）。"
+                        },
+                        "overflow": {
+                            "enum": ["clip", "visible"],
+                            "default": "clip",
+                            "description": "内容溢出策略：clip（硬裁切，默认）或 visible（不裁切）。"
+                        },
+                        "children": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/child" },
+                            "default": [],
+                            "description": "有序子节点列表。"
+                        },
+                        "row": { "type": "integer", "minimum": 0, "description": "Grid 子项所在行索引（从 0 起，仅 Grid 容器子项可用）。" },
+                        "column": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Grid 子项所在列索引（从 0 起，仅 Grid 容器子项可用）。"
+                        },
+                        "alignSelf": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Stack 子项交叉轴独立对齐覆写（仅 Stack 容器子项可用）。"
+                        },
+                        "horizontalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内水平对齐（仅 Grid 容器子项可用）。"
+                        },
+                        "verticalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内垂直对齐（仅 Grid 容器子项可用）。"
+                        }
                     },
                     "required": ["kind", "id", "layout"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "显式 Grid 网格布局（无跨轨或自动流，子项须声明 row / column）。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "container" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
                         "layout": { "const": "grid" },
-                        "rows": { "type": "array", "items": { "$ref": "#/definitions/size" } },
-                        "columns": { "type": "array", "items": { "$ref": "#/definitions/size" } },
-                        "rowGap": { "type": "number" },
-                        "columnGap": { "type": "number" },
-                        "asCard": { "type": "boolean" },
+                        "rows": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/size" },
+                            "minItems": 1,
+                            "description": "行轨道尺寸列表（至少 1 项）。"
+                        },
+                        "columns": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/size" },
+                            "minItems": 1,
+                            "description": "列轨道尺寸列表（至少 1 项）。"
+                        },
+                        "rowGap": { "type": "number", "minimum": 0, "default": 0, "description": "行间距（du，非负）。" },
+                        "columnGap": { "type": "number", "minimum": 0, "default": 0, "description": "列间距（du，非负）。" },
+                        "asCard": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "是否标记为 Gallery 组合卡片（仅影响编辑器分组与开放项，不可嵌套卡片）。"
+                        },
                         "padding": {
                             "anyOf": [
-                                { "type": "number" },
+                                { "type": "number", "minimum": 0 },
                                 {
                                     "type": "object",
-                                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                                    "properties": {
+                                        "x": { "type": "number", "minimum": 0 },
+                                        "y": { "type": "number", "minimum": 0 }
+                                    },
                                     "additionalProperties": false
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "top": { "type": "number" },
-                                        "right": { "type": "number" },
-                                        "bottom": { "type": "number" },
-                                        "left": { "type": "number" }
+                                        "top": { "type": "number", "minimum": 0 },
+                                        "right": { "type": "number", "minimum": 0 },
+                                        "bottom": { "type": "number", "minimum": 0 },
+                                        "left": { "type": "number", "minimum": 0 }
                                     },
                                     "additionalProperties": false
                                 }
-                            ]
+                            ],
+                            "default": 0,
+                            "description": "内边距（du，非负）：单数、{ x, y } 或 { top, right, bottom, left }。"
                         },
-                        "background": { "$ref": "#/definitions/background" },
-                        "border": { "$ref": "#/definitions/containerBorder" },
-                        "radius": { "type": "number" },
-                        "overflow": { "enum": ["clip", "visible"] },
-                        "children": { "type": "array", "items": { "$ref": "#/definitions/child" } },
-                        "row": { "type": "integer" },
-                        "column": { "type": "integer" },
-                        "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
-                        "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+                        "background": {
+                            "$ref": "#/definitions/background",
+                            "description": "容器局部背景（仅支持纯色 \"#AARRGGBB\"，不支持 blurredPhoto）。"
+                        },
+                        "border": { "$ref": "#/definitions/containerBorder", "description": "容器内描边边框（可选）。" },
+                        "radius": {
+                            "type": "number",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "容器背景/边框圆角半径（du，非负）。"
+                        },
+                        "overflow": {
+                            "enum": ["clip", "visible"],
+                            "default": "clip",
+                            "description": "内容溢出策略：clip（硬裁切，默认）或 visible（不裁切）。"
+                        },
+                        "children": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/child" },
+                            "default": [],
+                            "description": "有序子节点列表。"
+                        },
+                        "row": { "type": "integer", "minimum": 0, "description": "Grid 子项所在行索引（从 0 起，仅 Grid 容器子项可用）。" },
+                        "column": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Grid 子项所在列索引（从 0 起，仅 Grid 容器子项可用）。"
+                        },
+                        "alignSelf": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Stack 子项交叉轴独立对齐覆写（仅 Stack 容器子项可用）。"
+                        },
+                        "horizontalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内水平对齐（仅 Grid 容器子项可用）。"
+                        },
+                        "verticalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内垂直对齐（仅 Grid 容器子项可用）。"
+                        }
                     },
                     "required": ["kind", "id", "layout", "rows", "columns"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "文本节点：由字面量与照片元数据片段拼接而成，可附带标签。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "text" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
-                        "content": { "type": "array", "items": { "$ref": "#/definitions/pieceOfText" } },
-                        "separator": { "type": "string" },
-                        "label": { "$ref": "#/definitions/label" },
-                        "row": { "type": "integer" },
-                        "column": { "type": "integer" },
-                        "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
-                        "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
+                        "content": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/pieceOfText" },
+                            "description": "有序文本片段数组（纯字符串或 field 对象）。"
+                        },
+                        "separator": {
+                            "type": "string",
+                            "default": "",
+                            "description": "仅在相邻存活且非空的片段之间插入的连接字符串（如 \"  \"）。"
+                        },
+                        "label": { "$ref": "#/definitions/label", "description": "可选附属标签（如光圈/快门标签或外框）。" },
+                        "row": { "type": "integer", "minimum": 0, "description": "Grid 子项所在行索引（从 0 起，仅 Grid 容器子项可用）。" },
+                        "column": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Grid 子项所在列索引（从 0 起，仅 Grid 容器子项可用）。"
+                        },
+                        "alignSelf": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Stack 子项交叉轴独立对齐覆写（仅 Stack 容器子项可用）。"
+                        },
+                        "horizontalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内水平对齐（仅 Grid 容器子项可用）。"
+                        },
+                        "verticalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内垂直对齐（仅 Grid 容器子项可用）。"
+                        }
                     },
                     "required": ["kind", "id", "content"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "品牌图形节点：按 contain 适配到自身设计盒。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "logo" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
-                        "source": { "$ref": "#/definitions/logoSource" },
-                        "tint": { "$ref": "#/definitions/tint" },
-                        "opacity": { "type": "number" },
-                        "row": { "type": "integer" },
-                        "column": { "type": "integer" },
-                        "alignSelf": { "enum": ["start", "center", "end", "stretch"] },
-                        "horizontalAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "verticalAlign": { "enum": ["start", "center", "end", "stretch"] }
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
+                        "source": {
+                            "$ref": "#/definitions/logoSource",
+                            "description": "Logo 来源（auto / none / 已注册资产 ID）。"
+                        },
+                        "tint": { "$ref": "#/definitions/tint", "default": "none", "description": "Logo 着色方式。" },
+                        "opacity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "default": 1,
+                            "description": "Logo 不透明度（0–1）。"
+                        },
+                        "row": { "type": "integer", "minimum": 0, "description": "Grid 子项所在行索引（从 0 起，仅 Grid 容器子项可用）。" },
+                        "column": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Grid 子项所在列索引（从 0 起，仅 Grid 容器子项可用）。"
+                        },
+                        "alignSelf": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Stack 子项交叉轴独立对齐覆写（仅 Stack 容器子项可用）。"
+                        },
+                        "horizontalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内水平对齐（仅 Grid 容器子项可用）。"
+                        },
+                        "verticalAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "description": "Grid 子项单元格内垂直对齐（仅 Grid 容器子项可用）。"
+                        }
                     },
                     "required": ["kind", "id", "source"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "容器子项：节点本体与子项定位字段平铺在同一对象中。"
         },
         "containerBorder": {
+            "description": "容器内部描边边框。",
             "type": "object",
-            "properties": { "width": { "type": "number" }, "color": { "$ref": "#/definitions/textColour" } },
+            "properties": {
+                "width": { "type": "number", "minimum": 0, "description": "描边线宽（du，非负）。" },
+                "color": { "$ref": "#/definitions/textColour", "description": "描边颜色（纯色或 autoContrast）。" }
+            },
             "required": ["width", "color"],
             "additionalProperties": false
         },
@@ -279,57 +593,100 @@
             "anyOf": [
                 { "enum": ["text", "number", "shutterSpeed", "gpsCoordinates"] },
                 {
+                    "description": "纯文本格式化器，适用于文本类元数据字段（可简写为 \"text\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "text" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "数值格式化器，适用于数值类字段；全取默认值时可简写为 \"number\"。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "number" },
-                        "format": { "type": "string" },
-                        "unit": { "type": "string" }
+                        "format": {
+                            "type": "string",
+                            "default": "G",
+                            "description": ".NET 数字格式字符串（如 \"0.#\"、\"F1\"、\"G\"，最长 64 字符）。"
+                        },
+                        "unit": {
+                            "type": "string",
+                            "default": "none",
+                            "description": "附加单位，须与字段匹配：none、mm（焦距）、s（快门）、ev（曝光补偿）、m（海拔）、degree（经纬度/方向）。"
+                        }
                     },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "日期时间格式化器，仅适用于 capture.dateTimeOriginal。",
                     "type": "object",
-                    "properties": { "kind": { "const": "dateTime" }, "format": { "type": "string" } },
+                    "properties": {
+                        "kind": { "const": "dateTime" },
+                        "format": {
+                            "type": "string",
+                            "description": ".NET 日期时间格式字符串（如 \"yyyy.MM.dd HH:mm\"，最长 128 字符）。"
+                        }
+                    },
                     "required": ["kind", "format"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "快门速度格式化器，仅适用于 exposure.shutterSpeed；默认精度时可简写为 \"shutterSpeed\"。",
                     "type": "object",
-                    "properties": { "kind": { "const": "shutterSpeed" }, "precision": { "type": "integer" } },
+                    "properties": {
+                        "kind": { "const": "shutterSpeed" },
+                        "precision": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 15,
+                            "default": 2,
+                            "description": "小数有效位数（整数 0–15）。"
+                        }
+                    },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "GPS 经纬度组合格式化器，仅适用于 gps.latitude（可简写为 \"gpsCoordinates\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "gpsCoordinates" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "元数据格式化器：须与字段数据类型匹配（省略时按字段默认规则格式化）。"
         },
         "formatting": {
+            "description": "模板级元数据格式化与缺失回退默认策略。",
             "type": "object",
             "properties": {
-                "locale": { "type": "string" },
-                "cameraModelSymbols": { "type": "boolean" },
-                "onMissing": { "$ref": "#/definitions/missing-valueRule" }
+                "locale": {
+                    "type": "string",
+                    "default": "invariant",
+                    "description": "格式化区域设置：\"invariant\" 或合法 BCP-47 文化名（如 \"zh-CN\"、\"en-US\"）。"
+                },
+                "cameraModelSymbols": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "是否将相机型号中的特定品牌记号（如 Alpha 符号）替换为规范符号。"
+                },
+                "onMissing": {
+                    "$ref": "#/definitions/missing-valueRule",
+                    "default": "hideSegment",
+                    "description": "模板默认字段缺失策略（可被单个 field 片段的 onMissing 覆写）。"
+                }
             },
             "additionalProperties": false
         },
         "frame": {
+            "description": "画布四侧边框与结构信息栏声明（省略的边默认 \"none\"）。",
             "type": "object",
             "properties": {
-                "top": { "$ref": "#/definitions/frameSide" },
-                "right": { "$ref": "#/definitions/frameSide" },
-                "bottom": { "$ref": "#/definitions/frameSide" },
-                "left": { "$ref": "#/definitions/frameSide" }
+                "top": { "$ref": "#/definitions/frameSide", "default": "none", "description": "顶侧边框或信息栏。" },
+                "right": { "$ref": "#/definitions/frameSide", "default": "none", "description": "右侧边框或信息栏。" },
+                "bottom": { "$ref": "#/definitions/frameSide", "default": "none", "description": "底侧边框或信息栏。" },
+                "left": { "$ref": "#/definitions/frameSide", "default": "none", "description": "左侧边框或信息栏。" }
             },
             "additionalProperties": false
         },
@@ -337,345 +694,616 @@
             "anyOf": [
                 { "enum": ["none"] },
                 {
+                    "description": "该侧无边框与信息栏（可简写为 \"none\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "none" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "纯边框留白（透出画布背景）。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "border" },
-                        "thickness": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] }
+                        "thickness": {
+                            "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/definitions/relativeLength" }],
+                            "description": "边框厚度（du 或相对长度，相对长度仅可参照 photo.width / photo.height）。"
+                        }
                     },
                     "required": ["kind", "thickness"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "放置在画布四侧之一的结构信息栏。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "infoBar" },
-                        "id": { "type": "string" },
+                        "id": { "type": "string", "description": "InfoBar 唯一 ID（模板定义内全局唯一）。" },
                         "inset": {
                             "anyOf": [
-                                { "type": "number" },
+                                { "type": "number", "minimum": 0 },
                                 {
                                     "type": "object",
-                                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                                    "properties": {
+                                        "x": { "type": "number", "minimum": 0 },
+                                        "y": { "type": "number", "minimum": 0 }
+                                    },
                                     "additionalProperties": false
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "top": { "type": "number" },
-                                        "right": { "type": "number" },
-                                        "bottom": { "type": "number" },
-                                        "left": { "type": "number" }
+                                        "top": { "type": "number", "minimum": 0 },
+                                        "right": { "type": "number", "minimum": 0 },
+                                        "bottom": { "type": "number", "minimum": 0 },
+                                        "left": { "type": "number", "minimum": 0 }
                                     },
                                     "additionalProperties": false
                                 }
-                            ]
+                            ],
+                            "default": 0,
+                            "description": "InfoBar 内缩留白（du，非负）：单数、{ x, y } 或 { top, right, bottom, left }。"
                         },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
-                        "thickness": { "$ref": "#/definitions/size" },
-                        "span": { "enum": ["photo", "canvas"] },
-                        "root": { "$ref": "#/definitions/object" }
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "keep",
+                            "description": "InfoBar 内容为空时的行为：keep（保留留白与厚度）或 collapse（折叠）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "InfoBar 级内联文字样式覆盖。" },
+                        "thickness": {
+                            "$ref": "#/definitions/size",
+                            "description": "边栏厚度（支持 fixed / content，不支持 fill；相对长度仅可参照 photo.width / photo.height）。"
+                        },
+                        "span": {
+                            "enum": ["photo", "canvas"],
+                            "default": "photo",
+                            "description": "边栏跨度：photo（沿照片边）或 canvas（跨整张画布高度，仅 left / right 可用）。"
+                        },
+                        "root": {
+                            "$ref": "#/definitions/object",
+                            "description": "InfoBar 的唯一根容器节点（须为 container，且不可声明 size）。"
+                        }
                     },
                     "required": ["kind", "id", "thickness", "root"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "画布单侧配置：\"none\"（无边框）、border（纯留白边框）或 infoBar（结构信息栏）。"
         },
         "label": {
             "anyOf": [
                 { "type": "string" },
                 {
+                    "description": "TextNode 附属标签：无外框时可简写为标签字符串（如 \"F\"）。",
                     "type": "object",
-                    "properties": { "text": { "type": "string" }, "box": { "enum": ["none", "outline"] } },
+                    "properties": {
+                        "text": { "type": "string", "default": "", "description": "标签文字（不含控制字符；可为空字符串配合 outline 使用）。" },
+                        "box": {
+                            "enum": ["none", "outline"],
+                            "default": "none",
+                            "description": "标签外框样式：none（无框）或 outline（描边方框）。"
+                        }
+                    },
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "TextNode 附属标签：无外框时可简写为标签字符串（如 \"F\"）。"
         },
         "logoSource": {
             "anyOf": [
                 { "enum": ["auto", "none"] },
                 { "type": "string" },
                 {
+                    "description": "按照片相机厂商自动匹配品牌 Logo；全取默认值时可简写为 \"auto\"。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "auto" },
-                        "prefer": { "enum": ["symbol", "wordmark"] },
-                        "fallback": { "enum": ["otherKind", "text", "hide"] }
+                        "prefer": {
+                            "enum": ["symbol", "wordmark"],
+                            "default": "symbol",
+                            "description": "优先选择的形态：symbol（图形标）或 wordmark（文字标）。"
+                        },
+                        "fallback": {
+                            "enum": ["otherKind", "text", "hide"],
+                            "default": "otherKind",
+                            "description": "首选形态缺失时的回退策略：otherKind（改用另一种形态）、text（回退大写厂商文字）或 hide（隐藏）。"
+                        }
                     },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "不显示 Logo（可简写为 \"none\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "none" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "指定已注册 Logo 资产 ID；非保留名时可简写为资产 ID 字符串。",
                     "type": "object",
-                    "properties": { "kind": { "const": "registered" }, "assetId": { "type": "string" } },
+                    "properties": {
+                        "kind": { "const": "registered" },
+                        "assetId": { "type": "string", "description": "已注册的 Logo 资产 ID（例如 \"brand.sony.wordmark\"）。" }
+                    },
                     "required": ["kind", "assetId"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "Logo 来源：\"auto\" 自动识别品牌、\"none\" 不显示，或直接填写已注册资产 ID。"
         },
         "missing-valueRule": {
             "anyOf": [
                 { "enum": ["hideSegment", "hideNode"] },
                 {
+                    "description": "仅隐藏当前缺失字段片段（可简写为 \"hideSegment\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "hideSegment" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "字段缺失时隐藏所属整个 TextNode（可简写为 \"hideNode\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "hideNode" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "字段缺失时使用固定占位文本替代。",
                     "type": "object",
-                    "properties": { "kind": { "const": "fallback" }, "text": { "type": "string" } },
+                    "properties": {
+                        "kind": { "const": "fallback" },
+                        "text": { "type": "string", "description": "缺失时显示的替代文本（例如 \"—\"）。" }
+                    },
                     "required": ["kind", "text"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "元数据缺失策略：\"hideSegment\" 隐藏该片段、\"hideNode\" 隐藏整节点，或指定替代文本。"
         },
         "nodeSize": {
+            "description": "非根节点的显式设计盒尺寸（根容器由所在 InfoBar 决定尺寸，不可声明 size）。",
             "type": "object",
-            "properties": { "width": { "$ref": "#/definitions/size" }, "height": { "$ref": "#/definitions/size" } },
+            "properties": {
+                "width": { "$ref": "#/definitions/size", "default": "content", "description": "节点宽度规则。" },
+                "height": { "$ref": "#/definitions/size", "default": "content", "description": "节点高度规则。" }
+            },
             "additionalProperties": false
         },
         "object": {
             "anyOf": [
                 {
+                    "description": "横向 Stack 堆叠布局。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "container" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
                         "layout": { "const": "horizontal" },
-                        "gap": { "type": "number" },
-                        "mainAlign": { "enum": ["start", "center", "end", "spaceBetween"] },
-                        "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "separator": { "$ref": "#/definitions/separator" },
-                        "asCard": { "type": "boolean" },
+                        "gap": { "type": "number", "minimum": 0, "default": 0, "description": "相邻子项主轴间距（du，非负）。" },
+                        "mainAlign": {
+                            "enum": ["start", "center", "end", "spaceBetween"],
+                            "default": "start",
+                            "description": "主轴对齐方式：start / center / end / spaceBetween。"
+                        },
+                        "crossAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "default": "center",
+                            "description": "交叉轴对齐方式：start / center / end / stretch。"
+                        },
+                        "separator": { "$ref": "#/definitions/separator", "description": "相邻可见子项之间的自动分隔符（可选）。" },
+                        "asCard": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "是否标记为 Gallery 组合卡片（仅影响编辑器分组与开放项，不可嵌套卡片）。"
+                        },
                         "padding": {
                             "anyOf": [
-                                { "type": "number" },
+                                { "type": "number", "minimum": 0 },
                                 {
                                     "type": "object",
-                                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                                    "properties": {
+                                        "x": { "type": "number", "minimum": 0 },
+                                        "y": { "type": "number", "minimum": 0 }
+                                    },
                                     "additionalProperties": false
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "top": { "type": "number" },
-                                        "right": { "type": "number" },
-                                        "bottom": { "type": "number" },
-                                        "left": { "type": "number" }
+                                        "top": { "type": "number", "minimum": 0 },
+                                        "right": { "type": "number", "minimum": 0 },
+                                        "bottom": { "type": "number", "minimum": 0 },
+                                        "left": { "type": "number", "minimum": 0 }
                                     },
                                     "additionalProperties": false
                                 }
-                            ]
+                            ],
+                            "default": 0,
+                            "description": "内边距（du，非负）：单数、{ x, y } 或 { top, right, bottom, left }。"
                         },
-                        "background": { "$ref": "#/definitions/background" },
-                        "border": { "$ref": "#/definitions/containerBorder" },
-                        "radius": { "type": "number" },
-                        "overflow": { "enum": ["clip", "visible"] },
-                        "children": { "type": "array", "items": { "$ref": "#/definitions/child" } }
+                        "background": {
+                            "$ref": "#/definitions/background",
+                            "description": "容器局部背景（仅支持纯色 \"#AARRGGBB\"，不支持 blurredPhoto）。"
+                        },
+                        "border": { "$ref": "#/definitions/containerBorder", "description": "容器内描边边框（可选）。" },
+                        "radius": {
+                            "type": "number",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "容器背景/边框圆角半径（du，非负）。"
+                        },
+                        "overflow": {
+                            "enum": ["clip", "visible"],
+                            "default": "clip",
+                            "description": "内容溢出策略：clip（硬裁切，默认）或 visible（不裁切）。"
+                        },
+                        "children": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/child" },
+                            "default": [],
+                            "description": "有序子节点列表。"
+                        }
                     },
                     "required": ["kind", "id", "layout"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "纵向 Stack 堆叠布局。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "container" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
                         "layout": { "const": "vertical" },
-                        "gap": { "type": "number" },
-                        "mainAlign": { "enum": ["start", "center", "end", "spaceBetween"] },
-                        "crossAlign": { "enum": ["start", "center", "end", "stretch"] },
-                        "separator": { "$ref": "#/definitions/separator" },
-                        "asCard": { "type": "boolean" },
+                        "gap": { "type": "number", "minimum": 0, "default": 0, "description": "相邻子项主轴间距（du，非负）。" },
+                        "mainAlign": {
+                            "enum": ["start", "center", "end", "spaceBetween"],
+                            "default": "start",
+                            "description": "主轴对齐方式：start / center / end / spaceBetween。"
+                        },
+                        "crossAlign": {
+                            "enum": ["start", "center", "end", "stretch"],
+                            "default": "center",
+                            "description": "交叉轴对齐方式：start / center / end / stretch。"
+                        },
+                        "separator": { "$ref": "#/definitions/separator", "description": "相邻可见子项之间的自动分隔符（可选）。" },
+                        "asCard": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "是否标记为 Gallery 组合卡片（仅影响编辑器分组与开放项，不可嵌套卡片）。"
+                        },
                         "padding": {
                             "anyOf": [
-                                { "type": "number" },
+                                { "type": "number", "minimum": 0 },
                                 {
                                     "type": "object",
-                                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                                    "properties": {
+                                        "x": { "type": "number", "minimum": 0 },
+                                        "y": { "type": "number", "minimum": 0 }
+                                    },
                                     "additionalProperties": false
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "top": { "type": "number" },
-                                        "right": { "type": "number" },
-                                        "bottom": { "type": "number" },
-                                        "left": { "type": "number" }
+                                        "top": { "type": "number", "minimum": 0 },
+                                        "right": { "type": "number", "minimum": 0 },
+                                        "bottom": { "type": "number", "minimum": 0 },
+                                        "left": { "type": "number", "minimum": 0 }
                                     },
                                     "additionalProperties": false
                                 }
-                            ]
+                            ],
+                            "default": 0,
+                            "description": "内边距（du，非负）：单数、{ x, y } 或 { top, right, bottom, left }。"
                         },
-                        "background": { "$ref": "#/definitions/background" },
-                        "border": { "$ref": "#/definitions/containerBorder" },
-                        "radius": { "type": "number" },
-                        "overflow": { "enum": ["clip", "visible"] },
-                        "children": { "type": "array", "items": { "$ref": "#/definitions/child" } }
+                        "background": {
+                            "$ref": "#/definitions/background",
+                            "description": "容器局部背景（仅支持纯色 \"#AARRGGBB\"，不支持 blurredPhoto）。"
+                        },
+                        "border": { "$ref": "#/definitions/containerBorder", "description": "容器内描边边框（可选）。" },
+                        "radius": {
+                            "type": "number",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "容器背景/边框圆角半径（du，非负）。"
+                        },
+                        "overflow": {
+                            "enum": ["clip", "visible"],
+                            "default": "clip",
+                            "description": "内容溢出策略：clip（硬裁切，默认）或 visible（不裁切）。"
+                        },
+                        "children": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/child" },
+                            "default": [],
+                            "description": "有序子节点列表。"
+                        }
                     },
                     "required": ["kind", "id", "layout"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "显式 Grid 网格布局（无跨轨或自动流，子项须声明 row / column）。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "container" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
                         "layout": { "const": "grid" },
-                        "rows": { "type": "array", "items": { "$ref": "#/definitions/size" } },
-                        "columns": { "type": "array", "items": { "$ref": "#/definitions/size" } },
-                        "rowGap": { "type": "number" },
-                        "columnGap": { "type": "number" },
-                        "asCard": { "type": "boolean" },
+                        "rows": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/size" },
+                            "minItems": 1,
+                            "description": "行轨道尺寸列表（至少 1 项）。"
+                        },
+                        "columns": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/size" },
+                            "minItems": 1,
+                            "description": "列轨道尺寸列表（至少 1 项）。"
+                        },
+                        "rowGap": { "type": "number", "minimum": 0, "default": 0, "description": "行间距（du，非负）。" },
+                        "columnGap": { "type": "number", "minimum": 0, "default": 0, "description": "列间距（du，非负）。" },
+                        "asCard": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "是否标记为 Gallery 组合卡片（仅影响编辑器分组与开放项，不可嵌套卡片）。"
+                        },
                         "padding": {
                             "anyOf": [
-                                { "type": "number" },
+                                { "type": "number", "minimum": 0 },
                                 {
                                     "type": "object",
-                                    "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                                    "properties": {
+                                        "x": { "type": "number", "minimum": 0 },
+                                        "y": { "type": "number", "minimum": 0 }
+                                    },
                                     "additionalProperties": false
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "top": { "type": "number" },
-                                        "right": { "type": "number" },
-                                        "bottom": { "type": "number" },
-                                        "left": { "type": "number" }
+                                        "top": { "type": "number", "minimum": 0 },
+                                        "right": { "type": "number", "minimum": 0 },
+                                        "bottom": { "type": "number", "minimum": 0 },
+                                        "left": { "type": "number", "minimum": 0 }
                                     },
                                     "additionalProperties": false
                                 }
-                            ]
+                            ],
+                            "default": 0,
+                            "description": "内边距（du，非负）：单数、{ x, y } 或 { top, right, bottom, left }。"
                         },
-                        "background": { "$ref": "#/definitions/background" },
-                        "border": { "$ref": "#/definitions/containerBorder" },
-                        "radius": { "type": "number" },
-                        "overflow": { "enum": ["clip", "visible"] },
-                        "children": { "type": "array", "items": { "$ref": "#/definitions/child" } }
+                        "background": {
+                            "$ref": "#/definitions/background",
+                            "description": "容器局部背景（仅支持纯色 \"#AARRGGBB\"，不支持 blurredPhoto）。"
+                        },
+                        "border": { "$ref": "#/definitions/containerBorder", "description": "容器内描边边框（可选）。" },
+                        "radius": {
+                            "type": "number",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "容器背景/边框圆角半径（du，非负）。"
+                        },
+                        "overflow": {
+                            "enum": ["clip", "visible"],
+                            "default": "clip",
+                            "description": "内容溢出策略：clip（硬裁切，默认）或 visible（不裁切）。"
+                        },
+                        "children": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/child" },
+                            "default": [],
+                            "description": "有序子节点列表。"
+                        }
                     },
                     "required": ["kind", "id", "layout", "rows", "columns"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "文本节点：由字面量与照片元数据片段拼接而成，可附带标签。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "text" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
-                        "content": { "type": "array", "items": { "$ref": "#/definitions/pieceOfText" } },
-                        "separator": { "type": "string" },
-                        "label": { "$ref": "#/definitions/label" }
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
+                        "content": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/pieceOfText" },
+                            "description": "有序文本片段数组（纯字符串或 field 对象）。"
+                        },
+                        "separator": {
+                            "type": "string",
+                            "default": "",
+                            "description": "仅在相邻存活且非空的片段之间插入的连接字符串（如 \"  \"）。"
+                        },
+                        "label": { "$ref": "#/definitions/label", "description": "可选附属标签（如光圈/快门标签或外框）。" }
                     },
                     "required": ["kind", "id", "content"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "品牌图形节点：按 contain 适配到自身设计盒。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "logo" },
-                        "id": { "type": "string" },
-                        "name": { "type": "string" },
-                        "enabled": { "type": "boolean" },
-                        "visibleWhen": { "$ref": "#/definitions/visibilityRule" },
-                        "emptyBehavior": { "enum": ["collapse", "keep"] },
-                        "size": { "$ref": "#/definitions/nodeSize" },
-                        "styleId": { "type": "string" },
-                        "textStyle": { "$ref": "#/definitions/textStyle" },
-                        "source": { "$ref": "#/definitions/logoSource" },
-                        "tint": { "$ref": "#/definitions/tint" },
-                        "opacity": { "type": "number" }
+                        "id": { "type": "string", "description": "节点唯一 ID（跨所有 InfoBar 全局唯一）。" },
+                        "name": { "type": "string", "description": "可选作者显示名称（用于 Studio 节点树展示，不含控制字符）。" },
+                        "enabled": { "type": "boolean", "default": true, "description": "是否启用该节点；为 false 时测量前直接移除。" },
+                        "visibleWhen": {
+                            "$ref": "#/definitions/visibilityRule",
+                            "default": "always",
+                            "description": "动态可见性条件。"
+                        },
+                        "emptyBehavior": {
+                            "enum": ["collapse", "keep"],
+                            "default": "collapse",
+                            "description": "内容为空时的占位策略：collapse（折叠不占空间）或 keep（保留尺寸占位）。"
+                        },
+                        "size": {
+                            "$ref": "#/definitions/nodeSize",
+                            "default": { "width": "content", "height": "content" },
+                            "description": "非根节点显式盒尺寸（根容器禁止设置 size）。"
+                        },
+                        "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                        "textStyle": { "$ref": "#/definitions/textStyle", "description": "节点内联文字样式覆盖（优先级高于 styleId）。" },
+                        "source": {
+                            "$ref": "#/definitions/logoSource",
+                            "description": "Logo 来源（auto / none / 已注册资产 ID）。"
+                        },
+                        "tint": { "$ref": "#/definitions/tint", "default": "none", "description": "Logo 着色方式。" },
+                        "opacity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "default": 1,
+                            "description": "Logo 不透明度（0–1）。"
+                        }
                     },
                     "required": ["kind", "id", "source"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "设计树节点：container（布局容器）、text（文本）或 logo（品牌图形）。"
         },
         "offset": {
+            "description": "相对锚点的位移偏移（支持正负 du 或相对长度）。",
             "type": "object",
             "properties": {
-                "x": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
-                "y": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] }
+                "x": {
+                    "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/signedRelativeLength" }],
+                    "default": 0,
+                    "description": "水平偏移量（向右为正，允许负数）。"
+                },
+                "y": {
+                    "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/signedRelativeLength" }],
+                    "default": 0,
+                    "description": "垂直偏移量（向下为正，允许负数）。"
+                }
             },
             "additionalProperties": false
         },
         "overlay": {
+            "description": "覆盖在照片、画布或边栏之上的叠加层，按数组顺序绘制且不撑大画布。",
             "type": "object",
             "properties": {
-                "id": { "type": "string" },
+                "id": { "type": "string", "description": "InfoBar 唯一 ID（模板定义内全局唯一）。" },
                 "inset": {
                     "anyOf": [
-                        { "type": "number" },
+                        { "type": "number", "minimum": 0 },
                         {
                             "type": "object",
-                            "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+                            "properties": {
+                                "x": { "type": "number", "minimum": 0 },
+                                "y": { "type": "number", "minimum": 0 }
+                            },
                             "additionalProperties": false
                         },
                         {
                             "type": "object",
                             "properties": {
-                                "top": { "type": "number" },
-                                "right": { "type": "number" },
-                                "bottom": { "type": "number" },
-                                "left": { "type": "number" }
+                                "top": { "type": "number", "minimum": 0 },
+                                "right": { "type": "number", "minimum": 0 },
+                                "bottom": { "type": "number", "minimum": 0 },
+                                "left": { "type": "number", "minimum": 0 }
                             },
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "default": 0,
+                    "description": "InfoBar 内缩留白（du，非负）：单数、{ x, y } 或 { top, right, bottom, left }。"
                 },
-                "emptyBehavior": { "enum": ["collapse", "keep"] },
-                "styleId": { "type": "string" },
-                "textStyle": { "$ref": "#/definitions/textStyle" },
-                "width": { "$ref": "#/definitions/size" },
-                "height": { "$ref": "#/definitions/size" },
-                "reference": { "$ref": "#/definitions/overlayReference" },
-                "clip": { "enum": ["canvas", "reference"] },
+                "emptyBehavior": {
+                    "enum": ["collapse", "keep"],
+                    "default": "keep",
+                    "description": "InfoBar 内容为空时的行为：keep（保留留白与厚度）或 collapse（折叠）。"
+                },
+                "styleId": { "type": "string", "description": "引用的顶层 textStyles 共享样式 ID。" },
+                "textStyle": { "$ref": "#/definitions/textStyle", "description": "InfoBar 级内联文字样式覆盖。" },
+                "width": { "$ref": "#/definitions/size", "default": "content", "description": "叠加层宽度规则。" },
+                "height": { "$ref": "#/definitions/size", "default": "content", "description": "叠加层高度规则。" },
+                "reference": { "$ref": "#/definitions/overlayReference", "description": "锚点定位的参考区域。" },
+                "clip": {
+                    "enum": ["canvas", "reference"],
+                    "default": "canvas",
+                    "description": "裁切边界：canvas（整张画布）或 reference（参考盒范围）。"
+                },
                 "anchor": {
                     "enum": [
                         "topLeft",
@@ -687,10 +1315,12 @@
                         "bottomLeft",
                         "bottomCenter",
                         "bottomRight"
-                    ]
+                    ],
+                    "default": "topLeft",
+                    "description": "九宫格锚点位置（topLeft / topCenter / topRight / centerLeft / center / centerRight / bottomLeft / bottomCenter / bottomRight）。"
                 },
-                "offset": { "$ref": "#/definitions/offset" },
-                "root": { "$ref": "#/definitions/object" }
+                "offset": { "$ref": "#/definitions/offset", "default": { "x": 0, "y": 0 }, "description": "相对锚点的偏移量。" },
+                "root": { "$ref": "#/definitions/object", "description": "Overlay 的唯一根容器节点（须为 container，且不可声明 size）。" }
             },
             "required": ["id", "reference", "root"],
             "additionalProperties": false
@@ -699,57 +1329,84 @@
             "anyOf": [
                 { "enum": ["photo", "canvas"] },
                 {
+                    "description": "以照片区域为定位参考盒（可简写为 \"photo\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "photo" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "以整张画布为定位参考盒（可简写为 \"canvas\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "canvas" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "以指定边上的结构 InfoBar 为定位参考盒（该边须已放置 infoBar）。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "frame" },
-                        "side": { "enum": ["top", "right", "bottom", "left"] }
+                        "side": {
+                            "enum": ["top", "right", "bottom", "left"],
+                            "description": "引用的边框侧：top / right / bottom / left。"
+                        }
                     },
                     "required": ["kind", "side"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "Overlay 定位参考盒：\"photo\"、\"canvas\" 或已有 InfoBar 的边框侧。"
         },
         "pieceOfText": {
             "anyOf": [
                 { "type": "string" },
                 {
+                    "description": "固定文本片段；非保留词时规范形式简写为字符串。",
                     "type": "object",
-                    "properties": { "kind": { "const": "literal" }, "value": { "type": "string" } },
+                    "properties": {
+                        "kind": { "const": "literal" },
+                        "value": { "type": "string", "description": "原样显示的静态字符串（不会做任何插值解析）。" }
+                    },
                     "required": ["kind", "value"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "照片元数据绑定片段。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "field" },
-                        "field": { "type": "string" },
-                        "formatter": { "$ref": "#/definitions/formatter" },
-                        "prefix": { "type": "string" },
-                        "suffix": { "type": "string" },
-                        "onMissing": { "$ref": "#/definitions/missing-valueRule" }
+                        "field": {
+                            "type": "string",
+                            "description": "MetadataField v2 字段名（例如 \"camera.model\"、\"exposure.aperture\"）。"
+                        },
+                        "formatter": { "$ref": "#/definitions/formatter", "description": "可选格式化器，省略时使用字段默认格式。" },
+                        "prefix": {
+                            "type": "string",
+                            "default": "",
+                            "description": "字段有值时拼接在前面的固定前缀（如 \"f/\"、\"ISO \"）。"
+                        },
+                        "suffix": { "type": "string", "default": "", "description": "字段有值时拼接在后面的固定后缀（如 \"s\"）。" },
+                        "onMissing": {
+                            "$ref": "#/definitions/missing-valueRule",
+                            "description": "覆盖顶层 formatting.onMissing 的片段级缺失策略。"
+                        }
                     },
                     "required": ["kind", "field"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "文本片段：纯字符串表示固定字面量，对象表示绑定照片元数据字段。"
         },
         "relativeLength": {
+            "description": "相对长度：按参照维度的比例计算（非负）。",
             "type": "object",
             "properties": {
-                "ratio": { "type": "number" },
-                "reference": { "enum": ["parent.width", "parent.height", "photo.width", "photo.height"] }
+                "ratio": { "type": "number", "minimum": 0, "description": "相对比例系数（非负，例如 0.05 表示 5%）。" },
+                "reference": {
+                    "enum": ["parent.width", "parent.height", "photo.width", "photo.height"],
+                    "description": "比例参照维度；边框和结构信息栏厚度仅允许 photo.width / photo.height。"
+                }
             },
             "required": ["ratio", "reference"],
             "additionalProperties": false
@@ -758,291 +1415,414 @@
             "anyOf": [
                 { "type": "string" },
                 {
+                    "description": "字符分隔符；非保留名时规范形式简写为非空白字符串（如 \"|\"、\"·\"）。",
                     "type": "object",
-                    "properties": { "kind": { "const": "glyph" }, "text": { "type": "string" } },
+                    "properties": {
+                        "kind": { "const": "glyph" },
+                        "text": { "type": "string", "description": "非空白分隔字符。" }
+                    },
                     "required": ["kind", "text"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "直线分隔符（横向 Stack 画竖线，纵向 Stack 画横线）。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "line" },
-                        "width": { "type": "number" },
-                        "length": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
-                        "color": { "$ref": "#/definitions/textColour" }
+                        "width": { "type": "number", "minimum": 0, "description": "线宽（du，非负）。" },
+                        "length": {
+                            "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/definitions/relativeLength" }],
+                            "description": "线长（du 或相对长度，非负）。"
+                        },
+                        "color": { "$ref": "#/definitions/textColour", "description": "线条颜色（纯色或 autoContrast）。" }
                     },
                     "required": ["kind", "width", "length", "color"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "十字交叉分隔符（×）。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "cross" },
-                        "scale": { "type": "number" },
-                        "color": { "$ref": "#/definitions/textColour" }
+                        "scale": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 1,
+                            "default": 0.32,
+                            "description": "相对交叉轴高度的比例系数（0 < scale <= 1）。"
+                        },
+                        "color": { "$ref": "#/definitions/textColour", "description": "图形颜色（纯色或 autoContrast）。" }
                     },
                     "required": ["kind", "color"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "圆点分隔符（•）。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "dot" },
-                        "scale": { "type": "number" },
-                        "color": { "$ref": "#/definitions/textColour" }
+                        "scale": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 1,
+                            "default": 0.12,
+                            "description": "相对交叉轴高度的比例系数（0 < scale <= 1）。"
+                        },
+                        "color": { "$ref": "#/definitions/textColour", "description": "图形颜色（纯色或 autoContrast）。" }
                     },
                     "required": ["kind", "color"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "Stack 相邻可见子项间的自动分隔符：纯字符可简写为字符串，或选用 line / cross / dot。"
         },
         "sharedTextStyle": {
+            "description": "命名共享文字样式，可被 InfoBar 或节点通过 styleId 引用（扁平结构，无嵌套继承）。",
             "type": "object",
             "properties": {
-                "styleId": { "type": "string" },
+                "styleId": { "type": "string", "description": "共享样式唯一 ID（模板内全局唯一）。" },
                 "font": {
                     "anyOf": [
                         { "type": "string" },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "主字体族 ID（见 assets/fonts/fonts.json，如 \"montserrat\"）；非根样式支持 { \"kind\": \"inherit\" }。"
                 },
                 "weight": {
                     "anyOf": [
-                        { "anyOf": [{ "enum": ["light", "regular", "semibold", "bold"] }, { "type": "integer" }] },
                         {
+                            "anyOf": [
+                                { "enum": ["light", "regular", "semibold", "bold"] },
+                                { "type": "integer", "minimum": 1, "maximum": 1000 }
+                            ]
+                        },
+                        {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "字重档位（light / regular / semibold / bold，兼容 1–1000 整数）；非根样式支持 inherit。"
                 },
                 "slant": {
                     "anyOf": [
                         { "enum": ["normal", "italic"] },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "字形（normal / italic）；非根样式支持 inherit。"
                 },
                 "fallbackFonts": {
                     "anyOf": [
                         { "type": "array", "items": { "type": "string" } },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "按优先级排列的缺字回退字体族 ID 列表（如 [\"source-han-sans-sc\"]）；非根样式支持 inherit。"
                 },
                 "fontSize": {
                     "anyOf": [
-                        { "type": "number" },
+                        { "type": "number", "exclusiveMinimum": 0 },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "字号（du，须大于 0，以照片长边 1000 du 为基准）；非根样式支持 inherit。"
                 },
                 "lineHeight": {
                     "anyOf": [
-                        { "anyOf": [{ "enum": ["natural"] }, { "type": "number" }] },
+                        { "anyOf": [{ "enum": ["natural"] }, { "type": "number", "exclusiveMinimum": 0 }] },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "行高：\"natural\" 使用字体自然行高，或正数倍数（如 1.2）；非根样式支持 inherit。"
                 },
                 "color": {
                     "anyOf": [
                         { "$ref": "#/definitions/textColour" },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "文字前景色（\"#AARRGGBB\" 或 autoContrast）；非根样式支持 inherit。"
                 },
                 "align": {
                     "anyOf": [
                         { "enum": ["left", "center", "right"] },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "文本水平对齐方式（left / center / right）；非根样式支持 inherit。"
                 }
             },
             "required": ["styleId"],
             "additionalProperties": false
         },
+        "signedRelativeLength": {
+            "description": "带符号相对长度：允许负数，用于 Overlay 偏移。",
+            "type": "object",
+            "properties": {
+                "ratio": { "type": "number", "description": "相对比例系数（可正可负）。" },
+                "reference": {
+                    "enum": ["parent.width", "parent.height", "photo.width", "photo.height"],
+                    "description": "比例参照维度。"
+                }
+            },
+            "required": ["ratio", "reference"],
+            "additionalProperties": false
+        },
         "size": {
             "anyOf": [
                 { "enum": ["content", "fill"] },
-                { "type": "number" },
+                { "type": "number", "minimum": 0 },
                 {
+                    "description": "固定尺寸模式；仅指定绝对 du 数值且无上下限时可简写为数字（相对长度须用对象写法）。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "fixed" },
-                        "value": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
-                        "min": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
-                        "max": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] }
+                        "value": {
+                            "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/definitions/relativeLength" }],
+                            "description": "固定目标尺寸（du 或相对长度），须落在 [min, max] 内。"
+                        },
+                        "min": {
+                            "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/definitions/relativeLength" }],
+                            "default": 0,
+                            "description": "最小尺寸下限（du 或相对长度）。"
+                        },
+                        "max": {
+                            "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/definitions/relativeLength" }],
+                            "description": "最大尺寸上限（du 或相对长度，省略表示不限制）。"
+                        }
                     },
                     "required": ["kind", "value"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "按内容自适应尺寸；无上下限时可简写为 \"content\"。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "content" },
-                        "min": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
-                        "max": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] }
+                        "min": {
+                            "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/definitions/relativeLength" }],
+                            "default": 0,
+                            "description": "最小尺寸下限（du 或相对长度）。"
+                        },
+                        "max": {
+                            "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/definitions/relativeLength" }],
+                            "description": "最大尺寸上限（du 或相对长度，省略表示不限制）。"
+                        }
                     },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "按权重占满剩余空间；全取默认值时可简写为 \"fill\"（结构边厚度不支持 fill）。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "fill" },
-                        "min": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
-                        "max": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/relativeLength" }] },
-                        "weight": { "type": "number" }
+                        "min": {
+                            "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/definitions/relativeLength" }],
+                            "default": 0,
+                            "description": "最小尺寸下限（du 或相对长度）。"
+                        },
+                        "max": {
+                            "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/definitions/relativeLength" }],
+                            "description": "最大尺寸上限（du 或相对长度，省略表示不限制）。"
+                        },
+                        "weight": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "default": 1,
+                            "description": "剩余空间分配权重（须大于 0）。"
+                        }
                     },
                     "required": ["kind"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "轴向尺寸：支持固定数值简写、\"content\"/\"fill\" 类型名简写或完整对象写法。"
         },
         "textColour": {
             "anyOf": [
                 { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" },
                 {
+                    "description": "固定纯色前景；规范形式简写为 \"#AARRGGBB\"。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "solid" },
-                        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" }
+                        "color": {
+                            "type": "string",
+                            "pattern": "^#[0-9A-Fa-f]{8}$",
+                            "description": "8 位 ARGB 十六进制颜色（\"#AARRGGBB\"）。"
+                        }
                     },
                     "required": ["kind", "color"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "自动对比度前景色：采样参考区域并在黑白之间选择对比度更高者。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "autoContrast" },
-                        "reference": { "enum": ["photo", "placementBackground"] }
+                        "reference": {
+                            "enum": ["photo", "placementBackground"],
+                            "description": "对比度采样参考范围：photo（整张照片）或 placementBackground（信息栏所在底图）。"
+                        }
                     },
                     "required": ["kind", "reference"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "前景颜色：纯色可简写为 \"#AARRGGBB\"，或使用 autoContrast 自动对比度取黑/白。"
         },
         "textStyle": {
+            "description": "文字样式声明（根样式须写全除 align 外的属性且不可 inherit；子级省略表示继承上级）。",
             "type": "object",
             "properties": {
                 "font": {
                     "anyOf": [
                         { "type": "string" },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "主字体族 ID（见 assets/fonts/fonts.json，如 \"montserrat\"）；非根样式支持 { \"kind\": \"inherit\" }。"
                 },
                 "weight": {
                     "anyOf": [
-                        { "anyOf": [{ "enum": ["light", "regular", "semibold", "bold"] }, { "type": "integer" }] },
                         {
+                            "anyOf": [
+                                { "enum": ["light", "regular", "semibold", "bold"] },
+                                { "type": "integer", "minimum": 1, "maximum": 1000 }
+                            ]
+                        },
+                        {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "字重档位（light / regular / semibold / bold，兼容 1–1000 整数）；非根样式支持 inherit。"
                 },
                 "slant": {
                     "anyOf": [
                         { "enum": ["normal", "italic"] },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "字形（normal / italic）；非根样式支持 inherit。"
                 },
                 "fallbackFonts": {
                     "anyOf": [
                         { "type": "array", "items": { "type": "string" } },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "按优先级排列的缺字回退字体族 ID 列表（如 [\"source-han-sans-sc\"]）；非根样式支持 inherit。"
                 },
                 "fontSize": {
                     "anyOf": [
-                        { "type": "number" },
+                        { "type": "number", "exclusiveMinimum": 0 },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "字号（du，须大于 0，以照片长边 1000 du 为基准）；非根样式支持 inherit。"
                 },
                 "lineHeight": {
                     "anyOf": [
-                        { "anyOf": [{ "enum": ["natural"] }, { "type": "number" }] },
+                        { "anyOf": [{ "enum": ["natural"] }, { "type": "number", "exclusiveMinimum": 0 }] },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "行高：\"natural\" 使用字体自然行高，或正数倍数（如 1.2）；非根样式支持 inherit。"
                 },
                 "color": {
                     "anyOf": [
                         { "$ref": "#/definitions/textColour" },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "文字前景色（\"#AARRGGBB\" 或 autoContrast）；非根样式支持 inherit。"
                 },
                 "align": {
                     "anyOf": [
                         { "enum": ["left", "center", "right"] },
                         {
+                            "description": "显式继承上级该样式属性，跳过本对象的共享样式与内联声明。",
                             "type": "object",
                             "properties": { "kind": { "const": "inherit" } },
                             "required": ["kind"],
                             "additionalProperties": false
                         }
-                    ]
+                    ],
+                    "description": "文本水平对齐方式（left / center / right）；非根样式支持 inherit。"
                 }
             },
             "additionalProperties": false
@@ -1052,44 +1832,58 @@
                 { "enum": ["none", "foreground"] },
                 { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" },
                 {
+                    "description": "不着色，保留 Logo 原始色彩（可简写为 \"none\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "none" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "跟随当前节点最终文字前景色（可简写为 \"foreground\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "foreground" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "使用固定纯色着色；规范形式简写为 \"#AARRGGBB\"。",
                     "type": "object",
                     "properties": {
                         "kind": { "const": "solid" },
-                        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{8}$" }
+                        "color": {
+                            "type": "string",
+                            "pattern": "^#[0-9A-Fa-f]{8}$",
+                            "description": "8 位 ARGB 十六进制着色颜色（\"#AARRGGBB\"）。"
+                        }
                     },
                     "required": ["kind", "color"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "Logo 着色方式：\"none\" 保留原色、\"foreground\" 跟随文字前景色，或 \"#AARRGGBB\" 指定纯色。"
         },
         "visibilityRule": {
             "anyOf": [
                 { "enum": ["always"] },
                 {
+                    "description": "始终可见（可简写为 \"always\"）。",
                     "type": "object",
                     "properties": { "kind": { "const": "always" } },
                     "required": ["kind"],
                     "additionalProperties": false
                 },
                 {
+                    "description": "仅当指定照片元数据字段存在原始值时才显示该节点。",
                     "type": "object",
-                    "properties": { "kind": { "const": "hasField" }, "field": { "type": "string" } },
+                    "properties": {
+                        "kind": { "const": "hasField" },
+                        "field": { "type": "string", "description": "用于判断存在性的 MetadataField v2 字段名。" }
+                    },
                     "required": ["kind", "field"],
                     "additionalProperties": false
                 }
-            ]
+            ],
+            "description": "节点可见性条件：\"always\" 始终参与布局，或按元数据字段是否存在联动显隐。"
         }
     }
 }

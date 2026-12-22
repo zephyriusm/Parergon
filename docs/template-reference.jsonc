@@ -1,0 +1,540 @@
+// ============================================================================
+// Parergon 模板文件全字段与全变体参考（formatVersion: 10）
+// ============================================================================
+// 用途说明：
+//   1. 本文件仅作手写或修改模板的语法速查参考，不参与应用加载与发布打包。
+//   2. 正式模板文件（如 templates/<name>/template.json）须为严格 JSON：
+//      - 不允许注释（// 或 /* */）与尾随逗号；
+//      - 不允许显式写 null（缺省属性请直接省略）或未知字段。
+//   3. 规范缩写规则（内置模板须保持最短规范形式，Studio 保存也会自动折叠）：
+//      - 等于默认值的可选字段会被省略；
+//      - 联合类型各字段均取默认值时可只写类型名（如 "blurredPhoto"、"content"、"fill"、"auto"、"none"）；
+//      - 拥有主字段且其余字段取默认值时可只写标量（如 "#FFFFFFFF"、80、"F"、"|"、"brand.sony.wordmark"）。
+//   4. 设计单位：1000 du = 应用 EXIF 方向并裁剪后的照片长边像素。
+//   5. 内置字体族 ID（assets/fonts/fonts.json）：
+//      montserrat / eb-garamond / italianno / tangerine / oxanium /
+//      source-han-sans-sc / source-han-serif-sc / pingfang-sc / alibaba-puhuiti-3 / noto-sans-math
+//   6. 支持的 MetadataField v2 字段名（MetadataFieldNames.cs）：
+//      camera.make / camera.model / lens.make / lens.model /
+//      exposure.focalLength / exposure.focalLength35mm / exposure.aperture /
+//      exposure.shutterSpeed / exposure.iso / exposure.compensation /
+//      exposure.mode / exposure.program / exposure.meteringMode / exposure.flash /
+//      color.whiteBalance / color.colorSpace /
+//      capture.dateTimeOriginal / capture.offsetTimeOriginal / capture.subSecTimeOriginal /
+//      gps.latitude / gps.longitude / gps.altitude / gps.direction /
+//      image.orientation / software.name / author.artist / author.copyright
+//   7. 单元测试会剥离本文件注释后校验其严格符合 Schema、通过完整语义验证，
+//      且覆盖 TemplateFileShapes 声明表中的全部字段与联合变体。
+// ============================================================================
+{
+    // 供编辑器提供字段说明、默认值提示与实时校验（不参与模板内容哈希）。
+    "$schema": "../templates/template.schema.json",
+
+    // 必填：模板定义格式版本，固定为 10。
+    "formatVersion": 10,
+
+    // ------------------------------------------------------------------------
+    // 可选头部元信息（整体全写或全省略；写任意一项时 id 与 name 必须成对出现）
+    // ------------------------------------------------------------------------
+    // 内置模板 id 须以 "builtin." 开头；裸设计文件可省略以下 6 个头部字段。
+    "id": "builtin.reference",
+    "name": "Reference Template",
+    // 默认 ""
+    "description": "Parergon formatVersion 10 全字段与全变体语法参考（非生产模板）",
+    // 可选：none / horizontal / vertical / overlay / composite / frame
+    // 注意：内置模板生产文件请省略此字段，由程序按放置结构自动派生。
+    "category": "composite",
+    // 默认 []
+    "tags": ["reference", "blur", "composite"],
+    // 可选：预览图样片 ID（见 assets/samples/samples.json，省略使用 defaultSample）。
+    "previewSample": "default",
+
+    // ------------------------------------------------------------------------
+    // 画布几何与扩宽构图策略（整块省略时默认 { photoCornerRadius: 0, widthExpansionSide: "left" }）
+    // ------------------------------------------------------------------------
+    "canvas": {
+        // 照片四角圆角半径（du，>= 0，默认 0）
+        "photoCornerRadius": 16,
+        // 最小画布宽高比（宽 / 高，> 0，可选）。
+        // 约束：一旦设置，widthExpansionSide 对应侧的 frame 边必须是 content 厚度 infoBar。
+        "minimumAspectRatio": 1.05,
+        // 触发最小宽高比扩宽时追加留白的一侧：left（默认）/ right
+        "widthExpansionSide": "left"
+    },
+
+    // ------------------------------------------------------------------------
+    // 必填：画布整体背景（二选一）
+    //   1) 纯色：简写 "#AARRGGBB"，或完整 { "kind": "solid", "color": "#FFFFFFFF" }
+    //   2) 模糊照片：{ "kind": "blurredPhoto", "blur": 50 }；
+    //      blur 范围 0–100、默认 50（渲染时按 blur / 100 映射）；取 50 时规范形式简写为 "blurredPhoto"
+    // ------------------------------------------------------------------------
+    "background": {
+        "kind": "blurredPhoto",
+        "blur": 50
+    },
+
+    // ------------------------------------------------------------------------
+    // 必填：模板根文字样式（除 align 外须全部显式声明，且根样式不可使用 { "kind": "inherit" }）
+    // ------------------------------------------------------------------------
+    "textStyle": {
+        "font": "montserrat",
+        // 字重档位：light (300) / regular (400) / semibold (600) / bold (700)，兼容 1–1000 整数
+        "weight": "regular",
+        // 字形：normal / italic
+        "slant": "normal",
+        // 按优先级排列的缺字回退字体族 ID 列表
+        "fallbackFonts": ["source-han-sans-sc", "noto-sans-math"],
+        // 字号（du，> 0，相对照片长边 1000 du）
+        "fontSize": 16,
+        // 行高："natural"（字体自然行高）或正数倍数（如 1.25）
+        "lineHeight": "natural",
+        // 前景色：纯色 "#AARRGGBB"（或 { "kind": "solid", "color": "#FF111111" }）
+        // 或自动对比度 { "kind": "autoContrast", "reference": "photo" | "placementBackground" }
+        "color": {
+            "kind": "autoContrast",
+            "reference": "placementBackground"
+        },
+        // 可选：文本水平对齐 left / center / right
+        "align": "left"
+    },
+
+    // ------------------------------------------------------------------------
+    // 命名共享文字样式表（默认 []；扁平声明，供 InfoBar 或节点通过 styleId 引用）
+    // 级联优先级：实例覆盖 > 本节点内联 textStyle > 本节点 styleId > 上级样式
+    // ------------------------------------------------------------------------
+    "textStyles": [
+        {
+            "styleId": "accent-label",
+            "font": "montserrat",
+            "weight": "semibold",
+            "slant": "italic",
+            "fallbackFonts": ["source-han-sans-sc"],
+            "fontSize": 18,
+            // 演示正数倍数行高
+            "lineHeight": 1.25,
+            // 演示纯色前景完整对象写法（规范形式简写为 "#FF222222"）
+            "color": { "kind": "solid", "color": "#FF222222" },
+            "align": "center"
+        },
+        {
+            "styleId": "inherit-demo",
+            // 非根样式中任意属性均可用 { "kind": "inherit" } 显式继承上级
+            "font": { "kind": "inherit" },
+            "weight": { "kind": "inherit" },
+            "slant": { "kind": "inherit" },
+            "fallbackFonts": { "kind": "inherit" },
+            "fontSize": { "kind": "inherit" },
+            "lineHeight": { "kind": "inherit" },
+            "color": { "kind": "inherit" },
+            "align": { "kind": "inherit" }
+        }
+    ],
+
+    // ------------------------------------------------------------------------
+    // 模板级格式化默认策略（默认 locale="invariant", cameraModelSymbols=true, onMissing="hideSegment"）
+    // ------------------------------------------------------------------------
+    "formatting": {
+        // "invariant" 或合法 BCP-47 区域名（如 "zh-CN"、"en-US"）
+        "locale": "invariant",
+        // 是否自动替换相机型号中的规范品牌符号（如 α）
+        "cameraModelSymbols": true,
+        // 默认缺失策略："hideSegment" / "hideNode" / { "kind": "fallback", "text": "—" }
+        "onMissing": { "kind": "hideSegment" }
+    },
+
+    // ------------------------------------------------------------------------
+    // 照片四侧边框与结构信息栏（top / right / bottom / left，省略默认 "none"）
+    // ------------------------------------------------------------------------
+    "frame": {
+        // 变体 1：纯边框（border），透出画布背景。
+        // thickness 支持非负 du 数字，或相对长度 { ratio, reference: "photo.width" | "photo.height" }。
+        "top": {
+            "kind": "border",
+            "thickness": { "ratio": 0.03, "reference": "photo.height" }
+        },
+
+        // 变体 2：无边框（none），规范形式省略该边或简写为 "none"。
+        "right": { "kind": "none" },
+
+        // 变体 3：左侧结构信息栏（演示 content 厚度、span="canvas"、Grid 布局、卡片容器与多种 Logo/文本写法）
+        "left": {
+            "kind": "infoBar",
+            "id": "ref-left-info",
+            // 内缩留白（>= 0，默认 0）：支持单数、{ x, y } 或 { top, right, bottom, left }
+            "inset": { "top": 24, "right": 20, "bottom": 24, "left": 20 },
+            // InfoBar 内容全空时行为：keep（默认，保留厚度与留白）/ collapse（折叠）
+            "emptyBehavior": "keep",
+            // 引用共享样式与内联覆写
+            "styleId": "accent-label",
+            "textStyle": { "fontSize": { "kind": "inherit" } },
+            // 结构边厚度：支持 fixed（可简写数字）或 content（支持 min/max），不支持 fill
+            "thickness": { "kind": "content", "min": 220, "max": 360 },
+            // 边栏跨度：photo（默认，沿照片边）或 canvas（跨整张画布高度，仅 left / right 可用）
+            "span": "canvas",
+            // 唯一根容器（须为 container，且根容器不可声明 size）
+            "root": {
+                "kind": "container",
+                "id": "ref-left-grid",
+                "name": "左侧网格根容器",
+                "enabled": true,
+                "visibleWhen": { "kind": "always" },
+                "emptyBehavior": "collapse",
+                // 布局变体 A：grid（显式网格，无跨轨；rows/columns 至少各 1 项）
+                // 轴向尺寸 AxisSize 完整 3 种变体：fixed / content / fill（均支持 min / max）
+                "layout": "grid",
+                "rows": [
+                    { "kind": "fill", "min": 20, "max": 400, "weight": 1 },
+                    { "kind": "content", "min": 0 },
+                    { "kind": "fill", "weight": 1 }
+                ],
+                "columns": [{ "kind": "content", "min": 120 }],
+                // Grid 间距（du，>= 0，默认 0）
+                "rowGap": 16,
+                "columnGap": 0,
+                "asCard": false,
+                // padding（du，>= 0，默认 0）：单数、{ x, y } 或 { top, right, bottom, left }
+                "padding": 8,
+                // 内容溢出策略：clip（默认，硬裁切）/ visible
+                "overflow": "clip",
+                "children": [
+                    {
+                        // Logo 节点示例 1：自动识别品牌 + foreground 着色 + fixed 尺寸完整写法
+                        "kind": "logo",
+                        "id": "ref-logo-auto",
+                        "name": "自动品牌标志",
+                        "enabled": true,
+                        "visibleWhen": "always",
+                        "emptyBehavior": "collapse",
+                        // 非根节点显式设计盒尺寸（默认 { width: "content", height: "content" }）
+                        "size": {
+                            "width": { "kind": "fixed", "value": 110, "min": 60, "max": 140 },
+                            "height": 36
+                        },
+                        "styleId": "inherit-demo",
+                        "textStyle": { "color": { "kind": "autoContrast", "reference": "placementBackground" } },
+                        // source 变体 1：auto（全取默认 prefer="symbol", fallback="otherKind" 时简写为 "auto"）
+                        "source": {
+                            "kind": "auto",
+                            "prefer": "wordmark",
+                            "fallback": "text"
+                        },
+                        // tint 变体 1：foreground（跟随最终文字前景色，可简写为 "foreground"）
+                        "tint": { "kind": "foreground" },
+                        // 不透明度：0–1（默认 1）
+                        "opacity": 0.95,
+                        // Grid 子项定位与对齐（仅 Grid 容器直接子项可用）
+                        "row": 0,
+                        "column": 0,
+                        "horizontalAlign": "center",
+                        "verticalAlign": "end"
+                    },
+                    {
+                        // 布局变体 B：vertical Stack + Gallery 组合卡片（asCard: true，不可嵌套卡片）
+                        // 同时演示容器局部纯色背景、内描边、圆角与 line 分隔符
+                        "kind": "container",
+                        "id": "ref-param-card",
+                        "name": "曝光参数卡片",
+                        "enabled": true,
+                        "visibleWhen": "always",
+                        "emptyBehavior": "collapse",
+                        "size": { "width": "content", "height": "content" },
+                        "styleId": "inherit-demo",
+                        "textStyle": { "align": "left" },
+                        "layout": "vertical",
+                        // Stack 主轴间距（du，>= 0，默认 0）
+                        "gap": 12,
+                        // 主轴对齐：start（默认）/ center / end / spaceBetween
+                        "mainAlign": "center",
+                        // 交叉轴对齐：start / center（默认）/ end / stretch
+                        "crossAlign": "start",
+                        // separator 变体 1：line（线宽、线长、颜色；横向 Stack 画竖线，纵向画横线）
+                        "separator": {
+                            "kind": "line",
+                            "width": 1,
+                            "length": { "ratio": 0.85, "reference": "parent.width" },
+                            "color": { "kind": "autoContrast", "reference": "placementBackground" }
+                        },
+                        "asCard": true,
+                        "padding": { "x": 16, "y": 14 },
+                        // 容器局部背景：仅支持纯色（不支持 blurredPhoto）
+                        "background": { "kind": "solid", "color": "#CCFFFFFF" },
+                        // 容器内描边（width >= 0，color 支持纯色或 autoContrast）
+                        "border": { "width": 1.5, "color": "#33000000" },
+                        // 容器背景/边框圆角（du，>= 0，默认 0）
+                        "radius": 12,
+                        "overflow": "visible",
+                        "row": 1,
+                        "column": 0,
+                        "horizontalAlign": "center",
+                        "verticalAlign": "center",
+                        "children": [
+                            {
+                                // Text 节点：number formatter + prefix + fallback 缺失策略 + outline 标签
+                                "kind": "text",
+                                "id": "ref-aperture",
+                                "name": "光圈",
+                                "enabled": true,
+                                "visibleWhen": "always",
+                                "emptyBehavior": "collapse",
+                                "size": { "width": "content", "height": "content" },
+                                "styleId": "accent-label",
+                                "textStyle": { "color": "#FF111111" },
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.aperture",
+                                        // formatter 变体 1：number（默认 format="G", unit="none"）
+                                        "formatter": { "kind": "number", "format": "0.#", "unit": "none" },
+                                        // prefix / suffix 默认 ""
+                                        "prefix": "f/",
+                                        "suffix": "",
+                                        // onMissing 变体 1：fallback
+                                        "onMissing": { "kind": "fallback", "text": "—" }
+                                    }
+                                ],
+                                // 片段连接符（默认 ""，仅在相邻存活非空片段间插入）
+                                "separator": "",
+                                // label 完整对象写法（box="none" 且仅设 text 时规范形式简写为字符串，如 "F"）
+                                "label": { "text": "F", "box": "outline" },
+                                // Stack 子项交叉轴独立对齐覆写（仅 Stack 容器直接子项可用）
+                                "alignSelf": "start"
+                            },
+                            {
+                                // Text 节点：shutterSpeed formatter + suffix + 无框标签
+                                "kind": "text",
+                                "id": "ref-shutter",
+                                "textStyle": { "color": "#FF111111" },
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.shutterSpeed",
+                                        // formatter 变体 2：shutterSpeed（precision 整数 0–15，默认 2，取默认时简写 "shutterSpeed"）
+                                        "formatter": { "kind": "shutterSpeed", "precision": 2 },
+                                        "suffix": "s"
+                                    }
+                                ],
+                                "label": { "text": "S", "box": "none" }
+                            },
+                            {
+                                // Text 节点：number + unit="mm" + hideNode 缺失策略
+                                "kind": "text",
+                                "id": "ref-focal",
+                                "textStyle": { "color": "#FF111111" },
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "exposure.focalLength",
+                                        "formatter": { "kind": "number", "format": "0.#", "unit": "mm" },
+                                        // onMissing 变体 2：hideNode（字段缺失时隐藏整个 TextNode）
+                                        "onMissing": { "kind": "hideNode" }
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        // Logo 节点示例 2：registered 指定资产 ID + solid 着色
+                        "kind": "logo",
+                        "id": "ref-logo-registered",
+                        "size": { "width": 64, "height": 24 },
+                        // source 变体 2：registered（非保留名时可简写为 "brand.sony.symbol"）
+                        "source": { "kind": "registered", "assetId": "brand.sony.symbol" },
+                        // tint 变体 2：solid（规范形式简写为 "#FF111111"）
+                        "tint": { "kind": "solid", "color": "#FF111111" },
+                        "opacity": 1,
+                        "row": 2,
+                        "column": 0,
+                        "horizontalAlign": "center",
+                        "verticalAlign": "start"
+                    }
+                ]
+            }
+        },
+
+        // 变体 3（续）：底侧结构信息栏（演示 fixed 厚度、横向 Stack、cross / dot / glyph 分隔符、text / dateTime / gpsCoordinates）
+        "bottom": {
+            "kind": "infoBar",
+            "id": "ref-bottom-info",
+            "inset": { "x": 28, "y": 16 },
+            "emptyBehavior": "collapse",
+            "thickness": { "kind": "fixed", "value": 88 },
+            "span": "photo",
+            "root": {
+                "kind": "container",
+                "id": "ref-bottom-row",
+                // 布局变体 C：horizontal Stack
+                "layout": "horizontal",
+                "gap": 16,
+                "mainAlign": "spaceBetween",
+                "crossAlign": "center",
+                // separator 变体 2：cross（×，scale 范围 (0, 1]，默认 0.32）
+                "separator": { "kind": "cross", "scale": 0.32, "color": "#FF666666" },
+                "children": [
+                    {
+                        "kind": "container",
+                        "id": "ref-brand-group",
+                        "layout": "horizontal",
+                        "gap": 10,
+                        "mainAlign": "start",
+                        "crossAlign": "center",
+                        // separator 变体 3：dot（•，scale 范围 (0, 1]，默认 0.12）
+                        "separator": { "kind": "dot", "scale": 0.12, "color": "#FF666666" },
+                        "alignSelf": "center",
+                        "children": [
+                            {
+                                // Text 节点：literal 片段完整写法 + text formatter
+                                "kind": "text",
+                                "id": "ref-camera-model",
+                                "content": [
+                                    // literal 规范形式直接写为字符串 "Shot on"
+                                    { "kind": "literal", "value": "Shot on" },
+                                    {
+                                        "kind": "field",
+                                        "field": "camera.model",
+                                        // formatter 变体 3：text（适用于文本字段，可简写为 "text" 或省略）
+                                        "formatter": { "kind": "text" }
+                                    }
+                                ],
+                                "separator": " "
+                            },
+                            {
+                                // Logo 节点示例 3：none 来源 + none 着色（enabled: false 演示停用节点）
+                                "kind": "logo",
+                                "id": "ref-logo-none",
+                                "enabled": false,
+                                "size": { "width": 32, "height": 20 },
+                                // source 变体 3：none（规范形式简写为 "none"）
+                                "source": { "kind": "none" },
+                                // tint 变体 3：none（规范形式简写为 "none"，且为默认值）
+                                "tint": { "kind": "none" }
+                            }
+                        ]
+                    },
+                    {
+                        "kind": "container",
+                        "id": "ref-meta-group",
+                        "layout": "horizontal",
+                        "gap": 12,
+                        "mainAlign": "end",
+                        "crossAlign": "center",
+                        // separator 变体 4：glyph（非保留名时规范形式简写为 "|"）
+                        "separator": { "kind": "glyph", "text": "|" },
+                        "alignSelf": "center",
+                        "children": [
+                            {
+                                // Text 节点：dateTime formatter + hasField 动态可见性
+                                "kind": "text",
+                                "id": "ref-date",
+                                // visibleWhen 变体 2：hasField（仅当指定元数据字段存在原始值时显示）
+                                "visibleWhen": { "kind": "hasField", "field": "capture.dateTimeOriginal" },
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "capture.dateTimeOriginal",
+                                        // formatter 变体 4：dateTime（仅适用于 capture.dateTimeOriginal）
+                                        "formatter": { "kind": "dateTime", "format": "yyyy.MM.dd HH:mm" }
+                                    }
+                                ]
+                            },
+                            {
+                                // Text 节点：gpsCoordinates formatter（仅适用于 gps.latitude）
+                                "kind": "text",
+                                "id": "ref-gps",
+                                "visibleWhen": { "kind": "hasField", "field": "gps.latitude" },
+                                "content": [
+                                    {
+                                        "kind": "field",
+                                        "field": "gps.latitude",
+                                        // formatter 变体 5：gpsCoordinates（规范形式简写为 "gpsCoordinates"）
+                                        "formatter": { "kind": "gpsCoordinates" }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    },
+
+    // ------------------------------------------------------------------------
+    // 叠加层列表（默认 []；按数组顺序从下到上绘制，不撑大画布）
+    // 覆盖全部 3 种 reference：photo / canvas / frame { side }
+    // ------------------------------------------------------------------------
+    "overlays": [
+        {
+            "id": "ref-overlay-photo",
+            "inset": 8,
+            "emptyBehavior": "collapse",
+            "width": { "kind": "content" },
+            "height": { "kind": "content" },
+            // reference 变体 1：photo（规范形式简写为 "photo"）
+            "reference": { "kind": "photo" },
+            // 裁切边界：canvas（默认）/ reference
+            "clip": "reference",
+            // 九宫格锚点：topLeft（默认）/ topCenter / topRight / centerLeft / center / centerRight / bottomLeft / bottomCenter / bottomRight
+            "anchor": "bottomRight",
+            // 偏移量（默认 { x: 0, y: 0 }，允许负数绝对值或带符号相对长度）
+            "offset": {
+                "x": -20,
+                "y": { "ratio": -0.04, "reference": "photo.height" }
+            },
+            "root": {
+                "kind": "container",
+                "id": "ref-overlay-photo-root",
+                "layout": "horizontal",
+                "children": [
+                    {
+                        "kind": "text",
+                        "id": "ref-overlay-photo-text",
+                        "textStyle": {
+                            "color": { "kind": "autoContrast", "reference": "photo" }
+                        },
+                        "content": ["PHOTO OVERLAY"]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "ref-overlay-canvas",
+            "styleId": "inherit-demo",
+            "textStyle": { "fontSize": 14 },
+            "reference": { "kind": "canvas" },
+            "clip": "canvas",
+            "anchor": "topRight",
+            "offset": { "x": -16, "y": 16 },
+            "root": {
+                "kind": "container",
+                "id": "ref-overlay-canvas-root",
+                "layout": "horizontal",
+                "children": [
+                    {
+                        "kind": "text",
+                        "id": "ref-overlay-canvas-text",
+                        "content": [{ "kind": "field", "field": "author.artist" }]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "ref-overlay-frame",
+            // reference 变体 3：frame（side 须对应已配置 infoBar 的边）
+            "reference": { "kind": "frame", "side": "bottom" },
+            "clip": "canvas",
+            "anchor": "centerRight",
+            "offset": { "x": -8, "y": 0 },
+            "root": {
+                "kind": "container",
+                "id": "ref-overlay-frame-root",
+                "layout": "horizontal",
+                "children": [
+                    {
+                        "kind": "text",
+                        "id": "ref-overlay-frame-text",
+                        "content": [{ "kind": "field", "field": "lens.model" }]
+                    }
+                ]
+            }
+        }
+    ]
+}
