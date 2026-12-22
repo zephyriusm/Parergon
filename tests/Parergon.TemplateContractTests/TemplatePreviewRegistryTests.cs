@@ -101,7 +101,7 @@ public sealed class TemplatePreviewRegistryTests
 
         var loaded = TemplatePreviewSourceLoader.OpenSample(registry.DefaultSample!);
         Assert.Equal(1966, loaded.LayoutReferenceSize!.Value.Width);
-        Assert.Equal(1311, loaded.LayoutReferenceSize!.Value.Height);
+        Assert.Equal(1106, loaded.LayoutReferenceSize!.Value.Height);
         Assert.Equal("SONY", loaded.Metadata.CameraMake);
         Assert.Equal("ILCE-7M4", loaded.Metadata.CameraModel);
         Assert.Equal(105, loaded.Metadata.FocalLength35Millimeters);

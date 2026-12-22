@@ -5,9 +5,9 @@
         "default": {
             "file": "default.png",
             "width": 1536,
-            "height": 1024,
+            "height": 864,
             "layoutWidth": 1966,
-            "layoutHeight": 1311,
+            "layoutHeight": 1106,
             "metadata": {
                 "cameraMake": "SONY",
                 "cameraModel": "ILCE-7M4",
