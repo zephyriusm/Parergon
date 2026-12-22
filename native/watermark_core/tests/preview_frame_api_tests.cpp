@@ -677,8 +677,8 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
     auto composition = make_identity_composition(proxy.width, proxy.height);
     composition.insert(
         1,
-        "\"background\":{\"mode\":\"image\",\"blurIntensity\":0.5,\"shadowIntensity\":0.5},"
-        "\"photo\":{\"cornerRadiusPx\":6.0},");
+        "\"background\":{\"mode\":\"image\",\"blurIntensity\":0.5},"
+        "\"photo\":{\"cornerRadiusPx\":6.0,\"shadow\":{\"blurRadiusPx\":10.0,\"opacity\":0.3}},");
     const NativePreviewProxyRenderRequest render_request{
         .proxy_handle          = proxy.proxy_handle,
         .composition_json_utf8 = reinterpret_cast<const std::uint8_t *>(composition.data()),
@@ -805,7 +805,8 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
         + ",\"height\":" + std::to_string(static_cast<double>(proxy.height) * 2.0)
         + "},\"originXPx\":0.0,\"originYPx\":"
         + std::to_string(static_cast<double>(proxy.height) * 2.0)
-        + ",\"outputSize\":{\"width\":400,\"height\":140},\"shadowRadiusScale\":2.0},"
+        + ",\"outputSize\":{\"width\":400,\"height\":140}},"
+        + "\"photo\":{\"cornerRadiusPx\":0.0,\"shadow\":{\"blurRadiusPx\":16.0,\"opacity\":0.3}},"
         + "\"layout\":{\"canvasSize\":{\"width\":400,\"height\":140},"
         + "\"imageBounds\":{\"x\":0,\"y\":0,\"width\":1,\"height\":1},"
         + "\"frame\":{\"top\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null},"
@@ -814,7 +815,7 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
         + "\"left\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null}},"
         + "\"overlays\":[]},"
         + "\"infoBarPlacements\":[{\"id\":\"bar\",\"backgroundColor\":\"#FFFFFFFF\",\"items\":[]}],"
-        + "\"background\":{\"mode\":\"solid\",\"blurIntensity\":0.0,\"shadowIntensity\":0.4,\"solidColor\":\"#FFFFFFFF\"}}";
+        + "\"background\":{\"mode\":\"solid\",\"blurIntensity\":0.0,\"solidColor\":\"#FFFFFFFF\"}}";
     const NativePreviewProxyRenderRequest render_request{
         .proxy_handle          = proxy.proxy_handle,
         .composition_json_utf8 = reinterpret_cast<const std::uint8_t *>(composition.data()),
@@ -919,7 +920,7 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
         + "\"bottom\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null},"
         + "\"left\":{\"type\":\"none\",\"bounds\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0},\"color\":null,\"placementId\":null}},"
         + "\"overlays\":[]},\"infoBarPlacements\":[],"
-        + "\"background\":{\"mode\":\"solid\",\"blurIntensity\":0.0,\"shadowIntensity\":0.0}}";
+        + "\"background\":{\"mode\":\"solid\",\"blurIntensity\":0.0}}";
     const NativePreviewProxyRenderRequest layered_request{
         .proxy_handle          = proxy.proxy_handle,
         .composition_json_utf8 = reinterpret_cast<const std::uint8_t *>(composition.data()),
@@ -940,7 +941,7 @@ try_read_png_size(const std::filesystem::path &path, std::uint32_t *width, std::
 
 int main()
 {
-    if (get_native_render_contract_version() != 12) {
+    if (get_native_render_contract_version() != 13) {
         return 19;
     }
     if (!creates_raw_preview_frame_from_proxy_with_downscale_abi_and_zero_cache_pollution()) {

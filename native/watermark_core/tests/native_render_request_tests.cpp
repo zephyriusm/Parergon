@@ -24,7 +24,7 @@ using watermark::core::RenderRequestEnvelope;
 
 constexpr std::string_view k_valid_render_request = R"json(
 {
-  "contractVersion": 12,
+  "contractVersion": 13,
   "input": {
     "path": "C:/input.png",
     "format": "png",
@@ -105,8 +105,7 @@ constexpr std::string_view k_valid_render_request = R"json(
     ],
     "background": {
       "mode": "solid",
-      "blurIntensity": 0.0,
-      "shadowIntensity": 0.0
+      "blurIntensity": 0.0
     }
   }
 }
@@ -253,8 +252,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
         || request.composition.layout.bottom.info_bar_id != "frame.bottom"
         || request.composition.info_bars.size() != 1
         || request.composition.background.mode != NativeBackgroundMode::Solid
-        || request.composition.background.blur_intensity != 0.0
-        || request.composition.background.shadow_intensity != 0.0) {
+        || request.composition.background.blur_intensity != 0.0) {
         return false;
     }
 
@@ -315,7 +313,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
 {
     constexpr std::string_view request = R"json(
 {
-  "contractVersion": 12,
+  "contractVersion": 13,
   "input": { "path": "C:/input.png", "format": "png", "pixelSize": { "width": 1000, "height": 500 } },
   "output": { "path": "C:/output.png", "format": "png" },
   "composition": {
@@ -338,8 +336,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     ],
     "background": {
       "mode": "image",
-      "blurIntensity": 1.0,
-      "shadowIntensity": 1.0
+      "blurIntensity": 1.0
     }
   }
 }
@@ -351,16 +348,15 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
            && result.request->composition.layout.overlays.size() == 1
            && result.request->composition.layout.overlays.front().bounds.y == 420
            && result.request->composition.background.mode == NativeBackgroundMode::Image
-           && result.request->composition.background.blur_intensity == 1.0
-           && result.request->composition.background.shadow_intensity == 1.0;
+           && result.request->composition.background.blur_intensity == 1.0;
 }
 
 [[nodiscard]] bool validates_full_canvas_solid_color()
 {
     std::string solid(k_valid_render_request);
     if (!replace_once(solid,
-                      "\"shadowIntensity\": 0.0",
-                      "\"shadowIntensity\": 0.0, \"solidColor\": \"#FF000000\"")) {
+                      "\"blurIntensity\": 0.0",
+                      "\"blurIntensity\": 0.0, \"solidColor\": \"#FF000000\"")) {
         return false;
     }
     const auto accepted = watermark::core::parse_native_render_request(make_envelope(solid));
@@ -450,21 +446,21 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
            && !invalid_blur_result.succeeded()
            && invalid_blur_result.error.code
                   == NativeRenderRequestParseErrorCode::InvalidPropertyValue
-           && invalid_blur_result.error.path == "$.composition.background";
+           && invalid_blur_result.error.path == "$.composition.background.blurIntensity";
 }
 
 [[nodiscard]] bool rejects_legacy_contract_versions_and_string_view_overload()
 {
     const auto accepted_sv = watermark::core::parse_native_render_request(k_valid_render_request);
     if (!accepted_sv.succeeded() || !accepted_sv.request.has_value()
-        || accepted_sv.request->contract_version != 12u) {
+        || accepted_sv.request->contract_version != 13u) {
         return false;
     }
 
-    for (const auto version : {5u, 7u, 8u, 9u, 10u, 11u, 13u}) {
+    for (const auto version : {5u, 7u, 8u, 9u, 10u, 11u, 12u, 14u}) {
         std::string request(k_valid_render_request);
         if (!replace_once(request,
-                          "\"contractVersion\": 12",
+                          "\"contractVersion\": 13",
                           "\"contractVersion\": " + std::to_string(version))) {
             return false;
         }
@@ -484,7 +480,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
 
     constexpr std::string_view legacy_fields = R"json(
 {
-  "contractVersion": 12,
+  "contractVersion": 13,
   "input": { "path": "C:/input.png", "format": "png", "pixelSize": { "width": 1, "height": 1 } },
   "output": { "path": "C:/output.png", "format": "png" },
   "composition": { "effectiveTemplate": { "canvasReference": "width" }, "infoBars": [] }
@@ -782,8 +778,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
                       "\"virtualCanvasHeightPx\": 700, "
                       "\"photoBoundsPx\": { \"x\": 40, \"y\": 40, \"width\": 1000, \"height\": 500 }, "
                       "\"originXPx\": 0, \"originYPx\": 520, "
-                      "\"outputSize\": { \"width\": 1080, \"height\": 180 }, "
-                      "\"shadowRadiusScale\": 1.0 },")) {
+                      "\"outputSize\": { \"width\": 1080, \"height\": 180 } },")) {
         return false;
     }
     const auto rejected_export =
@@ -802,8 +797,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     "photoBoundsPx": { "x": 80.0, "y": 80.0, "width": 2000.0, "height": 1000.0 },
     "originXPx": 40.0,
     "originYPx": 1060.0,
-    "outputSize": { "width": 1080, "height": 170 },
-    "shadowRadiusScale": 2.0
+    "outputSize": { "width": 1080, "height": 170 }
   },
   "layout": {
     "canvasSize": { "width": 1080, "height": 170 },
@@ -817,15 +811,14 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     "overlays": []
   },
   "infoBarPlacements": [],
-  "background": { "mode": "solid", "blurIntensity": 0.0, "shadowIntensity": 0.0 }
+  "background": { "mode": "solid", "blurIntensity": 0.0 }
 }
 )json";
     const auto parsed = watermark::core::parse_native_preview_composition(
         k_preview_viewport, watermark::core::NativePixelSize{1000, 500});
     if (!parsed.succeeded() || !parsed.composition->viewport.has_value()
         || parsed.composition->viewport->output_size.width != 1080
-        || parsed.composition->viewport->output_size.height != 170
-        || parsed.composition->viewport->shadow_radius_scale != 2.0) {
+        || parsed.composition->viewport->output_size.height != 170) {
         return false;
     }
 
@@ -833,13 +826,6 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     if (!replace_once(bad_ratio, "\"height\": 1000.0", "\"height\": 800.0")
         || watermark::core::parse_native_preview_composition(
                bad_ratio, watermark::core::NativePixelSize{1000, 500})
-               .succeeded()) {
-        return false;
-    }
-    std::string bad_scale(k_preview_viewport);
-    if (!replace_once(bad_scale, "\"shadowRadiusScale\": 2.0", "\"shadowRadiusScale\": 0.0")
-        || watermark::core::parse_native_preview_composition(
-               bad_scale, watermark::core::NativePixelSize{1000, 500})
                .succeeded()) {
         return false;
     }
@@ -932,8 +918,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     "photoBoundsPx": { "x": 100.0, "y": 100.0, "width": 4000.0, "height": 2667.0 },
     "originXPx": 0.0,
     "originYPx": 0.0,
-    "outputSize": { "width": 400, "height": 300 },
-    "shadowRadiusScale": 1.0
+    "outputSize": { "width": 400, "height": 300 }
   },
   "layout": {
     "canvasSize": { "width": 400, "height": 300 },
@@ -947,7 +932,7 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     "overlays": []
   },
   "infoBarPlacements": [],
-  "background": { "mode": "solid", "blurIntensity": 0.0, "shadowIntensity": 0.0 }
+  "background": { "mode": "solid", "blurIntensity": 0.0 }
 }
 )json";
     const auto zoom_ok = watermark::core::parse_native_preview_composition(
@@ -966,10 +951,42 @@ replace_once(std::string &value, std::string_view source, std::string_view repla
     return !zoom_bad_res.succeeded();
 }
 
+[[nodiscard]] bool parses_and_validates_photo_shadow()
+{
+    std::string with_shadow(k_valid_render_request);
+    if (!replace_once(with_shadow,
+                      "\"composition\": {\n    \"layout\": {",
+                      "\"composition\": {\n    \"photo\": { \"cornerRadiusPx\": 4.0, "
+                      "\"shadow\": { \"blurRadiusPx\": 12.5, \"opacity\": 0.28 } },\n"
+                      "    \"layout\": {")) {
+        return false;
+    }
+    const auto parsed = watermark::core::parse_native_render_request(make_envelope(with_shadow));
+    if (!parsed.succeeded() || !parsed.request->composition.photo.has_value()
+        || !parsed.request->composition.photo->shadow.has_value()
+        || parsed.request->composition.photo->shadow->blur_radius_px != 12.5
+        || parsed.request->composition.photo->shadow->opacity != 0.28) {
+        return false;
+    }
+
+    std::string neg_blur(with_shadow);
+    std::string high_opacity(with_shadow);
+    if (!replace_once(neg_blur, "\"blurRadiusPx\": 12.5", "\"blurRadiusPx\": -1.0")
+        || !replace_once(high_opacity, "\"opacity\": 0.28", "\"opacity\": 1.2")) {
+        return false;
+    }
+    const auto neg_res  = watermark::core::parse_native_render_request(make_envelope(neg_blur));
+    const auto high_res = watermark::core::parse_native_render_request(make_envelope(high_opacity));
+    return !neg_res.succeeded() && neg_res.error.path == "$.composition.photo.shadow.blurRadiusPx"
+           && !high_res.succeeded() && high_res.error.path == "$.composition.photo.shadow.opacity";
+}
+
 } // namespace
 
 int main()
 {
+    if (!parses_and_validates_photo_shadow())
+        return 21;
     if (!parses_and_validates_source_crop_and_proxy_aspect_tolerance())
         return 20;
     if (!parses_preview_viewport_and_rejects_it_for_export())

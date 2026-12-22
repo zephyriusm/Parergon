@@ -43,9 +43,8 @@ struct NativeArgbColor {
 };
 
 struct NativeBackgroundPlan {
-    NativeBackgroundMode           mode             = NativeBackgroundMode::Solid;
-    double                         blur_intensity   = 0.0;
-    double                         shadow_intensity = 0.0;
+    NativeBackgroundMode           mode           = NativeBackgroundMode::Solid;
+    double                         blur_intensity = 0.0;
     std::optional<NativeArgbColor> solid_color;
 };
 
@@ -56,9 +55,15 @@ struct NativeNormalizedCropRect {
     double height = 1.0;
 };
 
+struct NativePhotoShadow {
+    double blur_radius_px = 0.0;
+    double opacity        = 0.0;
+};
+
 struct NativePhotoPlan {
     double                                  corner_radius_px = 0.0;
     std::optional<NativeNormalizedCropRect> source_crop;
+    std::optional<NativePhotoShadow>        shadow;
 };
 
 /// <summary>
@@ -205,7 +210,6 @@ struct NativeRenderViewport {
     double                 origin_x_px              = 0.0;
     double                 origin_y_px              = 0.0;
     PixelSize              output_size{};
-    double                 shadow_radius_scale      = 1.0;
 };
 
 struct NativeCompositionPlan {

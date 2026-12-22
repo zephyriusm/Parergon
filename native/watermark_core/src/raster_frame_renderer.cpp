@@ -388,17 +388,14 @@ accounted_render_microseconds(const RasterFrameRenderTiming &timing) noexcept
     if ((composition.background.mode != NativeBackgroundMode::Solid
          && composition.background.mode != NativeBackgroundMode::Image)
         || !std::isfinite(composition.background.blur_intensity)
-        || !std::isfinite(composition.background.shadow_intensity)
         || composition.background.blur_intensity < 0.0
         || composition.background.blur_intensity > 1.0
-        || composition.background.shadow_intensity < 0.0
-        || composition.background.shadow_intensity > 1.0
         || (composition.background.solid_color.has_value()
             && (composition.background.mode != NativeBackgroundMode::Solid
                 || composition.background.solid_color->alpha != 255))) {
         error = ImageError{
             .code    = ImageErrorCode::InvalidInput,
-            .message = "Background mode and intensities must use supported normalized values.",
+            .message = "Background mode and blur intensity must use supported normalized values.",
         };
         return false;
     }
@@ -435,6 +432,18 @@ accounted_render_microseconds(const RasterFrameRenderTiming &timing) noexcept
         normalized_crop = candidate;
     }
 
+    if (composition.photo.has_value() && composition.photo->shadow.has_value()) {
+        const auto &shadow = *composition.photo->shadow;
+        if (!std::isfinite(shadow.blur_radius_px) || shadow.blur_radius_px < 0.0
+            || !std::isfinite(shadow.opacity) || shadow.opacity < 0.0 || shadow.opacity > 1.0) {
+            error = ImageError{
+                .code    = ImageErrorCode::InvalidInput,
+                .message = "Photo shadow requires nonnegative finite blurRadiusPx and opacity in [0, 1].",
+            };
+            return false;
+        }
+    }
+
     if (composition.viewport.has_value()) {
         const auto &viewport = *composition.viewport;
         if (viewport.output_size.width != layout.canvas_size.width
@@ -444,12 +453,11 @@ accounted_render_microseconds(const RasterFrameRenderTiming &timing) noexcept
             || viewport.virtual_canvas_width_px <= 0.0
             || viewport.virtual_canvas_height_px <= 0.0
             || !std::isfinite(viewport.origin_x_px) || !std::isfinite(viewport.origin_y_px)
-            || !std::isfinite(viewport.shadow_radius_scale) || viewport.shadow_radius_scale <= 0.0
             || !has_valid_content_rectangle(viewport.photo_bounds_px)) {
             error = ImageError{
                 .code    = ImageErrorCode::InvalidInput,
                 .message = "Viewport ROI requires finite virtual canvas, origin, photo bounds, "
-                           "positive shadow scale, and matching output canvas size.",
+                           "and matching output canvas size.",
             };
             return false;
         }
@@ -816,15 +824,6 @@ public:
 {
     thread_local BackgroundBlurScratch scratch;
     return scratch;
-}
-
-[[nodiscard]] bool
-is_source_pixel(std::size_t x, std::size_t y, const PixelRect &image_bounds) noexcept
-{
-    return x >= static_cast<std::size_t>(image_bounds.x)
-           && y >= static_cast<std::size_t>(image_bounds.y)
-           && x < static_cast<std::size_t>(image_bounds.x + image_bounds.width)
-           && y < static_cast<std::size_t>(image_bounds.y + image_bounds.height);
 }
 
 [[nodiscard]] std::uint16_t load_background_sample(std::span<const std::byte> row,
@@ -1789,20 +1788,6 @@ void resample_opaque_background(PixelBuffer       &destination,
     return ImageResult<void>::success();
 }
 
-[[nodiscard]] double
-distance_to_source(std::size_t x, std::size_t y, const PixelRect &image_bounds) noexcept
-{
-    const auto left    = static_cast<double>(image_bounds.x);
-    const auto top     = static_cast<double>(image_bounds.y);
-    const auto right   = left + image_bounds.width - 1.0;
-    const auto bottom  = top + image_bounds.height - 1.0;
-    const auto point_x = static_cast<double>(x);
-    const auto point_y = static_cast<double>(y);
-    const auto dx      = point_x < left ? left - point_x : point_x > right ? point_x - right : 0.0;
-    const auto dy      = point_y < top ? top - point_y : point_y > bottom ? point_y - bottom : 0.0;
-    return std::sqrt(dx * dx + dy * dy);
-}
-
 void apply_shadow_to_background_pixel(BackgroundPixel &pixel,
                                       double           opacity,
                                       std::uint32_t    maximum,
@@ -1828,100 +1813,102 @@ void apply_shadow_to_background_pixel(BackgroundPixel &pixel,
     }
 }
 
-[[nodiscard]] ImageResult<void> render_background_shadow(DecodedImage    &destination,
-                                                         const PixelRect &image_bounds,
-                                                         double           intensity,
-                                                         double           corner_radius = 0.0)
+[[nodiscard]] bool has_active_photo_shadow(const NativeCompositionPlan &composition) noexcept
 {
-    if (intensity <= std::numeric_limits<double>::epsilon()) {
+    return composition.photo.has_value() && composition.photo->shadow.has_value()
+           && composition.photo->shadow->blur_radius_px > 1e-6
+           && composition.photo->shadow->opacity > std::numeric_limits<double>::epsilon();
+}
+
+// Four-way uniform analytical Gaussian rounded-rectangle outer shadow:
+// shared between full-canvas export and viewport ROI for zero extra allocation
+// and pixel-exact parity.
+[[nodiscard]] ImageResult<void>
+render_photo_shadow_rect(DecodedImage            &destination,
+                         double                   p_left,
+                         double                   p_top,
+                         double                   photo_w,
+                         double                   photo_h,
+                         const NativePhotoShadow &shadow,
+                         double                   corner_radius,
+                         bool                     source_has_alpha)
+{
+    if (shadow.blur_radius_px <= 1e-6
+        || shadow.opacity <= std::numeric_limits<double>::epsilon()) {
         return ImageResult<void>::success();
     }
 
-    auto      &pixels           = destination.pixels();
-    const auto radius           = 6.0 + intensity * 32.0;
-    const auto maximum          = pixels.format_info().bits_per_channel == 16 ? 65535U : 255U;
-    const auto clamp_coordinate = [](double value, std::size_t limit) noexcept {
-        if (value <= 0.0) {
-            return std::size_t{0};
-        }
-        if (value >= static_cast<double>(limit)) {
-            return limit;
-        }
-        return static_cast<std::size_t>(value);
-    };
-    const auto image_left         = static_cast<double>(image_bounds.x);
-    const auto image_top          = static_cast<double>(image_bounds.y);
-    const auto image_right        = image_left + static_cast<double>(image_bounds.width);
-    const auto image_bottom       = image_top + static_cast<double>(image_bounds.height);
-    const auto image_left_pixel   = static_cast<std::size_t>(image_bounds.x);
-    const auto image_top_pixel    = static_cast<std::size_t>(image_bounds.y);
-    const auto image_right_pixel  = image_left_pixel + image_bounds.width;
-    const auto image_bottom_pixel = image_top_pixel + image_bounds.height;
-    const auto horizontal_start = clamp_coordinate(std::floor(image_left - radius), pixels.width());
-    const auto horizontal_end   = clamp_coordinate(std::ceil(image_right + radius), pixels.width());
-    const auto top_start        = clamp_coordinate(std::floor(image_top - radius), pixels.height());
-    const auto bottom_end = clamp_coordinate(std::ceil(image_bottom + radius), pixels.height());
+    auto      &pixels          = destination.pixels();
+    const auto out_w           = static_cast<std::int64_t>(pixels.width());
+    const auto out_h           = static_cast<std::int64_t>(pixels.height());
+    const auto maximum         = pixels.format_info().bits_per_channel == 16 ? 65535U : 255U;
+    const auto has_alpha       = pixels.format_info().has_alpha;
+    const auto s_near     = shadow.blur_radius_px * 0.45;
+    const auto inv_near   = 1.0 / (std::sqrt(2.0) * s_near);
+    const auto s_far      = shadow.blur_radius_px * 0.90;
+    const auto inv_2far2  = 0.5 / (s_far * s_far);
+    const auto extent     = 4.0 * s_far;
+    const auto x_start = std::clamp<std::int64_t>(
+        static_cast<std::int64_t>(std::floor(p_left - extent)), 0, out_w);
+    const auto x_end = std::clamp<std::int64_t>(
+        static_cast<std::int64_t>(std::ceil(p_left + photo_w + extent)), 0, out_w);
+    const auto y_start = std::clamp<std::int64_t>(
+        static_cast<std::int64_t>(std::floor(p_top - extent)), 0, out_h);
+    const auto y_end = std::clamp<std::int64_t>(
+        static_cast<std::int64_t>(std::ceil(p_top + photo_h + extent)), 0, out_h);
+    if (x_start >= x_end || y_start >= y_end) {
+        return ImageResult<void>::success();
+    }
 
-    const auto apply_candidate = [&](std::size_t x, std::size_t y) {
-        const auto rounded_distance =
-            corner_radius > 0.0 ? rounded_photo_distance(static_cast<double>(x) + 0.5 - image_left,
-                                                         static_cast<double>(y) + 0.5 - image_top,
-                                                         image_bounds.width,
-                                                         image_bounds.height,
-                                                         corner_radius)
-                                : 0.0;
-        if (corner_radius > 0.0 ? rounded_distance <= 0.5 : is_source_pixel(x, y, image_bounds)) {
+    // Skip the strictly opaque photo interior (inset by 1px + corner radius) since photo placement overwrites it.
+    bool         skip_interior = false;
+    std::int64_t ix0           = 0;
+    std::int64_t ix1           = 0;
+    std::int64_t iy0           = 0;
+    std::int64_t iy1           = 0;
+    if (!source_has_alpha) {
+        const auto margin = corner_radius > 0.0 ? std::ceil(corner_radius) + 1.0 : 1.0;
+        ix0               = std::clamp<std::int64_t>(
+            static_cast<std::int64_t>(std::ceil(p_left + margin)), x_start, x_end);
+        ix1 = std::clamp<std::int64_t>(
+            static_cast<std::int64_t>(std::floor(p_left + photo_w - margin)), x_start, x_end);
+        iy0 = std::clamp<std::int64_t>(
+            static_cast<std::int64_t>(std::ceil(p_top + margin)), y_start, y_end);
+        iy1 = std::clamp<std::int64_t>(
+            static_cast<std::int64_t>(std::floor(p_top + photo_h - margin)), y_start, y_end);
+        skip_interior = ix1 > ix0 && iy1 > iy0;
+    }
+
+    const auto apply_pixel = [&](std::int64_t vx, std::int64_t vy) noexcept {
+        const auto cx = static_cast<double>(vx) + 0.5 - p_left;
+        const auto cy = static_cast<double>(vy) + 0.5 - p_top;
+        const auto d  = rounded_photo_distance(cx, cy, photo_w, photo_h, corner_radius);
+        if (d >= extent) {
             return;
         }
-
-        const auto distance =
-            corner_radius > 0.0 ? rounded_distance + 0.5 : distance_to_source(x, y, image_bounds);
-        if (distance >= radius) {
+        const auto falloff = d <= 0.0 ? 1.0 : (0.45 * std::erfc(d * inv_near) + 0.55 * std::exp(-(d * d) * inv_2far2));
+        const auto opacity = std::clamp(shadow.opacity * falloff, 0.0, 1.0);
+        if (opacity <= 1e-6) {
             return;
         }
-
-        const auto opacity = std::clamp(intensity * 0.55 * (1.0 - distance / radius), 0.0, 1.0);
-        auto       pixel   = read_background_pixel(pixels, x, y);
-        apply_shadow_to_background_pixel(pixel, opacity, maximum, pixels.format_info().has_alpha);
-        write_background_pixel(pixels, x, y, pixel);
+        auto pixel = read_background_pixel(
+            pixels, static_cast<std::size_t>(vx), static_cast<std::size_t>(vy));
+        apply_shadow_to_background_pixel(pixel, opacity, maximum, has_alpha);
+        write_background_pixel(
+            pixels, static_cast<std::size_t>(vx), static_cast<std::size_t>(vy), pixel);
     };
 
-    // The four bands partition all pixels outside the image rectangle:
-    // top/bottom include the corner distance field, while left/right only
-    // cover the image's vertical span. Their interiors do not overlap.
-    for (std::size_t y = top_start; y < image_top_pixel; ++y) {
-        for (std::size_t x = horizontal_start; x < horizontal_end; ++x) {
-            apply_candidate(x, y);
-        }
-    }
-    for (std::size_t y = image_bottom_pixel; y < bottom_end; ++y) {
-        for (std::size_t x = horizontal_start; x < horizontal_end; ++x) {
-            apply_candidate(x, y);
-        }
-    }
-    for (std::size_t y = image_top_pixel; y < image_bottom_pixel; ++y) {
-        for (std::size_t x = horizontal_start; x < image_left_pixel; ++x) {
-            apply_candidate(x, y);
-        }
-        for (std::size_t x = image_right_pixel; x < horizontal_end; ++x) {
-            apply_candidate(x, y);
-        }
-    }
-
-    if (corner_radius > 0.0) {
-        const auto corner_pixels = static_cast<std::size_t>(std::ceil(corner_radius));
-        for (std::size_t y = image_top_pixel; y < image_bottom_pixel; ++y) {
-            if (y - image_top_pixel >= corner_pixels && image_bottom_pixel - y > corner_pixels) {
-                continue;
+    for (auto vy = y_start; vy < y_end; ++vy) {
+        if (skip_interior && vy >= iy0 && vy < iy1) {
+            for (auto vx = x_start; vx < ix0; ++vx) {
+                apply_pixel(vx, vy);
             }
-            const auto left_end = std::min(image_left_pixel + corner_pixels, image_right_pixel);
-            for (auto x = image_left_pixel; x < left_end; ++x) {
-                apply_candidate(x, y);
+            for (auto vx = ix1; vx < x_end; ++vx) {
+                apply_pixel(vx, vy);
             }
-            for (auto x = std::max(left_end, image_right_pixel - corner_pixels);
-                 x < image_right_pixel;
-                 ++x) {
-                apply_candidate(x, y);
+        } else {
+            for (auto vx = x_start; vx < x_end; ++vx) {
+                apply_pixel(vx, vy);
             }
         }
     }
@@ -3055,65 +3042,6 @@ render_viewport_photo(DecodedImage                &destination,
         timing != nullptr ? &timing->photo_composite : nullptr);
 }
 
-[[nodiscard]] ImageResult<void>
-render_viewport_shadow(DecodedImage               &destination,
-                       const NativeRenderViewport &viewport,
-                       double                      intensity,
-                       double                      corner_radius)
-{
-    if (intensity <= std::numeric_limits<double>::epsilon()) {
-        return ImageResult<void>::success();
-    }
-
-    auto      &pixels        = destination.pixels();
-    const auto radius        = std::max(0.5, (6.0 + intensity * 32.0) * viewport.shadow_radius_scale);
-    const auto maximum       = pixels.format_info().bits_per_channel == 16 ? 65535U : 255U;
-    const auto has_alpha     = pixels.format_info().has_alpha;
-    const auto p_left        = viewport.photo_bounds_px.x - viewport.origin_x_px;
-    const auto p_top         = viewport.photo_bounds_px.y - viewport.origin_y_px;
-    const auto photo_w       = viewport.photo_bounds_px.width;
-    const auto photo_h       = viewport.photo_bounds_px.height;
-    const auto out_w         = static_cast<std::int64_t>(pixels.width());
-    const auto out_h         = static_cast<std::int64_t>(pixels.height());
-    const auto x_start       = std::clamp<std::int64_t>(static_cast<std::int64_t>(std::floor(p_left - radius)), 0, out_w);
-    const auto x_end         = std::clamp<std::int64_t>(static_cast<std::int64_t>(std::ceil(p_left + photo_w + radius)), 0, out_w);
-    const auto y_start       = std::clamp<std::int64_t>(static_cast<std::int64_t>(std::floor(p_top - radius)), 0, out_h);
-    const auto y_end         = std::clamp<std::int64_t>(static_cast<std::int64_t>(std::ceil(p_top + photo_h + radius)), 0, out_h);
-
-    for (auto vy = y_start; vy < y_end; ++vy) {
-        const auto cy = static_cast<double>(vy) + 0.5 - p_top;
-        for (auto vx = x_start; vx < x_end; ++vx) {
-            const auto cx = static_cast<double>(vx) + 0.5 - p_left;
-            double     distance = 0.0;
-            if (corner_radius > 0.0) {
-                const auto d = rounded_photo_distance(cx, cy, photo_w, photo_h, corner_radius);
-                if (d <= 0.5) {
-                    continue;
-                }
-                distance = d + 0.5;
-            } else {
-                if (cx >= 0.0 && cx < photo_w && cy >= 0.0 && cy < photo_h) {
-                    continue;
-                }
-                const auto edge_right  = std::max(0.5, photo_w - 0.5);
-                const auto edge_bottom = std::max(0.5, photo_h - 0.5);
-                const auto dx = cx < 0.5 ? 0.5 - cx : (cx > edge_right ? cx - edge_right : 0.0);
-                const auto dy = cy < 0.5 ? 0.5 - cy : (cy > edge_bottom ? cy - edge_bottom : 0.0);
-                distance      = std::sqrt(dx * dx + dy * dy);
-            }
-            if (distance >= radius) {
-                continue;
-            }
-            const auto opacity = std::clamp(intensity * 0.55 * (1.0 - distance / radius), 0.0, 1.0);
-            auto       pixel = read_background_pixel(pixels, static_cast<std::size_t>(vx), static_cast<std::size_t>(vy));
-            apply_shadow_to_background_pixel(pixel, opacity, maximum, has_alpha);
-            write_background_pixel(pixels, static_cast<std::size_t>(vx), static_cast<std::size_t>(vy), pixel);
-        }
-    }
-
-    return ImageResult<void>::success();
-}
-
 } // namespace
 
 const DecodedImage *BlurredBackgroundWorkCache::find(const BlurredBackgroundWorkKey &key) noexcept
@@ -3297,17 +3225,6 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
                 }
             }
 
-            const auto source_place_started =
-                timing != nullptr ? SteadyClock::now() : SteadyClock::time_point{};
-            const auto photo_result =
-                render_viewport_photo(destination, source, composition, viewport, crop_window, timing);
-            if (timing != nullptr) {
-                timing->source_place_microseconds = elapsed_microseconds(source_place_started);
-            }
-            if (!photo_result.succeeded()) {
-                return ImageRenderResult::failure(photo_result.error());
-            }
-
             const std::array<const ResolvedFrameSide *, 4> structural_sides{
                 &layout.top,
                 &layout.right,
@@ -3326,20 +3243,35 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
                 timing->border_render_microseconds = elapsed_microseconds(border_render_started);
             }
 
-            const auto shadow_started =
-                timing != nullptr ? SteadyClock::now() : SteadyClock::time_point{};
-            const auto shadow_result = render_viewport_shadow(
-                destination,
-                viewport,
-                composition.background.shadow_intensity,
-                composition.photo.has_value() ? composition.photo->corner_radius_px : 0.0);
-            if (timing != nullptr
-                && composition.background.shadow_intensity
-                       > std::numeric_limits<double>::epsilon()) {
-                timing->shadow_microseconds = elapsed_microseconds(shadow_started);
+            if (has_active_photo_shadow(composition)) {
+                const auto shadow_started =
+                    timing != nullptr ? SteadyClock::now() : SteadyClock::time_point{};
+                const auto shadow_result = render_photo_shadow_rect(
+                    destination,
+                    viewport.photo_bounds_px.x - viewport.origin_x_px,
+                    viewport.photo_bounds_px.y - viewport.origin_y_px,
+                    viewport.photo_bounds_px.width,
+                    viewport.photo_bounds_px.height,
+                    *composition.photo->shadow,
+                    composition.photo->corner_radius_px,
+                    source.pixels().format_info().has_alpha);
+                if (timing != nullptr) {
+                    timing->shadow_microseconds = elapsed_microseconds(shadow_started);
+                }
+                if (!shadow_result.succeeded()) {
+                    return ImageRenderResult::failure(shadow_result.error());
+                }
             }
-            if (!shadow_result.succeeded()) {
-                return ImageRenderResult::failure(shadow_result.error());
+
+            const auto source_place_started =
+                timing != nullptr ? SteadyClock::now() : SteadyClock::time_point{};
+            const auto photo_result =
+                render_viewport_photo(destination, source, composition, viewport, crop_window, timing);
+            if (timing != nullptr) {
+                timing->source_place_microseconds = elapsed_microseconds(source_place_started);
+            }
+            if (!photo_result.succeeded()) {
+                return ImageRenderResult::failure(photo_result.error());
             }
 
             if (timing != nullptr) {
@@ -3384,6 +3316,42 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
             const auto clear_result = clear_transparent_region(destination, layout.image_bounds);
             if (!clear_result.succeeded()) {
                 return ImageRenderResult::failure(clear_result.error());
+            }
+        }
+
+        const std::array<const ResolvedFrameSide *, 4> structural_sides{
+            &layout.top,
+            &layout.right,
+            &layout.bottom,
+            &layout.left,
+        };
+        const auto border_render_started = SteadyClock::now();
+        for (const auto *side : structural_sides) {
+            const auto side_result = render_structural_side(destination, *side, composition);
+            if (!side_result.succeeded()) {
+                return ImageRenderResult::failure(side_result.error());
+            }
+        }
+        if (timing != nullptr) {
+            timing->border_render_microseconds = elapsed_microseconds(border_render_started);
+        }
+
+        if (has_active_photo_shadow(composition)) {
+            const auto shadow_started = SteadyClock::now();
+            const auto shadow_result  = render_photo_shadow_rect(
+                destination,
+                static_cast<double>(layout.image_bounds.x),
+                static_cast<double>(layout.image_bounds.y),
+                static_cast<double>(layout.image_bounds.width),
+                static_cast<double>(layout.image_bounds.height),
+                *composition.photo->shadow,
+                composition.photo->corner_radius_px,
+                source.pixels().format_info().has_alpha);
+            if (timing != nullptr) {
+                timing->shadow_microseconds = elapsed_microseconds(shadow_started);
+            }
+            if (!shadow_result.succeeded()) {
+                return ImageRenderResult::failure(shadow_result.error());
             }
         }
 
@@ -3441,37 +3409,6 @@ ImageResult<DecodedImage> RasterFrameRenderer::render_base(const DecodedImage   
         }
         if (!source_result.succeeded()) {
             return ImageRenderResult::failure(source_result.error());
-        }
-
-        const std::array<const ResolvedFrameSide *, 4> structural_sides{
-            &layout.top,
-            &layout.right,
-            &layout.bottom,
-            &layout.left,
-        };
-        const auto border_render_started = SteadyClock::now();
-        for (const auto *side : structural_sides) {
-            const auto side_result = render_structural_side(destination, *side, composition);
-            if (!side_result.succeeded()) {
-                return ImageRenderResult::failure(side_result.error());
-            }
-        }
-        if (timing != nullptr) {
-            timing->border_render_microseconds = elapsed_microseconds(border_render_started);
-        }
-
-        const auto shadow_started = SteadyClock::now();
-        const auto shadow_result  = render_background_shadow(
-            destination,
-            layout.image_bounds,
-            composition.background.shadow_intensity,
-            composition.photo.has_value() ? composition.photo->corner_radius_px : 0.0);
-        if (timing != nullptr
-            && composition.background.shadow_intensity > std::numeric_limits<double>::epsilon()) {
-            timing->shadow_microseconds = elapsed_microseconds(shadow_started);
-        }
-        if (!shadow_result.succeeded()) {
-            return ImageRenderResult::failure(shadow_result.error());
         }
 
         if (timing != nullptr) {

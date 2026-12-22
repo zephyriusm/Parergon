@@ -520,10 +520,9 @@ parse_background_plan(const Json &value, const std::string &path, ParseContext &
         return std::nullopt;
     }
 
-    const Json *mode_value   = required_member(value, "mode", path, context);
-    const Json *blur_value   = required_member(value, "blurIntensity", path, context);
-    const Json *shadow_value = required_member(value, "shadowIntensity", path, context);
-    if (mode_value == nullptr || blur_value == nullptr || shadow_value == nullptr) {
+    const Json *mode_value = required_member(value, "mode", path, context);
+    const Json *blur_value = required_member(value, "blurIntensity", path, context);
+    if (mode_value == nullptr || blur_value == nullptr) {
         return std::nullopt;
     }
 
@@ -531,17 +530,14 @@ parse_background_plan(const Json &value, const std::string &path, ParseContext &
     NativeBackgroundPlan plan;
     if (!parse_number(
             *blur_value, property_path(path, "blurIntensity"), context, plan.blur_intensity)
-        || !parse_number(
-            *shadow_value, property_path(path, "shadowIntensity"), context, plan.shadow_intensity)
         || !mode.has_value()) {
         return std::nullopt;
     }
 
-    if (plan.blur_intensity < 0.0 || plan.blur_intensity > 1.0 || plan.shadow_intensity < 0.0
-        || plan.shadow_intensity > 1.0) {
+    if (plan.blur_intensity < 0.0 || plan.blur_intensity > 1.0) {
         context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
-                     path,
-                     "Background intensities must be normalized values between 0 and 1.");
+                     property_path(path, "blurIntensity"),
+                     "Background blurIntensity must be a normalized value between 0 and 1.");
         return std::nullopt;
     }
 
@@ -1619,22 +1615,6 @@ parse_render_viewport(const Json                                    &value,
         return std::nullopt;
     }
 
-    if (const Json *scale_value = optional_member(value, "shadowRadiusScale");
-        scale_value != nullptr) {
-        if (!parse_number(*scale_value,
-                          property_path(path, "shadowRadiusScale"),
-                          context,
-                          viewport.shadow_radius_scale)) {
-            return std::nullopt;
-        }
-        if (viewport.shadow_radius_scale <= 0.0) {
-            context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
-                         property_path(path, "shadowRadiusScale"),
-                         "Viewport shadowRadiusScale must be positive and finite.");
-            return std::nullopt;
-        }
-    }
-
     return viewport;
 }
 
@@ -1835,9 +1815,49 @@ parse_composition_plan(const Json            &value,
                 return std::nullopt;
             }
         }
+        std::optional<NativePhotoShadow> shadow;
+        if (const auto *shadow_value = optional_member(photo_value, "shadow");
+            shadow_value != nullptr) {
+            const auto shadow_path = property_path(photo_path, "shadow");
+            if (!ensure_object(*shadow_value, shadow_path, context)) {
+                return std::nullopt;
+            }
+            const auto *blur_radius_value =
+                required_member(*shadow_value, "blurRadiusPx", shadow_path, context);
+            const auto *opacity_value =
+                required_member(*shadow_value, "opacity", shadow_path, context);
+            double blur_radius_px = 0.0;
+            double opacity        = 0.0;
+            if (blur_radius_value == nullptr || opacity_value == nullptr
+                || !parse_number(*blur_radius_value,
+                                 property_path(shadow_path, "blurRadiusPx"),
+                                 context,
+                                 blur_radius_px)
+                || !parse_number(
+                    *opacity_value, property_path(shadow_path, "opacity"), context, opacity)) {
+                return std::nullopt;
+            }
+            if (blur_radius_px < 0.0) {
+                context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                             property_path(shadow_path, "blurRadiusPx"),
+                             "Photo shadow blurRadiusPx must be nonnegative and finite.");
+                return std::nullopt;
+            }
+            if (opacity < 0.0 || opacity > 1.0) {
+                context.fail(NativeRenderRequestParseErrorCode::InvalidPropertyValue,
+                             property_path(shadow_path, "opacity"),
+                             "Photo shadow opacity must be between 0 and 1.");
+                return std::nullopt;
+            }
+            shadow = NativePhotoShadow{
+                .blur_radius_px = blur_radius_px == 0.0 ? 0.0 : blur_radius_px,
+                .opacity        = opacity == 0.0 ? 0.0 : opacity,
+            };
+        }
         photo = NativePhotoPlan{
             .corner_radius_px = radius == 0.0 ? 0.0 : radius,
             .source_crop      = source_crop,
+            .shadow           = shadow,
         };
     }
 

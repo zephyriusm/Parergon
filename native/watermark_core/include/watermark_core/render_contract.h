@@ -5,7 +5,7 @@
 
 namespace watermark::core {
 
-inline constexpr std::uint32_t k_render_contract_version = 12;
+inline constexpr std::uint32_t k_render_contract_version = 13;
 
 [[nodiscard]] constexpr bool is_supported_render_contract_version(std::uint32_t version) noexcept
 {

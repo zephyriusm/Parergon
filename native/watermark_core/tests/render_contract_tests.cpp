@@ -5,11 +5,11 @@
 
 int main()
 {
-    if (watermark::core::k_render_contract_version != 12u
-        || !watermark::core::is_supported_render_contract_version(12u)) {
+    if (watermark::core::k_render_contract_version != 13u
+        || !watermark::core::is_supported_render_contract_version(13u)) {
         return 6;
     }
-    for (const auto version : std::array<std::uint32_t, 6>{7u, 8u, 9u, 10u, 11u, 13u}) {
+    for (const auto version : std::array<std::uint32_t, 7>{7u, 8u, 9u, 10u, 11u, 12u, 14u}) {
         if (watermark::core::is_supported_render_contract_version(version)) {
             return 7;
         }

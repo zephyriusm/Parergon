@@ -65,7 +65,6 @@ void append(std::string &key, const std::optional<T> &value)
     append(key, plan.layout.image_bounds);
     append(key, plan.background.mode);
     append(key, plan.background.blur_intensity);
-    append(key, plan.background.shadow_intensity);
     append(key, plan.background.solid_color);
     const auto canonicalize_zero = [](double value) noexcept {
         return value == 0.0 ? 0.0 : value;
@@ -76,11 +75,19 @@ void append(std::string &key, const std::optional<T> &value)
         (plan.photo.has_value() && plan.photo->source_crop.has_value())
             ? normalize_crop_rect(*plan.photo->source_crop)
             : NativeNormalizedCropRect{};
+    const bool has_shadow = plan.photo.has_value() && plan.photo->shadow.has_value()
+                            && plan.photo->shadow->blur_radius_px > 1e-6
+                            && plan.photo->shadow->opacity > 0.0;
     append(key, corner_radius);
     append(key, effective_crop.x);
     append(key, effective_crop.y);
     append(key, effective_crop.width);
     append(key, effective_crop.height);
+    append(key, has_shadow);
+    if (has_shadow) {
+        append(key, canonicalize_zero(plan.photo->shadow->blur_radius_px));
+        append(key, canonicalize_zero(plan.photo->shadow->opacity));
+    }
     for (const auto *side :
          {&plan.layout.top, &plan.layout.right, &plan.layout.bottom, &plan.layout.left}) {
         append(key, side->type);
@@ -110,7 +117,6 @@ void append(std::string &key, const std::optional<T> &value)
         append(key, plan.viewport->origin_y_px);
         append(key, plan.viewport->output_size.width);
         append(key, plan.viewport->output_size.height);
-        append(key, plan.viewport->shadow_radius_scale);
     }
     return key;
 }

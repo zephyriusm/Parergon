@@ -351,9 +351,8 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
     auto         composition        = make_no_frame_plan(6, 6);
     composition.layout.image_bounds = PixelRect{.x = 2, .y = 2, .width = 2, .height = 2};
     composition.background          = NativeBackgroundPlan{
-                 .mode             = NativeBackgroundMode::Solid,
-                 .blur_intensity   = 0.0,
-                 .shadow_intensity = 0.0,
+                 .mode           = NativeBackgroundMode::Solid,
+                 .blur_intensity = 0.0,
                  .solid_color =
             watermark::core::NativeArgbColor{
                          .alpha = 255,
@@ -410,9 +409,8 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
     auto composition                = make_no_frame_plan(4, 4);
     composition.layout.image_bounds = PixelRect{.x = 1, .y = 1, .width = 2, .height = 2};
     composition.background          = watermark::core::NativeBackgroundPlan{
-                 .mode             = NativeBackgroundMode::Image,
-                 .blur_intensity   = 0.0,
-                 .shadow_intensity = 0.0,
+                 .mode           = NativeBackgroundMode::Image,
+                 .blur_intensity = 0.0,
     };
 
     RasterFrameRenderer renderer;
@@ -445,15 +443,17 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
     }
 
     composition.background = watermark::core::NativeBackgroundPlan{
-        .mode             = NativeBackgroundMode::Solid,
-        .blur_intensity   = 0.0,
-        .shadow_intensity = 0.0,
+        .mode           = NativeBackgroundMode::Solid,
+        .blur_intensity = 0.0,
     };
-    const auto no_shadow_result             = renderer.render(source, composition);
-    composition.background.blur_intensity   = 1.0;
-    const auto solid_blur_result            = renderer.render(source, composition);
-    composition.background.shadow_intensity = 1.0;
-    const auto shadow_result                = renderer.render(source, composition);
+    const auto no_shadow_result           = renderer.render(source, composition);
+    composition.background.blur_intensity = 1.0;
+    const auto solid_blur_result          = renderer.render(source, composition);
+    composition.photo                     = watermark::core::NativePhotoPlan{
+        .corner_radius_px = 0.0,
+        .shadow           = watermark::core::NativePhotoShadow{.blur_radius_px = 4.0, .opacity = 0.35},
+    };
+    const auto shadow_result = renderer.render(source, composition);
     if (!no_shadow_result.succeeded() || !solid_blur_result.succeeded()
         || !shadow_result.succeeded()) {
         return false;
@@ -469,10 +469,16 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
     }
 
     const auto no_shadow_pixel = get_rgb8(no_shadow_result.value().pixels(), 0, 1);
-    const auto shadow_pixel    = get_rgb8(shadow_result.value().pixels(), 0, 1);
+    const auto shadow_left     = get_rgb8(shadow_result.value().pixels(), 0, 1);
+    const auto shadow_right    = get_rgb8(shadow_result.value().pixels(), 3, 1);
+    const auto shadow_top      = get_rgb8(shadow_result.value().pixels(), 1, 0);
+    const auto shadow_bottom   = get_rgb8(shadow_result.value().pixels(), 1, 3);
+    // Verify four-way uniform symmetric attenuation without touching photo interior pixels.
     return no_shadow_pixel == std::array<unsigned char, 3>{255, 255, 255}
-           && shadow_pixel[0] < no_shadow_pixel[0] && shadow_pixel[1] < no_shadow_pixel[1]
-           && shadow_pixel[2] < no_shadow_pixel[2]
+           && shadow_left[0] < no_shadow_pixel[0] && shadow_left[1] < no_shadow_pixel[1]
+           && shadow_left[2] < no_shadow_pixel[2]
+           && shadow_left == shadow_right && shadow_left == shadow_top
+           && shadow_left == shadow_bottom
            && get_rgb8(shadow_result.value().pixels(), 1, 1)
                   == std::array<unsigned char, 3>{10, 20, 30};
 }
@@ -518,9 +524,8 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
             },
         .background =
             NativeBackgroundPlan{
-                .mode             = NativeBackgroundMode::Image,
-                .blur_intensity   = 0.0,
-                .shadow_intensity = 0.0,
+                .mode           = NativeBackgroundMode::Image,
+                .blur_intensity = 0.0,
             },
     };
 
@@ -556,9 +561,8 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
         auto composition                = make_no_frame_plan(6, 6);
         composition.layout.image_bounds = PixelRect{.x = 1, .y = 2, .width = 4, .height = 2};
         composition.background          = NativeBackgroundPlan{
-                     .mode             = NativeBackgroundMode::Image,
-                     .blur_intensity   = 0.0,
-                     .shadow_intensity = 0.0,
+                     .mode           = NativeBackgroundMode::Image,
+                     .blur_intensity = 0.0,
         };
 
         RasterFrameRenderer renderer;
@@ -580,9 +584,8 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
         auto composition                = make_no_frame_plan(6, 6);
         composition.layout.image_bounds = PixelRect{.x = 2, .y = 1, .width = 2, .height = 4};
         composition.background          = NativeBackgroundPlan{
-                     .mode             = NativeBackgroundMode::Image,
-                     .blur_intensity   = 0.0,
-                     .shadow_intensity = 0.0,
+                     .mode           = NativeBackgroundMode::Image,
+                     .blur_intensity = 0.0,
         };
 
         RasterFrameRenderer renderer;
@@ -608,9 +611,8 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
     auto composition                = make_no_frame_plan(100, 100);
     composition.layout.image_bounds = PixelRect{.x = 70, .y = 70, .width = 2, .height = 2};
     composition.background          = NativeBackgroundPlan{
-                 .mode             = NativeBackgroundMode::Image,
-                 .blur_intensity   = 0.5,
-                 .shadow_intensity = 0.0,
+                 .mode           = NativeBackgroundMode::Image,
+                 .blur_intensity = 0.5,
     };
 
     RasterFrameRenderer     renderer;
@@ -657,9 +659,8 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
     auto composition                = make_no_frame_plan(4, 4);
     composition.layout.image_bounds = PixelRect{.x = 1, .y = 1, .width = 2, .height = 2};
     composition.background          = NativeBackgroundPlan{
-                 .mode             = NativeBackgroundMode::Image,
-                 .blur_intensity   = 0.0,
-                 .shadow_intensity = 0.0,
+                 .mode           = NativeBackgroundMode::Image,
+                 .blur_intensity = 0.0,
     };
 
     RasterFrameRenderer renderer;
@@ -687,9 +688,8 @@ get_rgba8(const PixelBuffer &pixels, std::size_t x, std::size_t y)
     };
     composition.photo      = NativePhotoPlan{.corner_radius_px = 0.0};
     composition.background = NativeBackgroundPlan{
-        .mode             = NativeBackgroundMode::Image,
-        .blur_intensity   = 1.0,
-        .shadow_intensity = 0.0,
+        .mode           = NativeBackgroundMode::Image,
+        .blur_intensity = 1.0,
     };
     return composition;
 }
@@ -1208,9 +1208,12 @@ background_upsample_roi_matches_full_rgba_reference(const std::vector<std::byte>
                 auto       plan               = make_no_frame_plan(683, 137);
                 plan.layout.image_bounds      = item.photo;
                 plan.layout.top               = make_border({0, 0, 683, 3}, {23, 117, 191, 128});
-                plan.background               = {NativeBackgroundMode::Image, item.blur, 0.6};
+                plan.background               = {NativeBackgroundMode::Image, item.blur};
                 if (item.photo_enabled)
-                    plan.photo = NativePhotoPlan{item.radius};
+                    plan.photo = NativePhotoPlan{
+                        .corner_radius_px = item.radius,
+                        .shadow           = watermark::core::NativePhotoShadow{.blur_radius_px = 6.0, .opacity = 0.3},
+                    };
                 const auto candidate = RasterFrameRenderer().render(source, plan);
                 const auto reference = RasterFrameRenderer().render(reference_source, plan);
                 if (!candidate.succeeded() || !reference.succeeded())
@@ -1283,7 +1286,7 @@ rgba_transparency_retains_background_inside_photo_bounds(const std::vector<std::
             auto       plan            = make_no_frame_plan(683, 137);
             plan.layout.image_bounds   = {41, 17, 563, 95};
             plan.photo                 = NativePhotoPlan{12.5};
-            plan.background            = {NativeBackgroundMode::Image, 1.0, 0.0};
+            plan.background            = {NativeBackgroundMode::Image, 1.0};
             const auto candidate       = RasterFrameRenderer().render(source, plan);
             auto       background_plan = plan;
             background_plan.layout.image_bounds = {682, 136, 1, 1};
@@ -2046,12 +2049,14 @@ preserves_a_prophoto_profile_and_rgba16_alpha(const std::vector<std::byte> &prof
     // 1. Solid + rounded photo + shadow + decorated rectangle: 1:1 ROI vs full-canvas crop.
     NativeCompositionPlan full_plan = make_no_frame_plan(28, 22);
     full_plan.layout.image_bounds   = PixelRect{.x = 4, .y = 2, .width = 20, .height = 12};
-    full_plan.photo                 = NativePhotoPlan{.corner_radius_px = 3.0};
+    full_plan.photo                 = NativePhotoPlan{
+                        .corner_radius_px = 3.0,
+                        .shadow           = watermark::core::NativePhotoShadow{.blur_radius_px = 4.0, .opacity = 0.32},
+    };
     full_plan.background            = NativeBackgroundPlan{
-                   .mode             = NativeBackgroundMode::Solid,
-                   .blur_intensity   = 0.0,
-                   .shadow_intensity = 0.6,
-                   .solid_color      = NativeArgbColor{255, 240, 240, 245},
+                   .mode           = NativeBackgroundMode::Solid,
+                   .blur_intensity = 0.0,
+                   .solid_color    = NativeArgbColor{255, 240, 240, 245},
     };
     full_plan.layout.bottom =
         make_info_bar(PixelRect{.x = 4, .y = 14, .width = 20, .height = 8}, "bar");
@@ -2084,7 +2089,6 @@ preserves_a_prophoto_profile_and_rgba16_alpha(const std::vector<std::byte> &prof
                      .origin_x_px              = 2.0,
                      .origin_y_px              = 11.0,
                      .output_size              = PixelSize{.width = 24, .height = 11},
-                     .shadow_radius_scale      = 1.0,
     };
     roi_plan.layout.canvas_size  = roi_plan.viewport->output_size;
     roi_plan.layout.image_bounds = PixelRect{.x = 0, .y = 0, .width = 1, .height = 1};
@@ -2118,14 +2122,15 @@ preserves_a_prophoto_profile_and_rgba16_alpha(const std::vector<std::byte> &prof
                      .origin_x_px              = 60.0,
                      .origin_y_px              = 450.0,
                      .output_size              = PixelSize{.width = 40, .height = 24},
-                     .shadow_radius_scale      = 1.0,
     };
     zoom_plan.layout.canvas_size = zoom_plan.viewport->output_size;
-    zoom_plan.photo              = NativePhotoPlan{.corner_radius_px = 12.0};
+    zoom_plan.photo              = NativePhotoPlan{
+                     .corner_radius_px = 12.0,
+                     .shadow           = watermark::core::NativePhotoShadow{.blur_radius_px = 16.0, .opacity = 0.3},
+    };
     zoom_plan.background         = NativeBackgroundPlan{
-                .mode             = NativeBackgroundMode::Image,
-                .blur_intensity   = 0.5,
-                .shadow_intensity = 0.5,
+                .mode           = NativeBackgroundMode::Image,
+                .blur_intensity = 0.5,
     };
     watermark::core::BlurredBackgroundWorkCache blur_cache;
     const auto zoom_first = renderer.render_base(source, zoom_plan, nullptr, &blur_cache);
@@ -2151,14 +2156,12 @@ preserves_a_prophoto_profile_and_rgba16_alpha(const std::vector<std::byte> &prof
                      .origin_x_px              = 70.0,
                      .origin_y_px              = 50.0,
                      .output_size              = PixelSize{.width = 20, .height = 10},
-                     .shadow_radius_scale      = 1.0,
     };
     outside_plan.layout.canvas_size = outside_plan.viewport->output_size;
     outside_plan.background         = NativeBackgroundPlan{
-                .mode             = NativeBackgroundMode::Solid,
-                .blur_intensity   = 0.0,
-                .shadow_intensity = 0.0,
-                .solid_color      = NativeArgbColor{255, 11, 22, 33},
+                .mode           = NativeBackgroundMode::Solid,
+                .blur_intensity = 0.0,
+                .solid_color    = NativeArgbColor{255, 11, 22, 33},
     };
     const auto outside_rendered = renderer.render(source, outside_plan);
     return outside_rendered.succeeded()
@@ -2288,9 +2291,8 @@ preserves_a_prophoto_profile_and_rgba16_alpha(const std::vector<std::byte> &prof
     full_blur_plan.layout.canvas_size  = PixelSize{.width = 80, .height = 80};
     full_blur_plan.layout.image_bounds = PixelRect{.x = 8, .y = 8, .width = 64, .height = 64};
     full_blur_plan.background = NativeBackgroundPlan{
-        .mode             = NativeBackgroundMode::Image,
-        .blur_intensity   = 0.5,
-        .shadow_intensity = 0.0,
+        .mode           = NativeBackgroundMode::Image,
+        .blur_intensity = 0.5,
     };
     full_blur_plan.photo = NativePhotoPlan{
         .corner_radius_px = 0.0,
@@ -2327,14 +2329,12 @@ preserves_a_prophoto_profile_and_rgba16_alpha(const std::vector<std::byte> &prof
                 .origin_x_px              = 0.0,
                 .origin_y_px              = 0.0,
                 .output_size              = PixelSize{.width = 64, .height = 64},
-                .shadow_radius_scale      = 1.0,
             };
             plan.layout.canvas_size  = plan.viewport->output_size;
             plan.layout.image_bounds = PixelRect{.x = 0, .y = 0, .width = 1, .height = 1};
             plan.background          = NativeBackgroundPlan{
-                         .mode             = NativeBackgroundMode::Image,
-                         .blur_intensity   = blur_val,
-                         .shadow_intensity = 0.0,
+                         .mode           = NativeBackgroundMode::Image,
+                         .blur_intensity = blur_val,
             };
             plan.photo = NativePhotoPlan{
                 .corner_radius_px = 0.0,

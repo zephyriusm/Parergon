@@ -49,8 +49,10 @@ using namespace watermark::core;
     plan.layout.right  = {FrameSideType::Border, {106, 5, 10, 64}, SrgbRgbaColor{22, 12, 200, 255}};
     plan.layout.left   = {FrameSideType::Border, {0, 5, 10, 64}, SrgbRgbaColor{200, 12, 22, 255}};
     plan.layout.bottom = {FrameSideType::InfoBar, {0, 69, 116, 21}, std::nullopt, "bar"};
-    plan.photo         = NativePhotoPlan{4.5};
-    plan.background.shadow_intensity = 0.4;
+    plan.photo         = NativePhotoPlan{
+        .corner_radius_px = 4.5,
+        .shadow           = watermark::core::NativePhotoShadow{.blur_radius_px = 8.0, .opacity = 0.3},
+    };
     NativeTextInfoBarItem text{
         .id              = "model",
         .bounds          = {4, 71, 108, 17},
@@ -178,7 +180,10 @@ exercise(PixelFormat format, const std::optional<ColorProfile> &profile, const s
                          .origin_x_px              = 0.0,
                          .origin_y_px              = 130.0,
                          .output_size              = {232, 50},
-                         .shadow_radius_scale      = 2.0,
+    };
+    viewport_plan.photo->shadow             = watermark::core::NativePhotoShadow{
+                    .blur_radius_px = 16.0,
+                    .opacity        = 0.3,
     };
     viewport_plan.layout.canvas_size        = viewport_plan.viewport->output_size;
     viewport_plan.layout.top                = {FrameSideType::None, {0, 0, 0, 0}, std::nullopt, std::nullopt};
@@ -253,11 +258,11 @@ exercise(PixelFormat format, const std::optional<ColorProfile> &profile, const s
     const auto           source = source_image(PixelFormat::Rgb8, std::nullopt);
     const auto           bytes  = 116U * 90U * 3U;
     LayeredFrameRenderer bounded(source, bytes * 2, 2);
-    auto                 first         = composition(font);
-    auto                 second        = first;
-    second.background.shadow_intensity = 0.6;
-    auto third                         = first;
-    third.background.shadow_intensity  = 0.8;
+    auto first = composition(font);
+    auto second = first;
+    second.photo->shadow = watermark::core::NativePhotoShadow{.blur_radius_px = 12.0, .opacity = 0.32};
+    auto third = first;
+    third.photo->shadow = watermark::core::NativePhotoShadow{.blur_radius_px = 18.0, .opacity = 0.36};
     if (!verify(bounded, source, first, false, "lru first")
         || !verify(bounded, source, second, false, "lru second")
         || !verify(bounded, source, first, true, "lru promote")
