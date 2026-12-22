@@ -87,6 +87,8 @@
                     <SolidColorBrush x:Key="Brush.Background.TabBar" Color="#EFF1F4" />
                     <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#EDEEF0" />
                     <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#E2E4E7" />
+                    <SolidColorBrush x:Key="Brush.Crop.Stage" Color="#D2D2D2" />
+                    <SolidColorBrush x:Key="Brush.Crop.ImageBoundary" Color="#9A9B9C" />
                     <SolidColorBrush x:Key="Brush.Input.Surface" Color="#F4F5F7" />
                     <SolidColorBrush x:Key="Brush.Input.Border" Color="#1F1C1F23" />
                     <SolidColorBrush x:Key="Brush.Input.BorderHover" Color="#471C1F23" />
@@ -176,6 +178,8 @@
                     <SolidColorBrush x:Key="Brush.Background.TabBar" Color="#1E1F24" />
                     <SolidColorBrush x:Key="Brush.Background.Workspace" Color="#1B1C20" />
                     <SolidColorBrush x:Key="Brush.Background.WorkspaceStage" Color="#15161A" />
+                    <SolidColorBrush x:Key="Brush.Crop.Stage" Color="#222328" />
+                    <SolidColorBrush x:Key="Brush.Crop.ImageBoundary" Color="#4E4F54" />
                     <SolidColorBrush x:Key="Brush.Input.Surface" Color="#141416" />
                     <SolidColorBrush x:Key="Brush.Input.Border" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="Brush.Input.BorderHover" Color="#33FFFFFF" />

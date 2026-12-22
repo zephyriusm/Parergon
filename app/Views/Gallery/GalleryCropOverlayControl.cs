@@ -3,16 +3,21 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Rendering;
+using Avalonia.Styling;
+using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Rendering;
+using Parergon.App.Models.Templates;
+using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Rendering;
 
 namespace Parergon.App.Views.Gallery;
 
 /// <summary>
-/// 构图裁剪视图的暗房交互覆盖层：
-/// 自绘暗罩、三分线九宫格、锁定比例四角/四边手柄、可选安全区参考线与 tnum 像素胶囊，
+/// 构图裁剪视图的交互覆盖层：
+/// 自绘原图外 1px 边界线、原图内 52% 暗罩、双极暗衬三分线与安全区、锁定比例四角/四边手柄及主题化 tnum 像素胶囊，
 /// 支持 60fps 拖拽平移/等比缩放与双击居中，并在所有指针按下事件中严格阻止冒泡拖走主窗口。
 /// </summary>
 public sealed class GalleryCropOverlayControl : Control, ICustomHitTest
@@ -22,11 +27,14 @@ public sealed class GalleryCropOverlayControl : Control, ICustomHitTest
     private const double CornerArmLength = 16d;
     private const double EdgeBarLength   = 22d;
 
-    private static readonly IBrush ScrimBrush       = new SolidColorBrush(Color.FromArgb(148, 0, 0, 0));
-    private static readonly IBrush GridLineBrush    = new SolidColorBrush(Color.FromArgb(96, 255, 255, 255));
-    private static readonly IBrush SafeGuideBrush   = new SolidColorBrush(Color.FromArgb(140, 255, 214, 102));
-    private static readonly IBrush PillBackBrush    = new SolidColorBrush(Color.FromArgb(196, 18, 18, 20));
-    private static readonly IBrush PillBorderBrush  = new SolidColorBrush(Color.FromArgb(72, 255, 255, 255));
+    // 绘制在照片上的元素保持主题无关常量，统一使用双极暗衬确保在极暗与极亮画面上均清晰可见。
+    private static readonly IBrush ScrimBrush           = new ImmutableSolidColorBrush(Color.FromArgb(133, 0, 0, 0));
+    private static readonly IBrush FrameShadowBrush     = new ImmutableSolidColorBrush(Color.FromArgb(132, 0, 0, 0));
+    private static readonly IBrush HandleShadowBrush    = new ImmutableSolidColorBrush(Color.FromArgb(140, 0, 0, 0));
+    private static readonly IBrush GridShadowBrush      = new ImmutableSolidColorBrush(Color.FromArgb(56, 0, 0, 0));
+    private static readonly IBrush GridLineBrush        = new ImmutableSolidColorBrush(Color.FromArgb(108, 255, 255, 255));
+    private static readonly IBrush SafeGuideShadowBrush = new ImmutableSolidColorBrush(Color.FromArgb(72, 0, 0, 0));
+    private static readonly IBrush SafeGuideBrush       = new ImmutableSolidColorBrush(Color.FromArgb(178, 255, 214, 102));
     private static readonly FontFeatureCollection TabularFeatures = FontFeatureCollection.Parse("tnum");
 
     private static Cursor? _topLeftCursor;
@@ -64,6 +72,9 @@ public sealed class GalleryCropOverlayControl : Control, ICustomHitTest
     private PhotoCropSpec      _dragStartSpec = PhotoCropSpec.None;
     private NormalizedCropRect _dragCurrentRegion = NormalizedCropRect.FullFrame;
     private double             _lockedAspectRatio = 1d;
+    private bool               _themeHooked;
+    private ResolvedCropTheme? _cachedTheme;
+    private FontFamily?        _cachedUiFontFamily;
 
     static GalleryCropOverlayControl()
     {
@@ -78,6 +89,52 @@ public sealed class GalleryCropOverlayControl : Control, ICustomHitTest
     public GalleryCropOverlayControl()
     {
         Focusable = true;
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (!_themeHooked)
+        {
+            ActualThemeVariantChanged += OnThemeResourcesChanged;
+            if (Application.Current is { } app)
+            {
+                app.ResourcesChanged += OnApplicationResourcesChanged;
+            }
+
+            _themeHooked = true;
+        }
+
+        InvalidateThemeCache();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_themeHooked)
+        {
+            ActualThemeVariantChanged -= OnThemeResourcesChanged;
+            if (Application.Current is { } app)
+            {
+                app.ResourcesChanged -= OnApplicationResourcesChanged;
+            }
+
+            _themeHooked = false;
+        }
+
+        _cachedTheme        = null;
+        _cachedUiFontFamily = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnThemeResourcesChanged(object? sender, EventArgs e) => InvalidateThemeCache();
+
+    private void OnApplicationResourcesChanged(object? sender, ResourcesChangedEventArgs e) => InvalidateThemeCache();
+
+    private void InvalidateThemeCache()
+    {
+        _cachedTheme        = null;
+        _cachedUiFontFamily = null;
+        InvalidateVisual();
     }
 
     public event Action<NormalizedCropRect>? LiveCropChanged;
@@ -135,50 +192,93 @@ public sealed class GalleryCropOverlayControl : Control, ICustomHitTest
         var cropRect = ToScreenRect(imageRect, region);
         var scaling  = Math.Max(1d, TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d);
         var px       = 1d / scaling;
+        var outer    = new Rect(Bounds.Size);
+        var theme    = ResolveTheme();
 
-        // 1. 绘制四块暗罩（覆盖整个控件区域以营造暗房聚焦感）。
-        var outer = new Rect(Bounds.Size);
-        DrawScrim(context, outer, cropRect);
+        var imgLeft   = SnapEdge(imageRect.Left, scaling);
+        var imgTop    = SnapEdge(imageRect.Top, scaling);
+        var imgRight  = Math.Max(imgLeft + px, SnapEdge(imageRect.Right, scaling));
+        var imgBottom = Math.Max(imgTop + px, SnapEdge(imageRect.Bottom, scaling));
+        var snappedImage = new Rect(imgLeft, imgTop, imgRight - imgLeft, imgBottom - imgTop);
 
-        // 2. 绘制三分线九宫格。
-        var gridPen = new Pen(GridLineBrush, px);
-        for (var i = 1; i <= 2; i++)
+        var cropLeft   = Math.Clamp(SnapEdge(cropRect.Left, scaling), snappedImage.Left, snappedImage.Right - px);
+        var cropTop    = Math.Clamp(SnapEdge(cropRect.Top, scaling), snappedImage.Top, snappedImage.Bottom - px);
+        var cropRight  = Math.Clamp(SnapEdge(cropRect.Right, scaling), cropLeft + px, snappedImage.Right);
+        var cropBottom = Math.Clamp(SnapEdge(cropRect.Bottom, scaling), cropTop + px, snappedImage.Bottom);
+        var snappedCrop = new Rect(cropLeft, cropTop, cropRight - cropLeft, cropBottom - cropTop);
+
+        // 1. 先绘制原图外侧 1px 边界线（居中于外扩 0.5px 处，绝不压图；满幅时由步骤 5 的外侧暗衬自然覆盖）。
+        var imageBoundaryPen = new Pen(theme.ImageBoundary, px);
+        context.DrawRectangle(imageBoundaryPen, snappedImage.Inflate(px * 0.5d));
+
+        // 2. 仅在原图矩形内绘制四块 52% 暗罩（imageRect \ cropRect），避免溢出图外产生拼缝与暗区混淆。
+        DrawScrim(context, snappedImage, snappedCrop);
+
+        // 3. 绘制三分线九宫格（1px 微暗落影 + 1px 柔和白线，对齐像素中心防发虚）。
+        if (snappedCrop.Width > 3d * px && snappedCrop.Height > 3d * px)
         {
-            var gx = Snap(cropRect.Left + cropRect.Width * i / 3d, scaling);
-            var gy = Snap(cropRect.Top + cropRect.Height * i / 3d, scaling);
-            context.DrawLine(gridPen, new Point(gx, cropRect.Top), new Point(gx, cropRect.Bottom));
-            context.DrawLine(gridPen, new Point(cropRect.Left, gy), new Point(cropRect.Right, gy));
+            var gridShadowPen = new Pen(GridShadowBrush, px);
+            var gridPen       = new Pen(GridLineBrush, px);
+            var innerLeft     = snappedCrop.Left + px;
+            var innerRight    = snappedCrop.Right - px;
+            var innerTop      = snappedCrop.Top + px;
+            var innerBottom   = snappedCrop.Bottom - px;
+            for (var i = 1; i <= 2; i++)
+            {
+                var gx = SnapCenter(snappedCrop.Left + snappedCrop.Width * i / 3d, scaling);
+                var gy = SnapCenter(snappedCrop.Top + snappedCrop.Height * i / 3d, scaling);
+                if (gx + px < innerRight)
+                {
+                    context.DrawLine(gridShadowPen, new Point(gx + px, innerTop), new Point(gx + px, innerBottom));
+                }
+
+                if (gy + px < innerBottom)
+                {
+                    context.DrawLine(gridShadowPen, new Point(innerLeft, gy + px), new Point(innerRight, gy + px));
+                }
+
+                context.DrawLine(gridPen, new Point(gx, innerTop), new Point(gx, innerBottom));
+                context.DrawLine(gridPen, new Point(innerLeft, gy), new Point(innerRight, gy));
+            }
         }
 
-        // 3. 可选安全区参考线（内缩 5% 虚线框）。
-        if (ShowSafeAreaGuides && cropRect.Width > 32d && cropRect.Height > 32d)
+        // 4. 可选安全区参考线（内缩 5% 虚线框；等宽同相位落影确保亮部清晰）。
+        if (ShowSafeAreaGuides && snappedCrop.Width > 32d && snappedCrop.Height > 32d)
         {
-            var insetX   = cropRect.Width * 0.05d;
-            var insetY   = cropRect.Height * 0.05d;
-            var safeRect = new Rect(cropRect.X + insetX, cropRect.Y + insetY,
-                cropRect.Width - insetX * 2d, cropRect.Height - insetY * 2d);
-            var safePen = new Pen(SafeGuideBrush, px, new DashStyle([4d, 4d], 0d));
+            var insetX   = snappedCrop.Width * 0.05d;
+            var insetY   = snappedCrop.Height * 0.05d;
+            var safeLeft = SnapCenter(snappedCrop.Left + insetX, scaling);
+            var safeTop  = SnapCenter(snappedCrop.Top + insetY, scaling);
+            var safeRect = new Rect(
+                safeLeft,
+                safeTop,
+                Math.Max(px, SnapCenter(snappedCrop.Right - insetX, scaling) - safeLeft),
+                Math.Max(px, SnapCenter(snappedCrop.Bottom - insetY, scaling) - safeTop));
+            var safeDash      = new DashStyle([4d, 4d], 0d);
+            var safeShadowPen = new Pen(SafeGuideShadowBrush, px, safeDash);
+            var safePen       = new Pen(SafeGuideBrush, px, safeDash);
+            context.DrawRectangle(safeShadowPen, safeRect.Translate(new Vector(px, px)));
             context.DrawRectangle(safePen, safeRect);
         }
 
-        // 4. DPR 对齐 1px 亮框。
-        var borderPen = new Pen(Brushes.White, px);
-        var snappedCrop = new Rect(
-            Snap(cropRect.X, scaling),
-            Snap(cropRect.Y, scaling),
-            Math.Max(px, Snap(cropRect.Right, scaling) - Snap(cropRect.X, scaling)),
-            Math.Max(px, Snap(cropRect.Bottom, scaling) - Snap(cropRect.Y, scaling)));
-        context.DrawRectangle(borderPen, snappedCrop);
+        // 5. DPR 对齐双层裁剪框：外侧 1px 暗衬（覆盖满幅边界线）+ 内侧 1px 亮白框。
+        var frameShadowPen = new Pen(FrameShadowBrush, px);
+        var borderPen      = new Pen(Brushes.White, px);
+        context.DrawRectangle(frameShadowPen, snappedCrop.Inflate(px * 0.5d));
+        var whiteFrameRect = snappedCrop.Width > 2d * px && snappedCrop.Height > 2d * px
+            ? snappedCrop.Deflate(px * 0.5d)
+            : snappedCrop;
+        context.DrawRectangle(borderPen, whiteFrameRect);
 
-        // 5. 四角 L 形手柄与四边中点短杠。
-        DrawHandles(context, snappedCrop, scaling);
+        // 6. 四角 L 形手柄与四边中点短杠（暗底衬 + 亮白主体）。
+        DrawHandles(context, whiteFrameRect, scaling);
 
-        // 6. 顶部实时裁后像素胶囊（使用 TextLayout + tnum + DPR 对齐）。
+        // 7. 顶部实时裁后像素胶囊（复用主题 Surface / Border.Strong / Text.Primary 与 Font.UI）。
         if (OrientedPixelSize.Width > 0 && OrientedPixelSize.Height > 0)
         {
             var cropped = PhotoCropGeometry.ComputeCroppedPixelSize(OrientedPixelSize, region);
             var label   = string.Create(CultureInfo.InvariantCulture, $"{cropped.Width} × {cropped.Height} px");
-            DrawDimensionPill(context, snappedCrop, outer, label, scaling);
+            DrawDimensionPill(context, snappedCrop, outer, label, scaling, theme);
         }
     }
 
@@ -504,48 +604,64 @@ public sealed class GalleryCropOverlayControl : Control, ICustomHitTest
 
     private static void DrawHandles(DrawingContext context, Rect rect, double scaling)
     {
+        var px        = 1d / scaling;
         var arm       = Math.Min(CornerArmLength, Math.Min(rect.Width, rect.Height) * 0.35d);
-        var handlePen = new Pen(Brushes.White, Math.Max(2d, Math.Round(2.5d * scaling) / scaling), lineCap: PenLineCap.Square);
+        var thickness = Math.Max(2d, Math.Round(2.5d * scaling) / scaling);
+        var shadowPen = new Pen(HandleShadowBrush, thickness + 2d * px, lineCap: PenLineCap.Square);
+        var handlePen = new Pen(Brushes.White, thickness, lineCap: PenLineCap.Square);
 
-        // 左上
-        context.DrawLine(handlePen, rect.TopLeft, new Point(rect.Left + arm, rect.Top));
-        context.DrawLine(handlePen, rect.TopLeft, new Point(rect.Left, rect.Top + arm));
-        // 右上
-        context.DrawLine(handlePen, rect.TopRight, new Point(rect.Right - arm, rect.Top));
-        context.DrawLine(handlePen, rect.TopRight, new Point(rect.Right, rect.Top + arm));
-        // 左下
-        context.DrawLine(handlePen, rect.BottomLeft, new Point(rect.Left + arm, rect.Bottom));
-        context.DrawLine(handlePen, rect.BottomLeft, new Point(rect.Left, rect.Bottom - arm));
-        // 右下
-        context.DrawLine(handlePen, rect.BottomRight, new Point(rect.Right - arm, rect.Bottom));
-        context.DrawLine(handlePen, rect.BottomRight, new Point(rect.Right, rect.Bottom - arm));
-
-        // 四边中点短杠
         var barH = Math.Min(EdgeBarLength, rect.Width * 0.25d);
         var barV = Math.Min(EdgeBarLength, rect.Height * 0.25d);
         var cx   = rect.X + rect.Width * 0.5d;
         var cy   = rect.Y + rect.Height * 0.5d;
 
-        if (barH >= 8d)
+        void DrawPass(IPen pen)
         {
-            context.DrawLine(handlePen, new Point(cx - barH * 0.5d, rect.Top), new Point(cx + barH * 0.5d, rect.Top));
-            context.DrawLine(handlePen, new Point(cx - barH * 0.5d, rect.Bottom), new Point(cx + barH * 0.5d, rect.Bottom));
+            // 左上
+            context.DrawLine(pen, rect.TopLeft, new Point(rect.Left + arm, rect.Top));
+            context.DrawLine(pen, rect.TopLeft, new Point(rect.Left, rect.Top + arm));
+            // 右上
+            context.DrawLine(pen, rect.TopRight, new Point(rect.Right - arm, rect.Top));
+            context.DrawLine(pen, rect.TopRight, new Point(rect.Right, rect.Top + arm));
+            // 左下
+            context.DrawLine(pen, rect.BottomLeft, new Point(rect.Left + arm, rect.Bottom));
+            context.DrawLine(pen, rect.BottomLeft, new Point(rect.Left, rect.Bottom - arm));
+            // 右下
+            context.DrawLine(pen, rect.BottomRight, new Point(rect.Right - arm, rect.Bottom));
+            context.DrawLine(pen, rect.BottomRight, new Point(rect.Right, rect.Bottom - arm));
+
+            // 四边中点短杠
+            if (barH >= 8d)
+            {
+                context.DrawLine(pen, new Point(cx - barH * 0.5d, rect.Top), new Point(cx + barH * 0.5d, rect.Top));
+                context.DrawLine(pen, new Point(cx - barH * 0.5d, rect.Bottom), new Point(cx + barH * 0.5d, rect.Bottom));
+            }
+
+            if (barV >= 8d)
+            {
+                context.DrawLine(pen, new Point(rect.Left, cy - barV * 0.5d), new Point(rect.Left, cy + barV * 0.5d));
+                context.DrawLine(pen, new Point(rect.Right, cy - barV * 0.5d), new Point(rect.Right, cy + barV * 0.5d));
+            }
         }
 
-        if (barV >= 8d)
-        {
-            context.DrawLine(handlePen, new Point(rect.Left, cy - barV * 0.5d), new Point(rect.Left, cy + barV * 0.5d));
-            context.DrawLine(handlePen, new Point(rect.Right, cy - barV * 0.5d), new Point(rect.Right, cy + barV * 0.5d));
-        }
+        DrawPass(shadowPen);
+        DrawPass(handlePen);
     }
 
-    private static void DrawDimensionPill(DrawingContext context, Rect cropRect, Rect outer, string text, double scaling)
+    private void DrawDimensionPill(
+        DrawingContext context,
+        Rect cropRect,
+        Rect outer,
+        string text,
+        double scaling,
+        ResolvedCropTheme theme)
     {
+        var px = 1d / scaling;
         using var layout = new TextLayout(
             text,
-            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Medium),
+            new Typeface(ResolveUiFontFamily(), FontStyle.Normal, FontWeight.Medium),
             12d,
-            Brushes.White,
+            theme.PillText,
             TextAlignment.Center,
             TextWrapping.NoWrap,
             fontFeatures: TabularFeatures);
@@ -565,20 +681,101 @@ public sealed class GalleryCropOverlayControl : Control, ICustomHitTest
             : Math.Min(cropRect.Top + 8d, Math.Max(outer.Top + 4d, outer.Bottom - pillHeight - 4d));
 
         var snappedRect = new Rect(
-            Snap(pillX, scaling),
-            Snap(pillY, scaling),
-            pillWidth,
-            pillHeight);
-        var borderPen = new Pen(PillBorderBrush, 1d / scaling);
-        context.DrawRectangle(PillBackBrush, borderPen, new RoundedRect(snappedRect, 4d));
+            SnapEdge(pillX, scaling),
+            SnapEdge(pillY, scaling),
+            SnapEdge(pillWidth, scaling),
+            SnapEdge(pillHeight, scaling));
+        var borderPen = new Pen(theme.PillBorder, px);
+        context.DrawRectangle(theme.PillFill, borderPen, new RoundedRect(snappedRect.Deflate(px * 0.5d), 4d));
 
         var textOrigin = new Point(
-            Snap(snappedRect.X + (snappedRect.Width - layout.Width) * 0.5d, scaling),
-            Snap(snappedRect.Y + (snappedRect.Height - layout.Height) * 0.5d, scaling));
+            SnapEdge(snappedRect.X + (snappedRect.Width - layout.Width) * 0.5d, scaling),
+            SnapEdge(snappedRect.Y + (snappedRect.Height - layout.Height) * 0.5d, scaling));
         layout.Draw(context, textOrigin);
     }
 
-    private static double Snap(double value, double scaling) => Math.Round(value * scaling) / scaling;
+    private ResolvedCropTheme ResolveTheme()
+    {
+        if (_cachedTheme is not null)
+        {
+            return _cachedTheme;
+        }
+
+        var isDark   = ResolveIsDarkTheme();
+        var variant  = ResolveThemeVariant(isDark);
+        var fallback = ThemeService.BuildPalette(
+            BuiltInThemes.All[0],
+            isDark ? ApplicationTheme.Dark : ApplicationTheme.Light);
+
+        IBrush ResolveBrush(string key, ArgbColor fallbackColor)
+        {
+            if ((this.TryFindResource(key, variant, out var value)
+                 || Application.Current?.TryFindResource(key, variant, out value) == true)
+                && value is IBrush brush)
+            {
+                return brush;
+            }
+
+            return new ImmutableSolidColorBrush(
+                Color.FromArgb(fallbackColor.Alpha, fallbackColor.Red, fallbackColor.Green, fallbackColor.Blue));
+        }
+
+        _cachedTheme = new ResolvedCropTheme(
+            ImageBoundary: ResolveBrush("Brush.Crop.ImageBoundary", fallback.CropImageBoundary),
+            PillFill: ResolveBrush("Brush.Background.Surface", fallback.BackgroundSurface),
+            PillBorder: ResolveBrush("Brush.Border.Strong", fallback.BorderStrong),
+            PillText: ResolveBrush("Brush.Text.Primary", fallback.TextPrimary));
+        return _cachedTheme;
+    }
+
+    private FontFamily ResolveUiFontFamily()
+    {
+        if (_cachedUiFontFamily is not null)
+        {
+            return _cachedUiFontFamily;
+        }
+
+        var variant = ResolveThemeVariant(ResolveIsDarkTheme());
+        _cachedUiFontFamily = (this.TryFindResource("Font.UI", variant, out var value)
+                               || Application.Current?.TryFindResource("Font.UI", variant, out value) == true)
+                              && value is FontFamily fontFamily
+            ? fontFamily
+            : FontFamily.Default;
+        return _cachedUiFontFamily;
+    }
+
+    private ThemeVariant ResolveThemeVariant(bool isDark)
+    {
+        var variant = ActualThemeVariant;
+        if (variant == ThemeVariant.Light || variant == ThemeVariant.Dark)
+        {
+            return variant;
+        }
+
+        return isDark ? ThemeVariant.Dark : ThemeVariant.Light;
+    }
+
+    private bool ResolveIsDarkTheme()
+    {
+        var variant = ActualThemeVariant;
+        if (variant == ThemeVariant.Light)
+        {
+            return false;
+        }
+
+        if (variant == ThemeVariant.Dark)
+        {
+            return true;
+        }
+
+        return Application.Current?.ActualThemeVariant != ThemeVariant.Light;
+    }
+
+    private static double SnapEdge(double value, double scaling) =>
+        Math.Round(value * scaling, MidpointRounding.AwayFromZero) / scaling;
+
+    private static double SnapCenter(double value, double scaling) =>
+        (Math.Floor(value * scaling) + 0.5d) / scaling;
 
     private static double Distance(Point a, Point b)
     {
@@ -586,4 +783,10 @@ public sealed class GalleryCropOverlayControl : Control, ICustomHitTest
         var dy = a.Y - b.Y;
         return Math.Sqrt(dx * dx + dy * dy);
     }
+
+    private sealed record ResolvedCropTheme(
+        IBrush ImageBoundary,
+        IBrush PillFill,
+        IBrush PillBorder,
+        IBrush PillText);
 }

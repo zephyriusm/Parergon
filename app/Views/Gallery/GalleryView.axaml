@@ -267,7 +267,10 @@
                             </Button>
                         </Grid>
                     </Border>
-                    <Border Grid.Row="1" Classes="preview-pane preview-workspace">
+                    <Border Grid.Row="1"
+                            x:Name="GalleryPreviewWorkspace"
+                            Classes="preview-pane preview-workspace"
+                            Classes.crop-mode="{Binding IsCropMode}">
                     <Border Margin="{DynamicResource Margin.Preview}" Classes="preview-canvas">
                         <Grid x:Name="PreviewViewport"
                               Background="{DynamicResource Brush.Transparent}"

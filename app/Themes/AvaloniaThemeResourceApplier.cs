@@ -54,6 +54,8 @@ public sealed class AvaloniaThemeResourceApplier : IThemeResourceApplier
         SetBrush("Brush.Background.Surface", palette.BackgroundSurface);
         SetBrush("Brush.Background.Workspace", palette.BackgroundWorkspace);
         SetBrush("Brush.Background.WorkspaceStage", palette.BackgroundWorkspaceStage);
+        SetBrush("Brush.Crop.Stage", palette.CropStage);
+        SetBrush("Brush.Crop.ImageBoundary", palette.CropImageBoundary);
         SetBrush("Brush.Background.Chrome", palette.BackgroundChrome);
         SetBrush("Brush.Background.TabBar", palette.BackgroundTabBar);
         SetBrush("Brush.Background.Muted", palette.BackgroundMuted);

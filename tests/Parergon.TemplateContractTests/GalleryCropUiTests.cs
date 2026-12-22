@@ -1,11 +1,16 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Parergon.App.Models.Appearance;
 using Parergon.App.Models.Rendering;
+using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Views.Gallery;
 using Xunit;
@@ -31,6 +36,7 @@ public sealed class GalleryCropUiTests
             fixture.Arrange();
 
             var subBar        = view.FindControl<Border>("GalleryPreviewSubBar")!;
+            var previewStage  = view.FindControl<Border>("GalleryPreviewWorkspace")!;
             var inspectorTabs = view.FindControl<TabControl>("GalleryInspectorTabs")!;
             var inspector     = view.FindControl<GalleryInspectorView>("GalleryInspector")!;
             var cropPanel     = view.FindControl<GalleryCropPanelView>("GalleryCropPanel")!;
@@ -40,6 +46,7 @@ public sealed class GalleryCropUiTests
 
             Assert.True(subBar.IsVisible);
             Assert.Equal(42d, subBar.Bounds.Height, 1d);
+            Assert.DoesNotContain("crop-mode", previewStage.Classes);
             Assert.True(inspectorTabs.IsVisible);
             Assert.False(cropPanel.IsVisible);
             Assert.False(overlay.IsVisible);
@@ -52,6 +59,7 @@ public sealed class GalleryCropUiTests
             fixture.Arrange();
 
             Assert.True(gallery.IsCropMode);
+            Assert.Contains("crop-mode", previewStage.Classes);
             Assert.False(inspectorTabs.IsVisible);
             Assert.True(cropPanel.IsVisible);
             Assert.True(overlay.IsVisible);
@@ -60,6 +68,7 @@ public sealed class GalleryCropUiTests
             fixture.Arrange();
 
             Assert.False(gallery.IsCropMode);
+            Assert.DoesNotContain("crop-mode", previewStage.Classes);
             Assert.True(inspectorTabs.IsVisible);
             Assert.False(cropPanel.IsVisible);
             Assert.False(overlay.IsVisible);
@@ -102,6 +111,100 @@ public sealed class GalleryCropUiTests
         });
 
     [Fact]
+    public Task Crop_overlay_restricts_scrim_to_image_bounds_renders_boundary_and_reloads_theme() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var themeService = ThemeService.CreateInMemory();
+            themeService.Initialize();
+            themeService.SetTheme(ApplicationTheme.Dark);
+
+            var overlay = new GalleryCropOverlayControl
+            {
+                Width             = 400,
+                Height            = 300,
+                ImageBounds       = new Rect(40, 40, 320, 220),
+                OrientedPixelSize = new RasterImageSize(6000, 4000),
+                CropSpec = new PhotoCropSpec(
+                    CropAspectPreset.Ratio16x9,
+                    CropOrientationMode.Auto,
+                    PhotoCropGeometry.ComputeCenteredCrop(
+                        new RasterImageSize(6000, 4000),
+                        CropAspectPreset.Ratio16x9,
+                        CropOrientationMode.Auto),
+                    CropReviewState.Manual,
+                    CanvasAspectPadMode.None),
+                ShowSafeAreaGuides = false,
+                IsInteractive      = true,
+            };
+
+            var window = new Window
+            {
+                Width         = 400,
+                Height        = 300,
+                ShowInTaskbar = false,
+                Background    = Brushes.Transparent,
+                Content       = overlay,
+            };
+
+            window.Show();
+            try
+            {
+                window.UpdateLayout();
+
+                // 1. 深色主题渲染校验：
+                // - 图片外舞台点 (10, 10) 必须保持完全透明（暗罩不溢出到图外）；
+                // - 原图外侧 1px 边界点 (39, 46)（紧邻顶部裁切区，无裁剪框压边）必须绘制深色 Brush.Crop.ImageBoundary；
+                // - 原图内被裁掉区 (100, 46) 必须绘制 52% 黑暗罩；
+                // - 裁剪保留区内部 (100, 150) 必须保持透明。
+                var darkPixels = RenderControlPixels(overlay, 400, 300);
+                var darkStage  = ReadBgraPixel(darkPixels, 400, 10, 10);
+                Assert.Equal((byte)0, darkStage.A);
+
+                var darkPalette  = ThemeService.BuildPalette(themeService.ActiveTheme, ApplicationTheme.Dark);
+                var darkBoundary = ReadBgraPixel(darkPixels, 400, 39, 46);
+                Assert.Equal((byte)255, darkBoundary.A);
+                Assert.InRange(Math.Abs(darkBoundary.R - darkPalette.CropImageBoundary.Red), 0, 2);
+                Assert.InRange(Math.Abs(darkBoundary.G - darkPalette.CropImageBoundary.Green), 0, 2);
+                Assert.InRange(Math.Abs(darkBoundary.B - darkPalette.CropImageBoundary.Blue), 0, 2);
+
+                // 裁剪框紧贴原图左缘无手柄段 (39, 105) 由外侧 1px 暗衬覆盖原图边界线（亮度低于纯边界线）。
+                var darkFrameEdgeShadow = ReadBgraPixel(darkPixels, 400, 39, 105);
+                Assert.Equal((byte)255, darkFrameEdgeShadow.A);
+                Assert.True(darkFrameEdgeShadow.R < darkBoundary.R);
+
+                var darkScrim = ReadBgraPixel(darkPixels, 400, 100, 46);
+                Assert.InRange(Math.Abs(darkScrim.A - 133), 0, 2);
+                Assert.Equal((byte)0, darkScrim.R);
+                Assert.Equal((byte)0, darkScrim.G);
+                Assert.Equal((byte)0, darkScrim.B);
+
+                var keptInterior = ReadBgraPixel(darkPixels, 400, 100, 150);
+                Assert.Equal((byte)0, keptInterior.A);
+
+                // 2. 运行期热切换到浅色主题：覆盖层边界线必须即时更新为浅色 Brush.Crop.ImageBoundary。
+                themeService.SetTheme(ApplicationTheme.Light);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+
+                var lightPixels   = RenderControlPixels(overlay, 400, 300);
+                var lightPalette  = ThemeService.BuildPalette(themeService.ActiveTheme, ApplicationTheme.Light);
+                var lightBoundary = ReadBgraPixel(lightPixels, 400, 39, 46);
+                Assert.Equal((byte)255, lightBoundary.A);
+                Assert.InRange(Math.Abs(lightBoundary.R - lightPalette.CropImageBoundary.Red), 0, 2);
+                Assert.InRange(Math.Abs(lightBoundary.G - lightPalette.CropImageBoundary.Green), 0, 2);
+                Assert.InRange(Math.Abs(lightBoundary.B - lightPalette.CropImageBoundary.Blue), 0, 2);
+
+                var lightStage = ReadBgraPixel(lightPixels, 400, 10, 10);
+                Assert.Equal((byte)0, lightStage.A);
+            }
+            finally
+            {
+                window.Close();
+                themeService.ResetToDefault();
+            }
+        });
+
+    [Fact]
     public Task Crop_overlay_hit_tests_interior_and_handle_margins_and_supports_drag_move_and_resize() =>
         AvaloniaTestRuntime.RunAsync(async () =>
         {
@@ -124,6 +227,12 @@ public sealed class GalleryCropUiTests
             var overlay = view.FindControl<GalleryCropOverlayControl>("GalleryCropOverlay")!;
             Assert.True(overlay.IsVisible);
             Assert.True(overlay.ImageBounds.Width > 1d && overlay.ImageBounds.Height > 1d);
+            // 裁剪态照片边界必须对齐到设备物理像素，避免 1px 外边界线产生亚像素缝隙。
+            var scaling = Math.Max(1d, TopLevel.GetTopLevel(overlay)?.RenderScaling ?? 1d);
+            Assert.Equal(Math.Round(overlay.ImageBounds.X * scaling), overlay.ImageBounds.X * scaling, 6);
+            Assert.Equal(Math.Round(overlay.ImageBounds.Y * scaling), overlay.ImageBounds.Y * scaling, 6);
+            Assert.Equal(Math.Round(overlay.ImageBounds.Width * scaling), overlay.ImageBounds.Width * scaling, 6);
+            Assert.Equal(Math.Round(overlay.ImageBounds.Height * scaling), overlay.ImageBounds.Height * scaling, 6);
 
             Point ToWindowPoint(Point localPoint) =>
                 overlay.TranslatePoint(localPoint, fixture.Window)
@@ -336,4 +445,29 @@ public sealed class GalleryCropUiTests
             Assert.Contains("128MP", translated);
             Assert.Contains("32,768", translated);
         });
+
+    private static byte[] RenderControlPixels(Control control, int width, int height)
+    {
+        using var target = new RenderTargetBitmap(new PixelSize(width, height), new Vector(96, 96));
+        target.Render(control);
+        var stride = width * 4;
+        var buffer = new byte[stride * height];
+        var handle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+        try
+        {
+            target.CopyPixels(new Avalonia.PixelRect(0, 0, width, height), handle.AddrOfPinnedObject(), buffer.Length, stride);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        return buffer;
+    }
+
+    private static Color ReadBgraPixel(byte[] buffer, int width, int x, int y)
+    {
+        var offset = (y * width + x) * 4;
+        return Color.FromArgb(buffer[offset + 3], buffer[offset + 2], buffer[offset + 1], buffer[offset]);
+    }
 }

@@ -247,8 +247,8 @@
     <Style Selector=".gallery-workspace Border.gallery-preview-subbar">
         <Setter Property="Height" Value="42" />
         <Setter Property="Padding" Value="12,0" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Base}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
     <Style Selector=".gallery-workspace Button.gallery-crop-pending-pill">
@@ -256,7 +256,7 @@
         <Setter Property="MinHeight" Value="26" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Muted}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
@@ -272,8 +272,8 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Muted}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="FontSize" Value="12" />
@@ -293,8 +293,8 @@
     <Style Selector=".gallery-workspace Border.gallery-crop-info-card">
         <Setter Property="Padding" Value="10,8" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
-        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Muted}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector=".gallery-workspace TextBlock.gallery-crop-section-title">
@@ -397,6 +397,14 @@
     </Style>
     <Style Selector=".gallery-workspace Border.preview-workspace">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Workspace}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{DynamicResource Motion.Slow}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector=".gallery-workspace Border.preview-workspace.crop-mode">
+        <Setter Property="Background" Value="{DynamicResource Brush.Crop.Stage}" />
     </Style>
     <Style Selector=".gallery-workspace Border.path-display">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />

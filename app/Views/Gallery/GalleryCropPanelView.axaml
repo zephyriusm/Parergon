@@ -194,7 +194,7 @@
         <!-- 底部快捷动作条：重置 + 确认并下一张 -->
         <Border Grid.Row="2"
                 Padding="12,10"
-                BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                BorderBrush="{DynamicResource Brush.Divider}"
                 BorderThickness="0,1,0,0">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                 <Button x:Name="GalleryCropResetButton"

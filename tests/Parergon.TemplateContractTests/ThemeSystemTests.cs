@@ -1,9 +1,11 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Shape = Avalonia.Controls.Shapes.Shape;
@@ -13,6 +15,7 @@ using Parergon.App.Models.Exporting;
 using Parergon.App.Models.Templates;
 using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
+using Parergon.App.Services.Localization;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -65,6 +68,35 @@ public sealed class ThemeSystemTests : IDisposable
                 var softL  = PerceptualColor.FromArgb(palette.AccentSoft).L;
                 var deltaL = Math.Abs(mutedL - softL);
                 Assert.True(deltaL >= 0.05, $"{theme.Id} ({mode}) soft vs muted deltaL={deltaL:F3} < 0.05");
+
+                // 构图裁剪舞台与 1px 原图边界线契约：无色偏、不颠倒暗色层级、深/浅图均可清晰分离。
+                var cropStageLch    = PerceptualColor.FromArgb(palette.CropStage);
+                var cropBoundaryLch = PerceptualColor.FromArgb(palette.CropImageBoundary);
+                var surfaceL        = PerceptualColor.FromArgb(palette.BackgroundSurface).L;
+                var workspaceL      = PerceptualColor.FromArgb(palette.BackgroundWorkspace).L;
+                var stageL          = PerceptualColor.FromArgb(palette.BackgroundWorkspaceStage).L;
+                Assert.True(cropStageLch.C <= 0.016, $"{theme.Id} ({mode}) CropStage chroma={cropStageLch.C:F3} > 0.016");
+                if (mode == ApplicationTheme.Dark)
+                {
+                    var nightSkyL = PerceptualColor.FromSrgb(1, 12, 34).L;
+                    Assert.True(cropStageLch.L > workspaceL,
+                        $"{theme.Id} (Dark) CropStage L={cropStageLch.L:F3} should lift above Workspace L={workspaceL:F3}");
+                    Assert.True(cropStageLch.L < surfaceL,
+                        $"{theme.Id} (Dark) CropStage L={cropStageLch.L:F3} should stay darker than Panel Surface L={surfaceL:F3}");
+                    Assert.True(cropStageLch.L - nightSkyL >= 0.085,
+                        $"{theme.Id} (Dark) CropStage vs night sky deltaL={cropStageLch.L - nightSkyL:F3} < 0.085");
+                    Assert.True(cropBoundaryLch.L - cropStageLch.L >= 0.12,
+                        $"{theme.Id} (Dark) CropImageBoundary vs CropStage deltaL={cropBoundaryLch.L - cropStageLch.L:F3} < 0.12");
+                }
+                else
+                {
+                    Assert.True(cropStageLch.L < stageL,
+                        $"{theme.Id} (Light) CropStage L={cropStageLch.L:F3} should sit below WorkspaceStage L={stageL:F3}");
+                    Assert.True(1.0d - cropStageLch.L >= 0.125,
+                        $"{theme.Id} (Light) CropStage vs pure white deltaL={1.0d - cropStageLch.L:F3} < 0.125");
+                    Assert.True(cropStageLch.L - cropBoundaryLch.L >= 0.12,
+                        $"{theme.Id} (Light) CropStage vs CropImageBoundary deltaL={cropStageLch.L - cropBoundaryLch.L:F3} < 0.12");
+                }
             }
         }
     }
@@ -305,6 +337,8 @@ public sealed class ThemeSystemTests : IDisposable
                     {
                         service.SetTheme(mode);
                         var expectedPalette = ThemeService.BuildPalette(builtIn, mode);
+                        AssertResourceColor(app, "Brush.Crop.Stage", expectedPalette.CropStage);
+                        AssertResourceColor(app, "Brush.Crop.ImageBoundary", expectedPalette.CropImageBoundary);
                         AssertResourceColor(app, "Brush.State.Idle", expectedPalette.StateIdle);
                         AssertResourceColor(app, "Brush.State.Hover", expectedPalette.StateHover);
                         AssertResourceColor(app, "Brush.State.Pressed", expectedPalette.StatePressed);
@@ -366,6 +400,76 @@ public sealed class ThemeSystemTests : IDisposable
                 service.ResetToDefault();
             }
         });
+
+    [Fact]
+    public Task All_axaml_dynamic_resources_are_defined_in_both_light_and_dark_themes() =>
+        AvaloniaTestRuntime.RunAsync(() =>
+        {
+            var localization = new LocalizationService();
+            localization.Initialize();
+            var themeService = ThemeService.CreateInMemory();
+            try
+            {
+                themeService.Initialize();
+                var app    = Application.Current!;
+                var appDir = Path.Combine(FindRepositoryRoot(), "app");
+                var dynRegex = new Regex(@"\{DynamicResource\s+([^\}\s,]+)\}", RegexOptions.Compiled);
+                var keyRegex = new Regex(@"x:Key=""([^""]+)""", RegexOptions.Compiled);
+
+                var axamlFiles = Directory.EnumerateFiles(appDir, "*.axaml", SearchOption.AllDirectories)
+                    .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                Assert.NotEmpty(axamlFiles);
+
+                var missing = new List<string>();
+                foreach (var mode in new[] { ApplicationTheme.Dark, ApplicationTheme.Light })
+                {
+                    themeService.SetTheme(mode);
+                    var variant = mode == ApplicationTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+
+                    foreach (var file in axamlFiles)
+                    {
+                        var text      = File.ReadAllText(file);
+                        var localKeys = keyRegex.Matches(text)
+                            .Select(static m => m.Groups[1].Value)
+                            .ToHashSet(StringComparer.Ordinal);
+                        var rel = Path.GetRelativePath(FindRepositoryRoot(), file).Replace('\\', '/');
+
+                        foreach (Match match in dynRegex.Matches(text))
+                        {
+                            var key = match.Groups[1].Value;
+                            if (!localKeys.Contains(key) && !app.TryFindResource(key, variant, out _))
+                            {
+                                missing.Add($"{mode}: {rel} -> {key}");
+                            }
+                        }
+                    }
+                }
+
+                Assert.True(missing.Count == 0,
+                    "Undefined DynamicResource keys found:\n" + string.Join('\n', missing.Distinct()));
+            }
+            finally
+            {
+                themeService.ResetToDefault();
+            }
+        });
+
+    private static string FindRepositoryRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "Parergon.slnx")))
+            {
+                return dir.FullName;
+            }
+
+            dir = dir.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate Parergon repository root.");
+    }
 
     private static List<Color> CollectFillAndBackgroundColors(Visual root)
     {

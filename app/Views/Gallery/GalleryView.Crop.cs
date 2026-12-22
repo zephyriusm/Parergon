@@ -144,12 +144,21 @@ public partial class GalleryView
         var offsetX         = CropViewportSidePadding + (availableWidth - scaledWidth) * 0.5d;
         var offsetY         = CropViewportTopPadding + (availableHeight - scaledHeight) * 0.5d;
 
+        // 将照片边缘与尺寸对齐到设备物理像素，避免 MatrixTransform 边缘抗锯齿造成 1px 原图边界线出现亚像素缝隙。
+        var scaling       = Math.Max(1d, PreviewRenderScaling);
+        var snappedX      = Math.Round(offsetX * scaling) / scaling;
+        var snappedY      = Math.Round(offsetY * scaling) / scaling;
+        var snappedWidth  = Math.Max(1d / scaling, Math.Round(scaledWidth * scaling) / scaling);
+        var snappedHeight = Math.Max(1d / scaling, Math.Round(scaledHeight * scaling) / scaling);
+        var scaleX        = snappedWidth / canvasSize.Width;
+        var scaleY        = snappedHeight / canvasSize.Height;
+
         if (PreviewSurface.RenderTransform is Avalonia.Media.MatrixTransform surfaceTransform)
         {
-            surfaceTransform.Matrix = new Matrix(scale, 0d, 0d, scale, offsetX, offsetY);
+            surfaceTransform.Matrix = new Matrix(scaleX, 0d, 0d, scaleY, snappedX, snappedY);
         }
 
-        GalleryCropOverlay.ImageBounds = new Rect(offsetX, offsetY, scaledWidth, scaledHeight);
+        GalleryCropOverlay.ImageBounds = new Rect(snappedX, snappedY, snappedWidth, snappedHeight);
         GalleryObjectHighlightLayer.Children.Clear();
         return true;
     }

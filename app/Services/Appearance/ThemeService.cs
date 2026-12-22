@@ -235,6 +235,16 @@ public sealed class ThemeService : IThemeService
         var backgroundChrome         = ShiftSurfaceLightness(bg, -0.050d);
         var backgroundWorkspace      = ShiftSurfaceLightness(bg, isBgLight ? -0.040d : -0.035d);
         var backgroundWorkspaceStage = ShiftSurfaceLightness(bg, isBgLight ? -0.075d : -0.060d);
+        // 构图裁剪舞台与原图外边界线：
+        // 深色保持 Workspace < CropStage < Surface 层级（仅对极端高彩自定义背景钳位 C <= 0.015，保留内置主题原色温）；
+        // 浅色向无色偏中性浅灰下沉（L∈[0.830, 0.875]），使纯白/高调照片与舞台明确分离。
+        var cropStageL = isBgLight
+            ? Math.Clamp(bgLch.L - 0.135d, 0.830d, 0.875d)
+            : Math.Clamp(bgLch.L - 0.005d, 0.245d, 0.265d);
+        var cropStage = PerceptualColor.ToArgb(
+            new OklchColor(cropStageL, Math.Min(bgLch.C, 0.015d), bgLch.H),
+            255);
+        var cropImageBoundary = PerceptualColor.BlendOklab(cropStage, fg, isBgLight ? 0.28d : 0.24d);
         var backgroundMuted          = ShiftSurfaceLightness(bg, isBgLight ? -0.045d : +0.055d);
         var interactionHover         = ShiftSurfaceLightness(bg, isBgLight ? -0.080d : +0.095d);
         var interactionPressed       = ShiftSurfaceLightness(bg, isBgLight ? -0.115d : +0.135d);
@@ -304,6 +314,8 @@ public sealed class ThemeService : IThemeService
             BackgroundSurface: backgroundSurface,
             BackgroundWorkspace: backgroundWorkspace,
             BackgroundWorkspaceStage: backgroundWorkspaceStage,
+            CropStage: cropStage,
+            CropImageBoundary: cropImageBoundary,
             BackgroundChrome: backgroundChrome,
             BackgroundTabBar: backgroundTabBar,
             BackgroundMuted: backgroundMuted,
@@ -477,6 +489,8 @@ public readonly record struct DerivedThemePalette(
     ArgbColor BackgroundSurface,
     ArgbColor BackgroundWorkspace,
     ArgbColor BackgroundWorkspaceStage,
+    ArgbColor CropStage,
+    ArgbColor CropImageBoundary,
     ArgbColor BackgroundChrome,
     ArgbColor BackgroundTabBar,
     ArgbColor BackgroundMuted,

@@ -2,17 +2,19 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.Immutable;
 using Parergon.App.Models.Rendering;
 
 namespace Parergon.App.Views.Gallery;
 
 /// <summary>
 /// 零重解码自绘胶片条缩略图控件：
-/// 成片视图按 CropRegion 局部取样绘制；构图裁剪视图绘制完整原图并叠加暗罩与 DPR 对齐亮框。
+/// 成片视图按 CropRegion 局部取样绘制；构图裁剪视图绘制完整原图并叠加暗罩与 DPR 对齐双层亮框。
 /// </summary>
 public sealed class FilmstripThumbnailControl : Control
 {
-    private static readonly IBrush ScrimBrush = new SolidColorBrush(Color.FromArgb(133, 0, 0, 0));
+    private static readonly IBrush ScrimBrush       = new ImmutableSolidColorBrush(Color.FromArgb(133, 0, 0, 0));
+    private static readonly IBrush FrameShadowBrush = new ImmutableSolidColorBrush(Color.FromArgb(128, 0, 0, 0));
 
     public static readonly StyledProperty<Bitmap?> SourceProperty =
         AvaloniaProperty.Register<FilmstripThumbnailControl, Bitmap?>(nameof(Source));
@@ -114,9 +116,11 @@ public sealed class FilmstripThumbnailControl : Control
 
         DrawCropScrim(context, fullDest, cropRect);
 
-        var scaling   = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d;
-        var thickness = scaling > 0d ? 1d / scaling : 1d;
+        var scaling   = Math.Max(1d, TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d);
+        var thickness = 1d / scaling;
+        var shadowPen = new Pen(FrameShadowBrush, thickness);
         var pen       = new Pen(Brushes.White, thickness);
+        context.DrawRectangle(shadowPen, cropRect.Inflate(thickness * 0.5d));
         context.DrawRectangle(pen, cropRect.Deflate(thickness * 0.5d));
     }
 
