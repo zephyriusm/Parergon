@@ -4,7 +4,7 @@
     "id": "builtin.blur-frame",
     "name": "Blur Frame",
     "tags": ["blur", "camera"],
-    "canvas": { "photoCornerRadius": 18 },
+    "canvas": { "photoCornerRadius": 20, "photoShadow": 20 },
     "background": { "kind": "blurredPhoto", "blur": 70 },
     "textStyle": {
         "font": "montserrat",

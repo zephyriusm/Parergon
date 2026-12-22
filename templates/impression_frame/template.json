@@ -4,7 +4,7 @@
     "id": "builtin.impression-frame",
     "name": "Impression Frame",
     "tags": ["impression", "portrait", "camera"],
-    "canvas": { "photoCornerRadius": 20, "minimumAspectRatio": 1.05 },
+    "canvas": { "photoCornerRadius": 20, "minimumAspectRatio": 1.05, "photoShadow": 20 },
     "background": { "kind": "blurredPhoto", "blur": 70 },
     "textStyle": {
         "font": "montserrat",
