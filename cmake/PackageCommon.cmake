@@ -70,13 +70,20 @@ endfunction()
 function(parergon_package_runtime_spec runtime out_executable out_native_files out_exiftool_files)
     if(runtime STREQUAL "win-x64")
         set(executable Parergon.exe)
-        set(native_files watermark_renderer.dll watermark_text_measurement.dll parergon-updater.exe)
+        set(native_files
+            native/watermark_renderer.dll
+            native/watermark_text_measurement.dll
+            tools/parergon-updater.exe)
         set(exiftool_files
             tools/exiftool-13.59/win_x64/exiftool.exe
-            tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
+            tools/exiftool-13.59/win_x64/exiftool_files/LICENSE
+            tools/exiftool-13.59/win_x64/exiftool_files/Licenses_Strawberry_Perl.zip)
     elseif(runtime MATCHES "^osx-(arm64|x64)$")
         set(executable Parergon)
-        set(native_files libwatermark_renderer.dylib libwatermark_text_measurement.dylib parergon-updater)
+        set(native_files
+            native/libwatermark_renderer.dylib
+            native/libwatermark_text_measurement.dylib
+            tools/parergon-updater)
         set(exiftool_files
             tools/exiftool-13.59/perl/exiftool.pl
             tools/exiftool-13.59/perl/lib/Image/ExifTool.pm
@@ -84,7 +91,10 @@ function(parergon_package_runtime_spec runtime out_executable out_native_files o
             tools/exiftool-13.59/perl/LICENSE)
     elseif(runtime MATCHES "^linux-(x64|arm64)$")
         set(executable Parergon)
-        set(native_files libwatermark_renderer.so libwatermark_text_measurement.so parergon-updater)
+        set(native_files
+            native/libwatermark_renderer.so
+            native/libwatermark_text_measurement.so
+            tools/parergon-updater)
         set(exiftool_files
             tools/exiftool-13.59/perl/exiftool.pl
             tools/exiftool-13.59/perl/lib/Image/ExifTool.pm
@@ -99,18 +109,18 @@ function(parergon_package_runtime_spec runtime out_executable out_native_files o
 endfunction()
 
 function(parergon_package_stage output_variable)
-    foreach(variable IN ITEMS SOURCE INPUT MANIFEST WORK_ROOT OUTPUT VERSION RUNTIME)
+    foreach(variable IN ITEMS SOURCE INPUT MANIFEST RUNTIMECONFIG WORK_ROOT OUTPUT VERSION RUNTIME)
         if(NOT PARERGON_PACKAGE_${variable})
             message(FATAL_ERROR "PARERGON_PACKAGE_${variable} is required.")
         endif()
     endforeach()
     set(required_files
-        Parergon.dll Parergon.Updates.dll Parergon.deps.json Parergon.runtimeconfig.json
         templates/minimal/template.json
         templates/classic_camera/template.json
-        config/defaults.json
-        assets/fonts/fonts.json assets/logos/logos.json
+        assets/fonts/fonts.json
+        assets/logos/logos.json
         assets/samples/samples.json
+        assets/connectors/cross.svg
     )
     file(GLOB bundled_entries RELATIVE "${PARERGON_PACKAGE_SOURCE}"
         "${PARERGON_PACKAGE_SOURCE}/templates/*/template.json")
@@ -130,7 +140,10 @@ function(parergon_package_stage output_variable)
             message(FATAL_ERROR "Published application is incomplete: ${path}. Build parergon_publish first.")
         endif()
     endforeach()
-    file(READ "${PARERGON_PACKAGE_INPUT}/Parergon.runtimeconfig.json" runtime_config)
+    if(NOT EXISTS "${PARERGON_PACKAGE_RUNTIMECONFIG}" OR IS_DIRECTORY "${PARERGON_PACKAGE_RUNTIMECONFIG}")
+        message(FATAL_ERROR "The .NET publish runtimeconfig metadata is missing: ${PARERGON_PACKAGE_RUNTIMECONFIG}. Build parergon_publish first.")
+    endif()
+    file(READ "${PARERGON_PACKAGE_RUNTIMECONFIG}" runtime_config)
     string(JSON framework_type ERROR_VARIABLE framework_error
         TYPE "${runtime_config}" runtimeOptions includedFrameworks)
     if(framework_error OR NOT framework_type STREQUAL "ARRAY")
@@ -157,10 +170,30 @@ function(parergon_package_stage output_variable)
     endif()
     file(STRINGS "${PARERGON_PACKAGE_MANIFEST}" published_files ENCODING UTF-8)
     foreach(path IN LISTS published_files)
-        string(REPLACE "\\" "/" retired_path "${path}")
-        string(TOLOWER "${retired_path}" retired_path)
-        if(retired_path MATCHES "^templates-v8/|^fixtures/legacy_templates/|^assets/template-previews/")
+        string(REPLACE "\\" "/" normalized_path "${path}")
+        string(TOLOWER "${normalized_path}" lowered_path)
+        if(lowered_path MATCHES "^templates-v8/|^fixtures/legacy_templates/|^assets/template-previews/")
             message(FATAL_ERROR "The publication contains retired template data: ${path}")
+        endif()
+        if(normalized_path MATCHES "^Assets/")
+            message(FATAL_ERROR "The publication contains uppercase Assets/ path instead of lowercase assets/: ${path}")
+        endif()
+        if(lowered_path MATCHES "\\.pdb$")
+            message(FATAL_ERROR "The publication must not include debug symbols (.pdb): ${path}")
+        endif()
+        if(lowered_path MATCHES "(^|/)createdump(\\.exe)?$"
+                OR lowered_path MATCHES "(^|/)microsoft\\.diasymreader\\.native\\."
+                OR lowered_path MATCHES "^parergon\\.(deps|runtimeconfig)\\.json$"
+                OR lowered_path STREQUAL "config/defaults.json")
+            message(FATAL_ERROR "The publication contains disallowed runtime or diagnostic file: ${path}")
+        endif()
+        if(lowered_path MATCHES "^assets/fonts/.*\\.md$"
+                OR lowered_path STREQUAL "assets/fonts/notosansmath-ofl.txt"
+                OR lowered_path STREQUAL "assets/logos/logos.schema.json")
+            message(FATAL_ERROR "The publication contains non-runtime asset documentation or schema: ${path}")
+        endif()
+        if(lowered_path MATCHES "^tools/exiftool-[^/]+/.*(\\.pod$|/geolocation\\.(dat|pm)$|/lang/|/write[^/]*\\.pl$|/htmldump\\.pm$|/taglookup\\.pm$|/buildtaglookup\\.pm$)")
+            message(FATAL_ERROR "The publication contains pruned ExifTool file: ${path}")
         endif()
     endforeach()
     list(APPEND published_files ${native_files})
@@ -216,6 +249,7 @@ function(parergon_package_stage output_variable)
         app/Assets/Fonts/NotoSansSC/LICENSE.txt
         app/Assets/Fonts/SourceSerif4/LICENSE.txt
         app/Assets/Fonts/NotoSerifSC/LICENSE.txt
+        assets/fonts/NotoSansMath-OFL.txt
         third_party/json-3.12.0/LICENSE.MIT
         third_party/lunasvg-3.5.0/LICENSE
         third_party/lunasvg-3.5.0/plutovg/LICENSE
@@ -233,6 +267,20 @@ function(parergon_package_stage output_variable)
         file(MAKE_DIRECTORY "${stage}/licenses/${directory}")
         file(COPY "${PARERGON_PACKAGE_SOURCE}/${path}" DESTINATION "${stage}/licenses/${directory}")
     endforeach()
+
+    # 生成受管文件清单，供便携包更新器在覆盖新版本后精准清理旧版本废弃文件。
+    file(GLOB_RECURSE staged_manifest_files RELATIVE "${stage}" LIST_DIRECTORIES FALSE "${stage}/*")
+    set(package_manifest_entries "tools/package-manifest.txt")
+    foreach(staged_path IN LISTS staged_manifest_files)
+        string(REPLACE "\\" "/" staged_path "${staged_path}")
+        list(APPEND package_manifest_entries "${staged_path}")
+    endforeach()
+    list(REMOVE_DUPLICATES package_manifest_entries)
+    list(SORT package_manifest_entries)
+    string(REPLACE ";" "\n" package_manifest_content "${package_manifest_entries}")
+    file(MAKE_DIRECTORY "${stage}/tools")
+    file(WRITE "${stage}/tools/package-manifest.txt" "${package_manifest_content}\n")
+
     set(${output_variable} "${stage}" PARENT_SCOPE)
 endfunction()
 

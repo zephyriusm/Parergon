@@ -9,6 +9,13 @@ include(ExternalProject)
 # Set PIC before creating dependency targets, including their subdirectories.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+if(MSVC)
+    # 静态链接 MSVC CRT（/MT 与 /MTd），使自研原生动态库不依赖随包 vcruntime/msvcp DLL。
+    # 通过 CMAKE_POLICY_DEFAULT_CMP0091 确保低版本 cmake_minimum_required 的第三方子项目也遵循该设置。
+    set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 # Derive every repository-level location from this CMake file rather than the
 # caller's working directory. This remains stable when the repository moves or
 # CMake is invoked from a different shell location.
@@ -264,7 +271,7 @@ set(_watermark_libjpeg_cmake_args
     -DWITH_TOOLS:BOOL=OFF
     -DWITH_TESTS:BOOL=OFF
     -DWITH_SIMD:BOOL=OFF
-    -DWITH_CRT_DLL:BOOL=ON
+    -DWITH_CRT_DLL:BOOL=OFF
     -DCMAKE_POSITION_INDEPENDENT_CODE:BOOL=ON
     "-DCMAKE_ARCHIVE_OUTPUT_DIRECTORY:PATH=${WATERMARK_LIBJPEG_TURBO_ARCHIVE_DIR}"
 )

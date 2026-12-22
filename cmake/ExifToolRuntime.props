@@ -9,11 +9,18 @@
         <_ParergonExifToolSource>$(MSBuildThisFileDirectory)..\third_party\exiftool-13.59\win_x64\</_ParergonExifToolSource>
     </PropertyGroup>
 
+    <!-- 只读提取标准照片元数据：保留全部许可证与格式解析模块，剔除文档、地理反查库、非英语翻译、写入模块与 Perl 测试框架。 -->
+    <PropertyGroup>
+        <_ParergonExifToolCommonExcludes>$(_ParergonExifToolSource)**\*.pod;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\Geolocation.dat;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\Geolocation.pm;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\Lang\**\*;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\Writer.pl;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\Write*.pl;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\HtmlDump.pm;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\BuildTagLookup.pm;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\TagLookup.pm;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\Shift.pl;$(_ParergonExifToolSource)exiftool_files\lib\Image\ExifTool\README</_ParergonExifToolCommonExcludes>
+    </PropertyGroup>
+
     <ItemGroup Condition="$([System.String]::Copy('$(_ParergonExifToolRuntime)').StartsWith('win-'))">
         <None Include="$(_ParergonExifToolSource)**\*"
+              Exclude="$(_ParergonExifToolCommonExcludes);$(_ParergonExifToolSource)README.txt;$(_ParergonExifToolSource)exiftool_files\windows_exiftool.txt;$(_ParergonExifToolSource)exiftool_files\lib\TAP\**\*;$(_ParergonExifToolSource)exiftool_files\lib\Test\**\*"
               Link="tools\exiftool-13.59\win_x64\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
-              CopyToPublishDirectory="PreserveNewest" />
+              CopyToPublishDirectory="PreserveNewest"
+              ExcludeFromSingleFile="true" />
     </ItemGroup>
 
     <!-- Reuse ExifTool's portable Perl sources without Windows Perl/XS modules. -->
@@ -21,14 +28,18 @@
         <None Include="$(_ParergonExifToolSource)exiftool_files\exiftool.pl;$(_ParergonExifToolSource)exiftool_files\LICENSE"
               Link="tools\exiftool-13.59\perl\%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
-              CopyToPublishDirectory="PreserveNewest" />
+              CopyToPublishDirectory="PreserveNewest"
+              ExcludeFromSingleFile="true" />
         <None Include="$(_ParergonExifToolSource)exiftool_files\lib\Image\**\*"
+              Exclude="$(_ParergonExifToolCommonExcludes)"
               Link="tools\exiftool-13.59\perl\lib\Image\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
-              CopyToPublishDirectory="PreserveNewest" />
-        <None Include="$(_ParergonExifToolSource)exiftool_files\lib\File\RandomAccess.pm;$(_ParergonExifToolSource)exiftool_files\lib\File\RandomAccess.pod"
+              CopyToPublishDirectory="PreserveNewest"
+              ExcludeFromSingleFile="true" />
+        <None Include="$(_ParergonExifToolSource)exiftool_files\lib\File\RandomAccess.pm"
               Link="tools\exiftool-13.59\perl\lib\File\%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
-              CopyToPublishDirectory="PreserveNewest" />
+              CopyToPublishDirectory="PreserveNewest"
+              ExcludeFromSingleFile="true" />
     </ItemGroup>
 </Project>

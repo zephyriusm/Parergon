@@ -36,7 +36,7 @@ function(parergon_linux_stage_deb_root stage deb_root control_file desktop_file 
         "${icon_svg_dir}")
 
     file(COPY "${stage}/" DESTINATION "${install_root}")
-    file(CHMOD "${install_root}/Parergon" "${install_root}/parergon-updater"
+    file(CHMOD "${install_root}/Parergon" "${install_root}/tools/parergon-updater"
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
     file(COPY_FILE "${control_file}" "${debian_dir}/control")

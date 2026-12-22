@@ -167,14 +167,19 @@ add_custom_target(parergon ALL
         "-DPARERGON_CLEAN_ROOT=${PARERGON_OUTPUT_ROOT}"
         "-DPARERGON_CLEAN_TARGET=${PARERGON_APP_OUTPUT_DIR}"
         -P "${CMAKE_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${PARERGON_APP_OUTPUT_DIR}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory
+        "${PARERGON_APP_OUTPUT_DIR}"
+        "${PARERGON_APP_OUTPUT_DIR}/native"
+        "${PARERGON_APP_OUTPUT_DIR}/tools"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PARERGON_MANAGED_OUTPUT_DIR}" "${PARERGON_APP_OUTPUT_DIR}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:watermark_renderer>"
         "$<TARGET_FILE:watermark_text_measurement>"
+        "${PARERGON_APP_OUTPUT_DIR}/native"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:parergon_updater>"
-        "${PARERGON_APP_OUTPUT_DIR}"
+        "${PARERGON_APP_OUTPUT_DIR}/tools"
     COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_TEMPLATES_DIR=${CMAKE_SOURCE_DIR}/templates"
         "-DPARERGON_PREVIEW_DESTINATION=${PARERGON_APP_OUTPUT_DIR}/templates"
         -P "${CMAKE_SOURCE_DIR}/cmake/SyncTemplatePreviews.cmake"
@@ -188,17 +193,24 @@ add_custom_target(parergon_publish
         "-DPARERGON_CLEAN_ROOT=${PARERGON_OUTPUT_ROOT}"
         "-DPARERGON_CLEAN_TARGET=${PARERGON_PUBLISH_OUTPUT_DIR}"
         -P "${CMAKE_SOURCE_DIR}/cmake/CleanOutputDirectory.cmake"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${PARERGON_PUBLISH_OUTPUT_DIR}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory
+        "${PARERGON_PUBLISH_OUTPUT_DIR}"
+        "${PARERGON_PUBLISH_OUTPUT_DIR}/native"
+        "${PARERGON_PUBLISH_OUTPUT_DIR}/tools"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PARERGON_MANAGED_PUBLISH_OUTPUT_DIR}" "${PARERGON_PUBLISH_OUTPUT_DIR}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:watermark_renderer>"
         "$<TARGET_FILE:watermark_text_measurement>"
+        "${PARERGON_PUBLISH_OUTPUT_DIR}/native"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "$<TARGET_FILE:parergon_updater>"
-        "${PARERGON_PUBLISH_OUTPUT_DIR}"
+        "${PARERGON_PUBLISH_OUTPUT_DIR}/tools"
     COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_TEMPLATES_DIR=${CMAKE_SOURCE_DIR}/templates"
         "-DPARERGON_PREVIEW_DESTINATION=${PARERGON_PUBLISH_OUTPUT_DIR}/templates"
         -P "${CMAKE_SOURCE_DIR}/cmake/SyncTemplatePreviews.cmake"
+    COMMAND "${CMAKE_COMMAND}" "-DPARERGON_SUMMARY_DIR=${PARERGON_PUBLISH_OUTPUT_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/cmake/PrintDirectorySummary.cmake"
     COMMENT "Assembling published Parergon in ${PARERGON_PUBLISH_OUTPUT_DIR}"
     VERBATIM
 )
@@ -210,11 +222,16 @@ endif()
 
 if(BUILD_TESTING)
     add_custom_target(parergon_test_preparation
+        COMMAND "${CMAKE_COMMAND}" -E make_directory
+            "${PARERGON_TEST_OUTPUT_DIR}/native"
+            "${PARERGON_TEST_OUTPUT_DIR}/tools"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "$<TARGET_FILE:watermark_renderer>"
             "$<TARGET_FILE:watermark_text_measurement>"
+            "${PARERGON_TEST_OUTPUT_DIR}/native"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "$<TARGET_FILE:parergon_updater>"
-            "${PARERGON_TEST_OUTPUT_DIR}"
+            "${PARERGON_TEST_OUTPUT_DIR}/tools"
         COMMAND "${CMAKE_COMMAND}" "-DPARERGON_PREVIEW_TEMPLATES_DIR=${CMAKE_SOURCE_DIR}/templates"
             "-DPARERGON_PREVIEW_DESTINATION=${PARERGON_TEST_OUTPUT_DIR}/templates"
             -P "${CMAKE_SOURCE_DIR}/cmake/SyncTemplatePreviews.cmake"

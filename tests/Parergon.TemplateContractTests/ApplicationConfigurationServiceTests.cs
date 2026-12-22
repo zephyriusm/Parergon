@@ -13,6 +13,15 @@ public sealed class ApplicationConfigurationServiceTests : IDisposable
         AppContext.BaseDirectory, "test-artifacts", "application-configuration", Guid.NewGuid().ToString("N"));
 
     [Fact]
+    public void BuiltInEmbeddedDefaultsLoadWithoutDiskConfigDirectory()
+    {
+        var service = ApplicationConfigurationService.CreateBuiltInDefaultsOnly();
+
+        Assert.Empty(service.Warnings);
+        Assert.True(service.Configuration.Global.CameraModelSymbols);
+    }
+
+    [Fact]
     public void ApplicationPathsUseParergonSettingsJson()
     {
         var paths = new ApplicationDataPaths(_directory);

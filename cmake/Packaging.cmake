@@ -9,16 +9,7 @@ get_filename_component(PARERGON_PACKAGE_OUTPUT_ROOT "${PARERGON_PACKAGE_OUTPUT_R
 set(PARERGON_PACKAGE_RUNTIME_LIBRARIES "")
 
 if(WIN32 AND PARERGON_RUNTIME_IDENTIFIER STREQUAL "win-x64")
-    if(MSVC)
-        # Stage the redistributable CRT beside the app, without installing it on
-        # the build machine or changing the native libraries' runtime linkage.
-        set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
-        include(InstallRequiredSystemLibraries)
-        set(PARERGON_PACKAGE_RUNTIME_LIBRARIES "${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}")
-        if(NOT PARERGON_PACKAGE_RUNTIME_LIBRARIES)
-            message(FATAL_ERROR "The MSVC redistributable runtime files were not found.")
-        endif()
-    endif()
+    # 自研原生动态库与更新器已静态链接 MSVC CRT（/MT），无需随包复制 vcruntime/msvcp DLL。
     set(_parergon_package_script "PackageWindows.cmake")
 elseif(APPLE AND PARERGON_RUNTIME_IDENTIFIER MATCHES "^osx-(arm64|x64)$")
     set(PARERGON_MACOS_BUNDLE_IDENTIFIER "com.zephyriusm.parergon" CACHE STRING
@@ -57,6 +48,7 @@ file(GENERATE OUTPUT "${_parergon_package_config}" CONTENT
 "set(PARERGON_PACKAGE_SOURCE [==[${CMAKE_SOURCE_DIR}]==])
 set(PARERGON_PACKAGE_INPUT [==[${PARERGON_PUBLISH_OUTPUT_DIR}]==])
 set(PARERGON_PACKAGE_MANIFEST [==[${PARERGON_PUBLISH_MANIFEST}]==])
+set(PARERGON_PACKAGE_RUNTIMECONFIG [==[${PARERGON_PUBLISH_RUNTIMECONFIG}]==])
 set(PARERGON_PACKAGE_WORK_ROOT [==[${CMAKE_BINARY_DIR}/packaging/$<CONFIG>]==])
 set(PARERGON_PACKAGE_OUTPUT [==[${PARERGON_PACKAGE_OUTPUT_ROOT}/${parergon_configuration}/${PARERGON_RUNTIME_IDENTIFIER}]==])
 set(PARERGON_PACKAGE_VERSION [==[${CMAKE_PROJECT_VERSION}]==])

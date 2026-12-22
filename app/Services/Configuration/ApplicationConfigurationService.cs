@@ -14,25 +14,39 @@ namespace Parergon.App.Services.Configuration;
 /// <summary>Loads defaults and sparse user overrides without writing during startup.</summary>
 public sealed class ApplicationConfigurationService
 {
-    private static readonly JsonSerializerOptions    JsonOptions = CreateJsonOptions();
-    private readonly        object                   _sync       = new();
+    private const           string                   EmbeddedDefaultsResourceName = "config/defaults.json";
+    private static readonly JsonSerializerOptions    JsonOptions                  = CreateJsonOptions();
+    private readonly        object                   _sync                        = new();
     private readonly        string?                  _settingsPath;
     private readonly        ApplicationConfiguration _defaults;
     private                 JsonObject               _userOverrides;
     private                 bool                     _settingsNeedBackup;
 
     public ApplicationConfigurationService()
-        : this(Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"),
-            new ApplicationDataPaths().SettingsPath)
+        : this(useEmbeddedDefaults: true, defaultsPath: null, settingsPath: new ApplicationDataPaths().SettingsPath)
     {
     }
 
     public ApplicationConfigurationService(string? defaultsPath, string? settingsPath)
+        : this(useEmbeddedDefaults: false, defaultsPath: defaultsPath, settingsPath: settingsPath)
+    {
+    }
+
+    /// <summary>创建仅加载内嵌默认配置、不读取也不写入用户 settings.json 的实例（供无头 CLI 命令使用）。</summary>
+    public static ApplicationConfigurationService CreateBuiltInDefaultsOnly() =>
+        new(useEmbeddedDefaults: true, defaultsPath: null, settingsPath: null);
+
+    internal static ApplicationConfigurationService CreateWithEmbeddedDefaults(string? settingsPath) =>
+        new(useEmbeddedDefaults: true, defaultsPath: null, settingsPath: settingsPath);
+
+    private ApplicationConfigurationService(bool useEmbeddedDefaults, string? defaultsPath, string? settingsPath)
     {
         _settingsPath = settingsPath is null ? null : Path.GetFullPath(settingsPath);
         var warnings = new List<string>();
         var builtIn  = new ApplicationConfiguration();
-        var (_, defaults)               = ReadOverrides(defaultsPath, builtIn, warnings, out _);
+        var (_, defaults) = useEmbeddedDefaults
+            ? ReadEmbeddedDefaults(builtIn, warnings)
+            : ReadOverrides(defaultsPath, builtIn, warnings, out _);
         _defaults                       = defaults;
         (_userOverrides, Configuration) = ReadOverrides(_settingsPath, _defaults, warnings, out _settingsNeedBackup);
         Warnings                        = warnings.AsReadOnly();
@@ -502,6 +516,22 @@ public sealed class ApplicationConfigurationService
 
     private const string RetiredTemplateDefaults = "templateDefaults";
 
+    private static (JsonObject Overrides, ApplicationConfiguration Applied) ReadEmbeddedDefaults(
+        ApplicationConfiguration baseline,
+        ICollection<string> warnings)
+    {
+        using var stream = typeof(ApplicationConfigurationService).Assembly
+            .GetManifestResourceStream(EmbeddedDefaultsResourceName);
+        if (stream is null)
+        {
+            return (new JsonObject(), baseline);
+        }
+
+        using var reader = new StreamReader(stream);
+        return ReadOverridesFromText(reader.ReadToEnd(), $"embedded:{EmbeddedDefaultsResourceName}", baseline, warnings,
+            out _);
+    }
+
     private static (JsonObject Overrides, ApplicationConfiguration Applied) ReadOverrides(
         string? path,
         ApplicationConfiguration baseline,
@@ -514,9 +544,38 @@ public sealed class ApplicationConfigurationService
             return (new JsonObject(), baseline);
         }
 
+        string text;
         try
         {
-            var node = JsonNode.Parse(File.ReadAllText(path),
+            text = File.ReadAllText(path);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return (new JsonObject(), baseline);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            needsBackup = true;
+            var warning = $"Could not load configuration '{path}': {exception.Message}";
+            warnings.Add(warning);
+            System.Diagnostics.Trace.TraceWarning(warning);
+            return (new JsonObject(), baseline);
+        }
+
+        return ReadOverridesFromText(text, path, baseline, warnings, out needsBackup);
+    }
+
+    private static (JsonObject Overrides, ApplicationConfiguration Applied) ReadOverridesFromText(
+        string text,
+        string sourceLabel,
+        ApplicationConfiguration baseline,
+        ICollection<string> warnings,
+        out bool needsBackup)
+    {
+        needsBackup = false;
+        try
+        {
+            var node = JsonNode.Parse(text,
                 documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false, });
             if (node is not JsonObject overrides)
             {
@@ -537,15 +596,11 @@ public sealed class ApplicationConfigurationService
             Validate(applied);
             return (overrides, applied);
         }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-        {
-            return (new JsonObject(), baseline);
-        }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
                                               or JsonException or ArgumentException or InvalidOperationException)
         {
             needsBackup = true;
-            var warning = $"Could not load configuration '{path}': {exception.Message}";
+            var warning = $"Could not load configuration '{sourceLabel}': {exception.Message}";
             warnings.Add(warning);
             System.Diagnostics.Trace.TraceWarning(warning);
             return (new JsonObject(), baseline);

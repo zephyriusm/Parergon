@@ -17,11 +17,9 @@ if(certificate)
     # 仅显式签名项目自研二进制，第三方上游二进制保持原样。
     foreach(binary IN ITEMS
             Parergon.exe
-            Parergon.dll
-            Parergon.Updates.dll
-            watermark_renderer.dll
-            watermark_text_measurement.dll
-            parergon-updater.exe)
+            native/watermark_renderer.dll
+            native/watermark_text_measurement.dll
+            tools/parergon-updater.exe)
         parergon_package_run("${signtool}" sign /sha1 "${certificate}" /fd SHA256
             /tr "${timestamp_url}" /td SHA256 "${stage}/${binary}")
     endforeach()

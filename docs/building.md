@@ -97,9 +97,9 @@ cmake --build --preset release
 | 完整发布配置应用 | `build/release/` |
 | 发布包 | `build/publish/<configuration>/<rid>/` |
 
-`configuration` 在目录中使用小写。`PARERGON_OUTPUT_ROOT` 可替换最终应用与发布包的输出根目录；各预设的构建缓存不随之改变。原生共享库按实际目标路径部署，保留主机生成的 `.dll`、`.so` 或 `.dylib` 名称。
+`configuration` 在目录中使用小写。`PARERGON_OUTPUT_ROOT` 可替换最终应用与发布包的输出根目录；各预设的构建缓存不随之改变。自研原生共享库（`watermark_renderer`、`watermark_text_measurement`）部署在应用目录下的 `native/` 子目录（运行时由 `NativeLibraryResolver` 优先从 `native/` 加载，保留各主机 `.dll`、`.so` 或 `.dylib` 名称），原生更新辅助程序 `parergon-updater` 部署在 `tools/` 子目录。
 
-仓库 `config/defaults.json` 复制到应用及发布目录的 `config/defaults.json`，运行时通过 `AppContext.BaseDirectory/config/defaults.json` 读取。用户覆盖位于平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 为 `%LOCALAPPDATA%/Parergon/settings.json`。应用配置结构与运行日志详见[应用配置与运行日志](template.md#应用配置与运行日志)。用户设置不写回随包文件。
+仓库 `config/defaults.json` 编译时作为托管内嵌资源写入主程序集，运行时不再依赖外部 `config/` 目录。用户覆盖位于平台 `LocalApplicationData` 下的 `Parergon/settings.json`，Windows 为 `%LOCALAPPDATA%/Parergon/settings.json`。应用配置结构与运行日志详见[应用配置与运行日志](template.md#应用配置与运行日志)。用户设置不写回随包文件。
 
 在 `Windows` 上启动调试应用：
 
@@ -160,18 +160,18 @@ cmake --workflow --preset package-linux-arm64
 cmake --workflow --preset package-win-x64
 ```
 
-压缩包内置顶层目录 `Parergon/`，解压至任意可写目录后运行 `Parergon.exe` 即可使用（随包包含 `parergon-updater.exe` 轻量原生更新辅助程序）。用户配置和模板位于独立的 `%LOCALAPPDATA%/Parergon`，覆盖升级或删除应用目录均不会影响用户数据。MSVC 可再分发运行库从构建工具链复制到应用目录，无需在用户机器上运行全局运行库安装器。
+压缩包内置顶层目录 `Parergon/`，采用 `.NET` 单文件发布（`PublishSingleFile` + `EnableCompressionInSingleFile` + Windows 端 `IncludeNativeLibrariesForSelfExtract`），并按平台剔除无用 Avalonia 后端、全部 `.pdb` 调试符号与诊断转储程序；解压后根目录仅保留 `Parergon.exe`、`LICENSE`、`THIRD_PARTY_NOTICES.md` 及语义子目录（`native/`、`assets/`、`templates/`、`tools/`、`licenses/`）。自研原生库（`watermark_renderer.dll`、`watermark_text_measurement.dll`）与更新器（`tools/parergon-updater.exe`）均静态链接 MSVC CRT（`/MT`），无需随包携带 MSVC 运行库 DLL。打包同时生成 `tools/package-manifest.txt` 受管文件清单，供 `tools/parergon-updater.exe` 在便携包覆盖更新后自动清理旧版本废弃文件及空目录（同时兼容从历史无清单版本平滑迁移），用户配置和模板位于独立的 `%LOCALAPPDATA%/Parergon`，覆盖升级或删除应用目录均不会影响用户数据。
 
 产物统一为 `Parergon-<version>-win-x64.zip`，名称不随签名配置改变。设置以下环境变量并确保 Windows SDK 的 `signtool.exe` 位于 `PATH`，即可选择签名压缩包内的项目自研二进制文件：
 
 - `PARERGON_WINDOWS_CERTIFICATE_SHA1`：当前用户证书存储中代码签名证书的 SHA-1 指纹。
 - `PARERGON_WINDOWS_TIMESTAMP_URL`：证书服务商的 RFC 3161 时间戳地址。
 
-可选签名仅处理 `Parergon.exe`、`Parergon.dll`、`watermark_renderer.dll`、`watermark_text_measurement.dll` 和 `parergon-updater.exe`，第三方二进制按原样打包。脚本不检查已有签名状态，也不单独验证产物签名。证书私钥由本机或 CI 的证书存储管理，不写入 CMake 预设。
+可选签名仅处理 `Parergon.exe`、`native/watermark_renderer.dll`、`native/watermark_text_measurement.dll` 和 `tools/parergon-updater.exe`，第三方二进制按原样打包。脚本不检查已有签名状态，也不单独验证产物签名。证书私钥由本机或 CI 的证书存储管理，不写入 CMake 预设。
 
 ### macOS
 
-脚本将顶层 Mach-O 主程序和原生库放在 `.app/Contents/MacOS`，将托管 DLL、配置、资产和许可证目录放在 `Contents/Resources/payload`，并在 `MacOS` 中建立指向这些数据的相对符号链接，使已有基于 `AppContext.BaseDirectory` 的资源查找继续有效。数据不再被误当作未签名的嵌套代码，带版本号的许可证目录也不会被误认为应用 Bundle。脚本生成 `Info.plist` 和 `.icns` 图标，检查 Mach-O 架构，再生成带 Applications 快捷入口的 `.dmg`。Bundle ID 默认 `com.zephyriusm.parergon`，可通过 `PARERGON_MACOS_BUNDLE_IDENTIFIER` 配置，正式发布后应保持稳定。
+macOS 发布同样启用 `.NET` 单文件发布（托管程序集与语言资源打包进 `Parergon` 主程序，但关闭 `IncludeNativeLibrariesForSelfExtract` 以满足 Apple 代码签名与公证规范）。脚本将主程序及所有原生 Mach-O 文件（含 `native/libwatermark_*.dylib`、`tools/parergon-updater`）放在 `.app/Contents/MacOS` 对应路径，将非代码资源（`assets/`、`templates/`、`tools/exiftool-13.59/`、`tools/package-manifest.txt`、`licenses/`）放在 `Contents/Resources/payload`，并在 `MacOS` 与 `payload` 之间建立相对符号链接，使已有基于 `AppContext.BaseDirectory` 的资源查找继续有效。数据不再被误当作未签名的嵌套代码，带版本号的许可证目录也不会被误认为应用 Bundle。脚本生成 `Info.plist` 和 `.icns` 图标，检查 Mach-O 架构，再生成带 Applications 快捷入口的 `.dmg`。Bundle ID 默认 `com.zephyriusm.parergon`，可通过 `PARERGON_MACOS_BUNDLE_IDENTIFIER` 配置，正式发布后应保持稳定。
 
 产物统一为 `Parergon-<version>-osx-arm64.dmg` 或 `Parergon-<version>-osx-x64.dmg`。默认执行 ad-hoc 签名；可选的 Developer ID 签名和公证通过以下环境变量配置：
 
@@ -298,6 +298,6 @@ cmake --build --preset debug-tests --target parergon_test_preparation
 
 构建结构面向 `Windows`、`Linux` 与 `macOS` 的本机工具链，目前完整运行验证以 `Windows` 为主。另两类主机的完整应用功能仍需各自实机验收。
 
-默认元数据后端使用 `ExifTool 13.59`，应用与相关测试共用部署规则，优先按显式运行时目标选择文件。`Windows x64` 源码需要完整 `third_party/exiftool-13.59/win_x64/`，部署到产物的 `tools/exiftool-13.59/win_x64/`，包含 `exiftool.exe`、`exiftool_files/` 与其中运行库；入口程序单独存在不足以运行。源码分发也要包含该运行包的 `36` 个 `.dll`，根 `.gitignore` 已提供精确例外。
+默认元数据后端使用 `ExifTool 13.59`，应用与相关测试共用部署规则，优先按显式运行时目标选择文件。`Windows x64` 源码保留完整 `third_party/exiftool-13.59/win_x64/`，部署到产物的 `tools/exiftool-13.59/win_x64/` 时保留 `exiftool.exe`、`exiftool_files/` 运行库、全部格式解析模块、`LICENSE` 与 `Licenses_Strawberry_Perl.zip`，并剔除只读提取不使用的文档（`*.pod`、`windows_exiftool.txt`、`README`）、地理反查库（`Geolocation.*`）、多语言翻译（`Lang/`）、写入模块（`Write*.pl`/`Writer.pl`/`HtmlDump.pm`/`TagLookup.pm`）及 Perl 测试框架（`lib/TAP/`、`lib/Test/`）。源码分发仍包含该运行包的 `36` 个 `.dll`，根 `.gitignore` 已提供精确例外。
 
-`macOS` 与 `Linux` 统一从源码 `third_party/exiftool-13.59/win_x64/exiftool_files/` 提取 `exiftool.pl`、`lib/Image/`、`lib/File/RandomAccess.pm` 及随附说明和许可证，部署到产物的 `tools/exiftool-13.59/perl/`，由系统 `/usr/bin/perl` 执行；不会部署 Windows Perl 核心模块或二进制扩展。无显示服务的自动预览生成使用 `Avalonia.Headless` 与真实 `Skia` 编解码，不调用 `ExifTool`，不能代替照片元数据及完整应用的实机验收。
+`macOS` 与 `Linux` 统一从源码 `third_party/exiftool-13.59/win_x64/exiftool_files/` 提取精简后的 `exiftool.pl`、`lib/Image/`（同样剔除文档/地理库/翻译/写入模块）、`lib/File/RandomAccess.pm` 及 `LICENSE`，部署到产物的 `tools/exiftool-13.59/perl/`，由系统 `/usr/bin/perl` 执行；不会部署 Windows Perl 核心模块或二进制扩展。无显示服务的自动预览生成使用 `Avalonia.Headless` 与真实 `Skia` 编解码，不调用 `ExifTool`，不能代替照片元数据及完整应用的实机验收。

@@ -20,9 +20,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\app\Parergon.App.csproj" />
-        <None Include="..\..\config\defaults.json"
-              Link="config\defaults.json"
-              CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\templates\**\template.json"
               Link="templates\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="Always" />
@@ -33,9 +30,11 @@
               Link="assets\samples\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\assets\fonts\**\*"
+              Exclude="..\..\assets\fonts\**\*.md;..\..\assets\fonts\NotoSansMath-OFL.txt"
               Link="assets\fonts\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\assets\logos\**\*"
+              Exclude="..\..\assets\logos\logos.schema.json;..\..\assets\logos\**\*.md"
               Link="assets\logos\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\assets\connectors\**\*"

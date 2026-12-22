@@ -21,6 +21,7 @@ file(WRITE "${config}"
 "set(PARERGON_PACKAGE_SOURCE [==[${PARERGON_TEST_SOURCE_DIR}]==])
 set(PARERGON_PACKAGE_INPUT [==[${input}]==])
 set(PARERGON_PACKAGE_MANIFEST [==[${test_root}/publish.files]==])
+set(PARERGON_PACKAGE_RUNTIMECONFIG [==[${test_root}/publish.runtimeconfig.json]==])
 set(PARERGON_PACKAGE_WORK_ROOT [==[${work}]==])
 set(PARERGON_PACKAGE_OUTPUT [==[${test_root}/output]==])
 set(PARERGON_PACKAGE_VERSION 0.1.0)
@@ -42,21 +43,23 @@ endfunction()
 
 run_stage("Published application is incomplete")
 set(published_files
-    Parergon.dll Parergon.Updates.dll Parergon.exe Parergon.deps.json
-    config/defaults.json
+    Parergon.exe
+    zh-CN/Parergon.resources.dll
+    assets/connectors/cross.svg
     assets/fonts/fonts.json
     assets/logos/logos.json
     assets/samples/samples.json
     assets/samples/default.png
     tools/exiftool-13.59/win_x64/exiftool.exe
-    tools/exiftool-13.59/win_x64/exiftool_files/LICENSE)
+    tools/exiftool-13.59/win_x64/exiftool_files/LICENSE
+    tools/exiftool-13.59/win_x64/exiftool_files/Licenses_Strawberry_Perl.zip)
 file(GLOB bundled_entries RELATIVE "${PARERGON_TEST_SOURCE_DIR}"
     "${PARERGON_TEST_SOURCE_DIR}/templates/*/template.json")
 foreach(entry IN LISTS bundled_entries)
     get_filename_component(template_dir "${entry}" DIRECTORY)
     list(APPEND published_files "${entry}" "${template_dir}/preview.png")
 endforeach()
-foreach(path IN LISTS published_files ITEMS watermark_renderer.dll watermark_text_measurement.dll parergon-updater.exe)
+foreach(path IN LISTS published_files ITEMS native/watermark_renderer.dll native/watermark_text_measurement.dll tools/parergon-updater.exe)
     get_filename_component(directory "${input}/${path}" DIRECTORY)
     file(MAKE_DIRECTORY "${directory}")
     if(path MATCHES "^templates/.*/preview\\.png$")
@@ -69,16 +72,17 @@ foreach(path IN LISTS published_files ITEMS watermark_renderer.dll watermark_tex
         file(WRITE "${input}/${path}" "packaging fixture\n")
     endif()
 endforeach()
-string(REPLACE ";" "\n" manifest "${published_files};Parergon.runtimeconfig.json")
+string(REPLACE ";" "\n" manifest "${published_files}")
 file(WRITE "${test_root}/publish.files" "${manifest}\n")
 
 file(WRITE "${input}/obsolete.dll" "old publication artifact\n")
-file(WRITE "${input}/Parergon.runtimeconfig.json"
+run_stage("runtimeconfig metadata is missing")
+file(WRITE "${test_root}/publish.runtimeconfig.json"
     "{\"runtimeOptions\":{\"framework\":{\"name\":\"Microsoft.NETCore.App\",\"version\":\"10.0.0\"}}}")
 run_stage("self-contained .NET publication")
-file(WRITE "${input}/Parergon.runtimeconfig.json" "{\"runtimeOptions\":{\"includedFrameworks\":[]}}")
+file(WRITE "${test_root}/publish.runtimeconfig.json" "{\"runtimeOptions\":{\"includedFrameworks\":[]}}")
 run_stage("self-contained .NET publication")
-file(WRITE "${input}/Parergon.runtimeconfig.json"
+file(WRITE "${test_root}/publish.runtimeconfig.json"
     "{\"runtimeOptions\":{\"includedFrameworks\":[{\"name\":\"Microsoft.NETCore.App\",\"version\":\"10.0.0\"}]}}")
 file(SHA256 "${input}/Parergon.exe" input_hash)
 
@@ -116,14 +120,15 @@ file(WRITE "${input}/assets/samples/default.png" "corrupt png")
 run_stage("Published sample is not a valid PNG")
 file(COPY_FILE "${PARERGON_TEST_SOURCE_DIR}/assets/samples/default.png" "${input}/assets/samples/default.png")
 
-set(incomplete_manifest_files ${published_files} Parergon.runtimeconfig.json)
+set(incomplete_manifest_files ${published_files})
 list(REMOVE_ITEM incomplete_manifest_files assets/samples/samples.json)
 string(REPLACE ";" "\n" incomplete_manifest "${incomplete_manifest_files}")
 file(WRITE "${test_root}/publish.files" "${incomplete_manifest}\n")
 run_stage("The current publish manifest does not include")
 file(WRITE "${test_root}/publish.files" "${manifest}\n")
 
-# Retired template directories and legacy template-previews must be rejected.
+# Retired template directories, debug symbols, disallowed runtime files, uppercase Assets/,
+# non-runtime docs/schemas, and pruned ExifTool artifacts must all be rejected.
 foreach(retired_path IN ITEMS
         "templates-v8/classic_camera/template.json"
         "fixtures/legacy_templates/minimal/template.json"
@@ -139,6 +144,29 @@ foreach(retired_path IN ITEMS
     run_stage("The publication contains retired template data")
 endforeach()
 
+foreach(forbidden_case IN ITEMS
+        "libSkiaSharp.pdb|must not include debug symbols"
+        "Parergon.pdb|must not include debug symbols"
+        "createdump.exe|disallowed runtime or diagnostic file"
+        "Microsoft.DiaSymReader.Native.amd64.dll|disallowed runtime or diagnostic file"
+        "Parergon.deps.json|disallowed runtime or diagnostic file"
+        "Parergon.runtimeconfig.json|disallowed runtime or diagnostic file"
+        "config/defaults.json|disallowed runtime or diagnostic file"
+        "Assets/Fonts/Inter/LICENSE.txt|uppercase Assets/ path"
+        "assets/fonts/fonts_conf_readme.md|non-runtime asset documentation"
+        "assets/fonts/NotoSansMath-OFL.txt|non-runtime asset documentation"
+        "assets/logos/logos.schema.json|non-runtime asset documentation"
+        "tools/exiftool-13.59/win_x64/exiftool_files/lib/Image/ExifTool/Geolocation.dat|pruned ExifTool file"
+        "tools/exiftool-13.59/win_x64/exiftool_files/lib/Image/ExifTool/TagNames.pod|pruned ExifTool file"
+        "tools/exiftool-13.59/win_x64/exiftool_files/lib/Image/ExifTool/Lang/fr.pm|pruned ExifTool file"
+        "tools/exiftool-13.59/win_x64/exiftool_files/lib/Image/ExifTool/Writer.pl|pruned ExifTool file")
+    string(REPLACE "|" ";" forbidden_parts "${forbidden_case}")
+    list(GET forbidden_parts 0 forbidden_path)
+    list(GET forbidden_parts 1 forbidden_error)
+    file(WRITE "${test_root}/publish.files" "${manifest}\n${forbidden_path}\n")
+    run_stage("${forbidden_error}")
+endforeach()
+
 file(WRITE "${input}/assets/samples/unregistered.png" "stale unregistered sample")
 file(WRITE "${test_root}/publish.files" "${manifest}\nassets/samples/unregistered.png\n")
 run_stage("The publication contains an unregistered sample asset")
@@ -147,27 +175,46 @@ file(WRITE "${test_root}/publish.files" "${manifest}\n")
 run_stage("")
 file(READ "${work}/last-stage.txt" first_stage)
 foreach(path IN ITEMS LICENSE THIRD_PARTY_NOTICES.md
-        config/defaults.json
         licenses/third_party/freetype-2.13.3/docs/FTL.TXT
         licenses/app/Assets/Fonts/Inter/LICENSE.txt
         licenses/app/Assets/Fonts/NotoSansSC/LICENSE.txt
         licenses/app/Assets/Fonts/SourceSerif4/LICENSE.txt
         licenses/app/Assets/Fonts/NotoSerifSC/LICENSE.txt
+        licenses/assets/fonts/NotoSansMath-OFL.txt
+        assets/connectors/cross.svg
         assets/samples/samples.json
         assets/samples/default.png
         templates/minimal/template.json
         templates/minimal/preview.png
         templates/blur_frame/template.json
         templates/blur_frame/preview.png
-        Parergon.Updates.dll
-        parergon-updater.exe
-        tools/exiftool-13.59/win_x64/exiftool.exe)
+        native/watermark_renderer.dll
+        native/watermark_text_measurement.dll
+        tools/parergon-updater.exe
+        tools/package-manifest.txt
+        tools/exiftool-13.59/win_x64/exiftool.exe
+        tools/exiftool-13.59/win_x64/exiftool_files/LICENSE
+        tools/exiftool-13.59/win_x64/exiftool_files/Licenses_Strawberry_Perl.zip)
     if(NOT EXISTS "${first_stage}/${path}")
         message(FATAL_ERROR "Required staged file is missing: ${path}")
     endif()
 endforeach()
-if(EXISTS "${first_stage}/obsolete.dll" OR EXISTS "${first_stage}/assets/samples/unregistered.png")
-    message(FATAL_ERROR "An obsolete or unregistered file entered the installer.")
+file(STRINGS "${first_stage}/tools/package-manifest.txt" stage_manifest_entries ENCODING UTF-8)
+foreach(expected_entry IN ITEMS
+        "Parergon.exe"
+        "native/watermark_renderer.dll"
+        "native/watermark_text_measurement.dll"
+        "tools/parergon-updater.exe"
+        "tools/package-manifest.txt"
+        "LICENSE"
+        "THIRD_PARTY_NOTICES.md")
+    if(NOT expected_entry IN_LIST stage_manifest_entries)
+        message(FATAL_ERROR "Generated package manifest is missing '${expected_entry}'.")
+    endif()
+endforeach()
+if(EXISTS "${first_stage}/obsolete.dll" OR EXISTS "${first_stage}/assets/samples/unregistered.png"
+        OR EXISTS "${first_stage}/config/defaults.json")
+    message(FATAL_ERROR "An obsolete, unregistered, or retired file entered the installer.")
 endif()
 
 file(WRITE "${first_stage}/Parergon.exe" "simulate signing the staging copy\n")
@@ -207,9 +254,10 @@ if(CMAKE_HOST_WIN32)
     endif()
     foreach(archive_entry IN ITEMS
             "Parergon/Parergon.exe"
-            "Parergon/Parergon.Updates.dll"
-            "Parergon/parergon-updater.exe"
-            "Parergon/config/defaults.json")
+            "Parergon/native/watermark_renderer.dll"
+            "Parergon/native/watermark_text_measurement.dll"
+            "Parergon/tools/parergon-updater.exe"
+            "Parergon/tools/package-manifest.txt")
         if(NOT tar_list_output MATCHES "(^|\r?\n)${archive_entry}(\r?\n|$)")
             message(FATAL_ERROR "Windows portable archive missing '${archive_entry}':\n${tar_list_output}")
         endif()
@@ -231,9 +279,11 @@ function(check_macos_exiftool_stage)
     string(REPLACE "win-x64" "osx-arm64" macos_config "${macos_config}")
     string(REPLACE "publish.files" "macos-publish.files" macos_config "${macos_config}")
     file(WRITE "${config}" "${macos_config}")
-    set(macos_files ${published_files} Parergon.runtimeconfig.json Parergon)
+    set(macos_files ${published_files} Parergon)
     list(FILTER macos_files EXCLUDE REGEX "(Parergon\\.exe|tools/exiftool-13.59/win_x64/)")
-    foreach(path IN ITEMS Parergon libwatermark_renderer.dylib libwatermark_text_measurement.dylib parergon-updater)
+    foreach(path IN ITEMS Parergon native/libwatermark_renderer.dylib native/libwatermark_text_measurement.dylib tools/parergon-updater)
+        get_filename_component(directory "${input}/${path}" DIRECTORY)
+        file(MAKE_DIRECTORY "${directory}")
         file(WRITE "${input}/${path}" "macOS packaging fixture\n")
     endforeach()
     set(exiftool_files
@@ -278,7 +328,7 @@ function(check_linux_deb_stage)
     string(REPLACE "publish.files" "linux-publish.files" linux_config "${linux_config}")
     file(WRITE "${config}" "${linux_config}")
 
-    set(linux_files ${published_files} Parergon.runtimeconfig.json Parergon)
+    set(linux_files ${published_files} Parergon)
     list(FILTER linux_files EXCLUDE REGEX "(Parergon\\.exe|tools/exiftool-13.59/win_x64/)")
     set(exiftool_files
         tools/exiftool-13.59/perl/exiftool.pl
@@ -290,9 +340,11 @@ function(check_linux_deb_stage)
     file(WRITE "${test_root}/linux-publish.files" "${linux_manifest}\n")
 
     # Missing .so libraries must be rejected before staging completes.
-    run_stage("libwatermark_renderer\\.so")
+    run_stage("native/libwatermark_renderer\\.so")
 
-    foreach(path IN ITEMS libwatermark_renderer.so libwatermark_text_measurement.so parergon-updater)
+    foreach(path IN ITEMS native/libwatermark_renderer.so native/libwatermark_text_measurement.so tools/parergon-updater)
+        get_filename_component(directory "${input}/${path}" DIRECTORY)
+        file(MAKE_DIRECTORY "${directory}")
         file(WRITE "${input}/${path}" "Linux packaging fixture\n")
     endforeach()
 
@@ -301,13 +353,13 @@ function(check_linux_deb_stage)
         file(WRITE "${config}" "${runtime_config}")
         run_stage("")
         file(READ "${work}/last-stage.txt" linux_stage)
-        foreach(path IN LISTS exiftool_files ITEMS Parergon libwatermark_renderer.so libwatermark_text_measurement.so parergon-updater)
+        foreach(path IN LISTS exiftool_files ITEMS Parergon native/libwatermark_renderer.so native/libwatermark_text_measurement.so tools/parergon-updater tools/package-manifest.txt)
             if(NOT EXISTS "${linux_stage}/${path}")
                 message(FATAL_ERROR "Linux staged file is missing from ${runtime}: ${path}.")
             endif()
         endforeach()
         if(EXISTS "${linux_stage}/tools/exiftool-13.59/win_x64"
-                OR EXISTS "${linux_stage}/libwatermark_renderer.dylib")
+                OR EXISTS "${linux_stage}/native/libwatermark_renderer.dylib")
             message(FATAL_ERROR "Foreign platform artifact entered the ${runtime} installer.")
         endif()
 
@@ -330,9 +382,9 @@ function(check_linux_deb_stage)
         foreach(deb_path IN ITEMS
                 DEBIAN/control
                 opt/parergon/Parergon
-                opt/parergon/Parergon.Updates.dll
-                opt/parergon/parergon-updater
-                opt/parergon/libwatermark_renderer.so
+                opt/parergon/tools/parergon-updater
+                opt/parergon/tools/package-manifest.txt
+                opt/parergon/native/libwatermark_renderer.so
                 opt/parergon/tools/exiftool-13.59/perl/exiftool.pl
                 usr/share/applications/parergon.desktop
                 usr/share/icons/hicolor/512x512/apps/parergon.png

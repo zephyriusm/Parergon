@@ -28,14 +28,33 @@ add_custom_target(parergon_managed
 )
 
 set(_parergon_self_contained false)
+set(_parergon_publish_arguments
+    "-p:PublishSingleFile=true"
+)
 if(PARERGON_SELF_CONTAINED)
     set(_parergon_self_contained true)
+    list(APPEND _parergon_publish_arguments
+        "-p:EnableCompressionInSingleFile=true"
+    )
 endif()
-set(_parergon_publish_arguments "")
+if(PARERGON_RUNTIME_IDENTIFIER MATCHES "^win-")
+    # Windows 便携发布将 .NET/SkiaSharp/ANGLE 原生依赖内嵌自解压，保持根目录极简；
+    # macOS/Linux 保持外部原生库以兼容 Apple 代码签名公证与系统包布局。
+    list(APPEND _parergon_publish_arguments
+        "-p:IncludeNativeLibrariesForSelfExtract=true"
+    )
+else()
+    list(APPEND _parergon_publish_arguments
+        "-p:IncludeNativeLibrariesForSelfExtract=false"
+    )
+endif()
 if(PARERGON_ENABLE_PACKAGING)
     set(PARERGON_PUBLISH_MANIFEST "${CMAKE_BINARY_DIR}/packaging/$<CONFIG>.files" PARENT_SCOPE)
+    set(PARERGON_PUBLISH_RUNTIMECONFIG
+        "${CMAKE_BINARY_DIR}/packaging/$<CONFIG>.runtimeconfig.json" PARENT_SCOPE)
     list(APPEND _parergon_publish_arguments
-        "-p:ParergonPublishManifest=${CMAKE_BINARY_DIR}/packaging/$<CONFIG>.files")
+        "-p:ParergonPublishManifest=${CMAKE_BINARY_DIR}/packaging/$<CONFIG>.files"
+        "-p:ParergonPublishRuntimeConfig=${CMAKE_BINARY_DIR}/packaging/$<CONFIG>.runtimeconfig.json")
 endif()
 
 add_custom_target(parergon_managed_publish

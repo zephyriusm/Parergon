@@ -62,8 +62,19 @@ internal static class Program
 
     public static AppBuilder BuildAvaloniaApp()
     {
-        return AppBuilder.Configure<App>()
-            .UsePlatformDetect()
+        var builder = AppBuilder.Configure<App>();
+#if PARERGON_PLATFORM_WIN32
+        builder = builder.UseWin32();
+#elif PARERGON_PLATFORM_MACOS
+        builder = builder.UseAvaloniaNative();
+#elif PARERGON_PLATFORM_LINUX
+        builder = builder.UseX11();
+#else
+#error Unsupported Parergon desktop target platform.
+#endif
+        return builder
+            .UseSkia()
+            .UseHarfBuzz()
             .With(CreateFontManagerOptions())
             .LogToTrace();
     }
@@ -88,8 +99,7 @@ internal static class Program
             var command = TemplatePreviewGenerationCommandOptions.Parse(args);
             InitializeCommandRendering();
             var registrations = new ServiceCollection().AddWatermarkCoreServices();
-            registrations.AddSingleton(new ApplicationConfigurationService(
-                Path.Combine(AppContext.BaseDirectory, "config", "defaults.json"), settingsPath: null));
+            registrations.AddSingleton(ApplicationConfigurationService.CreateBuiltInDefaultsOnly());
 
             using var services  = registrations.BuildServiceProvider();
             var       result    = services.GetRequiredService<TemplatePreviewGenerationService>().Generate(command);

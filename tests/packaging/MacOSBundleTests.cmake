@@ -22,19 +22,21 @@ function(check_macos_bundle)
     set(info_plist "${fixture_root}/Info.plist")
     set(entitlements "${fixture_root}/Entitlements.plist")
     file(MAKE_DIRECTORY "${payload}/assets/samples"
-        "${payload}/licenses/third_party/json-3.12.0")
+        "${payload}/licenses/third_party/json-3.12.0"
+        "${payload}/native"
+        "${payload}/tools/exiftool-13.59/perl")
     # System binaries may contain arm64e rather than arm64. Compile a tiny
     # fixture for the exact packaging architecture instead of relying on them.
     file(WRITE "${fixture_root}/fixture.c" "int main(void) { return 0; }\n")
     parergon_package_run("${xcrun}" --sdk macosx clang -arch "${architecture}"
         "${fixture_root}/fixture.c" -o "${fixture_root}/fixture executable")
-    foreach(name IN ITEMS Parergon helper)
+    foreach(name IN ITEMS Parergon native/helper tools/parergon-updater)
         file(COPY_FILE "${fixture_root}/fixture executable" "${payload}/${name}")
         file(CHMOD "${payload}/${name}"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endforeach()
-    file(WRITE "${payload}/managed.dll" "MZ managed assembly fixture\n")
-    file(WRITE "${payload}/Parergon.runtimeconfig.json" "{\"runtimeOptions\":{}}\n")
+    file(WRITE "${payload}/tools/package-manifest.txt" "Parergon\nnative/helper\ntools/parergon-updater\n")
+    file(WRITE "${payload}/tools/exiftool-13.59/perl/exiftool.pl" "#!/usr/bin/perl\n")
     file(WRITE "${payload}/assets/samples/default.png" "resource fixture\n")
     file(WRITE "${payload}/licenses/third_party/json-3.12.0/LICENSE" "license fixture\n")
     file(WRITE "${info_plist}" [=[<?xml version="1.0" encoding="UTF-8"?>
@@ -52,7 +54,8 @@ function(check_macos_bundle)
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict/></plist>
 ]=])
-    set(fixture_files Parergon helper managed.dll Parergon.runtimeconfig.json
+    set(fixture_files Parergon native/helper tools/parergon-updater
+        tools/package-manifest.txt tools/exiftool-13.59/perl/exiftool.pl
         assets/samples/default.png licenses/third_party/json-3.12.0/LICENSE)
     foreach(relative IN LISTS fixture_files)
         string(MAKE_C_IDENTIFIER "${relative}" key)
@@ -60,7 +63,8 @@ function(check_macos_bundle)
     endforeach()
 
     parergon_macos_stage_bundle("${payload}" "${bundle}" "${info_plist}")
-    foreach(name IN ITEMS Parergon helper)
+    foreach(name IN ITEMS Parergon native/helper tools/parergon-updater)
+        string(MAKE_C_IDENTIFIER "${name}" key)
         set(native "${bundle}/Contents/MacOS/${name}")
         set(alias "${bundle}/Contents/Resources/payload/${name}")
         if(NOT EXISTS "${native}" OR IS_SYMLINK "${native}")
@@ -76,11 +80,11 @@ function(check_macos_bundle)
             message(FATAL_ERROR "Payload native alias must stay relative and inside the bundle: ${name}.")
         endif()
         file(SHA256 "${alias}" aliased_hash)
-        if(NOT aliased_hash STREQUAL "${original_hash_${name}}")
+        if(NOT aliased_hash STREQUAL "${original_hash_${key}}")
             message(FATAL_ERROR "Payload native alias is not readable: ${name}.")
         endif()
     endforeach()
-    foreach(relative IN ITEMS managed.dll Parergon.runtimeconfig.json assets licenses)
+    foreach(relative IN ITEMS tools/package-manifest.txt tools/exiftool-13.59 assets licenses)
         set(alias "${bundle}/Contents/MacOS/${relative}")
         set(resource "${bundle}/Contents/Resources/payload/${relative}")
         if(NOT IS_SYMLINK "${alias}" OR NOT EXISTS "${resource}" OR IS_SYMLINK "${resource}")
@@ -105,10 +109,11 @@ function(check_macos_bundle)
     endforeach()
 
     # Exercise real inside-out signing and launch the staged executables.
-    # The PE-like assembly and dotted license directory must stay resources.
+    # Nested Mach-O binaries stay under Contents/MacOS; non-Mach-O directories stay under Resources.
     parergon_macos_sign_bundle("${bundle}" "${architecture}" - "${entitlements}")
     parergon_package_run("${bundle}/Contents/MacOS/Parergon")
-    parergon_package_run("${bundle}/Contents/Resources/payload/helper")
+    parergon_package_run("${bundle}/Contents/Resources/payload/native/helper")
+    parergon_package_run("${bundle}/Contents/Resources/payload/tools/parergon-updater")
     foreach(relative IN LISTS fixture_files)
         string(MAKE_C_IDENTIFIER "${relative}" key)
         file(SHA256 "${payload}/${relative}" unchanged_hash)

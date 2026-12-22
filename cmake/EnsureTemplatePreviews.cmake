@@ -68,12 +68,10 @@ foreach(group IN ITEMS fonts logos samples)
     endif()
 endforeach()
 
-file(MAKE_DIRECTORY "${runner}/config")
-file(COPY_FILE "${PARERGON_PREVIEW_REPOSITORY}/config/defaults.json" "${runner}/config/defaults.json")
-
+file(MAKE_DIRECTORY "${runner}/native")
 foreach(path IN ITEMS "${PARERGON_PREVIEW_RENDERER}" "${PARERGON_PREVIEW_TEXT_MEASUREMENT}")
     get_filename_component(name "${path}" NAME)
-    file(COPY_FILE "${path}" "${runner}/${name}")
+    file(COPY_FILE "${path}" "${runner}/native/${name}")
 endforeach()
 
 message(STATUS "Generating missing or forced built-in template previews...")
