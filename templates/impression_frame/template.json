@@ -5,7 +5,7 @@
     "name": "Impression Frame",
     "tags": ["impression", "portrait", "camera"],
     "canvas": { "photoCornerRadius": 20, "minimumAspectRatio": 1.05 },
-    "background": "blurredPhoto",
+    "background": { "kind": "blurredPhoto", "blur": 70 },
     "textStyle": {
         "font": "montserrat",
         "weight": "regular",

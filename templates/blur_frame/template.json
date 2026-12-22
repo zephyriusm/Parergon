@@ -4,8 +4,8 @@
     "id": "builtin.blur-frame",
     "name": "Blur Frame",
     "tags": ["blur", "camera"],
-    "canvas": { "photoCornerRadius": 12 },
-    "background": "blurredPhoto",
+    "canvas": { "photoCornerRadius": 18 },
+    "background": { "kind": "blurredPhoto", "blur": 70 },
     "textStyle": {
         "font": "montserrat",
         "weight": "regular",
@@ -16,8 +16,8 @@
         "color": { "kind": "autoContrast", "reference": "placementBackground" }
     },
     "frame": {
-        "top": { "kind": "border", "thickness": 20 },
-        "right": { "kind": "border", "thickness": 20 },
+        "top": { "kind": "border", "thickness": 28 },
+        "right": { "kind": "border", "thickness": 48 },
         "bottom": {
             "kind": "infoBar",
             "id": "blur-info",
@@ -82,6 +82,6 @@
                 ]
             }
         },
-        "left": { "kind": "border", "thickness": 20 }
+        "left": { "kind": "border", "thickness": 48 }
     }
 }
