@@ -215,6 +215,13 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
 
     public string Label => _labelOverride ?? Field.Rule.Property switch
     {
+        "canvas.photoCornerRadius" => Text("Gallery_FieldCornerRadius", "Corner radius"),
+        "canvas.photoShadow" => Text("Gallery_FieldShadow", "Shadow"),
+        "frame.borderThickness" => Text("Gallery_FieldBorder", "Border"),
+        "frame.topBarThickness" => Text("Gallery_FieldTopBar", "Top bar"),
+        "frame.rightBarThickness" => Text("Gallery_FieldRightBar", "Right bar"),
+        "frame.bottomBarThickness" => Text("Gallery_FieldBottomBar", "Bottom bar"),
+        "frame.leftBarThickness" => Text("Gallery_FieldLeftBar", "Left bar"),
         "text.content" => Text("Gallery_FieldText", "Text"),
         "text.fontSize" => Text("Gallery_FieldFontSize", "Font size"),
         "graphic.source" => Text("Gallery_FieldLogo", "Logo"),

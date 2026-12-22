@@ -398,6 +398,12 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
         set => Set("photoRadius", value);
     }
 
+    public string PhotoShadow
+    {
+        get => _current["photoShadow"];
+        set => Set("photoShadow", value);
+    }
+
     // Widening narrow pictures: a content-sized side bar takes the extra width.
     private const string SquareRatio = "1", PortraitRatio = "0.8";
     private       bool   _widenCustom;
@@ -646,6 +652,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
             ? Number(ClampBlur(blurred.Blur))
             : Number(ClampBlur(rememberedBlur));
         fields["photoRadius"]     = Number(definition.Canvas.PhotoCornerRadius);
+        fields["photoShadow"]     = Number(definition.Canvas.EffectivePhotoShadow);
         fields["minAspect"]       = definition.Canvas.MinimumAspectRatio is { } ratio ? Number(ratio) : "";
         fields["expansion"]       = definition.Canvas.WidthExpansionSide.ToString();
         fields["symbols"]         = definition.Formatting.CameraModelSymbols ? "true" : "false";
@@ -805,8 +812,10 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
                 "Only an info bar that fits its content can widen narrow pictures.");
         }
 
-        if (Changed("photoRadius", "minAspect", "expansion"))
+        if (Changed("photoRadius", "photoShadow", "minAspect", "expansion"))
         {
+            var shadow = Du(_current["photoShadow"], "Studio_InvalidPhotoShadow",
+                "Enter a shadow size of zero or more.");
             definition = definition with
             {
                 Canvas = definition.Canvas with
@@ -814,6 +823,7 @@ public sealed partial class StudioLayoutPanelViewModel : ViewModelBase
                     PhotoCornerRadius =
                     Du(_current["photoRadius"], "Studio_InvalidPhotoRadius",
                         "Enter a corner radius of zero or more."),
+                    PhotoShadow = shadow == 0d ? null : shadow,
                     MinimumAspectRatio =
                     _current["minAspect"].Length == 0 ? null : Ratio(_current["minAspect"]),
                     WidthExpansionSide = Enum.Parse<WidthExpansionSide>(_current["expansion"]),

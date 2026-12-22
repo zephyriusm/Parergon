@@ -222,7 +222,8 @@ public sealed class TextLabelTests
         var rules = TemplateCapabilityCatalog.Derive(WithTexts(source, Labelled("aperture", "F", TextLabelBox.Outline)))
             .Rules;
         Assert.Equal(7, rules.Count(rule => rule.Target is NodeCapabilityTarget { NodeId: "aperture" }));
-        Assert.All(rules, rule => Assert.IsType<NodeCapabilityTarget>(rule.Target));
+        Assert.All(rules.Where(rule => rule.Target is not TemplateCapabilityTarget),
+            rule => Assert.IsType<NodeCapabilityTarget>(rule.Target));
     }
 
     private static TextNode Labelled(string id, string caption, TextLabelBox box) => new()

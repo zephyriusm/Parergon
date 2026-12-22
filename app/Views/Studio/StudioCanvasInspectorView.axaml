@@ -204,10 +204,21 @@
                                              DisplayText="{Binding BackgroundBlurDisplay}"
                                              AutomationProperties.Name="{DynamicResource Studio_BackgroundBlur}" />
                 </Grid>
-                <TextBlock Grid.Row="2" Text="{DynamicResource StudioProp_PhotoCornerRadius}" VerticalAlignment="Center" />
-                <views:UnitNumberField x:Name="StudioPhotoRadiusInput" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"
-                                       Text="{Binding PhotoRadius, Mode=TwoWay}" Unit="du" NormalizationMode="WholeDu" AllowZero="True"
-                                       AutomationProperties.Name="{DynamicResource StudioProp_PhotoCornerRadius}" />
+                <TextBlock Grid.Row="2" Text="{DynamicResource StudioProp_PhotoAppearance}" VerticalAlignment="Center" />
+                <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="6">
+                    <views:UnitNumberField x:Name="StudioPhotoRadiusInput" HorizontalAlignment="Stretch"
+                                           Text="{Binding PhotoRadius, Mode=TwoWay}"
+                                           PrefixIcon="{StaticResource Geometry.CornerRadius}"
+                                           Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                           ToolTip.Tip="{DynamicResource StudioProp_PhotoCornerRadius}"
+                                           AutomationProperties.Name="{DynamicResource StudioProp_PhotoCornerRadius}" />
+                    <views:UnitNumberField x:Name="StudioPhotoShadowInput" Grid.Column="1" HorizontalAlignment="Stretch"
+                                           Text="{Binding PhotoShadow, Mode=TwoWay}"
+                                           PrefixIcon="{StaticResource Geometry.Shadow}"
+                                           Unit="du" NormalizationMode="WholeDu" AllowZero="True"
+                                           ToolTip.Tip="{DynamicResource StudioProp_PhotoShadow}"
+                                           AutomationProperties.Name="{DynamicResource StudioProp_PhotoShadow}" />
+                </Grid>
             </Grid>
             <!-- 叠加信息栏：按绘制顺序排列，浮层表单使用 52px 窄标签列宽。 -->
             <Border Classes="inspector-section-divider" Margin="6,2,6,0" />

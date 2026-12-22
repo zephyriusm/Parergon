@@ -10,6 +10,14 @@ public sealed partial class GalleryWorkspaceViewModel
 
     private bool _collapsingOtherCards;
 
+    public GalleryFrameAppearanceCardViewModel? FrameAppearanceCard
+    {
+        get;
+        private set;
+    }
+
+    public bool HasFrameAppearanceCard => FrameAppearanceCard is not null;
+
     public IReadOnlyList<GalleryObjectCardViewModel> ObjectCards
     {
         get;
@@ -31,6 +39,7 @@ public sealed partial class GalleryWorkspaceViewModel
 
     private void RefreshObjectCards()
     {
+        var previousFrameExpanded = FrameAppearanceCard?.IsExpanded ?? false;
         var previous = ObjectCards.ToDictionary(card => card.Target, card => card.IsExpanded);
         var previousSplit = ObjectCards.Where(card => card.IsComposite)
             .ToDictionary(card => card.Target, card => card.IsSplit);
@@ -100,6 +109,34 @@ public sealed partial class GalleryWorkspaceViewModel
             }
         }
 
+        if (definition is not null && allFields.Any(field =>
+                field.Field.Target is TemplateCapabilityTarget
+                && TemplateCapabilityCatalog.IsFrameAppearanceProperty(field.Field.Rule.Property)))
+        {
+            FrameAppearanceCard = new GalleryFrameAppearanceCardViewModel(
+                allFields,
+                definition,
+                _localization,
+                resetFields: selected => CanEditInstanceFields && !IsFlushingEdits
+                                         && ReferenceEquals(Session.SelectedImage, photo)
+                                         && ReferenceEquals(ActiveInstance, instance)
+                                         && selected.All(Fields.Contains)
+                    ? ResetFieldsAsync(selected)
+                    : Task.CompletedTask,
+                canReset: () => CanEditInstanceFields && !IsFlushingEdits
+                                && ReferenceEquals(Session.SelectedImage, photo)
+                                && ReferenceEquals(ActiveInstance, instance))
+            {
+                IsExpanded = previousFrameExpanded,
+            };
+        }
+        else
+        {
+            FrameAppearanceCard = null;
+        }
+
+        OnPropertyChanged(nameof(FrameAppearanceCard));
+        OnPropertyChanged(nameof(HasFrameAppearanceCard));
         OnPropertyChanged(nameof(ObjectCards));
         OnPropertyChanged(nameof(ObjectCardGroups));
     }
@@ -131,6 +168,7 @@ public sealed partial class GalleryWorkspaceViewModel
 
     private void DisposeCards()
     {
+        FrameAppearanceCard?.Dispose();
         foreach (var card in ObjectCards)
         {
             card.PropertyChanged -= OnObjectCardChanged;
@@ -164,7 +202,8 @@ public sealed partial class GalleryWorkspaceViewModel
     private void DisposeInspectorCards()
     {
         DisposeCards();
-        ObjectCards      = [];
-        ObjectCardGroups = [];
+        FrameAppearanceCard = null;
+        ObjectCards         = [];
+        ObjectCardGroups    = [];
     }
 }

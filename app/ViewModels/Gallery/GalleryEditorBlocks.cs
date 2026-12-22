@@ -28,7 +28,14 @@ public static class GalleryEditorBlockRegistry
 {
     private static readonly Dictionary<string, GalleryEditorBlockKind> Properties = new(StringComparer.Ordinal)
     {
-        ["text.content"]       = GalleryEditorBlockKind.TextContent,
+        ["canvas.photoCornerRadius"] = GalleryEditorBlockKind.Box,
+        ["canvas.photoShadow"]       = GalleryEditorBlockKind.Box,
+        ["frame.borderThickness"]    = GalleryEditorBlockKind.Size,
+        ["frame.topBarThickness"]    = GalleryEditorBlockKind.Size,
+        ["frame.rightBarThickness"]  = GalleryEditorBlockKind.Size,
+        ["frame.bottomBarThickness"] = GalleryEditorBlockKind.Size,
+        ["frame.leftBarThickness"]   = GalleryEditorBlockKind.Size,
+        ["text.content"]             = GalleryEditorBlockKind.TextContent,
         ["graphic.source"]     = GalleryEditorBlockKind.Graphic,
         ["text.font.familyId"] = GalleryEditorBlockKind.Typography,
         ["text.font.weight"]   = GalleryEditorBlockKind.Typography,
@@ -65,6 +72,8 @@ public static class GalleryEditorBlockRegistry
 
     private static readonly (string Prefix, GalleryEditorBlockKind Kind)[] Prefixes =
     [
+        ("canvas.", GalleryEditorBlockKind.Box),
+        ("frame.", GalleryEditorBlockKind.Size),
         ("placement.", GalleryEditorBlockKind.Placement),
         ("text.", GalleryEditorBlockKind.Typography),
         ("graphic.", GalleryEditorBlockKind.Graphic),

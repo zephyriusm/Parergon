@@ -134,6 +134,7 @@ Gallery 可编辑字段由 `TemplateCapabilityCatalog.Derive(definition)` 按对
 
 | 对象 | 开放的属性 |
 | --- | --- |
+| 模板画布与外框（`TemplateCapabilityTarget`，对应“边框与外观”卡片） | `frame.borderThickness`（存在纯边框边时开放，按原比例联动）、`frame.{top\|right\|bottom\|left}BarThickness`（存在可调结构信息栏边时开放）、`canvas.photoCornerRadius`、`canvas.photoShadow` |
 | 文字（`TextNode`） | `text.content`、`text.fontSize`、`text.align`、`text.font.familyId`、`text.font.weight`、`text.font.slant`、`text.foreground` |
 | 图形（`LogoNode`） | `graphic.source` |
 | 卡片容器（`asCard` 的 Stack） | 共用的 `text.font.familyId` / `text.font.weight` / `text.font.slant` / `text.foreground`，以及 `stack.direction`、`stack.crossAlign`、`stack.gap`（`0–40`） |

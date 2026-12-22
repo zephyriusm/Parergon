@@ -11,6 +11,9 @@ public sealed partial class GalleryInstanceService
     /// </summary>
     internal static readonly ImmutableArray<string> SupportedProperties =
     [
+        "canvas.photoCornerRadius", "canvas.photoShadow",
+        "frame.borderThickness",
+        "frame.topBarThickness", "frame.rightBarThickness", "frame.bottomBarThickness", "frame.leftBarThickness",
         "text.content", "text.fontSize", "text.align",
         "text.font.familyId", "text.font.weight", "text.font.slant", "text.foreground",
         "graphic.source",
@@ -38,6 +41,9 @@ public sealed partial class GalleryInstanceService
 
         return property switch
         {
+            "canvas.photoCornerRadius" or "canvas.photoShadow" or "frame.borderThickness"
+                or "frame.topBarThickness" or "frame.rightBarThickness"
+                or "frame.bottomBarThickness" or "frame.leftBarThickness" => RequireFiniteDouble(value),
             "text.content" => ValidateTextContent(value),
             "text.font.familyId" => RequireNonNull<string>(value),
             "text.font.weight" => RequireValue<int>(value),
@@ -76,6 +82,17 @@ public sealed partial class GalleryInstanceService
         if (typed.Value is null)
         {
             throw new InvalidOperationException("A complete non-null typed field value is required.");
+        }
+
+        return typed;
+    }
+
+    private static GalleryValue<double> RequireFiniteDouble(GalleryOverrideValue value)
+    {
+        var typed = RequireValue<double>(value);
+        if (!double.IsFinite(typed.Value))
+        {
+            throw new InvalidOperationException("A finite numeric field value is required.");
         }
 
         return typed;
@@ -164,6 +181,22 @@ public sealed partial class GalleryInstanceService
     private static GalleryOverrideValue Declared(TemplateDefinition definition, CapabilityTarget target,
         string property)
     {
+        if (target is TemplateCapabilityTarget)
+        {
+            return property switch
+            {
+                "canvas.photoCornerRadius" => new GalleryValue<double>(definition.Canvas.PhotoCornerRadius),
+                "canvas.photoShadow" => new GalleryValue<double>(definition.Canvas.EffectivePhotoShadow),
+                "frame.borderThickness" => new GalleryValue<double>(
+                    TemplateCapabilityCatalog.GetPrimaryBorderThickness(definition)),
+                "frame.topBarThickness" => DeclaredBarThickness(definition.Frame.Top),
+                "frame.rightBarThickness" => DeclaredBarThickness(definition.Frame.Right),
+                "frame.bottomBarThickness" => DeclaredBarThickness(definition.Frame.Bottom),
+                "frame.leftBarThickness" => DeclaredBarThickness(definition.Frame.Left),
+                _ => throw new InvalidOperationException("Unsupported template field."),
+            };
+        }
+
         if (target is InfoBarCapabilityTarget barTarget)
         {
             var bar = definition.FindBar(barTarget.InfoBarId) ??
@@ -203,4 +236,9 @@ public sealed partial class GalleryInstanceService
             _ => throw new InvalidOperationException("Unsupported node field."),
         };
     }
+
+    private static GalleryOverrideValue DeclaredBarThickness(FrameEdge edge) =>
+        TemplateCapabilityCatalog.TryGetEditableBarThickness(edge, out var thickness, out _)
+            ? new GalleryValue<double>(thickness)
+            : throw new InvalidOperationException("The frame edge does not expose an editable bar thickness.");
 }

@@ -1598,4 +1598,20 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Aspect_Usage_2to1Landscape" xml:space="preserve"><value>Univisium · 6×12 panorama</value></data>
   <data name="Aspect_Usage_ScopeLandscape" xml:space="preserve"><value>CinemaScope widescreen</value></data>
   <data name="Aspect_Usage_XPanLandscape" xml:space="preserve"><value>XPan panoramic frame</value></data>
+  <data name="StudioProp_PhotoAppearance" xml:space="preserve"><value>Photo style</value></data>
+  <data name="StudioProp_PhotoShadow" xml:space="preserve"><value>Photo shadow</value></data>
+  <data name="Studio_InvalidPhotoShadow" xml:space="preserve"><value>Enter a shadow size of zero or more.</value></data>
+  <data name="Gallery_FrameAppearanceCardTitle" xml:space="preserve"><value>Frame &amp; Appearance</value></data>
+  <data name="Gallery_FieldBorder" xml:space="preserve"><value>Border</value></data>
+  <data name="Gallery_FieldTopBar" xml:space="preserve"><value>Top bar</value></data>
+  <data name="Gallery_FieldRightBar" xml:space="preserve"><value>Right bar</value></data>
+  <data name="Gallery_FieldBottomBar" xml:space="preserve"><value>Bottom bar</value></data>
+  <data name="Gallery_FieldLeftBar" xml:space="preserve"><value>Left bar</value></data>
+  <data name="Gallery_FieldCornerRadius" xml:space="preserve"><value>Corner radius</value></data>
+  <data name="Gallery_FieldShadow" xml:space="preserve"><value>Shadow</value></data>
+  <data name="Gallery_FrameBorderUniformHint" xml:space="preserve"><value>Adjusts all border edges together</value></data>
+  <data name="Gallery_FrameBorderProportionalHint" xml:space="preserve"><value>Scales border edges proportionally to the template</value></data>
+  <data name="Gallery_FrameBarFixedHint" xml:space="preserve"><value>Adjusts info bar thickness</value></data>
+  <data name="Gallery_FrameBarMinHint" xml:space="preserve"><value>Adjusts minimum thickness of the content-sized info bar</value></data>
+  <data name="Gallery_FrameShadowDisabledHint" xml:space="preserve"><value>This template has no outer frame; shadow is visible only when a border exists</value></data>
 </root>

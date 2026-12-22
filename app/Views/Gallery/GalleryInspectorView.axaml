@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Parergon.App.ViewModels.Gallery" xmlns:views="using:Parergon.App.Views.Gallery"
+             xmlns:controls="using:Parergon.App.Views.Controls"
              xmlns:rendering="using:Parergon.App.Models.Rendering"
              x:Class="Parergon.App.Views.Gallery.GalleryInspectorView"
              x:DataType="vm:GalleryWorkspaceViewModel">
@@ -129,6 +130,192 @@
                             Content="{DynamicResource Gallery_CropEnterMode}" />
                 </StackPanel>
             </Expander>
+        </Border>
+        <!-- 紧接“画幅与比例”下方的默认折叠“边框与外观”卡片：临时调整边框、信息栏厚度、圆角与四向均匀阴影。 -->
+        <Border x:Name="GalleryFrameAppearanceCard"
+                Margin="6,0"
+                Classes="gallery-object-card"
+                IsVisible="{Binding HasFrameAppearanceCard}"
+                IsEnabled="{Binding Session.IsNotExporting}">
+            <Grid DataContext="{Binding FrameAppearanceCard}" x:DataType="vm:GalleryFrameAppearanceCardViewModel">
+                <Expander x:Name="GalleryFrameAppearanceExpander"
+                          Classes="gallery-object-expander"
+                          IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                    <Expander.Resources>
+                        <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
+                        <Thickness x:Key="ExpanderHeaderPadding">12,10</Thickness>
+                        <Thickness x:Key="ExpanderIconMargin">12,2,0,0</Thickness>
+                        <Thickness x:Key="ExpanderContentPadding">0</Thickness>
+                    </Expander.Resources>
+                    <Expander.Header>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Background="Transparent">
+                            <StackPanel Spacing="3">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Classes="gallery-object-name"
+                                               Text="{DynamicResource Gallery_FrameAppearanceCardTitle}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Ellipse x:Name="GalleryFrameAppearanceModifiedMark"
+                                             Classes="gallery-modified-mark"
+                                             IsVisible="{Binding IsModified}"
+                                             ToolTip.Tip="{DynamicResource Gallery_ObjectModified}" />
+                                </StackPanel>
+                                <TextBlock x:Name="GalleryFrameAppearanceSummary"
+                                           Classes="gallery-object-summary"
+                                           FontFeatures="tnum"
+                                           Text="{Binding Summary}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="gallery-mixed-values"
+                                           Text="{Binding MixedValuesText}"
+                                           IsVisible="{Binding HasMixedValues}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
+                                <Button x:Name="GalleryFrameAppearanceResetButton"
+                                        Classes="ghost gallery-card-action gallery-card-reset"
+                                        Command="{Binding ResetCommand}"
+                                        IsVisible="{Binding IsModified}"
+                                        ToolTip.Tip="{DynamicResource Gallery_ResetObject}"
+                                        AutomationProperties.Name="{DynamicResource Gallery_ResetObject}">
+                                    <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Reset}" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Expander.Header>
+                    <StackPanel Margin="12" Spacing="10">
+                        <!-- 第 1 行：精简模板尺寸（边框 | 信息栏），按当前模板实际结构显隐。 -->
+                        <Grid x:Name="GalleryFrameSizeRow"
+                              ColumnDefinitions="*,*"
+                              RowDefinitions="Auto,Auto"
+                              ColumnSpacing="6"
+                              IsVisible="{Binding HasSizeRow}">
+                            <TextBlock Classes="panel-subtitle"
+                                       Text="{DynamicResource Gallery_FieldBorder}"
+                                       HorizontalAlignment="Left"
+                                       Margin="0,0,0,4"
+                                       IsVisible="{Binding HasBorderField}" />
+                            <TextBlock Grid.Column="{Binding PrimaryBarColumn}"
+                                       Classes="panel-subtitle"
+                                       Text="{Binding PrimaryBarSlot.Label}"
+                                       HorizontalAlignment="Left"
+                                       Margin="0,0,0,4"
+                                       IsVisible="{Binding HasPrimaryBarSlot}" />
+                            <controls:UnitNumberField x:Name="GalleryFrameBorderInput"
+                                                      Grid.Row="1"
+                                                      Text="{Binding BorderField.NumberText, Mode=TwoWay}"
+                                                      Unit="du"
+                                                      NormalizationMode="WholeDu"
+                                                      AllowZero="True"
+                                                      IsVisible="{Binding HasBorderField}"
+                                                      IsEnabled="{Binding BorderField.IsEditable}"
+                                                      ToolTip.Tip="{Binding BorderToolTip}"
+                                                      AutomationProperties.Name="{DynamicResource Gallery_FieldBorder}">
+                                <controls:UnitNumberField.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding BorderField.ResetCommand}" />
+                                    </ContextMenu>
+                                </controls:UnitNumberField.ContextMenu>
+                            </controls:UnitNumberField>
+                            <controls:UnitNumberField x:Name="GalleryFrameBarInput"
+                                                      Grid.Row="1"
+                                                      Grid.Column="{Binding PrimaryBarColumn}"
+                                                      Text="{Binding PrimaryBarSlot.Field.NumberText, Mode=TwoWay}"
+                                                      Unit="du"
+                                                      NormalizationMode="WholeDu"
+                                                      AllowZero="{Binding PrimaryBarAllowZero}"
+                                                      IsVisible="{Binding HasPrimaryBarSlot}"
+                                                      IsEnabled="{Binding PrimaryBarSlot.Field.IsEditable}"
+                                                      ToolTip.Tip="{Binding PrimaryBarSlot.ToolTip}"
+                                                      AutomationProperties.Name="{Binding PrimaryBarSlot.Label}">
+                                <controls:UnitNumberField.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding PrimaryBarSlot.Field.ResetCommand}" />
+                                    </ContextMenu>
+                                </controls:UnitNumberField.ContextMenu>
+                            </controls:UnitNumberField>
+                        </Grid>
+                        <!-- 多结构信息栏自定义模板的附加厚度行（所有内置模板自动隐藏）。 -->
+                        <ItemsControl ItemsSource="{Binding ExtraBarSlots}" IsVisible="{Binding HasExtraBarSlots}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GalleryFrameBarSlotViewModel">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="panel-subtitle" Text="{Binding Label}" HorizontalAlignment="Left" />
+                                        <controls:UnitNumberField Text="{Binding Field.NumberText, Mode=TwoWay}"
+                                                                  Unit="du"
+                                                                  NormalizationMode="WholeDu"
+                                                                  AllowZero="{Binding AllowZero}"
+                                                                  IsEnabled="{Binding Field.IsEditable}"
+                                                                  ToolTip.Tip="{Binding ToolTip}"
+                                                                  AutomationProperties.Name="{Binding Label}">
+                                            <controls:UnitNumberField.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding Field.ResetCommand}" />
+                                                </ContextMenu>
+                                            </controls:UnitNumberField.ContextMenu>
+                                        </controls:UnitNumberField>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- 第 2 行：圆角与阴影单行双列。 -->
+                        <Grid x:Name="GalleryFrameAppearanceRow"
+                              ColumnDefinitions="*,*"
+                              RowDefinitions="Auto,Auto"
+                              ColumnSpacing="6"
+                              IsVisible="{Binding HasAppearanceRow}">
+                            <TextBlock Classes="panel-subtitle"
+                                       Text="{DynamicResource Gallery_FieldCornerRadius}"
+                                       HorizontalAlignment="Left"
+                                       Margin="0,0,0,4" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="panel-subtitle"
+                                       Text="{DynamicResource Gallery_FieldShadow}"
+                                       HorizontalAlignment="Left"
+                                       Margin="0,0,0,4" />
+                            <controls:UnitNumberField x:Name="GalleryFrameCornerRadiusInput"
+                                                      Grid.Row="1"
+                                                      Text="{Binding CornerRadiusField.NumberText, Mode=TwoWay}"
+                                                      Unit="du"
+                                                      NormalizationMode="WholeDu"
+                                                      AllowZero="True"
+                                                      IsEnabled="{Binding CornerRadiusField.IsEditable}"
+                                                      AutomationProperties.Name="{DynamicResource Gallery_FieldCornerRadius}">
+                                <controls:UnitNumberField.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding CornerRadiusField.ResetCommand}" />
+                                    </ContextMenu>
+                                </controls:UnitNumberField.ContextMenu>
+                            </controls:UnitNumberField>
+                            <controls:UnitNumberField x:Name="GalleryFrameShadowInput"
+                                                      Grid.Row="1"
+                                                      Grid.Column="1"
+                                                      Text="{Binding ShadowField.NumberText, Mode=TwoWay}"
+                                                      Unit="du"
+                                                      NormalizationMode="WholeDu"
+                                                      AllowZero="True"
+                                                      IsEnabled="{Binding CanEditShadow}"
+                                                      ToolTip.Tip="{Binding ShadowToolTip}"
+                                                      ToolTip.ShowOnDisabled="True"
+                                                      AutomationProperties.Name="{DynamicResource Gallery_FieldShadow}">
+                                <controls:UnitNumberField.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ShadowField.ResetCommand}" />
+                                    </ContextMenu>
+                                </controls:UnitNumberField.ContextMenu>
+                            </controls:UnitNumberField>
+                        </Grid>
+                        <TextBlock Text="{Binding ValidationError}"
+                                   IsVisible="{Binding HasValidationError}"
+                                   Foreground="{DynamicResource Brush.Status.Error}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Expander>
+                <Border Classes="gallery-card-accent" IsVisible="{Binding IsExpanded}" IsHitTestVisible="False" />
+            </Grid>
         </Border>
         <TextBlock Margin="6,0" Text="{DynamicResource Gallery_InspectorNoInstance}" IsVisible="{Binding !HasInstance}" Classes="panel-subtitle" TextWrapping="Wrap" />
         <ItemsControl x:Name="GalleryObjectCards" Margin="6,0" ItemsSource="{Binding ObjectCardGroups}" IsEnabled="{Binding Session.IsNotExporting}">

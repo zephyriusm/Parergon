@@ -143,7 +143,7 @@ public sealed class GalleryObjectCardTests
         var service  = GalleryInstanceService.SupportedProperties.OrderBy(p => p, StringComparer.Ordinal).ToArray();
         var registry = GalleryEditorBlockRegistry.RegisteredProperties.OrderBy(p => p, StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(13, catalog.Length);
+        Assert.Equal(20, catalog.Length);
         Assert.Equal(catalog, service);
         Assert.Equal(catalog, registry);
         Assert.All(catalog, property =>

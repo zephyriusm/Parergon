@@ -1598,4 +1598,20 @@
   <data name="Aspect_Usage_2to1Landscape" xml:space="preserve"><value>Univisium · 6×12 全景</value></data>
   <data name="Aspect_Usage_ScopeLandscape" xml:space="preserve"><value>电影宽银幕 Scope</value></data>
   <data name="Aspect_Usage_XPanLandscape" xml:space="preserve"><value>XPan 全景宽画幅</value></data>
+  <data name="StudioProp_PhotoAppearance" xml:space="preserve"><value>照片外观</value></data>
+  <data name="StudioProp_PhotoShadow" xml:space="preserve"><value>照片阴影</value></data>
+  <data name="Studio_InvalidPhotoShadow" xml:space="preserve"><value>请输入不小于零的阴影大小。</value></data>
+  <data name="Gallery_FrameAppearanceCardTitle" xml:space="preserve"><value>边框与外观</value></data>
+  <data name="Gallery_FieldBorder" xml:space="preserve"><value>边框</value></data>
+  <data name="Gallery_FieldTopBar" xml:space="preserve"><value>顶栏</value></data>
+  <data name="Gallery_FieldRightBar" xml:space="preserve"><value>右栏</value></data>
+  <data name="Gallery_FieldBottomBar" xml:space="preserve"><value>底栏</value></data>
+  <data name="Gallery_FieldLeftBar" xml:space="preserve"><value>左栏</value></data>
+  <data name="Gallery_FieldCornerRadius" xml:space="preserve"><value>圆角</value></data>
+  <data name="Gallery_FieldShadow" xml:space="preserve"><value>阴影</value></data>
+  <data name="Gallery_FrameBorderUniformHint" xml:space="preserve"><value>同步调整各边边框宽度</value></data>
+  <data name="Gallery_FrameBorderProportionalHint" xml:space="preserve"><value>按模板原比例联动调整各边边框宽度</value></data>
+  <data name="Gallery_FrameBarFixedHint" xml:space="preserve"><value>调整信息栏固定厚度</value></data>
+  <data name="Gallery_FrameBarMinHint" xml:space="preserve"><value>调整自适应信息栏最小宽度</value></data>
+  <data name="Gallery_FrameShadowDisabledHint" xml:space="preserve"><value>当前模板无外边框，阴影仅在存在边框时可见</value></data>
 </root>

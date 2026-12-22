@@ -1073,8 +1073,11 @@ public sealed class StudioInteractionViewTests
                 Assert.True(studio.LayoutPanel.IsInfoBar);
                 double RightEdgeX(Control control) =>
                     control.TranslatePoint(new Point(control.Bounds.Width, 0), canvasInspector)!.Value.X;
-                var bgRight = RightEdgeX(view.FindStudioControl<Control>("StudioCanvasBackgroundMode")!);
-                Assert.Equal(bgRight, RightEdgeX(view.FindStudioControl<Control>("StudioPhotoRadiusInput")!), 1.0);
+                var bgRight      = RightEdgeX(view.FindStudioControl<Control>("StudioCanvasBackgroundMode")!);
+                var radiusInput  = view.FindStudioControl<UnitNumberField>("StudioPhotoRadiusInput")!;
+                var shadowInput  = view.FindStudioControl<UnitNumberField>("StudioPhotoShadowInput")!;
+                Assert.Equal(bgRight, RightEdgeX(shadowInput), 1.0);
+                Assert.True(RightEdgeX(radiusInput) < RightEdgeX(shadowInput));
                 var barGroup = view.FindStudioControl<StackPanel>("StudioEdgeBarGroup")!;
                 var barGrids = barGroup.Children.OfType<Grid>().ToArray();
                 Assert.Equal(4, barGrids.Length);

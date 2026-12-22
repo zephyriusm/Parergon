@@ -21,7 +21,10 @@ internal static class GalleryObjectCardBuilder
         int Order(CapabilityTarget target) =>
             target is NodeCapabilityTarget node && order.TryGetValue(node.NodeId, out var index) ? index : int.MaxValue;
 
-        var objects = fields.GroupBy(field => GalleryLogoGroup.CardTarget(definition, field.Field.Target)).ToArray();
+        var objectFields = fields.Where(field =>
+            !(field.Field.Target is TemplateCapabilityTarget
+              && TemplateCapabilityCatalog.IsFrameAppearanceProperty(field.Field.Rule.Property))).ToArray();
+        var objects = objectFields.GroupBy(field => GalleryLogoGroup.CardTarget(definition, field.Field.Target)).ToArray();
         var cards = objects.GroupBy(group => GalleryCompositeCard.CardTarget(definition, group.Key)).Select(group =>
         {
             var own  = group.FirstOrDefault(item => item.Key == group.Key)?.ToArray() ?? [];

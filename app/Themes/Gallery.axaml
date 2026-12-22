@@ -603,7 +603,7 @@
     <Style Selector="Button.gallery-card-reset">
         <Setter Property="Opacity" Value="0" />
     </Style>
-    <Style Selector="galleryViews|GalleryObjectCardView:pointerover Button.gallery-card-reset, Button.gallery-card-reset:focus-visible">
+    <Style Selector="galleryViews|GalleryObjectCardView:pointerover Button.gallery-card-reset, Border.gallery-object-card:pointerover Button.gallery-card-reset, Button.gallery-card-reset:focus-visible">
         <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="ToggleButton.gallery-visibility-toggle, ToggleButton.gallery-visibility-toggle:checked">

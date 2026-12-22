@@ -61,7 +61,9 @@ public sealed class GalleryInspectorGroupingTests
         });
 
     private static GalleryFieldEditorViewModel[] GroupedFields(GalleryWorkspaceViewModel gallery) =>
-        gallery.ObjectCards.SelectMany(card => card.Fields).ToArray();
+        (gallery.FrameAppearanceCard?.CardFields ?? [])
+        .Concat(gallery.ObjectCards.SelectMany(card => card.Fields))
+        .ToArray();
 
     private static void AssertExactProjection(GalleryWorkspaceViewModel gallery)
     {

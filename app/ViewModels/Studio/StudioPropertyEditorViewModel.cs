@@ -977,6 +977,13 @@ internal static class StudioPropertySchema
     internal static readonly IReadOnlyDictionary<string, Type> Properties =
         new Dictionary<string, Type>(StringComparer.Ordinal)
         {
+            ["canvas.photoCornerRadius"]      = typeof(double),
+            ["canvas.photoShadow"]            = typeof(double),
+            ["frame.borderThickness"]         = typeof(double),
+            ["frame.topBarThickness"]         = typeof(double),
+            ["frame.rightBarThickness"]       = typeof(double),
+            ["frame.bottomBarThickness"]      = typeof(double),
+            ["frame.leftBarThickness"]        = typeof(double),
             ["text.content"]                  = typeof(DesignTextContent),
             ["text.font.familyId"]            = typeof(string),
             ["text.font.weight"]              = typeof(int),
@@ -1248,6 +1255,7 @@ internal static class StudioPropertySchema
         "PlacementId" => "Placement / 放置",
         "NodeId" => "Node / 节点",
         "PhotoCornerRadius" => "Photo corner radius / 照片圆角",
+        "PhotoShadow" => "Photo shadow / 照片阴影",
         "MinimumAspectRatio" => "Minimum aspect ratio / 最小宽高比",
         "FontSize" => "Font size / 字号",
         "Inherit" => "Inherit / 继承",
