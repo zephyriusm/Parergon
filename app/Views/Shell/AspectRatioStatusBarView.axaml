@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels.Shell"
+             xmlns:views="using:Parergon.App.Views.Shell"
+             xmlns:themes="using:Parergon.App.Themes"
+             x:Class="Parergon.App.Views.Shell.AspectRatioStatusBarView"
+             x:Name="AspectRoot"
+             VerticalAlignment="Center">
+    <Button x:Name="AspectTriggerButton"
+            DataContext="{Binding #AspectRoot.Status}"
+            x:DataType="vm:AspectRatioStatusPresentation"
+            Classes="status-bar-aspect-trigger"
+            ToolTip.Tip="{Binding ToolTipText}"
+            AutomationProperties.Name="{Binding AccessibleName}">
+        <Button.Flyout>
+            <Flyout Placement="Top" VerticalOffset="-4">
+                <views:AspectRatioDetailCardView x:Name="AspectDetailCard"
+                                                 DataContext="{Binding}" />
+            </Flyout>
+        </Button.Flyout>
+        <views:AspectRatioResponsivePanel x:Name="AspectResponsivePanel"
+                                          HasLower="{Binding HasLower}"
+                                          HasUpper="{Binding HasUpper}"
+                                          HasCanvas="{Binding HasCanvas}"
+                                          CloserSide="{Binding CloserSide}"
+                                          ItemSpacing="5">
+            <!-- 左侧邻近比例（完整：3:2 (1.50) <） -->
+            <Border views:AspectRatioResponsivePanel.Slot="LowerFull"
+                    ClipToBounds="True">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <views:RadicalTextBlock x:Name="LowerFullText"
+                                            Classes="status-bar-aspect-neighbor"
+                                            Classes.closer="{Binding IsLowerCloser}"
+                                            themes:UiRenderingOptions.UseTabularNumbers="True"
+                                            Text="{Binding LowerFullText}" />
+                    <TextBlock Classes="status-bar-aspect-operator" Text="&lt;" />
+                </StackPanel>
+            </Border>
+
+            <!-- 左侧邻近比例（紧凑：3:2 <） -->
+            <Border views:AspectRatioResponsivePanel.Slot="LowerCompact"
+                    ClipToBounds="True">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <views:RadicalTextBlock x:Name="LowerCompactText"
+                                            Classes="status-bar-aspect-neighbor"
+                                            Classes.closer="{Binding IsLowerCloser}"
+                                            themes:UiRenderingOptions.UseTabularNumbers="True"
+                                            Text="{Binding LowerCompactText}" />
+                    <TextBlock Classes="status-bar-aspect-operator" Text="&lt;" />
+                </StackPanel>
+            </Border>
+
+            <!-- T 前段：[□] 送入模板的照片尺寸与比例 -->
+            <Border views:AspectRatioResponsivePanel.Slot="CorePhoto"
+                    ClipToBounds="True">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <PathIcon Classes="lucide status-bar-aspect-icon photo"
+                              Width="11" Height="11"
+                              VerticalAlignment="Center"
+                              Data="{StaticResource Geometry.AspectPhoto}" />
+                    <TextBlock x:Name="CorePhotoText"
+                               Classes="status-bar-aspect-photo"
+                               Classes.primary="{Binding !HasCanvas}"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Text="{Binding PhotoText}" />
+                </StackPanel>
+            </Border>
+
+            <!-- T 分隔斜杠 -->
+            <Border views:AspectRatioResponsivePanel.Slot="CoreSeparator"
+                    ClipToBounds="True">
+                <TextBlock Classes="status-bar-aspect-operator" Text="/" />
+            </Border>
+
+            <!-- T 后段：[▣] 添加模板后的成片尺寸与比例（主色突出） -->
+            <Border views:AspectRatioResponsivePanel.Slot="CoreCanvas"
+                    ClipToBounds="True">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <PathIcon Classes="lucide status-bar-aspect-icon canvas"
+                              Width="11" Height="11"
+                              VerticalAlignment="Center"
+                              Data="{StaticResource Geometry.AspectFramed}" />
+                    <TextBlock x:Name="CoreCanvasText"
+                               Classes="status-bar-aspect-canvas"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Text="{Binding CanvasText}" />
+                </StackPanel>
+            </Border>
+
+            <!-- 右侧邻近比例（完整：< 16:9 (1.78)） -->
+            <Border views:AspectRatioResponsivePanel.Slot="UpperFull"
+                    ClipToBounds="True">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <TextBlock Classes="status-bar-aspect-operator" Text="&lt;" />
+                    <views:RadicalTextBlock x:Name="UpperFullText"
+                                            Classes="status-bar-aspect-neighbor"
+                                            Classes.closer="{Binding IsUpperCloser}"
+                                            themes:UiRenderingOptions.UseTabularNumbers="True"
+                                            Text="{Binding UpperFullText}" />
+                </StackPanel>
+            </Border>
+
+            <!-- 右侧邻近比例（紧凑：< 16:9） -->
+            <Border views:AspectRatioResponsivePanel.Slot="UpperCompact"
+                    ClipToBounds="True">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <TextBlock Classes="status-bar-aspect-operator" Text="&lt;" />
+                    <views:RadicalTextBlock x:Name="UpperCompactText"
+                                            Classes="status-bar-aspect-neighbor"
+                                            Classes.closer="{Binding IsUpperCloser}"
+                                            themes:UiRenderingOptions.UseTabularNumbers="True"
+                                            Text="{Binding UpperCompactText}" />
+                </StackPanel>
+            </Border>
+        </views:AspectRatioResponsivePanel>
+    </Button>
+</UserControl>

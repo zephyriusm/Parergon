@@ -147,9 +147,14 @@
                 <Border Grid.Row="2" x:Name="WorkspaceStatusBar" Classes="workspace-status-bar">
                     <Grid>
                         <Grid IsVisible="{Binding IsGalleryActive}">
-                            <Grid x:Name="GalleryStatusBar" DataContext="{Binding Gallery}" x:DataType="vmGallery:GalleryWorkspaceViewModel"
-                                  ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                            <views:StatusBarThreeSlotPanel x:Name="GalleryStatusBar"
+                                                           DataContext="{Binding Gallery}"
+                                                           x:DataType="vmGallery:GalleryWorkspaceViewModel"
+                                                           ColumnSpacing="12">
+                                <Grid views:StatusBarThreeSlotPanel.Slot="Left"
+                                      ColumnDefinitions="Auto,*,Auto,Auto"
+                                      ColumnSpacing="8"
+                                      VerticalAlignment="Center">
                                     <Ellipse Grid.Column="0" Classes="status-bar-dot"
                                              Classes.busy="{Binding Session.IsExporting}"
                                              Classes.warning="{Binding IsStatusBarWarning}"
@@ -206,25 +211,34 @@
                                                Text="{Binding Session.ExportProgressText}"
                                                IsVisible="{Binding Session.IsExporting}" />
                                 </Grid>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <views:AspectRatioStatusBarView x:Name="GalleryStatusBarAspectRatio"
+                                                                views:StatusBarThreeSlotPanel.Slot="Center"
+                                                                Status="{Binding AspectRatioStatus}"
+                                                                IsVisible="{Binding HasAspectRatioStatus}" />
+                                <StackPanel views:StatusBarThreeSlotPanel.Slot="Right"
+                                            Orientation="Horizontal"
+                                            Spacing="10"
+                                            VerticalAlignment="Center">
                                     <TextBlock x:Name="GalleryStatusBarTemplate" Classes="status-bar-text"
+                                               MaxWidth="200"
+                                               TextTrimming="CharacterEllipsis"
                                                Text="{Binding ActiveTemplateName}" />
                                     <Border Classes="status-bar-divider" />
                                     <TextBlock x:Name="GalleryStatusBarFormat" Classes="status-bar-text muted"
                                                Text="{Binding Session.OutputEditor.FormatStatusSummary}"
                                                ToolTip.Tip="{Binding Session.ExportSummaryToolTip}" />
-                                    <Border Classes="status-bar-divider" IsVisible="{Binding HasCurrentPhoto}" />
-                                    <TextBlock x:Name="GalleryStatusBarDimensions" Classes="status-bar-text muted"
-                                               themes:UiRenderingOptions.UseTabularNumbers="True"
-                                               Text="{Binding CurrentPhotoDimensions}"
-                                               IsVisible="{Binding HasCurrentPhoto}" />
                                 </StackPanel>
-                            </Grid>
+                            </views:StatusBarThreeSlotPanel>
                         </Grid>
                         <Grid IsVisible="{Binding IsStudioActive}">
-                            <Grid x:Name="StudioStatusBar" DataContext="{Binding Studio}" x:DataType="vmStudio:StudioWorkspaceViewModel"
-                                  ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                            <views:StatusBarThreeSlotPanel x:Name="StudioStatusBar"
+                                                           DataContext="{Binding Studio}"
+                                                           x:DataType="vmStudio:StudioWorkspaceViewModel"
+                                                           ColumnSpacing="12">
+                                <Grid views:StatusBarThreeSlotPanel.Slot="Left"
+                                      ColumnDefinitions="Auto,Auto,*"
+                                      ColumnSpacing="8"
+                                      VerticalAlignment="Center">
                                     <Ellipse Grid.Column="0" Classes="status-bar-dot"
                                              Classes.unsaved="{Binding HasUnsavedChanges}"
                                              Classes.warning="{Binding IsStatusBarWarning}"
@@ -289,17 +303,27 @@
                                                IsVisible="{Binding HasStatusBarNotification}"
                                                TextTrimming="CharacterEllipsis" />
                                 </Grid>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <views:AspectRatioStatusBarView x:Name="StudioStatusBarAspectRatio"
+                                                                views:StatusBarThreeSlotPanel.Slot="Center"
+                                                                Status="{Binding AspectRatioStatus}"
+                                                                IsVisible="{Binding HasAspectRatioStatus}" />
+                                <StackPanel views:StatusBarThreeSlotPanel.Slot="Right"
+                                            Orientation="Horizontal"
+                                            Spacing="10"
+                                            VerticalAlignment="Center">
                                     <TextBlock x:Name="StudioStatusBarPhoto" Classes="status-bar-text muted"
+                                               MaxWidth="200"
+                                               TextTrimming="CharacterEllipsis"
                                                Text="{Binding PreviewPhotoName}"
                                                IsVisible="{Binding PreviewPhotoName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <Border Classes="status-bar-divider"
-                                            IsVisible="{Binding PreviewContextSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    <TextBlock x:Name="StudioStatusBarContext" Classes="status-bar-text muted"
-                                               Text="{Binding PreviewContextSummary}"
-                                               IsVisible="{Binding PreviewContextSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            IsVisible="{Binding PreviewPpiSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock x:Name="StudioStatusBarPpi" Classes="status-bar-text muted"
+                                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                                               Text="{Binding PreviewPpiSummary}"
+                                               IsVisible="{Binding PreviewPpiSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
-                            </Grid>
+                            </views:StatusBarThreeSlotPanel>
                         </Grid>
                     </Grid>
                 </Border>

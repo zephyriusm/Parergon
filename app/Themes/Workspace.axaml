@@ -1,4 +1,6 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shellViews="using:Parergon.App.Views.Shell">
     <!-- Dual-row Chrome header (32px title bar + 42px left-aligned tab bar)
          keeps workspace surfaces rectangular below a continuous divider. -->
     <Style Selector="Grid.workspace-header">
@@ -270,6 +272,146 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
+    <!-- 状态栏中间画幅比例对比触发器与详情浮层卡片（严格保持 20px 高以内，维持 27px 状态栏几何恒定） -->
+    <Style Selector="Button.status-bar-aspect-trigger">
+        <Setter Property="Height" Value="20" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.status-bar-aspect-trigger:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Chrome.Hover}" />
+    </Style>
+    <Style Selector="Button.status-bar-aspect-trigger:pressed">
+        <Setter Property="Background" Value="{DynamicResource Brush.Chrome.Pressed}" />
+    </Style>
+    <Style Selector="shellViews|RadicalTextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Body}" />
+    </Style>
+    <Style Selector="shellViews|RadicalTextBlock.status-bar-aspect-neighbor">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="shellViews|RadicalTextBlock.status-bar-aspect-neighbor.closer">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="TextBlock.status-bar-aspect-operator">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="Opacity" Value="0.72" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.status-bar-aspect-photo">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.status-bar-aspect-photo.primary">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="TextBlock.status-bar-aspect-canvas">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="PathIcon.status-bar-aspect-icon.photo">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+    <Style Selector="PathIcon.status-bar-aspect-icon.canvas">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Border.aspect-detail-well">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Border.aspect-detail-neighbor">
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Border.aspect-detail-neighbor.closer">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
+    </Style>
+    <Style Selector="Border.aspect-detail-accent-bar">
+        <Setter Property="Width" Value="2.5" />
+        <Setter Property="CornerRadius" Value="1.5" />
+        <Setter Property="Margin" Value="0,1,8,1" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="shellViews|RadicalTextBlock.aspect-neighbor-standard">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="shellViews|RadicalTextBlock.aspect-neighbor-standard.closer">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="TextBlock.aspect-neighbor-deviation">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+    </Style>
+    <Style Selector="TextBlock.aspect-neighbor-deviation.closer">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+    </Style>
+    <Style Selector="Border.aspect-unit-track">
+        <Setter Property="Padding" Value="2" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Workspace}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.aspect-unit-segment">
+        <Setter Property="Height" Value="19" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="26" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="CornerRadius" Value="3.5" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.aspect-unit-segment:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Button.aspect-unit-segment.active">
+        <Setter Property="Background" Value="{DynamicResource Brush.Annotation.BadgeFill}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Annotation.BadgeBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.aspect-unit-segment.active:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.Annotation.BadgeFill}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Annotation.BadgeBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="TextBlock.aspect-scale-note">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.aspect-scale-note.reference">
+        <Setter Property="Opacity" Value="0.72" />
     </Style>
     <!-- Studio: the Gallery cards of the selected object's info bar. -->
     <Style Selector="Border.studio-card-section">

@@ -808,6 +808,8 @@ public sealed partial class StudioWorkspaceViewModel : WorkspacePageViewModelBas
         RefreshLayoutPanel(rebuild: true);
         RebuildTree(_selectedNode?.NodeId);
         OnPropertyChanged(nameof(PreviewContextSummary));
+        OnPropertyChanged(nameof(PreviewPpiSummary));
+        RefreshAspectRatioStatus();
         RefreshStudioImageDataLocalization();
         RefreshTemplateLocalization();
         RefreshFeedback();

@@ -9,6 +9,7 @@ using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Services.Rendering;
 using Parergon.App.Services.Templates.Studio;
 using Parergon.App.ViewModels.Shared;
+using Parergon.App.ViewModels.Shell;
 
 namespace Parergon.App.ViewModels.Studio;
 
@@ -35,6 +36,8 @@ public sealed partial class StudioWorkspaceViewModel
     private          bool                               _isFullRenderInFlight;
     private          string                             _previewPhotoPath = "";
     private          ImageMetadataOverride?             _previewMetadataOverride;
+    private          AspectRatioStatusPresentation?     _aspectRatioStatus;
+    private          AspectRatioDisplayMode             _aspectRatioDisplayMode = AspectRatioDisplayMode.Mix;
 
     private static readonly RasterImageSize DefaultViewportPhysicalSize = new(1280, 780);
 
@@ -116,6 +119,54 @@ public sealed partial class StudioWorkspaceViewModel
             return output.OutputPpi is { } ppi
                 ? dimensions + " · " + ppi.ToString("0.##", CultureInfo.InvariantCulture) + " PPI"
                 : dimensions;
+        }
+    }
+
+    public string PreviewPpiSummary => _previewPlan?.OutputContext.OutputPpi is { } ppi
+        ? ppi.ToString("0.##", CultureInfo.InvariantCulture) + " PPI"
+        : "";
+
+    /// <summary>Studio 底部状态栏与画幅详情浮层的画幅比例展示状态。</summary>
+    public AspectRatioStatusPresentation? AspectRatioStatus => _aspectRatioStatus;
+
+    public bool HasAspectRatioStatus => _aspectRatioStatus is not null;
+
+    private void RefreshAspectRatioStatus()
+    {
+        if (IsDisposed || _previewPlan is not { } plan)
+        {
+            SetAspectRatioStatus(null);
+            return;
+        }
+
+        var comparison = AspectRatioAnalyzer.Analyze(
+            plan.OutputContext.OrientedSourceSize,
+            plan.OutputContext.TargetPhotoSize,
+            plan.Layout.CanvasPixelSize,
+            plan.Layout.PaddingSource,
+            plan.Layout.AppliedTemplateMinimumAspectRatio);
+
+        SetAspectRatioStatus(AspectRatioStatusPresentation.Create(
+            comparison,
+            _localization,
+            _aspectRatioDisplayMode,
+            mode => _aspectRatioDisplayMode = mode,
+            LayoutMeasurementUnit.Du));
+    }
+
+    private void SetAspectRatioStatus(AspectRatioStatusPresentation? next)
+    {
+        if (ReferenceEquals(_aspectRatioStatus, next))
+        {
+            return;
+        }
+
+        var hadValue = _aspectRatioStatus is not null;
+        _aspectRatioStatus = next;
+        OnPropertyChanged(nameof(AspectRatioStatus));
+        if (hadValue != (_aspectRatioStatus is not null))
+        {
+            OnPropertyChanged(nameof(HasAspectRatioStatus));
         }
     }
 
@@ -651,6 +702,8 @@ public sealed partial class StudioWorkspaceViewModel
         _layoutPanel?.NotifyMeasuredSizeChanged();
         RefreshArrangementRoom();
         OnPropertyChanged(nameof(PreviewContextSummary));
+        OnPropertyChanged(nameof(PreviewPpiSummary));
+        RefreshAspectRatioStatus();
         // The centre switches to the new picture before the old one is released.
         RefreshCentre(triggerRerender: false);
         previous?.Dispose();

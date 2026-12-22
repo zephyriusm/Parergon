@@ -258,6 +258,7 @@ public sealed partial class GalleryWorkspaceViewModel
         }
 
         RefreshCropCommands();
+        RefreshAspectRatioStatus();
         RequestPreview(_currentSource);
     }
 
@@ -445,6 +446,7 @@ public sealed partial class GalleryWorkspaceViewModel
         OnPropertyChanged(nameof(CropLowResolutionWarningText));
         OnPropertyChanged(nameof(HasTemplatePaddingYieldHint));
         OnPropertyChanged(nameof(TemplatePaddingYieldHintText));
+        RefreshAspectRatioStatus();
         RefreshCropCommands();
     }
 

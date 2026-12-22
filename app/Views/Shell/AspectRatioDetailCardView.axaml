@@ -1,0 +1,413 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels.Shell"
+             xmlns:views="using:Parergon.App.Views.Shell"
+             xmlns:themes="using:Parergon.App.Themes"
+             x:Class="Parergon.App.Views.Shell.AspectRatioDetailCardView"
+             x:DataType="vm:AspectRatioStatusPresentation"
+             Width="460"
+             MaxWidth="500">
+    <StackPanel Spacing="10">
+        <!-- 标题栏：标题 + du / mix / px 三档单位切换 + W/H 公式说明 -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock x:Name="AspectFlyoutTitle"
+                           Text="{Binding HeaderTitle}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource Brush.Text.Primary}"
+                           VerticalAlignment="Center" />
+                <Border Classes="aspect-unit-track"
+                        ToolTip.Tip="{DynamicResource StatusBar_AspectUnitSwitchTip}"
+                        VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="1">
+                        <Button x:Name="AspectUnitDuButton"
+                                Classes="aspect-unit-segment"
+                                Classes.active="{Binding IsDuMode}"
+                                Command="{Binding SelectDuModeCommand}"
+                                Content="du" />
+                        <Button x:Name="AspectUnitMixButton"
+                                Classes="aspect-unit-segment"
+                                Classes.active="{Binding IsMixMode}"
+                                Command="{Binding SelectMixModeCommand}"
+                                Content="mix" />
+                        <Button x:Name="AspectUnitPxButton"
+                                Classes="aspect-unit-segment"
+                                Classes.active="{Binding IsPixelsMode}"
+                                Command="{Binding SelectPixelsModeCommand}"
+                                Content="px" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <TextBlock x:Name="AspectFlyoutFormula"
+                           Text="{Binding PrimaryRatioFormulaText}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           themes:UiRenderingOptions.UseTabularNumbers="True"
+                           Foreground="{DynamicResource Brush.Text.Primary}"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="·"
+                           IsVisible="{Binding HasMatchedStandardBadge}"
+                           FontSize="12"
+                           Foreground="{DynamicResource Brush.Text.Tertiary}"
+                           VerticalAlignment="Center" />
+                <views:RadicalTextBlock x:Name="AspectFlyoutMatchedBadge"
+                                        Text="{Binding MatchedStandardBadgeText}"
+                                        IsVisible="{Binding HasMatchedStandardBadge}"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        themes:UiRenderingOptions.UseTabularNumbers="True"
+                                        Foreground="{DynamicResource Brush.Text.Secondary}"
+                                        VerticalAlignment="Center" />
+                <TextBlock Text="·"
+                           FontSize="12"
+                           Foreground="{DynamicResource Brush.Text.Tertiary}"
+                           VerticalAlignment="Center" />
+                <TextBlock x:Name="AspectFlyoutOrientationBadge"
+                           Text="{Binding OrientationBadgeText}"
+                           FontSize="12"
+                           Foreground="{DynamicResource Brush.Text.Tertiary}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 多档位画幅光谱滑动条卡片（满宽实体滑条 + 极简 ±W/±H 方向符号 + 悬停查表） -->
+        <Border x:Name="AspectFlyoutRulerCard"
+                Classes="aspect-detail-well"
+                Padding="12,9"
+                IsVisible="{Binding ShowRuler}">
+            <StackPanel Spacing="5">
+                <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                    <TextBlock Grid.Column="0"
+                               Text="← -W / +H"
+                               FontSize="10"
+                               FontWeight="Medium"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}" />
+                    <TextBlock Grid.Column="2"
+                               Text="+W / -H →"
+                               FontSize="10"
+                               FontWeight="Medium"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}" />
+                </Grid>
+                <views:AspectRatioRulerControl x:Name="AspectFlyoutRuler"
+                                               Height="76"
+                                               Spectrum="{Binding Spectrum}"
+                                               PrimaryPixelSize="{Binding PrimaryPixelSize}"
+                                               PrimaryLabel="{Binding RulerPrimaryLabel}"
+                                               PhotoLabel="{Binding RulerPhotoLabel}"
+                                               HasCanvas="{Binding HasCanvas}"
+                                               DecimalPlaces="{Binding DecimalPlaces}"
+                                               FontFamily="{DynamicResource Font.UI}"
+                                               TrackGrooveBrush="{DynamicResource Brush.Input.Surface}"
+                                               TrackBorderBrush="{DynamicResource Brush.Border.Strong}"
+                                               PrimaryTextBrush="{DynamicResource Brush.Text.Primary}"
+                                               SecondaryTextBrush="{DynamicResource Brush.Text.Secondary}"
+                                               TertiaryTextBrush="{DynamicResource Brush.Text.Tertiary}"
+                                               AccentBrush="{DynamicResource Brush.Accent.Default}"
+                                               AccentForegroundBrush="{DynamicResource Brush.Accent.Foreground}"
+                                               SurfaceBrush="{DynamicResource Brush.Background.Surface}"
+                                               HoverProbeChanged="OnRulerHoverProbeChanged" />
+                <!-- 底部状态/悬停查表行（固定单行高度，悬停切换零跳动） -->
+                <Grid MinHeight="16" VerticalAlignment="Center">
+                    <TextBlock x:Name="AspectFlyoutDirectionHint"
+                               Text="{Binding RulerDirectionHint}"
+                               IsVisible="{Binding HasRulerDirectionHint}"
+                               FontSize="11"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <views:RadicalTextBlock x:Name="AspectFlyoutHoverReadout"
+                                            IsVisible="False"
+                                            FontSize="11"
+                                            FontWeight="Medium"
+                                            themes:UiRenderingOptions.UseTabularNumbers="True"
+                                            Foreground="{DynamicResource Brush.Accent.Text}"
+                                            VerticalAlignment="Center" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- 尺寸与比例对比明细（共享列宽 + MP 恒定占位 + 常驻换算行，三档切换零跳动） -->
+        <Border Classes="aspect-detail-well" Padding="12,8">
+            <StackPanel Spacing="6" Grid.IsSharedSizeScope="True">
+                <!-- 原始未裁照片（仅在已裁剪时独立展示） -->
+                <Grid IsVisible="{Binding IsCropped}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AspectRowLabel" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AspectRowMp" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AspectRowRatio" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Text="{DynamicResource StatusBar_AspectUncroppedLabel}"
+                               FontSize="12"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="AspectFlyoutOriginalSize"
+                               Grid.Column="1"
+                               Margin="10,0,0,0"
+                               HorizontalAlignment="Right"
+                               Text="{Binding OriginalSizeText}"
+                               FontSize="12"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="AspectFlyoutOriginalMp"
+                               Grid.Column="2"
+                               Margin="10,0,0,0"
+                               MinWidth="48"
+                               HorizontalAlignment="Right"
+                               TextAlignment="Right"
+                               Text="{Binding OriginalMpDisplayText}"
+                               FontSize="11"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}"
+                               VerticalAlignment="Center" />
+                    <views:RadicalTextBlock Grid.Column="3"
+                                            Margin="12,0,0,0"
+                                            HorizontalAlignment="Right"
+                                            Text="{Binding OriginalRatioText}"
+                                            FontSize="12"
+                                            themes:UiRenderingOptions.UseTabularNumbers="True"
+                                            Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                            VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- 送入模板的照片（原图或裁后照片） -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AspectRowLabel" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AspectRowMp" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AspectRowRatio" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <PathIcon Classes="lucide"
+                                  Width="11" Height="11"
+                                  Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                  Data="{StaticResource Geometry.AspectPhoto}" />
+                        <TextBlock Text="{Binding EffectiveRowLabel}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource Brush.Text.Secondary}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="AspectFlyoutEffectiveSize"
+                               Grid.Column="1"
+                               Margin="10,0,0,0"
+                               HorizontalAlignment="Right"
+                               Text="{Binding EffectiveSizeText}"
+                               FontSize="12"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Foreground="{DynamicResource Brush.Text.Secondary}"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="AspectFlyoutEffectiveMp"
+                               Grid.Column="2"
+                               Margin="10,0,0,0"
+                               MinWidth="48"
+                               HorizontalAlignment="Right"
+                               TextAlignment="Right"
+                               Text="{Binding EffectiveMpDisplayText}"
+                               FontSize="11"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}"
+                               VerticalAlignment="Center" />
+                    <views:RadicalTextBlock x:Name="AspectFlyoutEffectiveRatio"
+                                            Grid.Column="3"
+                                            Margin="12,0,0,0"
+                                            HorizontalAlignment="Right"
+                                            Text="{Binding EffectiveRatioText}"
+                                            FontSize="12"
+                                            FontWeight="Medium"
+                                            themes:UiRenderingOptions.UseTabularNumbers="True"
+                                            Foreground="{DynamicResource Brush.Text.Secondary}"
+                                            VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- 添加模板后的成片画布 -->
+                <Grid IsVisible="{Binding HasCanvas}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AspectRowLabel" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AspectRowMp" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="AspectRowRatio" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <PathIcon Classes="lucide"
+                                  Width="11" Height="11"
+                                  Foreground="{DynamicResource Brush.Text.Primary}"
+                                  Data="{StaticResource Geometry.AspectFramed}" />
+                        <TextBlock Text="{DynamicResource StatusBar_AspectFramedCanvasLabel}"
+                                   FontSize="12"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource Brush.Text.Primary}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="AspectFlyoutCanvasSize"
+                               Grid.Column="1"
+                               Margin="10,0,0,0"
+                               HorizontalAlignment="Right"
+                               Text="{Binding CanvasSizeText}"
+                               FontSize="12"
+                               FontWeight="Medium"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Foreground="{DynamicResource Brush.Text.Primary}"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="AspectFlyoutCanvasMp"
+                               Grid.Column="2"
+                               Margin="10,0,0,0"
+                               MinWidth="48"
+                               HorizontalAlignment="Right"
+                               TextAlignment="Right"
+                               Text="{Binding CanvasMpDisplayText}"
+                               FontSize="11"
+                               themes:UiRenderingOptions.UseTabularNumbers="True"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}"
+                               VerticalAlignment="Center" />
+                    <views:RadicalTextBlock x:Name="AspectFlyoutCanvasRatio"
+                                            Grid.Column="3"
+                                            Margin="12,0,0,0"
+                                            HorizontalAlignment="Right"
+                                            Text="{Binding CanvasRatioText}"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            themes:UiRenderingOptions.UseTabularNumbers="True"
+                                            Foreground="{DynamicResource Brush.Text.Primary}"
+                                            VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- 常驻单行换算基准注记（A-1：三档始终占位显示，保证弹窗零跳动） -->
+                <TextBlock x:Name="AspectFlyoutDuScaleNote"
+                           Classes="aspect-scale-note"
+                           Classes.reference="{Binding IsPixelsMode}"
+                           Text="{Binding ScaleConversionNote}"
+                           ToolTip.Tip="{Binding ScaleConversionNote}"
+                           MinHeight="16"
+                           FontSize="11"
+                           themes:UiRenderingOptions.UseTabularNumbers="True"
+                           Foreground="{DynamicResource Brush.Text.Tertiary}"
+                           TextTrimming="CharacterEllipsis" />
+
+                <TextBlock Text="{Binding PaddingInfoText}"
+                           IsVisible="{Binding HasPaddingInfo}"
+                           FontSize="11"
+                           Foreground="{DynamicResource Brush.Text.Tertiary}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- 左右邻近标准画幅对比（精简 3 行高密度卡片，悬停增量行附带另一单位与双侧对称平分提示） -->
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Border Grid.Column="0"
+                    x:Name="AspectFlyoutLowerCard"
+                    Classes="aspect-detail-neighbor"
+                    Classes.closer="{Binding IsLowerCloser}"
+                    IsVisible="{Binding HasLowerDetail}">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0"
+                            Classes="aspect-detail-accent-bar"
+                            IsVisible="{Binding IsLowerCloser}" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <views:RadicalTextBlock x:Name="AspectFlyoutLowerStandard"
+                                                    Classes="aspect-neighbor-standard"
+                                                    Classes.closer="{Binding IsLowerCloser}"
+                                                    Text="{Binding LowerDetail.StandardLabel, FallbackValue=''}"
+                                                    themes:UiRenderingOptions.UseTabularNumbers="True"
+                                                    VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding IsLowerCloser}">
+                                    <Ellipse Width="5" Height="5"
+                                             Fill="{DynamicResource Brush.Accent.Default}"
+                                             VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding LowerDetail.CloserBadgeText, FallbackValue=''}"
+                                               FontSize="11"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource Brush.Accent.Text}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Classes="aspect-neighbor-deviation"
+                                           Classes.closer="{Binding IsLowerCloser}"
+                                           Text="{Binding LowerDetail.DeviationText, FallbackValue=''}"
+                                           themes:UiRenderingOptions.UseTabularNumbers="True"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{Binding LowerDetail.UsageDescription, FallbackValue=''}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource Brush.Text.Secondary}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="AspectFlyoutLowerDelta"
+                                   Text="{Binding LowerDetail.AdjustmentDeltaText, FallbackValue=''}"
+                                   ToolTip.Tip="{Binding LowerDetail.DeltaToolTip, FallbackValue=''}"
+                                   MinHeight="15"
+                                   FontSize="11"
+                                   themes:UiRenderingOptions.UseTabularNumbers="True"
+                                   Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1"
+                    x:Name="AspectFlyoutUpperCard"
+                    Classes="aspect-detail-neighbor"
+                    Classes.closer="{Binding IsUpperCloser}"
+                    IsVisible="{Binding HasUpperDetail}">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0"
+                            Classes="aspect-detail-accent-bar"
+                            IsVisible="{Binding IsUpperCloser}" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <views:RadicalTextBlock x:Name="AspectFlyoutUpperStandard"
+                                                    Classes="aspect-neighbor-standard"
+                                                    Classes.closer="{Binding IsUpperCloser}"
+                                                    Text="{Binding UpperDetail.StandardLabel, FallbackValue=''}"
+                                                    themes:UiRenderingOptions.UseTabularNumbers="True"
+                                                    VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding IsUpperCloser}">
+                                    <Ellipse Width="5" Height="5"
+                                             Fill="{DynamicResource Brush.Accent.Default}"
+                                             VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding UpperDetail.CloserBadgeText, FallbackValue=''}"
+                                               FontSize="11"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource Brush.Accent.Text}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Classes="aspect-neighbor-deviation"
+                                           Classes.closer="{Binding IsUpperCloser}"
+                                           Text="{Binding UpperDetail.DeviationText, FallbackValue=''}"
+                                           themes:UiRenderingOptions.UseTabularNumbers="True"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{Binding UpperDetail.UsageDescription, FallbackValue=''}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource Brush.Text.Secondary}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="AspectFlyoutUpperDelta"
+                                   Text="{Binding UpperDetail.AdjustmentDeltaText, FallbackValue=''}"
+                                   ToolTip.Tip="{Binding UpperDetail.DeltaToolTip, FallbackValue=''}"
+                                   MinHeight="15"
+                                   FontSize="11"
+                                   themes:UiRenderingOptions.UseTabularNumbers="True"
+                                   Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>

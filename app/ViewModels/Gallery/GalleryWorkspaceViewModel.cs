@@ -76,8 +76,10 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
         Session.OutputEditor.PropertyChanged += OnOutputEditorChanged;
         Session.Images.CollectionChanged     += OnPhotosChanged;
         Session.ImageData.PropertyChanged    += OnImageDataCloseStateChanged;
+        _localization.CultureChanged         += OnLocalizationCultureChanged;
         InitializeInstanceEditing(fonts, fontHints);
         InitializeCropTracking();
+        RefreshAspectRatioStatus();
     }
 
     public event Action<StudioDraft, string?, ImageMetadataOverride?, double?>? StudioDraftRequested;
@@ -659,6 +661,7 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
             OnPropertyChanged(nameof(CurrentPhotoDimensions));
             OnPropertyChanged(nameof(CurrentPhotoPosition));
             RefreshCropState();
+            RefreshAspectRatioStatus();
         }
 
         if (e.PropertyName == nameof(GalleryPhotoSessionViewModel.IsExporting))
@@ -726,6 +729,7 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
         OnPropertyChanged(nameof(CurrentPhotoPosition));
         OnPropertyChanged(nameof(HasClosePendingInputs));
         RefreshCropState();
+        RefreshAspectRatioStatus();
         RefreshCommands();
     }
 
@@ -802,6 +806,16 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
 
     private string Text(string key, string fallback) => _localization.Get(key, fallback);
 
+    private void OnLocalizationCultureChanged(object? sender, EventArgs e)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        RefreshAspectRatioStatus();
+    }
+
     protected override void OnDisposing()
     {
         CancelAutoEdits();
@@ -820,6 +834,7 @@ public sealed partial class GalleryWorkspaceViewModel : WorkspacePageViewModelBa
         Session.OutputEditor.PropertyChanged -= OnOutputEditorChanged;
         Session.Images.CollectionChanged     -= OnPhotosChanged;
         Session.ImageData.PropertyChanged    -= OnImageDataCloseStateChanged;
+        _localization.CultureChanged         -= OnLocalizationCultureChanged;
         foreach (var field in Fields)
         {
             field.PropertyChanged -= OnFieldChanged;

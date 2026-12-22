@@ -127,6 +127,7 @@ public sealed partial class GalleryWorkspaceViewModel
 
             _previewPlan = null;
             OnPropertyChanged(nameof(PreviewPlan));
+            RefreshAspectRatioStatus();
             var orientedSize = photo.NormalizedPixelSize.Width > 0 && photo.NormalizedPixelSize.Height > 0
                 ? photo.NormalizedPixelSize
                 : PreviewImageGeometry.GetOrientedPixelSize(source);
@@ -184,6 +185,7 @@ public sealed partial class GalleryWorkspaceViewModel
             OnPropertyChanged(nameof(FinalCanvasMetricsLabel));
             OnPropertyChanged(nameof(HasTemplatePaddingYieldHint));
             OnPropertyChanged(nameof(TemplatePaddingYieldHintText));
+            RefreshAspectRatioStatus();
             Session.CommitPreview(result, ActiveTemplateName);
             var elapsedMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             var canvasPx  = result.Plan.Layout.CanvasPixelSize;
@@ -231,6 +233,7 @@ public sealed partial class GalleryWorkspaceViewModel
             _previewPlan = null;
             OnPropertyChanged(nameof(PreviewPlan));
             Session.ClearPreview();
+            RefreshAspectRatioStatus();
         }
 
         ClearFontFallbackHints();

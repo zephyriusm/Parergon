@@ -1546,4 +1546,56 @@
   <data name="Gallery_CropMarkReviewedNext" xml:space="preserve"><value>确认并下一张</value></data>
   <data name="Gallery_CropSafeAreaGuides" xml:space="preserve"><value>显示安全区参考线</value></data>
   <data name="Gallery_CropBudgetExceeded" xml:space="preserve"><value>画布尺寸超出安全上限（最大 128MP，单边不超过 32,768 px）。请关闭画布补白或改用更接近原图的画幅比例。</value></data>
+  <data name="StatusBar_AspectDetailsTitle" xml:space="preserve"><value>画幅比例详情</value></data>
+  <data name="StatusBar_AspectMatchedBadge" xml:space="preserve"><value>≈ {0}</value></data>
+  <data name="StatusBar_AspectOrientationLandscape" xml:space="preserve"><value>横幅</value></data>
+  <data name="StatusBar_AspectOrientationPortrait" xml:space="preserve"><value>竖幅</value></data>
+  <data name="StatusBar_AspectOrientationSquare" xml:space="preserve"><value>方形</value></data>
+  <data name="StatusBar_AspectUncroppedLabel" xml:space="preserve"><value>未裁原图</value></data>
+  <data name="StatusBar_AspectOriginalPhotoLabel" xml:space="preserve"><value>原图</value></data>
+  <data name="StatusBar_AspectCroppedPhotoLabel" xml:space="preserve"><value>裁后照片</value></data>
+  <data name="StatusBar_AspectFramedCanvasLabel" xml:space="preserve"><value>模板成片</value></data>
+  <data name="StatusBar_AspectPaddingOuterMat" xml:space="preserve"><value>已启用外装裱对称补白</value></data>
+  <data name="StatusBar_AspectPaddingTemplateMin" xml:space="preserve"><value>已触发模板最小画布比例补白（≥ {0}）</value></data>
+  <data name="StatusBar_AspectPaddingTemplateMinPlain" xml:space="preserve"><value>已触发模板最小画布比例补白</value></data>
+  <data name="StatusBar_AspectShiftUnchanged" xml:space="preserve"><value>模板保持画幅比例不变（{0}）</value></data>
+  <data name="StatusBar_AspectShiftNarrower" xml:space="preserve"><value>模板使成片相对收窄（{0} → {1}）</value></data>
+  <data name="StatusBar_AspectShiftWider" xml:space="preserve"><value>模板使成片相对拓宽（{0} → {1}）</value></data>
+  <data name="StatusBar_AspectCloserBadge" xml:space="preserve"><value>较近</value></data>
+  <data name="StatusBar_AspectPixelDelta" xml:space="preserve"><value>{0} 或 {1}</value></data>
+  <data name="StatusBar_AspectExactMatchDelta" xml:space="preserve"><value>已精确吻合</value></data>
+  <data name="StatusBar_AspectHoverStandard" xml:space="preserve"><value>{0} (W/H = {1}) · {2}</value></data>
+  <data name="StatusBar_AspectHoverFree" xml:space="preserve"><value>W/H = {0} · {1}</value></data>
+  <data name="StatusBar_AspectUnitSwitchTip" xml:space="preserve"><value>切换详情单位：du（全设计单位）/ mix（原图 px，裁剪与模板随当前工作单位）/ px（全像素）</value></data>
+  <data name="StatusBar_AspectDuScaleNote" xml:space="preserve"><value>1 du = {0} px（按照片长边 {1} px = 1000 du）</value></data>
+  <data name="StatusBar_AspectSymmetricPerSideDu" xml:space="preserve"><value>双侧对称各调：左右 {0} 或 上下 {1}</value></data>
+  <data name="StatusBar_AspectPixelDeltaTip" xml:space="preserve"><value>等值 du：{0}（{1}）</value></data>
+  <data name="StatusBar_AspectDuDeltaTip" xml:space="preserve"><value>{0} · 像素：{1}</value></data>
+  <data name="StatusBar_AspectRangeSummary" xml:space="preserve"><value>相邻标准画幅：{0} &lt; T &lt; {1}</value></data>
+  <data name="StatusBar_AspectLowerOnlySummary" xml:space="preserve"><value>相邻标准画幅：{0} &lt; T</value></data>
+  <data name="StatusBar_AspectUpperOnlySummary" xml:space="preserve"><value>相邻标准画幅：T &lt; {0}</value></data>
+  <data name="StatusBar_AspectClickHint" xml:space="preserve"><value>点击查看完整画幅比例对比</value></data>
+  <data name="StatusBar_AspectAccessiblePhotoOnly" xml:space="preserve"><value>照片画幅比例：{0}</value></data>
+  <data name="StatusBar_AspectAccessibleComparison" xml:space="preserve"><value>照片 {0}，模板成片 {1}</value></data>
+  <data name="Aspect_Usage_XPanPortrait" xml:space="preserve"><value>XPan 竖幅全景</value></data>
+  <data name="Aspect_Usage_ScopePortrait" xml:space="preserve"><value>电影宽银幕竖幅</value></data>
+  <data name="Aspect_Usage_2to1Portrait" xml:space="preserve"><value>Univisium · 6×12 竖幅</value></data>
+  <data name="Aspect_Usage_9x16" xml:space="preserve"><value>手机竖屏 · 短视频</value></data>
+  <data name="Aspect_Usage_10x16" xml:space="preserve"><value>竖屏宽幅</value></data>
+  <data name="Aspect_Usage_2x3" xml:space="preserve"><value>35mm 全画幅竖拍 · 6寸相纸</value></data>
+  <data name="Aspect_Usage_IsoAPortrait" xml:space="preserve"><value>ISO A系纸张竖幅（A4/A3）</value></data>
+  <data name="Aspect_Usage_5x7" xml:space="preserve"><value>5×7（7寸）竖幅相纸</value></data>
+  <data name="Aspect_Usage_3x4" xml:space="preserve"><value>M4/3 · 中画幅 645 · 小红书</value></data>
+  <data name="Aspect_Usage_4x5" xml:space="preserve"><value>4×5 大画幅 · Instagram 竖图</value></data>
+  <data name="Aspect_Usage_1x1" xml:space="preserve"><value>方形 · 6×6 中画幅</value></data>
+  <data name="Aspect_Usage_5x4" xml:space="preserve"><value>4×5 大画幅 · 8×10 相纸</value></data>
+  <data name="Aspect_Usage_4x3" xml:space="preserve"><value>M4/3 · 中画幅 645 · 平板</value></data>
+  <data name="Aspect_Usage_7x5" xml:space="preserve"><value>5×7（7寸）横幅相纸</value></data>
+  <data name="Aspect_Usage_IsoALandscape" xml:space="preserve"><value>ISO A系纸张横幅（A4/A3）</value></data>
+  <data name="Aspect_Usage_3x2" xml:space="preserve"><value>35mm 全画幅 · 6寸相纸</value></data>
+  <data name="Aspect_Usage_16x10" xml:space="preserve"><value>宽屏显示器 · 笔记本</value></data>
+  <data name="Aspect_Usage_16x9" xml:space="preserve"><value>高清视频 · 桌面壁纸</value></data>
+  <data name="Aspect_Usage_2to1Landscape" xml:space="preserve"><value>Univisium · 6×12 全景</value></data>
+  <data name="Aspect_Usage_ScopeLandscape" xml:space="preserve"><value>电影宽银幕 Scope</value></data>
+  <data name="Aspect_Usage_XPanLandscape" xml:space="preserve"><value>XPan 全景宽画幅</value></data>
 </root>

@@ -1546,4 +1546,56 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_CropMarkReviewedNext" xml:space="preserve"><value>Confirm &amp; Next</value></data>
   <data name="Gallery_CropSafeAreaGuides" xml:space="preserve"><value>Overlay safe guides</value></data>
   <data name="Gallery_CropBudgetExceeded" xml:space="preserve"><value>Canvas dimensions exceed the safety limit (max 128 MP and 32,768 px per side). Disable canvas padding or choose a closer aspect ratio.</value></data>
+  <data name="StatusBar_AspectDetailsTitle" xml:space="preserve"><value>Aspect Ratio Details</value></data>
+  <data name="StatusBar_AspectMatchedBadge" xml:space="preserve"><value>≈ {0}</value></data>
+  <data name="StatusBar_AspectOrientationLandscape" xml:space="preserve"><value>Landscape</value></data>
+  <data name="StatusBar_AspectOrientationPortrait" xml:space="preserve"><value>Portrait</value></data>
+  <data name="StatusBar_AspectOrientationSquare" xml:space="preserve"><value>Square</value></data>
+  <data name="StatusBar_AspectUncroppedLabel" xml:space="preserve"><value>Uncropped</value></data>
+  <data name="StatusBar_AspectOriginalPhotoLabel" xml:space="preserve"><value>Source photo</value></data>
+  <data name="StatusBar_AspectCroppedPhotoLabel" xml:space="preserve"><value>Cropped photo</value></data>
+  <data name="StatusBar_AspectFramedCanvasLabel" xml:space="preserve"><value>Framed canvas</value></data>
+  <data name="StatusBar_AspectPaddingOuterMat" xml:space="preserve"><value>Outer symmetric padding active</value></data>
+  <data name="StatusBar_AspectPaddingTemplateMin" xml:space="preserve"><value>Template minimum aspect ratio active (≥ {0})</value></data>
+  <data name="StatusBar_AspectPaddingTemplateMinPlain" xml:space="preserve"><value>Template minimum aspect ratio active</value></data>
+  <data name="StatusBar_AspectShiftUnchanged" xml:space="preserve"><value>Template preserves aspect ratio ({0})</value></data>
+  <data name="StatusBar_AspectShiftNarrower" xml:space="preserve"><value>Template makes canvas narrower ({0} → {1})</value></data>
+  <data name="StatusBar_AspectShiftWider" xml:space="preserve"><value>Template makes canvas wider ({0} → {1})</value></data>
+  <data name="StatusBar_AspectCloserBadge" xml:space="preserve"><value>Closer</value></data>
+  <data name="StatusBar_AspectPixelDelta" xml:space="preserve"><value>{0} or {1}</value></data>
+  <data name="StatusBar_AspectExactMatchDelta" xml:space="preserve"><value>Exact match</value></data>
+  <data name="StatusBar_AspectHoverStandard" xml:space="preserve"><value>{0} (W/H = {1}) · {2}</value></data>
+  <data name="StatusBar_AspectHoverFree" xml:space="preserve"><value>W/H = {0} · {1}</value></data>
+  <data name="StatusBar_AspectUnitSwitchTip" xml:space="preserve"><value>Switch detail units: du (all design units) / mix (source photo in px; crop &amp; template in working unit) / px (all pixels)</value></data>
+  <data name="StatusBar_AspectDuScaleNote" xml:space="preserve"><value>1 du = {0} px (photo long edge {1} px = 1000 du)</value></data>
+  <data name="StatusBar_AspectSymmetricPerSideDu" xml:space="preserve"><value>Symmetric per side: L/R {0} each or T/B {1} each</value></data>
+  <data name="StatusBar_AspectPixelDeltaTip" xml:space="preserve"><value>Equivalent in du: {0} ({1})</value></data>
+  <data name="StatusBar_AspectDuDeltaTip" xml:space="preserve"><value>{0} · Pixels: {1}</value></data>
+  <data name="StatusBar_AspectRangeSummary" xml:space="preserve"><value>Adjacent ratios: {0} &lt; T &lt; {1}</value></data>
+  <data name="StatusBar_AspectLowerOnlySummary" xml:space="preserve"><value>Adjacent ratio: {0} &lt; T</value></data>
+  <data name="StatusBar_AspectUpperOnlySummary" xml:space="preserve"><value>Adjacent ratio: T &lt; {0}</value></data>
+  <data name="StatusBar_AspectClickHint" xml:space="preserve"><value>Click for full aspect ratio comparison</value></data>
+  <data name="StatusBar_AspectAccessiblePhotoOnly" xml:space="preserve"><value>Photo aspect ratio: {0}</value></data>
+  <data name="StatusBar_AspectAccessibleComparison" xml:space="preserve"><value>Photo {0}, framed canvas {1}</value></data>
+  <data name="Aspect_Usage_XPanPortrait" xml:space="preserve"><value>XPan vertical panorama</value></data>
+  <data name="Aspect_Usage_ScopePortrait" xml:space="preserve"><value>CinemaScope vertical</value></data>
+  <data name="Aspect_Usage_2to1Portrait" xml:space="preserve"><value>Univisium · 6×12 vertical</value></data>
+  <data name="Aspect_Usage_9x16" xml:space="preserve"><value>Mobile vertical · short video</value></data>
+  <data name="Aspect_Usage_10x16" xml:space="preserve"><value>Tall widescreen</value></data>
+  <data name="Aspect_Usage_2x3" xml:space="preserve"><value>35mm portrait · 4×6 print</value></data>
+  <data name="Aspect_Usage_IsoAPortrait" xml:space="preserve"><value>ISO A-series portrait (A4/A3)</value></data>
+  <data name="Aspect_Usage_5x7" xml:space="preserve"><value>5×7 portrait print</value></data>
+  <data name="Aspect_Usage_3x4" xml:space="preserve"><value>M4/3 · 645 · Xiaohongshu</value></data>
+  <data name="Aspect_Usage_4x5" xml:space="preserve"><value>4×5 large format · Instagram portrait</value></data>
+  <data name="Aspect_Usage_1x1" xml:space="preserve"><value>Square · 6×6 medium format</value></data>
+  <data name="Aspect_Usage_5x4" xml:space="preserve"><value>4×5 large format · 8×10 print</value></data>
+  <data name="Aspect_Usage_4x3" xml:space="preserve"><value>M4/3 · 645 · tablet</value></data>
+  <data name="Aspect_Usage_7x5" xml:space="preserve"><value>5×7 landscape print</value></data>
+  <data name="Aspect_Usage_IsoALandscape" xml:space="preserve"><value>ISO A-series landscape (A4/A3)</value></data>
+  <data name="Aspect_Usage_3x2" xml:space="preserve"><value>35mm full-frame · 4×6 print</value></data>
+  <data name="Aspect_Usage_16x10" xml:space="preserve"><value>Widescreen display · laptop</value></data>
+  <data name="Aspect_Usage_16x9" xml:space="preserve"><value>HD video · desktop wallpaper</value></data>
+  <data name="Aspect_Usage_2to1Landscape" xml:space="preserve"><value>Univisium · 6×12 panorama</value></data>
+  <data name="Aspect_Usage_ScopeLandscape" xml:space="preserve"><value>CinemaScope widescreen</value></data>
+  <data name="Aspect_Usage_XPanLandscape" xml:space="preserve"><value>XPan panoramic frame</value></data>
 </root>
