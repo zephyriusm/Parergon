@@ -20,6 +20,8 @@ public static class PlatformUpdateLauncher
     public static string UpdaterExecutableName =>
         OperatingSystem.IsWindows() ? "parergon-updater.exe" : "parergon-updater";
 
+    public const string PackageManifestRelativePath = "tools/package-manifest.txt";
+
     public static UpdateInstallPlan PrepareInstallPlan(
         UpdateReleaseInfo release,
         string downloadedPackagePath,
@@ -132,16 +134,11 @@ public static class PlatformUpdateLauncher
         var stagingRoot    = Path.Combine(fullUpdatesDir, $"staging-{release.Version}");
         var stagingPayload = PackageDownloader.ExtractPortableZipToStaging(fullPackagePath, stagingRoot);
 
-        var helperName         = UpdaterExecutableName;
-        var appHelperCandidate = Path.Combine(fullTargetDir, helperName);
-        var stgHelperCandidate = Path.Combine(stagingPayload, helperName);
-        var sourceHelper = File.Exists(appHelperCandidate)
-            ? appHelperCandidate
-            : File.Exists(stgHelperCandidate)
-                ? stgHelperCandidate
-                : throw new FileNotFoundException(
-                    $"Native updater helper '{helperName}' was not found in target or staging directory.",
-                    appHelperCandidate);
+        var helperName = UpdaterExecutableName;
+        var sourceHelper = ResolveUpdaterHelperPath(stagingPayload, fullTargetDir, helperName)
+                           ?? throw new FileNotFoundException(
+                               $"Native updater helper '{helperName}' was not found in target or staging directory.",
+                               Path.Combine(fullTargetDir, "tools", helperName));
 
         var runnerDir = Path.Combine(fullUpdatesDir, "runner");
         Directory.CreateDirectory(runnerDir);
@@ -171,6 +168,13 @@ public static class PlatformUpdateLauncher
             logPath,
         };
 
+        var stagingManifestPath = Path.Combine(stagingPayload, "tools", "package-manifest.txt");
+        if (File.Exists(stagingManifestPath))
+        {
+            args.Add("--manifest");
+            args.Add(PackageManifestRelativePath);
+        }
+
         if (!string.IsNullOrWhiteSpace(options.ExecutablePath))
         {
             args.Add("--launch");
@@ -184,6 +188,28 @@ public static class PlatformUpdateLauncher
             HelperArguments: args,
             ManualCommand: null,
             OpenPath: null);
+    }
+
+    private static string? ResolveUpdaterHelperPath(string stagingPayload, string targetDirectory, string helperName)
+    {
+        // 优先使用已通过 SHA-256 校验的新版本更新器（确保具备新版本清单清理与参数支持），
+        // 再依次回退至当前安装目录的 tools/ 以及历史根目录布局。
+        string[] candidates =
+        [
+            Path.Combine(stagingPayload, "tools", helperName),
+            Path.Combine(targetDirectory, "tools", helperName),
+            Path.Combine(stagingPayload, helperName),
+            Path.Combine(targetDirectory, helperName),
+        ];
+        foreach (var candidate in candidates)
+        {
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     private static void CleanupPreviousRunners(string runnerDir)

@@ -93,6 +93,8 @@ bool test_parse_arguments_valid_and_invalid()
         to_native("/tmp/target/Parergon"),
         to_native("--log"),
         to_native("/tmp/updater.log"),
+        to_native("--manifest"),
+        to_native("tools/package-manifest.txt"),
         to_native("--wait-timeout-ms"),
         to_native("15000"),
         to_native("--cleanup-staging"),
@@ -105,6 +107,25 @@ bool test_parse_arguments_valid_and_invalid()
     CHECK(!opts.target_dir.empty());
     CHECK(!opts.launch_executable.empty());
     CHECK(!opts.log_file.empty());
+    CHECK(opts.manifest_relative_path == std::filesystem::path("tools/package-manifest.txt"));
+
+    // 非法 --manifest（路径穿越 / 绝对路径）应被拒绝
+    CHECK(!parergon::updater::parse_arguments({to_native("--staging"),
+                                               to_native("a"),
+                                               to_native("--target"),
+                                               to_native("b"),
+                                               to_native("--manifest"),
+                                               to_native("../escape.txt")},
+                                              opts,
+                                              err));
+    CHECK(!parergon::updater::parse_arguments({to_native("--staging"),
+                                               to_native("a"),
+                                               to_native("--target"),
+                                               to_native("b"),
+                                               to_native("--manifest"),
+                                               to_native("/abs/manifest.txt")},
+                                              opts,
+                                              err));
 
     // 缺少必填项 --target 应被拒绝
     CHECK(!parergon::updater::parse_arguments({to_native("--staging"), to_native("a")}, opts, err));
@@ -189,6 +210,141 @@ bool test_sync_preserves_extra_files_and_supports_nested_unicode_paths()
     return true;
 }
 
+bool test_manifest_prunes_obsolete_files_and_preserves_user_files()
+{
+    TempDirGuard root("parergon-updater-manifest");
+    const auto   staging  = root.path() / "staging";
+    const auto   target   = root.path() / "target";
+    const auto   log_file = root.path() / "logs" / "updater.log";
+
+    // 旧版本包含即将废弃的旧版工具与资源，以及用户自行放置的文件。
+    write_text(target / "Parergon.exe", "v1.1.0");
+    write_text(target / "native" / "watermark_renderer.dll", "old-renderer");
+    write_text(target / "tools" / "exiftool-13.59" / "win_x64" / "exiftool.exe", "old-exiftool");
+    write_text(target / "templates" / "retired" / "template.json", "retired-template");
+    write_text(target / "tools" / "package-manifest.txt",
+               "Parergon.exe\n"
+               "native/watermark_renderer.dll\n"
+               "tools/exiftool-13.59/win_x64/exiftool.exe\n"
+               "templates/retired/template.json\n"
+               "tools/package-manifest.txt\n");
+    write_text(target / "user-custom-note.txt", "keep-user-file");
+    write_text(target / "templates" / "retired" / "user-memo.txt", "keep-in-dir");
+
+    // 新版本升级了 exiftool 版本并移除了 retired 模板。
+    write_text(staging / "Parergon.exe", "v1.2.0");
+    write_text(staging / "native" / "watermark_renderer.dll", "new-renderer");
+    write_text(staging / "tools" / "exiftool-14.00" / "win_x64" / "exiftool.exe", "new-exiftool");
+    write_text(staging / "tools" / "package-manifest.txt",
+               "Parergon.exe\n"
+               "native/watermark_renderer.dll\n"
+               "tools/exiftool-14.00/win_x64/exiftool.exe\n"
+               "tools/package-manifest.txt\n");
+
+    const std::vector<NativeString> args = {
+        to_native("--pid"),
+        to_native("0"),
+        to_native("--staging"),
+        staging.native(),
+        to_native("--target"),
+        target.native(),
+        to_native("--manifest"),
+        to_native("tools/package-manifest.txt"),
+        to_native("--log"),
+        log_file.native(),
+    };
+    CHECK(parergon::updater::run_updater(args) == 0);
+
+    CHECK(read_text(target / "Parergon.exe") == "v1.2.0");
+    CHECK(read_text(target / "native" / "watermark_renderer.dll") == "new-renderer");
+    CHECK(read_text(target / "tools" / "exiftool-14.00" / "win_x64" / "exiftool.exe")
+          == "new-exiftool");
+    CHECK(!std::filesystem::exists(target / "tools" / "exiftool-13.59"));
+    CHECK(!std::filesystem::exists(target / "templates" / "retired" / "template.json"));
+    // 用户文件及其非空父目录必须完整保留。
+    CHECK(read_text(target / "user-custom-note.txt") == "keep-user-file");
+    CHECK(read_text(target / "templates" / "retired" / "user-memo.txt") == "keep-in-dir");
+    CHECK(std::filesystem::exists(target / "tools" / "package-manifest.txt"));
+    return true;
+}
+
+bool test_legacy_pre_manifest_migration_cleans_old_dlls_safely()
+{
+    TempDirGuard root("parergon-updater-legacy");
+    const auto   staging  = root.path() / "staging";
+    const auto   target   = root.path() / "target";
+    const auto   log_file = root.path() / "logs" / "updater.log";
+
+    // 模拟 v1.0.0 无清单旧布局：根目录散落大量 DLL、PDB、config/defaults.json 和 Parergon.deps.json。
+    write_text(target / "Parergon.exe", "v1.0.0-host");
+    write_text(target / "Parergon.dll", "v1.0.0-managed");
+    write_text(target / "Parergon.deps.json",
+               "{\"targets\":{\".NETCoreApp,Version=v10.0/win-x64\":{"
+               "\"Avalonia/12.1.0\":{\"runtime\":{\"lib/net10.0/Avalonia.Base.dll\":{}}},"
+               "\"SkiaSharp/3.119.4\":{\"native\":{\"runtimes/win-x64/native/libSkiaSharp.pdb\":{}}}"
+               "}}}");
+    write_text(target / "Parergon.runtimeconfig.json", "{}");
+    write_text(target / "Avalonia.Base.dll", "old-avalonia");
+    write_text(target / "libSkiaSharp.pdb", "huge-pdb");
+    write_text(target / "watermark_renderer.dll", "old-root-renderer");
+    write_text(target / "parergon-updater.exe", "old-root-updater");
+    write_text(target / "vcruntime140.dll", "old-crt");
+    write_text(target / "config" / "defaults.json", "{\"schemaVersion\":1}");
+    write_text(target / "user-data.txt", "do-not-delete");
+
+    // 新版单文件布局（带清单）。
+    write_text(staging / "Parergon.exe", "v1.1.0-singlefile");
+    write_text(staging / "native" / "watermark_renderer.dll", "v1.1.0-renderer");
+    write_text(staging / "tools" / "parergon-updater.exe", "v1.1.0-updater");
+    write_text(staging / "tools" / "package-manifest.txt",
+               "Parergon.exe\n"
+               "native/watermark_renderer.dll\n"
+               "tools/parergon-updater.exe\n"
+               "tools/package-manifest.txt\n");
+
+    const std::vector<NativeString> args = {
+        to_native("--pid"),
+        to_native("0"),
+        to_native("--staging"),
+        staging.native(),
+        to_native("--target"),
+        target.native(),
+        to_native("--manifest"),
+        to_native("tools/package-manifest.txt"),
+        to_native("--log"),
+        log_file.native(),
+    };
+    CHECK(parergon::updater::run_updater(args) == 0);
+
+    CHECK(read_text(target / "Parergon.exe") == "v1.1.0-singlefile");
+    CHECK(read_text(target / "native" / "watermark_renderer.dll") == "v1.1.0-renderer");
+    CHECK(read_text(target / "tools" / "parergon-updater.exe") == "v1.1.0-updater");
+    CHECK(!std::filesystem::exists(target / "Parergon.dll"));
+    CHECK(!std::filesystem::exists(target / "Parergon.deps.json"));
+    CHECK(!std::filesystem::exists(target / "Parergon.runtimeconfig.json"));
+    CHECK(!std::filesystem::exists(target / "Avalonia.Base.dll"));
+    CHECK(!std::filesystem::exists(target / "libSkiaSharp.pdb"));
+    CHECK(!std::filesystem::exists(target / "watermark_renderer.dll"));
+    CHECK(!std::filesystem::exists(target / "parergon-updater.exe"));
+    CHECK(!std::filesystem::exists(target / "vcruntime140.dll"));
+    CHECK(!std::filesystem::exists(target / "config"));
+    CHECK(read_text(target / "user-data.txt") == "do-not-delete");
+    return true;
+}
+
+bool test_manifest_rejects_path_traversal_entries()
+{
+    TempDirGuard             root("parergon-updater-bad-manifest");
+    const auto               manifest = root.path() / "bad.txt";
+    std::vector<std::string> entries;
+    std::string              err;
+
+    write_text(manifest, "Parergon.exe\n../outside.txt\n");
+    CHECK(!parergon::updater::load_manifest_entries(manifest, entries, err));
+    CHECK(entries.empty());
+    return true;
+}
+
 bool test_executable_end_to_end_invocation()
 {
 #ifndef PARERGON_UPDATER_EXECUTABLE
@@ -241,6 +397,15 @@ int main()
         return 1;
     }
     if (!test_sync_preserves_extra_files_and_supports_nested_unicode_paths()) {
+        return 1;
+    }
+    if (!test_manifest_prunes_obsolete_files_and_preserves_user_files()) {
+        return 1;
+    }
+    if (!test_legacy_pre_manifest_migration_cleans_old_dlls_safely()) {
+        return 1;
+    }
+    if (!test_manifest_rejects_path_traversal_entries()) {
         return 1;
     }
     if (!test_executable_end_to_end_invocation()) {

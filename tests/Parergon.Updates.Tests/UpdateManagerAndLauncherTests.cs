@@ -252,6 +252,54 @@ public sealed class UpdateManagerAndLauncherTests : IDisposable
         Assert.Equal(new AppVersion(1, 0, 0), manager.State.CurrentVersion);
     }
 
+    [Fact]
+    public void PrepareInstallPlan_prefers_tools_staging_updater_and_passes_manifest_when_present()
+    {
+        var appDir     = Path.Combine(_root, "app-tools");
+        var updatesDir = Path.Combine(_root, "updates-tools");
+        Directory.CreateDirectory(Path.Combine(appDir, "tools"));
+
+        var helperName = PlatformUpdateLauncher.UpdaterExecutableName;
+        File.WriteAllText(Path.Combine(appDir, "tools", helperName), "old-tools-helper");
+        File.WriteAllText(Path.Combine(appDir, helperName), "old-root-helper");
+
+        var zipPath = Path.Combine(_root, "Parergon-1.3.0-win-x64.zip");
+        using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+        {
+            WriteZipText(archive, "Parergon/Parergon.exe", "new-singlefile");
+            WriteZipText(archive, $"Parergon/tools/{helperName}", "new-staging-helper");
+            WriteZipText(archive, "Parergon/tools/package-manifest.txt",
+                $"Parergon.exe\ntools/{helperName}\ntools/package-manifest.txt\n");
+        }
+
+        var release = new UpdateReleaseInfo(
+            new AppVersion(1, 3, 0), "v1.3.0", "https://example.invalid", string.Empty, null,
+            new ReleaseAsset("Parergon-1.3.0-win-x64.zip", "https://example.invalid/zip", 10),
+            new ReleaseAsset("Parergon-1.3.0-win-x64.zip.sha256", "https://example.invalid/sha", 96),
+            PlatformPackageFormat.PortableZip,
+            "win-x64");
+        var options = new UpdateOptions
+        {
+            UpdatesDirectory     = updatesDir,
+            ApplicationDirectory = appDir,
+            ExecutablePath       = Path.Combine(appDir, "Parergon.exe"),
+        };
+
+        var plan = PlatformUpdateLauncher.PrepareInstallPlan(release, zipPath, options, currentProcessId: 9001);
+        Assert.NotNull(plan.HelperExecutablePath);
+        Assert.Equal("new-staging-helper", File.ReadAllText(plan.HelperExecutablePath));
+        var manifestIdx = plan.HelperArguments.ToList().IndexOf("--manifest");
+        Assert.True(manifestIdx >= 0 && manifestIdx + 1 < plan.HelperArguments.Count);
+        Assert.Equal(PlatformUpdateLauncher.PackageManifestRelativePath, plan.HelperArguments[manifestIdx + 1]);
+    }
+
+    private static void WriteZipText(ZipArchive archive, string entryName, string content)
+    {
+        var       entry  = archive.CreateEntry(entryName);
+        using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
+        writer.Write(content);
+    }
+
     private byte[] BuildPortableZipBytes()
     {
         var tempZip = Path.Combine(_root, "fixture-" + Guid.NewGuid().ToString("N") + ".zip");

@@ -15,8 +15,16 @@ struct UpdaterOptions {
     std::filesystem::path target_dir;
     std::filesystem::path launch_executable;
     std::filesystem::path log_file;
+    std::filesystem::path manifest_relative_path;
     std::uint32_t         wait_timeout_ms = 30000;
     bool                  cleanup_staging = false;
+};
+
+/// <summary>清单清理阶段统计结果。</summary>
+struct PruneReport {
+    std::size_t              removed_files       = 0;
+    std::size_t              removed_directories = 0;
+    std::vector<std::string> warnings;
 };
 
 /// <summary>解析不含 argv[0] 的命令行参数列表，保留平台原生 Unicode 路径。</summary>
@@ -29,6 +37,25 @@ bool validate_directories(const UpdaterOptions &options, std::string &out_error)
 
 /// <summary>等待指定父进程退出；pid 为 0 时直接返回成功。</summary>
 bool wait_for_process_exit(std::uint64_t pid, std::uint32_t timeout_ms, std::string &out_error);
+
+/// <summary>从 UTF-8 清单文件读取并规范化受管相对路径列表。</summary>
+bool load_manifest_entries(const std::filesystem::path &manifest_file,
+                           std::vector<std::string>    &out_entries,
+                           std::string                 &out_error);
+
+/// <summary>从历史无清单安装目录（存在 Parergon.deps.json）收集可安全清理的旧版受管相对路径。</summary>
+std::vector<std::string> collect_legacy_entries_before_sync(
+    const std::filesystem::path &target_dir,
+    const std::filesystem::path &staging_dir);
+
+/// <summary>按新旧清单差集删除目标目录中已废弃的受管文件并裁剪空目录，不触碰用户自有文件与符号链接。</summary>
+PruneReport prune_obsolete_files(
+    const std::filesystem::path    &target_dir,
+    const std::vector<std::string> &previous_entries,
+    const std::vector<std::string> &current_entries,
+    const std::string              &protected_manifest_relative_path = {},
+    int                             max_retries                      = 5,
+    std::chrono::milliseconds       initial_retry_delay              = std::chrono::milliseconds(50));
 
 /// <summary>将暂存目录中的常规文件覆盖同步到目标目录，不删除目标目录的既有非重叠文件。</summary>
 bool sync_staging_to_target(
