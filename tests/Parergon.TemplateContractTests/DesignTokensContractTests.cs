@@ -469,6 +469,126 @@ public sealed class DesignTokensContractTests
             }
         });
 
+    [Fact]
+    public Task P2_odd_drift_cleanup_and_inspector_double_track_match_specification() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var localization = new LocalizationService();
+            localization.Initialize();
+
+            // 1. 状态栏白名单高度 27px 与水平内边距 12,0；Gallery 检查器与照片信息滚动容器双轨边距统一 Inspector.ScrollPadding (6,12,6,12)。
+            using (var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800))
+            {
+                await fixture.PreparePhotoAsync();
+                var view       = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+                var inspector  = view.FindControl<GalleryInspectorView>("GalleryInspector")!;
+                var imageData  = view.FindControl<ImageDataPanelView>("GalleryImageDataPanel")!;
+                var statusBar  = fixture.Window.GetVisualDescendants().OfType<Border>()
+                    .Single(border => border.Classes.Contains("workspace-status-bar"));
+                fixture.Arrange();
+
+                Assert.Equal(27d, statusBar.Height, 6);
+                Assert.Equal(new Thickness(12, 0), statusBar.Padding);
+                Assert.Equal(new Thickness(6, 12, 6, 12), inspector.Margin);
+                Assert.Equal(new Thickness(6, 12, 6, 12), imageData.FindControl<StackPanel>("ImageDataScrollContent")!.Margin);
+                Assert.Equal(12d, imageData.FindControl<StackPanel>("ImageDataScrollContent")!.Spacing, 6);
+
+                var photoHeader = view.GetVisualDescendants().OfType<Grid>()
+                    .Single(grid => grid.Classes.Contains("photo-panel-header"));
+                var photoFooter = view.GetVisualDescendants().OfType<Border>()
+                    .Single(border => border.Classes.Contains("photo-panel-footer"));
+                Assert.Equal(new Thickness(12, 12, 12, 8), photoHeader.Margin);
+                Assert.Equal(new Thickness(12, 8), photoFooter.Padding);
+            }
+
+            // 2. 画幅详情卡片单位分段轨道：无边框 24px (Control.Small) + 20px (Control.Micro) 内段 + 3px (Radius.Small) 圆角。
+            var comparison   = AspectRatioAnalyzer.Analyze(new RasterImageSize(7008, 4672),
+                new RasterImageSize(7008, 4672), new RasterImageSize(7681, 5429));
+            var presentation = AspectRatioStatusPresentation.Create(comparison, localization)!;
+            var aspectCard   = new AspectRatioDetailCardView { DataContext = presentation };
+            var aspectWindow = new Window { Width = 500, Height = 420, Content = aspectCard, ShowInTaskbar = false };
+            try
+            {
+                aspectWindow.Show();
+                aspectWindow.UpdateLayout();
+                var track = aspectCard.GetVisualDescendants().OfType<Border>()
+                    .Single(border => border.Classes.Contains("aspect-unit-track"));
+                Assert.Equal(24d, track.Height, 6);
+                Assert.Equal(new Thickness(2), track.Padding);
+                Assert.Equal(new Thickness(0), track.BorderThickness);
+
+                var segments = aspectCard.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.Classes.Contains("aspect-unit-segment"))
+                    .ToArray();
+                Assert.Equal(3, segments.Length);
+                Assert.All(segments, segment =>
+                {
+                    Assert.Equal(20d, segment.Height, 6);
+                    Assert.Equal(new CornerRadius(3), segment.CornerRadius);
+                });
+            }
+            finally
+            {
+                aspectWindow.Content = null;
+                aspectWindow.Close();
+            }
+
+            // 3. 照片信息零散按钮与底栏次按钮、颜色弹层输入槽与紧凑锚点选择器内边距收口。
+            var addMakeButton = new Button { Classes = { "ghost", "image-data-add-make" }, Content = "+" };
+            var footerButton  = new Button { Classes = { "image-data-footer-secondary" }, Content = "取消" };
+            var colorPicker   = new BlockColorPicker();
+            var compactPicker = new OverlayAnchorPicker { Classes = { "compact" } };
+            var host          = new StackPanel { Children = { addMakeButton, footerButton, colorPicker, compactPicker } };
+            var controlWindow = new Window { Width = 360, Height = 420, Content = host, ShowInTaskbar = false };
+            try
+            {
+                controlWindow.Show();
+                controlWindow.UpdateLayout();
+                Assert.Equal(24d, addMakeButton.Height, 6);
+                Assert.Equal(new Thickness(12, 0), footerButton.Padding);
+                Assert.Equal(new Thickness(6, 0), colorPicker.FindControl<Border>("ColorInputWell")!.Padding);
+                var compactTrigger = compactPicker.GetVisualDescendants().OfType<Button>()
+                    .Single(button => button.Classes.Contains("gallery-anchor-trigger"));
+                Assert.Equal(new Thickness(6, 0, 0, 0), compactTrigger.Padding);
+            }
+            finally
+            {
+                controlWindow.Content = null;
+                controlWindow.Close();
+            }
+
+            // 4. Studio 双轨滚动容器、大纲画布项与预览子栏分段内边距收口。
+            using var studio = StudioMinimumLoopTests.CreateWorkspace();
+            await studio.InitializeAsync(TestContext.Current.CancellationToken);
+            studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
+            var studioView   = new StudioView { DataContext = studio };
+            var studioWindow = new Window { Width = 1280, Height = 780, Content = studioView, ShowInTaskbar = false };
+            try
+            {
+                studioWindow.Show();
+                await StudioInteractionViewTests.DrainAsync(studioWindow, studioView);
+                var inspectorContent = studioView.FindControl<StackPanel>("StudioInspectorContent")!;
+                var quickProperties  = studioView.FindControl<StackPanel>("StudioQuickProperties")!;
+                var canvasNode       = studioView.GetVisualDescendants().OfType<Button>()
+                    .Single(button => button.Classes.Contains("outline-canvas"));
+                var centreSegments   = studioView.GetVisualDescendants().OfType<RadioButton>()
+                    .Where(radio => radio.Classes.Contains("studio-centre-mode-segment"))
+                    .ToArray();
+
+                Assert.Equal(new Thickness(6, 12, 6, 12), inspectorContent.Margin);
+                Assert.Equal(12d, inspectorContent.Spacing, 6);
+                Assert.Equal(12d, quickProperties.Spacing, 6);
+                Assert.Equal(new Thickness(8, 6), canvasNode.Padding);
+                Assert.Equal(2, centreSegments.Length);
+                Assert.All(centreSegments, segment => Assert.Equal(new Thickness(8, 0), segment.Padding));
+            }
+            finally
+            {
+                studioView.DataContext = null;
+                studioWindow.Close();
+            }
+        });
+
     private static void AssertDouble(Application app, ThemeVariant variant, string key, double expected)
     {
         Assert.True(app.TryFindResource(key, variant, out var value), $"Missing token {key} in {variant}.");

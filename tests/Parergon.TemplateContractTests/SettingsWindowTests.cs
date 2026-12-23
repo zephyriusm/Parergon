@@ -135,12 +135,30 @@ public sealed class SettingsWindowTests : IDisposable
                 Assert.All(optionCards, card => Assert.Equal(new Thickness(12, 8), card.Padding));
                 Assert.Equal(new Thickness(12, 8), window.FindControl<Border>("AboutUpdatesBar")!.Padding);
 
+                // P2 契约：顶栏主题徽章收口至 24px (Control.Small) / 6,0,8,0 / 12px 圆角。
+                var activeThemeBadge = window.FindControl<Border>("SettingsActiveThemeBadgeHost")!;
+                Assert.Equal(24d, activeThemeBadge.Height, 6);
+                Assert.Equal(new Thickness(6, 0, 8, 0), activeThemeBadge.Padding);
+                Assert.Equal(new CornerRadius(12), activeThemeBadge.CornerRadius);
+
                 // 导入刚导出的主题写入 settings.json，并验证删除后回退默认。
                 Assert.True(vm.ImportThemeFromFile(exportPath));
                 Assert.False(vm.IsFeedbackError);
                 Assert.Equal("user.amber-custom", themeService.ActiveThemeId);
                 Assert.Equal(6, vm.ThemePresets.Count);
                 Assert.True(File.Exists(settingsPath));
+
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var deleteButtons = window.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.Classes.Contains("theme-preset-delete") && button.IsVisible)
+                    .ToArray();
+                Assert.NotEmpty(deleteButtons);
+                Assert.All(deleteButtons, button =>
+                {
+                    Assert.Equal(20d, button.Width, 6);
+                    Assert.Equal(20d, button.Height, 6);
+                });
 
                 vm.DeleteThemeCommand.Execute("user.amber-custom");
                 Assert.Equal(BuiltInThemes.DefaultThemeId, themeService.ActiveThemeId);
