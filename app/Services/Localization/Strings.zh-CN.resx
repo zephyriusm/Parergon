@@ -619,7 +619,7 @@
   <data name="Gallery_FieldKeepContent" xml:space="preserve"><value>保留模板内容</value></data>
   <data name="Gallery_TargetWatermark" xml:space="preserve"><value>照片水印</value></data>
   <data name="Gallery_TargetInfoBar" xml:space="preserve"><value>信息栏</value></data>
-  <data name="Gallery_TargetPlacement" xml:space="preserve"><value>放置区域</value></data>
+  <data name="Gallery_TargetPlacement" xml:space="preserve"><value>叠加位置</value></data>
   <data name="Gallery_TargetElement" xml:space="preserve"><value>元素</value></data>
   <data name="Gallery_InvalidFontUnit" xml:space="preserve"><value>请选择此模板允许的字号单位。</value></data>
   <data name="Gallery_InvalidLogo" xml:space="preserve"><value>请选择可用的 Logo。</value></data>
@@ -865,6 +865,10 @@
   <data name="Gallery_CardSharedStyle" xml:space="preserve"><value>共用文字样式</value></data>
   <data name="Gallery_FieldFamily_gear" xml:space="preserve"><value>型号</value></data>
   <data name="Gallery_FieldFamily_shot" xml:space="preserve"><value>参数</value></data>
+  <data name="Gallery_FieldCategory_gear" xml:space="preserve"><value>器材</value></data>
+  <data name="Gallery_FieldCategory_general" xml:space="preserve"><value>通用</value></data>
+  <data name="Gallery_CardCustom" xml:space="preserve"><value>自定义</value></data>
+  <data name="Studio_OutlineLiteralHint" xml:space="preserve"><value>{0}（{1}）</value></data>
   <data name="Gallery_AlignLeft" xml:space="preserve"><value>靠左</value></data>
   <data name="Gallery_AlignCenter" xml:space="preserve"><value>居中</value></data>
   <data name="Gallery_AlignRight" xml:space="preserve"><value>靠右</value></data>

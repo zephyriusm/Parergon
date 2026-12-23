@@ -314,6 +314,9 @@ public sealed partial class GalleryObjectCardViewModel : DisposableViewModelBase
             !HasAlignmentControls ? "" : Text("Gallery_TextAlign" + AlignmentName, AlignmentName),
         }.Where(value => value.Length != 0));
 
+    internal DesignTextContent? LiveTextContent => ContentField?.ChipContent
+        ?? (Target is NodeCapabilityTarget target && FindNode(target.NodeId) is TextNode text ? text.Content : null);
+
     public string Name
     {
         get
@@ -322,8 +325,20 @@ public sealed partial class GalleryObjectCardViewModel : DisposableViewModelBase
             var group = Fields.Select(editor => editor.Field.Rule.DisplayGroup)
                 .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
             return GalleryCardNames.Of(node, group, _logoGroup is not null, IsComposite ? CompositeName : null,
-                       _localization)
+                       _localization, liveContent: LiveTextContent)
                    ?? Fields.FirstOrDefault()?.TargetLabel ?? Text("Gallery_TargetElement", "Element");
+        }
+    }
+
+    /// <summary>卡片标题左侧的语义图标类别，随内容实时联动。</summary>
+    public GalleryCardIconKind IconKind
+    {
+        get
+        {
+            var node = Target is NodeCapabilityTarget target ? FindNode(target.NodeId) : null;
+            var isAnchorCard = Target is InfoBarCapabilityTarget && AnchorField is not null;
+            return GalleryCardNames.IconOf(node, _logoGroup is not null, isAnchorCard,
+                IsComposite ? CompositeIcon : null, _localization, liveContent: LiveTextContent);
         }
     }
 
@@ -501,7 +516,8 @@ public sealed partial class GalleryObjectCardViewModel : DisposableViewModelBase
             or nameof(GalleryFieldEditorViewModel.ContentSummary)
             or nameof(GalleryFieldEditorViewModel.SelectedFontFamily)
             or nameof(GalleryFieldEditorViewModel.SelectedLogo)
-            or nameof(GalleryFieldEditorViewModel.SelectedSeparator))
+            or nameof(GalleryFieldEditorViewModel.SelectedSeparator)
+            or nameof(GalleryFieldEditorViewModel.SelectedAnchorLabel))
         {
             RefreshCardSeparator();
             NotifyHeader();

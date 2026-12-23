@@ -28,6 +28,7 @@ public sealed partial class GalleryObjectCardViewModel
 
     public GalleryFieldEditorViewModel? ContentField => Fields.FirstOrDefault(editor => editor.IsTextContent);
     public GalleryFieldEditorViewModel? GraphicField => Fields.FirstOrDefault(editor => editor.IsGraphicSource);
+    public GalleryFieldEditorViewModel? AnchorField  => Fields.FirstOrDefault(editor => editor.IsAnchorPicker);
 
     public GalleryFieldEditorViewModel? VisibilityField => Fields.FirstOrDefault(editor =>
         editor.Field.Rule.Property == "node.enabled" && editor.IsBoolean);
@@ -53,7 +54,7 @@ public sealed partial class GalleryObjectCardViewModel
     {
         get
         {
-            var parts = new List<string?> { ContentPreview, GraphicPreview };
+            var parts = new List<string?> { ContentPreview, GraphicPreview, AnchorPreview };
             if (HasTypographyBlock)
             {
                 parts.Add(FontFamilyField?.SelectedFontFamily?.Label);
@@ -68,6 +69,8 @@ public sealed partial class GalleryObjectCardViewModel
         }
     }
 
+    private string? AnchorPreview => AnchorField?.SelectedAnchorLabel is { Length: > 0 } label ? label : null;
+
     private string? ContentPreview
     {
         get
@@ -79,10 +82,15 @@ public sealed partial class GalleryObjectCardViewModel
 
             if (ContentField is { ChipContent: { } chips } content)
             {
-                // The photo's values, or the field names when there is no photo to read.
-                return Shorten(GalleryMetadataPreview.Format(_metadata, chips, _localization.Culture))
-                       ?? Shorten(string.Join(" ",
-                           content.TextChips.Select(chip => chip.IsLiteral ? chip.Text : chip.Label)));
+                // 优先展示照片实际值；无可用元数据时回退字段名，但避免与单字段卡片标题重复。
+                if (Shorten(GalleryMetadataPreview.Format(_metadata, chips, _localization.Culture)) is { } preview)
+                {
+                    return preview;
+                }
+
+                var fallback = Shorten(string.Join(" ",
+                    content.TextChips.Select(chip => chip.IsLiteral ? chip.Text : chip.Label)));
+                return string.Equals(fallback, Name, StringComparison.Ordinal) ? null : fallback;
             }
 
             return Target is NodeCapabilityTarget target && FindNode(target.NodeId) is TextNode text
@@ -162,6 +170,7 @@ public sealed partial class GalleryObjectCardViewModel
     private void NotifyHeader()
     {
         OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(IconKind));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(ForegroundHex));
         OnPropertyChanged(nameof(IsObjectVisible));

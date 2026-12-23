@@ -201,16 +201,17 @@ public sealed partial class StudioWorkspaceViewModel
                                                    ?? card.DisplayName ?? Text("Studio_NodeCard", "Card");
 
     /// <summary>
-    /// An object named as Gallery would name it: a container after what it holds ("Logo", "Model").
+    /// Studio 大纲与兄弟选择器中的对象名：复用 Gallery 语义分类，并对未显式命名的纯字面文本保留简短正文提示。
     /// </summary>
     internal static string ObjectName(TemplateDefinition definition, DesignNode node, ILocalizationService localization)
     {
         var logoGroup = GalleryLogoGroup.GroupOf(definition, node.NodeId)?.NodeId == node.NodeId;
         Func<string>? composite = node is ContainerNode { Children.Length: > 0 } container && !logoGroup
             ? () => GalleryCardNames.Composite(container.Children.Select(slot => (DesignNode?)slot.Node),
-                container.Children.Select(slot => ObjectName(definition, slot.Node, localization)), localization)
+                container.Children.Select(slot => ObjectName(definition, slot.Node, localization)),
+                localization, definition)
             : null;
-        return GalleryCardNames.Of(node, null, logoGroup, composite, localization)
+        return GalleryCardNames.Of(node, null, logoGroup, composite, localization, includeLiteralHint: true)
                ?? localization.Get("Studio_Node" + node.GetType().Name.Replace("Node", "", StringComparison.Ordinal),
                    node.GetType().Name);
     }
@@ -288,7 +289,7 @@ public sealed partial class StudioWorkspaceViewModel
                 var rowNames = rows.Select(row => Name(row.Key, row)).ToArray();
                 var name = GalleryCardNames.Of(nodes[card.Key], Group(own), false,
                     () => GalleryCardNames.Composite(rows.Select(row => (DesignNode?)nodes[row.Key]), rowNames,
-                        localization), localization)!;
+                        localization, definition), localization)!;
                 return (Id: card.Key, Name: name, Rows: rowNames);
             })
             .OrderBy(card => order[card.Id]).ToArray();

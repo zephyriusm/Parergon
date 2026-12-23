@@ -149,14 +149,47 @@ public sealed partial class GalleryObjectCardViewModel
         UpdateRowLabels();
     }
 
-    /// <summary>Merged, a row's text editor is labelled with the row's name; split, the row card's heading names it.</summary>
+    /// <summary>合并模式下按行名标注文本输入，同卡片内出现重名行时自动加序号消歧；拆分模式下还原字段默认标签。</summary>
     private void UpdateRowLabels()
     {
+        if (IsSplit)
+        {
+            foreach (var row in _rows)
+            {
+                if (row.ContentField is { } content)
+                {
+                    content.LabelOverride = null;
+                }
+            }
+
+            return;
+        }
+
+        var totals = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var row in _rows.Where(row => row.ContentField is not null))
+        {
+            var name = row.Name;
+            totals[name] = totals.GetValueOrDefault(name) + 1;
+        }
+
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var row in _rows)
         {
-            if (row.ContentField is { } content)
+            if (row.ContentField is not { } content)
             {
-                content.LabelOverride = IsSplit ? null : row.Name;
+                continue;
+            }
+
+            var name = row.Name;
+            if (totals.GetValueOrDefault(name) > 1)
+            {
+                var index = seen.GetValueOrDefault(name) + 1;
+                seen[name]            = index;
+                content.LabelOverride = $"{name} {index}";
+            }
+            else
+            {
+                content.LabelOverride = name;
             }
         }
     }
@@ -169,14 +202,17 @@ public sealed partial class GalleryObjectCardViewModel
             return;
         }
 
-        if (e.PropertyName == nameof(Name))
+        if (e.PropertyName is nameof(Name) or nameof(IconKind))
         {
-            if (!IsSplit && row.ContentField is { } content)
-            {
-                content.LabelOverride = row.Name;
-            }
-
+            UpdateRowLabels();
             OnPropertyChanged(nameof(Name));
+            OnPropertyChanged(nameof(IconKind));
+            return;
+        }
+
+        if (e.PropertyName == nameof(Summary))
+        {
+            OnPropertyChanged(nameof(Summary));
             return;
         }
 
@@ -194,10 +230,27 @@ public sealed partial class GalleryObjectCardViewModel
         }
     }
 
+    /// <summary>根据各子行的实时内容计算复合卡片的统一语义分类（标题与图标）。</summary>
+    private GalleryCardNames.CardClassification CompositeClassification()
+    {
+        var entries = _rows.Select(row =>
+        {
+            var node = row.Target is NodeCapabilityTarget target ? FindNode(target.NodeId) : null;
+            return new GalleryCardNames.CompositeEntry(
+                node,
+                row.LiveTextContent,
+                row._logoGroup is not null,
+                string.IsNullOrWhiteSpace(node?.DisplayName) ? null : node.DisplayName);
+        });
+        return GalleryCardNames.ClassifyComposite(entries, _localization, _definition);
+    }
+
     /// <summary>The card's name when the template gives none, read from its rows.</summary>
-    private string CompositeName() => GalleryCardNames.Composite(
-        _rows.Select(row => row.Target is NodeCapabilityTarget target ? FindNode(target.NodeId) : null),
-        _rows.Select(row => row.Name), _localization);
+    private string CompositeName() => CompositeClassification().Name
+                                      ?? string.Join(" · ", _rows.Select(row => row.Name).Distinct());
+
+    /// <summary>复合卡片的语义图标，随各子行实时内容更新。</summary>
+    private GalleryCardIconKind CompositeIcon() => CompositeClassification().IconKind;
 
     /// <summary>Each row's value on this photo: "ILCE-7M4 / FE 24-70mm F2.8 GM II".</summary>
     private string? CompositePreview
