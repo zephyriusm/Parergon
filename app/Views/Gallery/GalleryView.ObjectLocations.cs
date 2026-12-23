@@ -101,6 +101,29 @@ public partial class GalleryView
         UpdateObjectLocationHighlights();
     }
 
+    internal void ShowTargetLocation(CapabilityTarget target)
+    {
+        if (_objectLocationWorkspace?.ObjectCardGroups.Any(group =>
+                group.PlacementAnchorField?.Field.Target == target) != true)
+        {
+            return;
+        }
+
+        _hoveredObjectTarget = target;
+        UpdateObjectLocationHighlights();
+    }
+
+    internal void HideTargetLocation(CapabilityTarget target)
+    {
+        if (_hoveredObjectTarget != target)
+        {
+            return;
+        }
+
+        _hoveredObjectTarget = null;
+        UpdateObjectLocationHighlights();
+    }
+
     private void UpdateObjectLocationHighlights()
     {
         GalleryObjectHighlightLayer.Children.Clear();

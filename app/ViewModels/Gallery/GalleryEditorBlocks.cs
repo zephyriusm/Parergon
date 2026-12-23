@@ -80,10 +80,9 @@ public static class GalleryEditorBlockRegistry
         ("stack.", GalleryEditorBlockKind.Arrangement),
     ];
 
-    /// <summary>Layout blocks are rarely adjusted per photo, so they start folded.</summary>
+    /// <summary>Layout blocks are rarely adjusted per photo, so they start folded; overlay placement stays inline.</summary>
     public static bool IsCollapsible(GalleryEditorBlockKind kind) =>
-        kind is GalleryEditorBlockKind.Box or GalleryEditorBlockKind.Size or GalleryEditorBlockKind.Placement
-            or GalleryEditorBlockKind.Other;
+        kind is GalleryEditorBlockKind.Box or GalleryEditorBlockKind.Size or GalleryEditorBlockKind.Other;
 
     public static string Title(GalleryEditorBlockKind kind, ILocalizationService localization) => kind switch
     {

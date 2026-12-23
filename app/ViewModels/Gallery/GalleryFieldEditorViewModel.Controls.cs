@@ -60,6 +60,7 @@ public sealed partial class GalleryFieldEditorViewModel
 
         SetValidationError("");
         SyncChoiceSelection();
+        SyncAnchorSelection();
         foreach (var property in new[]
                  {
                      nameof(HasMissingDeclaration), nameof(ShowSpecifyValueToggle), nameof(CanEditTypedValue),

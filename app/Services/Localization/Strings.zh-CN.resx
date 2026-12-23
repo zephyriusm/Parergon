@@ -1614,4 +1614,6 @@
   <data name="Gallery_FrameBarFixedHint" xml:space="preserve"><value>调整信息栏固定厚度</value></data>
   <data name="Gallery_FrameBarMinHint" xml:space="preserve"><value>调整自适应信息栏最小宽度</value></data>
   <data name="Gallery_FrameShadowDisabledHint" xml:space="preserve"><value>当前模板无外边框，阴影仅在存在边框时可见</value></data>
+  <data name="Gallery_FieldPosition" xml:space="preserve"><value>位置</value></data>
+  <data name="Gallery_OverlayPositionTooltip" xml:space="preserve"><value>叠加位置</value></data>
 </root>

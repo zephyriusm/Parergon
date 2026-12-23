@@ -229,6 +229,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
         "stack.separator" => Text("Gallery_FieldSeparator", "Separator"),
         "stack.direction" => Text("Gallery_FieldDirection", "Direction"),
         "stack.crossAlign" => Text("Gallery_FieldAlign", "Alignment"),
+        "placement.anchor" => Text("Gallery_FieldPosition", "Position"),
         "text.font.familyId" => Text("Gallery_FieldFontFamily", "Font family"),
         _ => StudioPropertySchema.Label(char.ToUpperInvariant(Field.Rule.Property.Split('.').Last()[0]) +
                                         Field.Rule.Property.Split('.').Last()[1..]),
@@ -558,6 +559,7 @@ public sealed partial class GalleryFieldEditorViewModel : ViewModelBase
     {
         SetValidationError("");
         SyncChoiceSelection();
+        SyncAnchorSelection();
         InputRevision = checked(InputRevision + 1);
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(ShowReset));

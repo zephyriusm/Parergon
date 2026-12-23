@@ -1614,4 +1614,6 @@ Return to editing to save them, or discard them and exit.</value></data>
   <data name="Gallery_FrameBarFixedHint" xml:space="preserve"><value>Adjusts info bar thickness</value></data>
   <data name="Gallery_FrameBarMinHint" xml:space="preserve"><value>Adjusts minimum thickness of the content-sized info bar</value></data>
   <data name="Gallery_FrameShadowDisabledHint" xml:space="preserve"><value>This template has no outer frame; shadow is visible only when a border exists</value></data>
+  <data name="Gallery_FieldPosition" xml:space="preserve"><value>Position</value></data>
+  <data name="Gallery_OverlayPositionTooltip" xml:space="preserve"><value>Overlay position</value></data>
 </root>

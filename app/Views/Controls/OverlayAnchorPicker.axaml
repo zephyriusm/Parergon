@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Parergon.App.ViewModels.Gallery"
+             x:Class="Parergon.App.Views.Controls.OverlayAnchorPicker"
+             x:DataType="vm:GalleryFieldEditorViewModel">
+    <!-- 叠加层九宫格位置选择器：单行触发钮（3×3 微缩指示点 + 当前方位 + 下拉箭头）与 3×3 九宫格快捷弹层。 -->
+    <Button x:Name="AnchorPickerButton"
+            Classes="gallery-anchor-trigger"
+            IsEnabled="{Binding IsEditable}"
+            ToolTip.Tip="{Binding SelectedAnchorLabel}"
+            AutomationProperties.Name="{Binding Label}">
+        <Grid ColumnDefinitions="Auto,*,28">
+            <ItemsControl x:Name="AnchorMiniGrid"
+                          ItemsSource="{Binding AnchorOptions}"
+                          Width="14"
+                          Height="14"
+                          VerticalAlignment="Center"
+                          IsHitTestVisible="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="3" Rows="3" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:GalleryAnchorOption">
+                        <Border Classes="gallery-anchor-mini-dot" Classes.active="{Binding IsSelected}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="AnchorPickerLabel"
+                       Grid.Column="1"
+                       Classes="gallery-anchor-label"
+                       Text="{Binding SelectedAnchorLabel}"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <PathIcon x:Name="AnchorPickerChevron"
+                      Grid.Column="2"
+                      Classes="lucide gallery-anchor-chevron"
+                      Width="16"
+                      Height="16"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      Data="{StaticResource Geometry.ChevronDown}" />
+        </Grid>
+        <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight" Opening="OnFlyoutOpening">
+                <Flyout.FlyoutPresenterTheme>
+                    <ControlTheme TargetType="FlyoutPresenter" BasedOn="{StaticResource {x:Type FlyoutPresenter}}">
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="MinWidth" Value="0" />
+                        <Setter Property="MinHeight" Value="0" />
+                        <Setter Property="CornerRadius" Value="6" />
+                        <Setter Property="BorderThickness" Value="0" />
+                    </ControlTheme>
+                </Flyout.FlyoutPresenterTheme>
+                <Border x:Name="AnchorPickerPanel" Classes="gallery-anchor-panel">
+                    <StackPanel Spacing="6">
+                        <Border Classes="gallery-anchor-stage">
+                            <ItemsControl x:Name="AnchorPickerGrid" ItemsSource="{Binding AnchorOptions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="3" Rows="3" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:GalleryAnchorOption">
+                                        <Button Classes="gallery-anchor-cell"
+                                                Classes.selected="{Binding IsSelected}"
+                                                IsEnabled="{Binding IsAllowed}"
+                                                ToolTip.Tip="{Binding Label}"
+                                                AutomationProperties.Name="{Binding Label}"
+                                                Click="OnAnchorCellClick"
+                                                PointerEntered="OnAnchorCellPointerEntered"
+                                                PointerExited="OnAnchorCellPointerExited">
+                                            <Border Classes="gallery-anchor-dot" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <TextBlock x:Name="AnchorPickerHint"
+                                   Classes="gallery-anchor-hint"
+                                   HorizontalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

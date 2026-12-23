@@ -33,7 +33,7 @@ public sealed partial class GalleryFieldEditorViewModel
     public bool ShowSpecifyValueToggle       => HasMissingDeclaration && !IsFontFamily;
     public bool CanEditTypedValue            => !HasMissingDeclaration || UseTypedValue;
     public bool IsFontFamily                 => Field.Rule.Property == "text.font.familyId";
-    public bool ShowGeneralTypedEditor       => UsesTypedEditor && !IsFontFamily && !IsChoicePicker;
+    public bool ShowGeneralTypedEditor       => UsesTypedEditor && !IsFontFamily && !IsChoicePicker && !IsAnchorPicker;
     public bool IsSimpleStyle                => IsString && StudioPropertySchema.IsStyle(Field.Rule.Property);
     public bool ShowSimpleStyleInheritToggle => IsSimpleStyle && !IsFontFamily;
 
@@ -223,7 +223,8 @@ public sealed partial class GalleryFieldEditorViewModel
                      nameof(ShowSimpleStyleInheritToggle), nameof(ShowSpecifyValueToggle), nameof(UsesTypedEditor),
                      nameof(ShowGeneralTypedEditor), nameof(ShowPlainString), nameof(ShowTypedEditor),
                      nameof(IsExplicitFontSize), nameof(IsRegisteredGraphic), nameof(ShowAssetSelector),
-                     nameof(SelectedLogo), nameof(SelectedSeparator)
+                     nameof(SelectedLogo), nameof(SelectedSeparator), nameof(SelectedAnchor),
+                     nameof(SelectedAnchorLabel)
                  })
         {
             OnPropertyChanged(name);

@@ -40,7 +40,7 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
 
         var formatter = new GalleryObjectPositionFormatter(definition, localization);
         return formatter.Owner(target) is { } bar
-            ? formatter.BarName(bar)
+            ? formatter.GroupRegionName(bar)
             : formatter.Text("Gallery_PositionUnplaced", "Unplaced content");
     }
 
@@ -198,21 +198,41 @@ internal sealed class GalleryObjectPositionFormatter(TemplateDefinition definiti
         return label;
     }
 
+    /// <summary>稳定的分组区域名（不含动态锚点后缀），避免与锚点控件重复及修改锚点后标题滞后。</summary>
+    private string GroupRegionName(InfoBar bar)
+    {
+        var label = OverlayOrFrameRegion(bar);
+        var same  = definition.InfoBars.Where(item => OverlayOrFrameRegion(item) == label).ToList();
+        if (same.Count > 1)
+        {
+            label += " · " + Number("Gallery_PositionPlacementNumber", "Placement {0}", same.IndexOf(bar) + 1);
+        }
+
+        return label;
+    }
+
     private string BarRegion(InfoBar bar)
+    {
+        var region = OverlayOrFrameRegion(bar);
+        return bar is OverlayInfoBar overlay
+            ? region + " · " + Text("OverlayPosition_" + overlay.Anchor, overlay.Anchor.ToString())
+            : region;
+    }
+
+    private string OverlayOrFrameRegion(InfoBar bar)
     {
         if (bar is not OverlayInfoBar overlay)
         {
             return FramePosition(definition.SideOf(bar.Id));
         }
 
-        var region = overlay.Reference switch
+        return overlay.Reference switch
         {
             CanvasOverlayReference => Text("Gallery_PositionCanvasOverlay", "Canvas overlay"),
             FrameSideOverlayReference reference => Number("Gallery_PositionBarOverlay", "Overlay on {0}",
                 FramePosition(reference.Side)),
             _ => Text("Gallery_PositionOverlay", "Over photo"),
         };
-        return region + " · " + Text("OverlayPosition_" + overlay.Anchor, overlay.Anchor.ToString());
     }
 
     private string FramePosition(FrameSide? side) => side switch

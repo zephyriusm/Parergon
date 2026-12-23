@@ -626,15 +626,141 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
-    <!-- Region heading above a group of cards, shown only when a template has several regions. -->
+    <!-- Region heading above a group of cards, shown only when a template has several regions or a shared overlay anchor. -->
     <Style Selector="StackPanel.gallery-card-group">
         <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="StackPanel.gallery-card-group-header">
+        <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
     <Style Selector="TextBlock.gallery-card-group-title">
         <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
-        <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+
+    <!-- Overlay anchor picker: compact trigger with mini 3×3 indicator and 3×3 spatial grid flyout. -->
+    <Style Selector="Button.gallery-anchor-trigger">
+        <Setter Property="MinWidth" Value="112" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="8,0,0,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style Selector="controls|OverlayAnchorPicker.compact Button.gallery-anchor-trigger">
+        <Setter Property="MinWidth" Value="96" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Padding" Value="7,0,0,0" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-trigger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-trigger:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="TextBlock.gallery-anchor-label">
+        <Setter Property="Margin" Value="6,0,2,0" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+    </Style>
+    <Style Selector="PathIcon.gallery-anchor-chevron">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-trigger:pointerover PathIcon.gallery-anchor-chevron,
+                     Button.gallery-anchor-trigger:pressed PathIcon.gallery-anchor-chevron,
+                     Button.gallery-anchor-trigger:focus PathIcon.gallery-anchor-chevron">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-trigger:disabled PathIcon.gallery-anchor-chevron">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+    </Style>
+    <Style Selector="Border.gallery-anchor-mini-dot">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Height" Value="3" />
+        <Setter Property="CornerRadius" Value="1" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Border.gallery-anchor-mini-dot.active">
+        <Setter Property="Width" Value="4" />
+        <Setter Property="Height" Value="4" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.gallery-anchor-panel">
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.gallery-anchor-stage">
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-cell">
+        <Setter Property="Width" Value="38" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Margin" Value="1.5" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-cell:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-cell.selected">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-cell.selected /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.gallery-anchor-cell.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
+    </Style>
+    <Style Selector="Border.gallery-anchor-dot">
+        <Setter Property="Width" Value="6" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Text.Tertiary}" />
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-cell:pointerover Border.gallery-anchor-dot">
+        <Setter Property="Background" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="Opacity" Value="0.9" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-cell.selected Border.gallery-anchor-dot">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.gallery-anchor-cell:disabled Border.gallery-anchor-dot">
+        <Setter Property="Opacity" Value="0.2" />
+    </Style>
+    <Style Selector="TextBlock.gallery-anchor-hint">
+        <Setter Property="FontSize" Value="{DynamicResource Typography.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
 
     <!-- Logo picker: one trigger showing the current logo, and a tile grid like the color palette. -->
