@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Media;
@@ -122,7 +123,17 @@ public sealed class SettingsWindowTests : IDisposable
                 File.WriteAllText(invalidPath, """{"formatVersion":99,"id":"bad"}""");
                 Assert.False(vm.ImportThemeFromFile(invalidPath));
                 Assert.True(vm.IsFeedbackError);
-                Assert.True(window.FindControl<Border>("ThemeFeedbackBanner")!.IsVisible);
+                var feedbackBanner = window.FindControl<Border>("ThemeFeedbackBanner")!;
+                Assert.True(feedbackBanner.IsVisible);
+
+                // P1 契约：单行选项卡片与反馈横幅统一引用 Padding.CardHeader.Standard (12,8)。
+                Assert.Equal(new Thickness(12, 8), feedbackBanner.Padding);
+                var optionCards = window.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.Classes.Contains("settings-option-card"))
+                    .ToArray();
+                Assert.NotEmpty(optionCards);
+                Assert.All(optionCards, card => Assert.Equal(new Thickness(12, 8), card.Padding));
+                Assert.Equal(new Thickness(12, 8), window.FindControl<Border>("AboutUpdatesBar")!.Padding);
 
                 // 导入刚导出的主题写入 settings.json，并验证删除后回退默认。
                 Assert.True(vm.ImportThemeFromFile(exportPath));

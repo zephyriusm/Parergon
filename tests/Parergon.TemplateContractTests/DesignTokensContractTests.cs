@@ -3,13 +3,19 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Parergon.App.Models.Diagnostics;
 using Parergon.App.Models.Images;
+using Parergon.App.Models.Rendering;
 using Parergon.App.Models.Templates.Studio;
+using Parergon.App.Services.Diagnostics;
 using Parergon.App.Services.Localization;
+using Parergon.App.Services.Rendering;
 using Parergon.App.ViewModels.Shared;
+using Parergon.App.ViewModels.Shell;
 using Parergon.App.Views.Controls;
 using Parergon.App.Views.Gallery;
 using Parergon.App.Views.Shared;
+using Parergon.App.Views.Shell;
 using Parergon.App.Views.Studio;
 using Xunit;
 
@@ -333,6 +339,133 @@ public sealed class DesignTokensContractTests
             {
                 probeWindow.Content = null;
                 probeWindow.Close();
+            }
+        });
+
+    [Fact]
+    public Task P1_cards_strips_and_headers_converge_to_semantic_padding_tokens() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var localization = new LocalizationService("zh-CN", preferencePath: null);
+            localization.Initialize();
+
+            // 1. Gallery 摘要卡、批量提示条、裁剪信息卡、底栏与双行折叠对象卡头。
+            using (var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800))
+            {
+                await fixture.PreparePhotoAsync();
+                var gallery   = fixture.Workspace.Gallery;
+                var view      = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!;
+                var inspector = view.FindControl<GalleryInspectorView>("GalleryInspector")!;
+                fixture.Arrange();
+
+                Assert.Equal(new Thickness(12, 8),
+                    inspector.FindControl<Border>("GalleryBatchEditHint")!.Padding);
+                Assert.Equal(new Thickness(12, 8),
+                    view.FindControl<Border>("GalleryExportStatusCard")!.Padding);
+
+                // 双行对象卡头统一经由 Gallery.axaml 的 Style.Resources 继承 Padding.CardHeader.Tall (12,10)。
+                var objectExpanders = inspector.GetVisualDescendants().OfType<Expander>()
+                    .Where(expander => expander.Classes.Contains("gallery-object-expander"))
+                    .ToArray();
+                Assert.NotEmpty(objectExpanders);
+                foreach (var expander in objectExpanders)
+                {
+                    var header = Assert.Single(expander.GetVisualDescendants().OfType<ToggleButton>(), button =>
+                        button.Name == "ExpanderHeader" &&
+                        ReferenceEquals(button.GetVisualAncestors().OfType<Expander>().First(), expander));
+                    Assert.Equal(new Thickness(12, 10), header.Padding);
+                }
+
+                gallery.SetCropMode(true);
+                fixture.Arrange();
+                var cropPanel = view.FindControl<GalleryCropPanelView>("GalleryCropPanel")!;
+                var cropInfoCard = Assert.Single(cropPanel.GetVisualDescendants().OfType<Border>(),
+                    border => border.Classes.Contains("gallery-crop-info-card"));
+                Assert.Equal(new Thickness(12), cropInfoCard.Padding);
+                Assert.Equal(new Thickness(12, 8), cropPanel.FindControl<Border>("GalleryCropFooterBar")!.Padding);
+            }
+
+            // 2. 画幅详情卡片：光谱条与明细卡统一 Padding.CardHeader.Standard (12,8)，邻近画幅卡统一 Padding.Card.Standard (12)。
+            var comparison   = AspectRatioAnalyzer.Analyze(new RasterImageSize(7008, 4672),
+                new RasterImageSize(7008, 4672), new RasterImageSize(7681, 5429));
+            var presentation = AspectRatioStatusPresentation.Create(comparison, localization)!;
+            var aspectCard   = new AspectRatioDetailCardView { DataContext = presentation };
+            var aspectWindow = new Window { Width = 500, Height = 420, Content = aspectCard, ShowInTaskbar = false };
+            try
+            {
+                aspectWindow.Show();
+                aspectWindow.UpdateLayout();
+                var wells = aspectCard.GetVisualDescendants().OfType<Border>()
+                    .Where(border => border.Classes.Contains("aspect-detail-well"))
+                    .ToArray();
+                Assert.Equal(2, wells.Length);
+                Assert.All(wells, well => Assert.Equal(new Thickness(12, 8), well.Padding));
+                Assert.Equal(new Thickness(12), aspectCard.FindControl<Border>("AspectFlyoutLowerCard")!.Padding);
+                Assert.Equal(new Thickness(12), aspectCard.FindControl<Border>("AspectFlyoutUpperCard")!.Padding);
+            }
+            finally
+            {
+                aspectWindow.Content = null;
+                aspectWindow.Close();
+            }
+
+            // 3. 诊断代码槽、只读备注条与 Studio 信息栏摘要条统一 Padding.Strip.Compact (8,6)。
+            var reporter  = new AppDiagnosticReporter();
+            var diagEntry = reporter.ReportError(
+                "Studio.Preview",
+                "预览失败",
+                new InvalidOperationException("$.definition.canvas: invalid"),
+                contextSummary: "经典相机");
+            var diagCard   = new DiagnosticDetailCardView { DataContext = diagEntry };
+            var diagWindow = new Window { Width = 480, Height = 360, Content = diagCard, ShowInTaskbar = false };
+            try
+            {
+                diagWindow.Show();
+                diagWindow.UpdateLayout();
+                var codeWells = diagCard.GetVisualDescendants().OfType<Border>()
+                    .Where(border => border.Classes.Contains("diagnostic-code-well"))
+                    .ToArray();
+                Assert.Equal(2, codeWells.Length);
+                Assert.All(codeWells, well => Assert.Equal(new Thickness(8, 6), well.Padding));
+            }
+            finally
+            {
+                diagWindow.Content = null;
+                diagWindow.Close();
+            }
+
+            var readonlyNote  = new Border { Classes = { "image-data-readonly-note" } };
+            var stripWindow   = new Window { Width = 280, Height = 120, Content = readonlyNote, ShowInTaskbar = false };
+            try
+            {
+                stripWindow.Show();
+                stripWindow.UpdateLayout();
+                Assert.Equal(new Thickness(8, 6), readonlyNote.Padding);
+            }
+            finally
+            {
+                stripWindow.Content = null;
+                stripWindow.Close();
+            }
+
+            using var studio = StudioMinimumLoopTests.CreateWorkspace();
+            await studio.InitializeAsync(TestContext.Current.CancellationToken);
+            studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
+            var studioView   = new StudioView { DataContext = studio };
+            var studioWindow = new Window { Width = 1280, Height = 780, Content = studioView, ShowInTaskbar = false };
+            try
+            {
+                studioWindow.Show();
+                studio.SelectedNode = studio.RootNodes[0];
+                await StudioInteractionViewTests.DrainAsync(studioWindow, studioView);
+                var studioSummary = studioView.GetVisualDescendants().OfType<Border>()
+                    .Single(border => border.Classes.Contains("studio-summary"));
+                Assert.Equal(new Thickness(8, 6), studioSummary.Padding);
+            }
+            finally
+            {
+                studioView.DataContext = null;
+                studioWindow.Close();
             }
         });
 
