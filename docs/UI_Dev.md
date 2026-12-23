@@ -1,6 +1,6 @@
 # 界面开发规范
 
-整理日期：`2026-12-03`。本文定义 Parergon V1.0.0 桌面端的设计系统、三色主题引擎、工作区布局与控件选型规范。模板业务见[模板系统](template.md)，模型推导能力见[模型契约](model-contract.md)。
+整理日期：`2026-12-23`。本文定义 Parergon V1.0.0 桌面端的设计系统、三色主题引擎、工作区布局与控件选型规范。底层度量、Token 命名与例外白名单见[UI Design Tokens 与尺寸收口规范](UI_Design_Tokens.md)，模板业务见[模板系统](template.md)，模型推导能力见[模型契约](model-contract.md)。
 
 ## 规范分层与实现位置
 
@@ -32,10 +32,12 @@
 
 ### 度量、图标、字体与动效
 
+> 完整 Token 键值表、派生内槽公式、允许的例外白名单及 P0–P3 收口路线图见 [UI_Design_Tokens.md](UI_Design_Tokens.md)。
+
 | 类别 | 规范约定 |
 | --- | --- |
-| 圆角与间距 | `Radius`: `None=0`、`Small=3`、`Control/Medium=6`、`Large=8`；`Spacing`: `XS=4`、`S=8`、`M=12`、`L=16`、`XL=24`、`XXL=32` |
-| 控件与图标 | `Control.Small=24`、`Standard/Primary=32`；`Icon.Small/Standard/Large` 为 `14/16/20` |
+| 圆角与间距 | `Radius`: `None=0`、`Small=3`、`Control/Medium=6`、`Large=8`、`Window=12`；基础 `Spacing`: `XS=4`、`S=8`、`M=12`、`L=16`、`XL=24`、`XXL=32`，受控微调 `Micro=2`、`Compact=6` |
+| 控件与图标 | 主三档 `Compact=28`、`Standard/Primary=32`、`Large=40`（受限微档 `Micro=20`、`Small=24`）；`Icon`: `14/16/20/24` |
 | 图标规范 | 使用 [Lucide](https://lucide.dev)（`lucide-static 1.61.0`），存为 `app/Themes/Icons.axaml` 的 24×24 `Geometry.*` 绝对路径，通过 `<PathIcon Classes="lucide" />` 引用（2 单位描边），不污染全局 `PathIcon` 模板 |
 | 窗口外框 | Windows 使用 `BorderOnly` 原生边框与系统阴影；macOS/Linux 使用圆角 `12` 自绘外框（最大化方角） |
 | 字体与字重 | 三族静态 TrueType 体系：`Font.UI`（`Inter 4.1` 4 字重 + 内嵌 `Noto Sans SC` 4 字重子集回退系统 CJK）、`Font.DisplaySerif`（原版 `Source Serif 4` 600 + 内嵌 `Noto Serif SC` 600 子集，**严格限 5 处展示白名单**：顶栏 `brand-title` `16px`、Gallery/Studio 空态 `preview-empty-title` `20px`、Studio 开始页与关于页 `display-title` `22px`，禁止用于任何功能控件与模板卡片名）、`Font.Monospace`；字号规范 `22/20/16`（展示/词标）、`15`（面板/页签，600）、`13`（分区标题 600 / 正文 400 / 数值 500）、`12`（标签/辅助 400，含中文文案底线），仅备案纯西文/数字微徽标允许 `11px`；全部数值控件、计数徽标、状态栏进度/尺寸、溢出表与 Studio 自绘标注层统一启用 `tnum` 等宽数字 |

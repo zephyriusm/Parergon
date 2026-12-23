@@ -121,8 +121,8 @@
                                Text="{Binding TemplatePaddingYieldHintText}" />
                     <Button x:Name="GalleryEnterCropModeButton"
                             Classes="ghost"
-                            Height="30"
-                            MinHeight="30"
+                            Height="{DynamicResource Control.Compact}"
+                            MinHeight="{DynamicResource Control.Compact}"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center"
                             FontSize="12"

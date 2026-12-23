@@ -120,8 +120,10 @@
         <Setter Property="Opacity" Value="0.6" />
     </Style>
     <Style Selector="ToggleButton.layout-toggle">
-        <Setter Property="Width" Value="30" />
-        <Setter Property="Height" Value="30" />
+        <Setter Property="Width" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="MinWidth" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -231,8 +233,8 @@
     </Style>
     <Style Selector="Button.studio-title-trigger">
         <Setter Property="Padding" Value="8,0" />
-        <Setter Property="Height" Value="32" />
-        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
         <Setter Property="Cursor" Value="IBeam" />
     </Style>
     <Style Selector="Button.studio-title-trigger PathIcon.studio-title-edit-icon">
@@ -288,8 +290,8 @@
         <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
     <Style Selector="Expander.studio-inspector-expander /template/ ToggleButton#ExpanderHeader">
-        <Setter Property="Height" Value="28" />
-        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Compact}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="Transparent" />
@@ -311,10 +313,10 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
     </Style>
     <Style Selector="ToggleButton.studio-visibility-toggle, ToggleButton.studio-visibility-toggle:checked">
-        <Setter Property="Width" Value="28" />
-        <Setter Property="MinWidth" Value="28" />
-        <Setter Property="Height" Value="28" />
-        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Width" Value="{DynamicResource Control.Compact}" />
+        <Setter Property="MinWidth" Value="{DynamicResource Control.Compact}" />
+        <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Compact}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
@@ -336,8 +338,9 @@
     <Style Selector="ToggleButton.studio-visibility-toggle:unchecked PathIcon.visible-icon">
         <Setter Property="IsVisible" Value="False" />
     </Style>
+    <!-- 有边框分裂钮：外框 28px（Control.Compact），内按钮由 Height - 2 × Border 派生为 26px。 -->
     <Style Selector="Border.studio-guides-split">
-        <Setter Property="Height" Value="30" />
+        <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="ClipToBounds" Value="True" />
@@ -361,8 +364,8 @@
     <Style Selector="ToggleButton.studio-guides-toggle">
         <Setter Property="Width" Value="28" />
         <Setter Property="MinWidth" Value="28" />
-        <Setter Property="Height" Value="28" />
-        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="26" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="BorderThickness" Value="0" />
@@ -373,8 +376,8 @@
     <Style Selector="Button.studio-density-trigger">
         <Setter Property="Width" Value="19" />
         <Setter Property="MinWidth" Value="19" />
-        <Setter Property="Height" Value="28" />
-        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="26" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="BorderThickness" Value="0" />
@@ -430,31 +433,32 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="0" />
     </Style>
+    <!-- 无边框分段轨道：外框 28px（Control.Compact）+ Padding=2，内胶囊严格派生为 24px（Control.Small）。 -->
     <Style Selector="Border.studio-density-track">
-        <Setter Property="Height" Value="30" />
+        <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
         <Setter Property="Padding" Value="2" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="RadioButton.inspector-segment.studio-density-segment">
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Height" Value="26" />
-        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Height" Value="{DynamicResource Control.Small}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Small}" />
         <Setter Property="Padding" Value="4,0" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.studio-sample-pill">
-        <Setter Property="Height" Value="30" />
-        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Compact}" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
     </Style>
     <Style Selector="Button.studio-sample-menu-item">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Setter Property="Height" Value="30" />
-        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Compact}" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
         <Setter Property="Background" Value="Transparent" />
@@ -488,14 +492,15 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
+    <!-- 无边框分段轨道：外框 28px（Control.Compact）+ Padding=2，内胶囊严格派生为 24px（Control.Small）。 -->
     <Style Selector="Border.studio-centre-mode-track">
-        <Setter Property="Height" Value="30" />
+        <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
         <Setter Property="Padding" Value="2" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="RadioButton.inspector-segment.studio-centre-mode-segment">
-        <Setter Property="Height" Value="26" />
-        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Height" Value="{DynamicResource Control.Small}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Small}" />
         <Setter Property="Padding" Value="9,0" />
     </Style>
     <Style Selector="TabControl.studio-inspector-tabs TabItem">

@@ -64,7 +64,7 @@
         <Setter Property="Height" Value="32" />
     </Style>
     <Style Selector="Button.window-dev-badge">
-        <Setter Property="Height" Value="20" />
+        <Setter Property="Height" Value="{DynamicResource Control.Micro}" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Padding" Value="8,0" />
@@ -80,7 +80,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Default}" />
     </Style>
     <Style Selector="Button.window-update-badge">
-        <Setter Property="Height" Value="20" />
+        <Setter Property="Height" Value="{DynamicResource Control.Micro}" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Padding" Value="8,0" />
@@ -103,7 +103,7 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
     <Style Selector="Border.workspace-toolbar Button, Border.workspace-toolbar ToggleButton">
-        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
     </Style>
     <!-- 工作区主侧栏分隔条：1px 视觉线 + 5px 拖拽热区，悬停或拖拽时高亮。 -->
     <Style Selector="GridSplitter.workspace-splitter">
@@ -127,8 +127,8 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.toolbar-icon">
-        <Setter Property="Width" Value="32" />
-        <Setter Property="Height" Value="32" />
+        <Setter Property="Width" Value="{DynamicResource Control.Standard}" />
+        <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
@@ -181,7 +181,7 @@
 
     <!-- 状态栏内联诊断触发器与轻量操作按钮（严格控制在 20px 高以内，保持 27px 状态栏几何恒定） -->
     <Style Selector="Button.status-bar-diagnostic-trigger">
-        <Setter Property="Height" Value="20" />
+        <Setter Property="Height" Value="{DynamicResource Control.Micro}" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Padding" Value="4,0" />
@@ -198,7 +198,7 @@
     </Style>
 
     <Style Selector="Button.status-bar-action">
-        <Setter Property="Height" Value="20" />
+        <Setter Property="Height" Value="{DynamicResource Control.Micro}" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Padding" Value="6,0" />
@@ -216,8 +216,8 @@
     </Style>
 
     <Style Selector="Button.status-bar-icon-action">
-        <Setter Property="Width" Value="20" />
-        <Setter Property="Height" Value="20" />
+        <Setter Property="Width" Value="{DynamicResource Control.Micro}" />
+        <Setter Property="Height" Value="{DynamicResource Control.Micro}" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
@@ -252,7 +252,7 @@
     </Style>
 
     <Style Selector="Button.diagnostic-flyout-copy">
-        <Setter Property="Height" Value="24" />
+        <Setter Property="Height" Value="{DynamicResource Control.Small}" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="CornerRadius" Value="4" />
@@ -276,7 +276,7 @@
 
     <!-- 状态栏中间画幅比例对比触发器与详情浮层卡片（严格保持 20px 高以内，维持 27px 状态栏几何恒定） -->
     <Style Selector="Button.status-bar-aspect-trigger">
-        <Setter Property="Height" Value="20" />
+        <Setter Property="Height" Value="{DynamicResource Control.Micro}" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Padding" Value="6,0" />

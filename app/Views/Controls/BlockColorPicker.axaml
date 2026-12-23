@@ -94,7 +94,7 @@
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
                             <Setter Property="BorderThickness" Value="1" />
                             <Setter Property="CornerRadius" Value="5" />
-                            <Setter Property="Height" Value="30" />
+                            <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
                         </Style>
                         <Style Selector="Border.block-color-input-well:pointerover">
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />
@@ -105,10 +105,11 @@
                         <Style Selector="Border.block-color-input-well.invalid">
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Error}" />
                         </Style>
+                        <!-- 28px 壳体扣除上下 1px 边框派生为 26px 内槽高度。 -->
                         <Style Selector="TextBox.block-color-well-input">
                             <Setter Property="Background" Value="Transparent" />
                             <Setter Property="BorderThickness" Value="0" />
-                            <Setter Property="Height" Value="28" />
+                            <Setter Property="Height" Value="26" />
                             <Setter Property="MinHeight" Value="0" />
                             <Setter Property="MinWidth" Value="0" />
                             <Setter Property="Padding" Value="2,0" />
