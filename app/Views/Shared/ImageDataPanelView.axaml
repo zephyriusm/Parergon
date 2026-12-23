@@ -145,8 +145,9 @@
                           Grid.Row="1"
                           HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="6,10,6,14"
-                            Spacing="10"
+                <StackPanel x:Name="ImageDataScrollContent"
+                            Margin="{DynamicResource Inspector.ScrollPadding}"
+                            Spacing="{DynamicResource Spacing.M}"
                             HorizontalAlignment="Stretch">
                     <Border x:Name="ImageDataReadOnlyNotice"
                             Margin="6,0"

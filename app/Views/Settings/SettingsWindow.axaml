@@ -242,7 +242,7 @@
                     </Border>
                     <!-- 当前主题徽章：三色色板 + 主题名 | 模式图标 + 模式名（全部整数像素，避免发虚） -->
                     <Border x:Name="SettingsActiveThemeBadgeHost" Grid.Column="1" VerticalAlignment="Center"
-                            Margin="0,0,6,0" Height="22" Padding="6,0,9,0" CornerRadius="11"
+                            Margin="0,0,6,0" Height="{DynamicResource Control.Small}" Padding="6,0,8,0" CornerRadius="12"
                             Background="{DynamicResource Brush.Background.Muted}"
                             BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -370,7 +370,7 @@
                                         BorderThickness="1">
                                     <Grid RowDefinitions="Auto,Auto,Auto">
                                         <!-- 第一行：会话级调试日志开关 + 实时级别徽标 -->
-                                        <Grid Grid.Row="0" Margin="14,12" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                        <Grid Grid.Row="0" Margin="16,12" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.M}">
                                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.S}" VerticalAlignment="Center">
                                                     <TextBlock FontSize="13"
@@ -405,7 +405,7 @@
                                         <Border Grid.Row="1" Height="1" Background="{DynamicResource Brush.Divider}" />
 
                                         <!-- 第二行：运行日志目录与一键打开文件夹按钮 -->
-                                        <Grid Grid.Row="2" Margin="14,10" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.M}">
+                                        <Grid Grid.Row="2" Margin="16,12" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.M}">
                                             <StackPanel Grid.Column="0" Spacing="{DynamicResource Spacing.Micro}" VerticalAlignment="Center"
                                                         ToolTip.Tip="{Binding LogDirectoryPath}">
                                                 <TextBlock FontSize="13"
@@ -456,7 +456,7 @@
                                         BorderThickness="1">
                                     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                                         <!-- 第一行：自动检查更新开关（默认关闭） -->
-                                        <Grid Grid.Row="0" Margin="14,12" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                        <Grid Grid.Row="0" Margin="16,12" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.M}">
                                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                                                 <TextBlock FontSize="13"
                                                            FontWeight="Medium"
@@ -476,7 +476,7 @@
                                         <Border Grid.Row="1" Height="1" Background="{DynamicResource Brush.Divider}" />
 
                                         <!-- 第二行：镜像加速前缀配置 -->
-                                        <StackPanel Grid.Row="2" Margin="14,12" Spacing="{DynamicResource Spacing.Compact}">
+                                        <StackPanel Grid.Row="2" Margin="16,12" Spacing="{DynamicResource Spacing.Compact}">
                                             <TextBlock FontSize="13"
                                                        FontWeight="Medium"
                                                        Foreground="{DynamicResource Brush.Text.Primary}"
@@ -518,7 +518,7 @@
                                         <Border Grid.Row="3" Height="1" Background="{DynamicResource Brush.Divider}" />
 
                                         <!-- 第三行：当前版本状态与检查更新操作 -->
-                                        <Grid Grid.Row="4" Margin="14,10" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
+                                        <Grid Grid.Row="4" Margin="16,12" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                             <StackPanel Grid.Column="0" Spacing="{DynamicResource Spacing.Micro}" VerticalAlignment="Center">
                                                 <TextBlock FontSize="13"
                                                            FontWeight="Medium"
@@ -680,7 +680,8 @@
                                                 </Button>
                                                 <Button Classes="ghost theme-preset-delete"
                                                         Classes.selected="{Binding IsSelected}"
-                                                        Width="22" Height="22" MinWidth="22" MinHeight="22"
+                                                        Width="{DynamicResource Control.Micro}" Height="{DynamicResource Control.Micro}"
+                                                        MinWidth="{DynamicResource Control.Micro}" MinHeight="{DynamicResource Control.Micro}"
                                                         Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top"
                                                         Margin="0,2,2,0"
                                                         IsVisible="{Binding IsUserTheme}"
@@ -771,7 +772,7 @@
                                         BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
                                     <Grid RowDefinitions="Auto,Auto,Auto">
                                         <!-- 第一行：主按钮 / 次按钮 / 禁用态 -->
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.S}" Margin="14,12">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.S}" Margin="16,12">
                                             <Button Classes="primary" Height="{DynamicResource Control.Compact}" MinHeight="{DynamicResource Control.Compact}" Padding="10,0" FontSize="12">
                                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}">
                                                     <PathIcon Classes="lucide" Width="14" Height="14"
@@ -791,7 +792,7 @@
                                         <Border Grid.Row="1" Height="1" Background="{DynamicResource Brush.Divider}" />
 
                                         <!-- 第二行：复选框 + 分段选择 + 字形开关 -->
-                                        <Grid Grid.Row="2" Margin="14,10" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
+                                        <Grid Grid.Row="2" Margin="16,12" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                             <CheckBox VerticalAlignment="Center" IsChecked="True" FontSize="12"
                                                       Content="{DynamicResource Settings_ThemeLivePreviewCheck}" />
                                             <Border Grid.Column="2" Classes="segment-track">
@@ -827,7 +828,7 @@
                         <Grid IsVisible="{Binding IsAboutSection}">
                             <StackPanel x:Name="SettingsAboutPage" Spacing="{DynamicResource Spacing.L}" DataContext="{Binding About}"
                                         x:DataType="vm:AboutViewModel">
-                            <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.L}" VerticalAlignment="Center">
                                 <Image Width="52" Height="52" Source="/Assets/Branding/zephyrius_yuanjiao_logo.png" />
                                 <StackPanel Spacing="{DynamicResource Spacing.Micro}" VerticalAlignment="Center">
                                     <TextBlock Classes="display-title" Text="{Binding ProductName}" />

@@ -30,7 +30,7 @@
         <ScrollViewer Grid.Row="1"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="{DynamicResource Padding.Panel.Compact}" Spacing="14" IsEnabled="{Binding Session.IsNotExporting}">
+            <StackPanel Margin="{DynamicResource Padding.Panel.Compact}" Spacing="{DynamicResource Spacing.M}" IsEnabled="{Binding Session.IsNotExporting}">
                 <!-- 1. 画幅比例预设网格 -->
                 <StackPanel Spacing="{DynamicResource Spacing.Compact}">
                     <TextBlock Classes="gallery-crop-section-title"

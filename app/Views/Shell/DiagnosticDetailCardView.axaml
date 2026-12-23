@@ -29,7 +29,7 @@
                     Classes="diagnostic-flyout-copy"
                     Click="OnCopyClick"
                     AutomationProperties.Name="{DynamicResource StatusBar_CopyDiagnostic}">
-                <StackPanel Orientation="Horizontal" Spacing="5">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}">
                     <Panel Width="13" Height="13" VerticalAlignment="Center">
                         <PathIcon Classes="lucide copy-icon" Width="13" Height="13" Data="{StaticResource Geometry.Copy}" />
                         <PathIcon Classes="lucide copied-icon" Width="13" Height="13" Data="{StaticResource Geometry.Check}" />

@@ -134,7 +134,7 @@
     </Style>
     <Style Selector="Border.workspace-status-bar">
         <Setter Property="Height" Value="27" />
-        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Padding" Value="12,0" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Chrome}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
@@ -372,19 +372,20 @@
     <Style Selector="TextBlock.aspect-neighbor-deviation.closer">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
     </Style>
+    <!-- 无边框 24px (Control.Small) 分段轨道 + 2px 内边距 -> 20px (Control.Micro) 内段与 3px (Radius.Small) 圆角。 -->
     <Style Selector="Border.aspect-unit-track">
+        <Setter Property="Height" Value="{DynamicResource Control.Small}" />
         <Setter Property="Padding" Value="2" />
         <Setter Property="CornerRadius" Value="5" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Workspace}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="Button.aspect-unit-segment">
-        <Setter Property="Height" Value="19" />
-        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Height" Value="{DynamicResource Control.Micro}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Control.Micro}" />
         <Setter Property="MinWidth" Value="26" />
         <Setter Property="Padding" Value="6,0" />
-        <Setter Property="CornerRadius" Value="3.5" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Background" Value="Transparent" />

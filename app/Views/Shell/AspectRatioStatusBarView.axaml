@@ -23,11 +23,11 @@
                                           HasUpper="{Binding HasUpper}"
                                           HasCanvas="{Binding HasCanvas}"
                                           CloserSide="{Binding CloserSide}"
-                                          ItemSpacing="5">
+                                          ItemSpacing="4">
             <!-- 左侧邻近比例（完整：3:2 (1.50) <） -->
             <Border views:AspectRatioResponsivePanel.Slot="LowerFull"
                     ClipToBounds="True">
-                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                     <views:RadicalTextBlock x:Name="LowerFullText"
                                             Classes="status-bar-aspect-neighbor"
                                             Classes.closer="{Binding IsLowerCloser}"
@@ -40,7 +40,7 @@
             <!-- 左侧邻近比例（紧凑：3:2 <） -->
             <Border views:AspectRatioResponsivePanel.Slot="LowerCompact"
                     ClipToBounds="True">
-                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                     <views:RadicalTextBlock x:Name="LowerCompactText"
                                             Classes="status-bar-aspect-neighbor"
                                             Classes.closer="{Binding IsLowerCloser}"
@@ -53,7 +53,7 @@
             <!-- T 前段：[□] 送入模板的照片尺寸与比例 -->
             <Border views:AspectRatioResponsivePanel.Slot="CorePhoto"
                     ClipToBounds="True">
-                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                     <PathIcon Classes="lucide status-bar-aspect-icon photo"
                               Width="11" Height="11"
                               VerticalAlignment="Center"
@@ -75,7 +75,7 @@
             <!-- T 后段：[▣] 添加模板后的成片尺寸与比例（主色突出） -->
             <Border views:AspectRatioResponsivePanel.Slot="CoreCanvas"
                     ClipToBounds="True">
-                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                     <PathIcon Classes="lucide status-bar-aspect-icon canvas"
                               Width="11" Height="11"
                               VerticalAlignment="Center"
@@ -90,7 +90,7 @@
             <!-- 右侧邻近比例（完整：< 16:9 (1.78)） -->
             <Border views:AspectRatioResponsivePanel.Slot="UpperFull"
                     ClipToBounds="True">
-                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                     <TextBlock Classes="status-bar-aspect-operator" Text="&lt;" />
                     <views:RadicalTextBlock x:Name="UpperFullText"
                                             Classes="status-bar-aspect-neighbor"
@@ -103,7 +103,7 @@
             <!-- 右侧邻近比例（紧凑：< 16:9） -->
             <Border views:AspectRatioResponsivePanel.Slot="UpperCompact"
                     ClipToBounds="True">
-                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                     <TextBlock Classes="status-bar-aspect-operator" Text="&lt;" />
                     <views:RadicalTextBlock x:Name="UpperCompactText"
                                             Classes="status-bar-aspect-neighbor"

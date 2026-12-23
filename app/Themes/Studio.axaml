@@ -66,7 +66,7 @@
     </Style>
     <Style Selector="Button.outline-canvas">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Strip.Compact}" />
     </Style>
     <Style Selector="Button.outline-canvas.selected">
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
@@ -501,7 +501,7 @@
     <Style Selector="RadioButton.inspector-segment.studio-centre-mode-segment">
         <Setter Property="Height" Value="{DynamicResource Control.Small}" />
         <Setter Property="MinHeight" Value="{DynamicResource Control.Small}" />
-        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="Padding" Value="8,0" />
     </Style>
     <Style Selector="TabControl.studio-inspector-tabs TabItem">
         <Setter Property="Height" Value="{DynamicResource Workspace.SubHeader.Height}" />

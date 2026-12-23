@@ -169,14 +169,14 @@ Parergon 面向**高密度桌面生产力工具**场景（`300px` 窄侧栏检�
    - 逐文件核查并改造 `Controls.axaml`、`Gallery.axaml`、`Workspace.axaml`、`GalleryInspectorView`、`GalleryObjectCardView`、`GalleryFieldEditorView`、`GalleryCropPanelView`、`ExportSettingsFormView`、`GalleryView`、`StudioCanvasInspectorView`、`StudioObjectInspectorView`、`StudioOutlinePaneView`、`StudioView`、`SettingsWindow`、`BlockColorPicker`，统一复用 `{DynamicResource Spacing.*}` 与 `{DynamicResource Padding.*}`（`14px`、`5px` 与底部 `14px` 边距等漂移值保留给 P2 集中收口）。
 3. **契约锁定**：在 `DesignTokensContractTests.cs` 新增 P1 卡片/提示条/代码槽/折叠头内边距契约测试，并在 `SettingsWindowTests.cs` 补充 `settings-option-card`、`settings-feedback` 与 `AboutUpdatesBar` 的 `Padding.CardHeader.Standard` 断言。
 
-### P2：奇数值与中间漂移值逐项清理 + 双轨布局显式化
-1. **待归并的漂移值清单**（`StatusBar = 27px` 已进白名单，不修改）：
-   - `14px` 间距/边距：`GalleryCropPanelView` (`Spacing=14`)、`StudioObjectInspectorView` (`Spacing=14`)、检查器底部边距 (`6,12,6,14` → `6,12,6,12`)、状态栏水平边距 (`14,0` → `12,0`)、照片栏头/尾边距 (`14,12,12,10` / `14,8,8,10` → 统一 `12` 档)。
-   - `19px` / `3.5px`：`Button.aspect-unit-segment`（`Height=19`、`CornerRadius=3.5`）与 `Border.aspect-unit-track` → 改为无边框 `24px` 轨道 + `20px` (`Micro`) 内段 + `3px` (`Radius.Small`) 圆角。
-   - `7px` / `9px` / `11px` 内边距：`gallery-batch-hint (10,7)`、`OverlayAnchorPicker.compact (7,0,0,0)`、`BlockColorPicker` 输入槽 `(7,0,6,0)`、`studio-centre-mode-segment (9,0)`、`SettingsActiveThemeBadgeHost (6,0,9,0)`、`image-data-footer-secondary (11,0)` 分别就近收口到 `6 / 8 / 12`。
-   - `5px` 间距与微内边距：`AspectRatioDetailCardView` 与 `TemplateLibraryCardView` 的 `Spacing=5` → 收口至 `4` (`Spacing.XS`) 或 `6` (`Spacing.Compact`)；`outline-canvas (8,5)` → `8,6`。
-   - 零散 `22px` 按钮：`image-data-add-make`、`theme-preset-delete`、`SettingsActiveThemeBadgeHost` 按语境归并至 `20px` (`Micro`) 或 `24px` (`Small`)。
-2. **双轨布局显式化**：在 `Controls.axaml` 定义 `Inspector.ScrollPadding` 等资源并让 `GalleryView` / `StudioView` / `ImageDataPanelView` 统一引用，确保 `StudioInteractionViewTests` 与 `GalleryLiveInspectorLayoutTests` 全绿。
+### P2：奇数值与中间漂移值逐项清理 + 双轨布局显式化（已完成）
+1. **漂移值归并**（`StatusBar = 27px` 保留在白名单内，不修改）：
+   - `14px` 间距/边距：`GalleryCropPanelView`、`StudioObjectInspectorView` 与 `StudioQuickProperties`（`Spacing=14` → `Spacing.M (12)`）、检查器底部边距（`6,12,6,14` / `6,10,6,14` → `Inspector.ScrollPadding (6,12,6,12)`）、状态栏与顶栏品牌区水平边距（`14,0` → `12,0`）、照片栏头/尾边距（`14,12,12,10` → `12,12,12,8`，`14,8,8,10` → `Padding.CardHeader.Standard (12,8)`）、设置页卡片行边距与间距（`14,12` / `14,10` → `16,12`，`ColumnSpacing=14` → `Spacing.M (12)`，关于页头部 `Spacing=14` → `Spacing.L (16)`）。
+   - `19px` / `3.5px`：`Border.aspect-unit-track` 与 `Button.aspect-unit-segment` 改为无边框 `24px (Control.Small)` 轨道（`Padding=2`、`CornerRadius=5`）+ `20px (Control.Micro)` 内段 + `3px (Radius.Small)` 圆角。
+   - `7px` / `9px` / `11px` 内边距：`OverlayAnchorPicker.compact` 触发钮（`7,0,0,0` → `6,0,0,0`）、`BlockColorPicker` 输入槽 `ColorInputWell`（`7,0,6,0` → `6,0`）、`studio-centre-mode-segment`（`9,0` → `8,0`）、`SettingsActiveThemeBadgeHost`（`6,0,9,0` → `6,0,8,0`）、`image-data-footer-secondary`（`11,0` → `12,0`）。
+   - `5px` 间距与微内边距：`AspectRatioDetailCardView`、`AspectRatioStatusBarView`、`DiagnosticDetailCardView`、`MainWindow` 顶栏徽标与 `TemplateLibraryCardView` 的 `Spacing=5` 收口至 `Spacing.XS (4)` 或 `Spacing.Compact (6)`；`Button.outline-canvas`（`8,5`）收口至 `Padding.Strip.Compact (8,6)`。
+   - 零散 `22px` 按钮：`Button.image-data-add-make` 与 `SettingsActiveThemeBadgeHost` 归并至 `Control.Small (24)`（徽章圆角同步为 `12`），`Button.theme-preset-delete` 归并至 `Control.Micro (20)`。
+2. **双轨布局显式化**：`GalleryView`（`GalleryInspector`）、`StudioView`（`StudioInspectorContent`）与 `ImageDataPanelView`（`ImageDataScrollContent`）统一引用 `{DynamicResource Inspector.ScrollPadding}`（`6,12,6,12`），并在 `DesignTokensContractTests.cs` 新增 P2 漂移值与双轨布局契约测试。
 
 ### P3：图标、圆角与剩余微组件收口
 - **图标**：将 `13px / 15px` 归并至 `14 / 16px`，`22px` 归并至 `20 / 24px`，`11px` 归并至 `12px` 受限微图标档。

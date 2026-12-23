@@ -48,7 +48,7 @@
     </Style>
 
     <Style Selector=".gallery-workspace Grid.photo-panel-header">
-        <Setter Property="Margin" Value="14,12,12,10" />
+        <Setter Property="Margin" Value="12,12,12,8" />
     </Style>
     <Style Selector=".gallery-workspace TextBlock.photo-panel-title">
         <Setter Property="FontSize" Value="{DynamicResource Typography.PanelTitle}" />
@@ -163,7 +163,7 @@
         </Style.Animations>
     </Style>
     <Style Selector=".gallery-workspace Border.photo-panel-footer">
-        <Setter Property="Padding" Value="14,8,8,10" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.CardHeader.Standard}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
@@ -658,7 +658,7 @@
         <Setter Property="MinWidth" Value="96" />
         <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
         <Setter Property="MinHeight" Value="{DynamicResource Control.Compact}" />
-        <Setter Property="Padding" Value="7,0,0,0" />
+        <Setter Property="Padding" Value="6,0,0,0" />
     </Style>
     <Style Selector="Button.gallery-anchor-trigger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Pressed}" />

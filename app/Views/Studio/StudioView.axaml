@@ -276,7 +276,7 @@
                         <TabControl x:Name="StudioInspectorTabs" Classes="studio-inspector-tabs" SelectedIndex="{Binding SelectedInspectorTabIndex, Mode=TwoWay}">
                             <TabItem Header="{DynamicResource Studio_Properties}">
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                    <StackPanel Margin="6,12,6,14" Spacing="12">
+                                    <StackPanel x:Name="StudioInspectorContent" Margin="{DynamicResource Inspector.ScrollPadding}" Spacing="{DynamicResource Spacing.M}">
                                         <Border x:Name="StudioDirectionSuggestion" Margin="6,0" Classes="studio-card-section" IsVisible="{Binding HasDirectionSuggestion}">
                                             <StackPanel Spacing="8">
                                                 <TextBlock Text="{Binding DirectionSuggestionText}" TextWrapping="Wrap" HorizontalAlignment="Left" />
@@ -303,7 +303,7 @@
                                                 </Panel>
                                             </ToggleButton>
                                         </Grid>
-                                        <StackPanel x:Name="StudioQuickProperties" Spacing="14">
+                                        <StackPanel x:Name="StudioQuickProperties" Spacing="{DynamicResource Spacing.M}">
                                             <views:StudioCanvasInspectorView x:Name="StudioCanvasInspector" IsVisible="{Binding IsCanvasSelected}" />
                                             <views:StudioObjectInspectorView x:Name="StudioObjectInspector" IsVisible="{Binding HasSelectedNode}" />
                                         </StackPanel>

@@ -7,7 +7,7 @@
              x:Class="Parergon.App.Views.Studio.StudioObjectInspectorView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <!-- 选中对象属性面板：单列统一 72px 标签宽，双列区块采用上小标题 + *,* 均分；无“更多”抽屉，按需显示底框样式。 -->
-    <StackPanel Spacing="14">
+    <StackPanel Spacing="{DynamicResource Spacing.M}">
         <!-- 对象名称（卡片标题）：启用切换在检查器标题栏右侧眼睛按钮；Gallery 卡片开关紧跟其下。 -->
         <StackPanel Margin="6,0" DataContext="{Binding NodeEditor}" x:DataType="vm:StudioNodeEditorViewModel" Spacing="{DynamicResource Spacing.S}">
             <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_ObjectName}" IsVisible="{Binding IsNotCard}" />
