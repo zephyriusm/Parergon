@@ -9,8 +9,8 @@
             <views:GalleryFieldEditorView />
         </DataTemplate>
     </UserControl.DataTemplates>
-    <StackPanel Spacing="12">
-        <Grid Margin="6,0,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+    <StackPanel Spacing="{DynamicResource Spacing.M}">
+        <Grid Margin="6,0,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
             <TextBlock Classes="gallery-template-title" Text="{Binding ActiveTemplateName}" TextWrapping="Wrap" VerticalAlignment="Center" />
             <Button x:Name="GalleryTemplateMoreButton" Grid.Column="1" Classes="ghost inspector-icon-action" IsVisible="{Binding HasInstance}"
                     ToolTip.Tip="{DynamicResource Studio_MoreActions}" AutomationProperties.Name="{DynamicResource Studio_MoreActions}">
@@ -23,7 +23,7 @@
             </Button>
         </Grid>
         <Border x:Name="GalleryBatchEditHint" Margin="6,0" Classes="gallery-batch-hint" IsVisible="{Binding IsBatchEditing}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing.S}">
                 <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Link}" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1" Text="{Binding BatchEditStatus}" TextWrapping="Wrap" VerticalAlignment="Center" />
             </Grid>
@@ -37,15 +37,9 @@
             <Expander x:Name="GalleryCropSummaryExpander"
                       Classes="gallery-object-expander"
                       IsExpanded="False">
-                <Expander.Resources>
-                    <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
-                    <Thickness x:Key="ExpanderHeaderPadding">12,10</Thickness>
-                    <Thickness x:Key="ExpanderIconMargin">12,2,0,0</Thickness>
-                    <Thickness x:Key="ExpanderContentPadding">0</Thickness>
-                </Expander.Resources>
                 <Expander.Header>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}" VerticalAlignment="Center">
                             <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.Crop}" />
                             <TextBlock Classes="gallery-object-name"
                                        Text="{DynamicResource Gallery_CropCardTitle}"
@@ -59,8 +53,8 @@
                                    IsVisible="{Binding IsCurrentPhotoCropped}" />
                     </Grid>
                 </Expander.Header>
-                <StackPanel Margin="12,4,12,12" Spacing="10">
-                    <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6">
+                <StackPanel Margin="12,4,12,12" Spacing="{DynamicResource Spacing.S}">
+                    <UniformGrid Columns="3" ColumnSpacing="{DynamicResource Spacing.Compact}" RowSpacing="{DynamicResource Spacing.Compact}">
                         <Button Classes="gallery-crop-preset-chip"
                                 Classes.selected="{Binding CurrentPhotoCropPreset, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropAspectPreset.Original}}"
                                 Command="{Binding ApplyCropPresetToSelectionCommand}"
@@ -141,16 +135,10 @@
                 <Expander x:Name="GalleryFrameAppearanceExpander"
                           Classes="gallery-object-expander"
                           IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
-                    <Expander.Resources>
-                        <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
-                        <Thickness x:Key="ExpanderHeaderPadding">12,10</Thickness>
-                        <Thickness x:Key="ExpanderIconMargin">12,2,0,0</Thickness>
-                        <Thickness x:Key="ExpanderContentPadding">0</Thickness>
-                    </Expander.Resources>
                     <Expander.Header>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Background="Transparent">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.XS}" Background="Transparent">
                             <StackPanel Spacing="3">
-                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}" VerticalAlignment="Center">
                                     <PathIcon x:Name="GalleryFrameAppearanceIcon" Classes="lucide" Width="14" Height="14" VerticalAlignment="Center"
                                               Data="{StaticResource Geometry.AspectFramed}" />
                                     <TextBlock Classes="gallery-object-name"
@@ -171,7 +159,7 @@
                                            IsVisible="{Binding HasMixedValues}"
                                            TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing.Micro}" VerticalAlignment="Top">
                                 <Button x:Name="GalleryFrameAppearanceResetButton"
                                         Classes="ghost gallery-card-action gallery-card-reset"
                                         Command="{Binding ResetCommand}"
@@ -183,12 +171,12 @@
                             </StackPanel>
                         </Grid>
                     </Expander.Header>
-                    <StackPanel Margin="12" Spacing="10">
+                    <StackPanel Margin="{DynamicResource Padding.Card.Standard}" Spacing="{DynamicResource Spacing.M}">
                         <!-- 第 1 行：精简模板尺寸（边框 | 信息栏），按当前模板实际结构显隐。 -->
                         <Grid x:Name="GalleryFrameSizeRow"
                               ColumnDefinitions="*,*"
                               RowDefinitions="Auto,Auto"
-                              ColumnSpacing="6"
+                              ColumnSpacing="{DynamicResource Spacing.Compact}"
                               IsVisible="{Binding HasSizeRow}">
                             <TextBlock Classes="panel-subtitle"
                                        Text="{DynamicResource Gallery_FieldBorder}"
@@ -239,12 +227,12 @@
                         <ItemsControl ItemsSource="{Binding ExtraBarSlots}" IsVisible="{Binding HasExtraBarSlots}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <StackPanel Spacing="8" />
+                                    <StackPanel Spacing="{DynamicResource Spacing.S}" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:GalleryFrameBarSlotViewModel">
-                                    <StackPanel Spacing="4">
+                                    <StackPanel Spacing="{DynamicResource Spacing.XS}">
                                         <TextBlock Classes="panel-subtitle" Text="{Binding Label}" HorizontalAlignment="Left" />
                                         <controls:UnitNumberField Text="{Binding Field.NumberText, Mode=TwoWay}"
                                                                   Unit="du"
@@ -267,7 +255,7 @@
                         <Grid x:Name="GalleryFrameAppearanceRow"
                               ColumnDefinitions="*,*"
                               RowDefinitions="Auto,Auto"
-                              ColumnSpacing="6"
+                              ColumnSpacing="{DynamicResource Spacing.Compact}"
                               IsVisible="{Binding HasAppearanceRow}">
                             <TextBlock Classes="panel-subtitle"
                                        Text="{DynamicResource Gallery_FieldCornerRadius}"
@@ -324,10 +312,10 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:GalleryObjectCardGroupViewModel">
                     <StackPanel Classes="gallery-card-group">
-                        <StackPanel Classes="gallery-card-group-header" Spacing="4" IsVisible="{Binding ShowHeader}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Classes="gallery-card-group-header" Spacing="{DynamicResource Spacing.XS}" IsVisible="{Binding ShowHeader}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                 <TextBlock Classes="gallery-card-group-title" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center"
                                             IsVisible="{Binding HasPlacementAnchor}"
                                             PointerEntered="OnGroupAnchorPointerEntered"
                                             PointerExited="OnGroupAnchorPointerExited">

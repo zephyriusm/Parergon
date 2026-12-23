@@ -75,7 +75,7 @@
         <!-- 多档位画幅光谱滑动条卡片（满宽实体滑条 + 极简 ±W/±H 方向符号 + 悬停查表） -->
         <Border x:Name="AspectFlyoutRulerCard"
                 Classes="aspect-detail-well"
-                Padding="12,9"
+                Padding="{DynamicResource Padding.CardHeader.Standard}"
                 IsVisible="{Binding ShowRuler}">
             <StackPanel Spacing="5">
                 <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
@@ -132,8 +132,8 @@
         </Border>
 
         <!-- 尺寸与比例对比明细（共享列宽 + MP 恒定占位 + 常驻换算行，三档切换零跳动） -->
-        <Border Classes="aspect-detail-well" Padding="12,8">
-            <StackPanel Spacing="6" Grid.IsSharedSizeScope="True">
+        <Border Classes="aspect-detail-well" Padding="{DynamicResource Padding.CardHeader.Standard}">
+            <StackPanel Spacing="{DynamicResource Spacing.Compact}" Grid.IsSharedSizeScope="True">
                 <!-- 原始未裁照片（仅在已裁剪时独立展示） -->
                 <Grid IsVisible="{Binding IsCropped}">
                     <Grid.ColumnDefinitions>

@@ -8,7 +8,7 @@
         <!-- Generic editor block: open blocks list their fields, layout blocks fold behind a header. -->
         <DataTemplate x:Key="GalleryFieldsBlockTemplate" x:DataType="vm:GalleryFieldsBlockViewModel">
             <StackPanel Classes="gallery-block">
-                <StackPanel IsVisible="{Binding IsInline}" Spacing="4">
+                <StackPanel IsVisible="{Binding IsInline}" Spacing="{DynamicResource Spacing.XS}">
                     <TextBlock Classes="gallery-object-section-label" Text="{Binding Title}" IsVisible="{Binding ShowHeader}" />
                     <ItemsControl ItemsSource="{Binding InlineFields}" />
                 </StackPanel>
@@ -18,24 +18,18 @@
                 </Expander>
             </StackPanel>
         </DataTemplate>
-        <ItemsPanelTemplate x:Key="GalleryBlocksPanel"><StackPanel Spacing="12" /></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="GalleryBlocksPanel"><StackPanel Spacing="{DynamicResource Spacing.M}" /></ItemsPanelTemplate>
     </UserControl.Resources>
     <Border Classes="gallery-object-card" Classes.expanded="{Binding IsExpanded}" Classes.hidden-object="{Binding IsObjectHidden}"
             Classes.row="{Binding IsRow}">
         <Grid>
         <Expander x:Name="GalleryObjectExpander" Classes="gallery-object-expander" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
-            <Expander.Resources>
-                <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
-                <Thickness x:Key="ExpanderHeaderPadding">12,10</Thickness>
-                <Thickness x:Key="ExpanderIconMargin">12,2,0,0</Thickness>
-                <Thickness x:Key="ExpanderContentPadding">0</Thickness>
-            </Expander.Resources>
             <Expander.Header>
-                <Grid x:Name="GalleryObjectHeaderRow" Background="Transparent" ColumnDefinitions="*,Auto" ColumnSpacing="4"
+                <Grid x:Name="GalleryObjectHeaderRow" Background="Transparent" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.XS}"
                       ToolTip.Tip="{Binding Position}"
                       PointerEntered="OnCardPointerEntered" PointerExited="OnCardPointerExited">
                     <StackPanel x:Name="GalleryObjectHeader" Spacing="3">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}" VerticalAlignment="Center">
                             <PathIcon x:Name="GalleryObjectIcon" Classes="lucide" Width="14" Height="14" VerticalAlignment="Center"
                                       Data="{Binding IconKind, Converter={StaticResource GalleryCardIconConverter}}" />
                             <TextBlock x:Name="GalleryObjectName" Classes="gallery-object-name" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
@@ -47,7 +41,7 @@
                         <TextBlock x:Name="GalleryObjectMixedValues" Classes="gallery-mixed-values" Text="{Binding MixedValuesText}"
                                    IsVisible="{Binding HasMixedValues}" TextWrapping="Wrap" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing.Micro}" VerticalAlignment="Top">
                         <Button x:Name="GalleryObjectResetButton" Classes="ghost gallery-card-action gallery-card-reset"
                                 Command="{Binding ResetObjectCommand}" IsVisible="{Binding IsModified}"
                                 ToolTip.Tip="{DynamicResource Gallery_ResetObject}" AutomationProperties.Name="{DynamicResource Gallery_ResetObject}">
@@ -65,10 +59,10 @@
                     </StackPanel>
                 </Grid>
             </Expander.Header>
-            <StackPanel x:Name="GalleryObjectContent" Margin="12" Spacing="12">
+            <StackPanel x:Name="GalleryObjectContent" Margin="{DynamicResource Padding.Card.Standard}" Spacing="{DynamicResource Spacing.M}">
                 <!-- A composite card: its rows' content, or (split) each row as its own card. -->
-                <StackPanel x:Name="GalleryCompositeRows" Spacing="8" IsVisible="{Binding IsComposite}">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel x:Name="GalleryCompositeRows" Spacing="{DynamicResource Spacing.S}" IsVisible="{Binding IsComposite}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                         <TextBlock Classes="gallery-object-section-label" Text="{Binding RowsTitle}" VerticalAlignment="Center" />
                         <Button x:Name="GalleryCardSplitToggle" Grid.Column="1" Classes="ghost gallery-split-toggle" Command="{Binding ToggleSplitCommand}"
                                 AutomationProperties.Name="{Binding SplitLabel}">
@@ -76,20 +70,20 @@
                         </Button>
                     </Grid>
                     <ItemsControl x:Name="GalleryMergedRows" ItemsSource="{Binding MergedRows}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource Spacing.S}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><ContentControl Content="{Binding RowEditor}" /></DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <ItemsControl x:Name="GallerySplitRows" ItemsSource="{Binding SplitRows}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource Spacing.Compact}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:GalleryObjectCardViewModel"><views:GalleryObjectCardView /></DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
                 <!-- Two logos with a separator between them: Logo 1, separator and swap, Logo 2. -->
-                <StackPanel x:Name="GalleryLogoPairBlock" Spacing="8" IsVisible="{Binding HasLogoPair}">
+                <StackPanel x:Name="GalleryLogoPairBlock" Spacing="{DynamicResource Spacing.S}" IsVisible="{Binding HasLogoPair}">
                     <ContentControl x:Name="GalleryPrimaryLogo" Content="{Binding PrimaryLogoField}" />
                     <!-- The separator choices are short, so the swap button shares their row at the right edge. -->
                     <Grid>
@@ -106,9 +100,9 @@
                 <ItemsControl x:Name="GalleryLeadingBlocks" ItemsSource="{Binding LeadingBlocks}"
                               ItemTemplate="{StaticResource GalleryFieldsBlockTemplate}" ItemsPanel="{StaticResource GalleryBlocksPanel}"
                               IsVisible="{Binding HasLeadingBlocks}" />
-                <StackPanel x:Name="GalleryTypographyBlock" IsVisible="{Binding HasTypographyBlock}" Spacing="8">
+                <StackPanel x:Name="GalleryTypographyBlock" IsVisible="{Binding HasTypographyBlock}" Spacing="{DynamicResource Spacing.S}">
                     <TextBlock Classes="gallery-object-section-label" Text="{DynamicResource Gallery_CardSharedStyle}" IsVisible="{Binding ShowSharedTypographyTitle}" />
-                    <StackPanel x:Name="GalleryTypographyToolbar" Spacing="6" IsVisible="{Binding HasTypographyControls}">
+                    <StackPanel x:Name="GalleryTypographyToolbar" Spacing="{DynamicResource Spacing.Compact}" IsVisible="{Binding HasTypographyControls}">
                         <!-- Rows of two equal halves, with the small titles Studio's text style uses: the font across both;
                              weight with size; colour with italic; and, on a single text, alignment. A composite card's
                              shared style stops after the third row. -->
@@ -120,7 +114,7 @@
                             <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryFieldOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
                             <ComboBox.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding FontFamilyField.ResetCommand}" /></ContextMenu></ComboBox.ContextMenu>
                         </ComboBox>
-                        <Grid x:Name="GalleryTypographyWeightRow" ColumnDefinitions="*,*" ColumnSpacing="6" IsVisible="{Binding HasWeightOrSizeControl}">
+                        <Grid x:Name="GalleryTypographyWeightRow" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.Compact}" IsVisible="{Binding HasWeightOrSizeControl}">
                             <!-- The weights the font in use can show; a synthesized bold is marked. -->
                             <ComboBox x:Name="GalleryWeightSelector" Classes="gallery-typography-font"
                                       ItemsSource="{Binding WeightOptions}" SelectedItem="{Binding SelectedWeight, Mode=TwoWay}"
@@ -139,7 +133,7 @@
                                 <controls:FontSizeEditor.ContextMenu><ContextMenu><MenuItem Header="{DynamicResource Gallery_ResetField}" Command="{Binding ResetFontSizeCommand}" /></ContextMenu></controls:FontSizeEditor.ContextMenu>
                             </controls:FontSizeEditor>
                         </Grid>
-                        <Grid x:Name="GalleryTypographyColorRow" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" SizeChanged="OnColorRowSizeChanged">
+                        <Grid x:Name="GalleryTypographyColorRow" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Spacing.Compact}" SizeChanged="OnColorRowSizeChanged">
                             <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldColor}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding HasColorControl}" />
                             <TextBlock Grid.Column="1" Classes="panel-subtitle" Text="{DynamicResource Studio_FieldStyle}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding HasSlantControl}" />
                             <!-- The swatch opens the block palette; the value beside it can be typed directly. -->
@@ -160,7 +154,7 @@
                             </Border>
                         </Grid>
                         <!-- A single text has its alignment in the left half; a composite card has no such row. -->
-                        <Grid x:Name="GalleryTypographyAlignRow" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" IsVisible="{Binding HasAlignmentControls}">
+                        <Grid x:Name="GalleryTypographyAlignRow" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Spacing.Compact}" IsVisible="{Binding HasAlignmentControls}">
                             <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_FieldAlign}" HorizontalAlignment="Left" Margin="0,0,0,4" IsVisible="{Binding HasAlignmentControls}" />
                             <Border x:Name="GalleryAlignTrack" Grid.Row="1" Classes="segment-track" IsVisible="{Binding HasAlignmentControls}">
                             <UniformGrid Rows="1">

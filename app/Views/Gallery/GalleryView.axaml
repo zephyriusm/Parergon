@@ -396,16 +396,16 @@
                         </TabItem>
                         <TabItem Header="{DynamicResource Gallery_ExportSettings}">
                             <ScrollViewer x:Name="GalleryExportSettingsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                <StackPanel Margin="12" Spacing="12">
+                                <StackPanel Margin="{DynamicResource Padding.Panel.Compact}" Spacing="{DynamicResource Spacing.M}">
                                     <ContentControl IsEnabled="{Binding Session.IsNotExporting}">
                                         <views:ExportSettingsFormView x:Name="GalleryExportSettingsForm"
                                                                       DataContext="{Binding Session.OutputEditor}" />
                                     </ContentControl>
-                                    <StackPanel x:Name="GalleryExportStatus" Spacing="8">
+                                    <StackPanel x:Name="GalleryExportStatus" Spacing="{DynamicResource Spacing.S}">
                                         <Border x:Name="GalleryExportStatusCard"
                                                 Classes="export-summary-card"
                                                 IsVisible="{Binding Session.HasExportStatusCard}">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                                 <TextBlock Classes="inspector-help"
                                                            Text="{Binding Session.ExportSummary}"
                                                            TextWrapping="Wrap"

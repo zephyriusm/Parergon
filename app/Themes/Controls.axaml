@@ -151,7 +151,7 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                             <ContentPresenter Grid.Column="0"
                                               Content="{TemplateBinding Content}"
                                               ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -1119,7 +1119,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
-        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Strip.Compact}" />
     </Style>
     <Style Selector="TextBlock.image-data-reference-note">
         <Setter Property="FontSize" Value="12" />

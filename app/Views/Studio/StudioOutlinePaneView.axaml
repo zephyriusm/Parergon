@@ -4,15 +4,15 @@
              x:Class="Parergon.App.Views.Studio.StudioOutlinePaneView"
              x:DataType="vm:StudioWorkspaceViewModel">
     <Border BorderThickness="0"
-            Background="{DynamicResource Brush.Background.Panel}" Padding="12">
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
-            <StackPanel Spacing="2">
+            Background="{DynamicResource Brush.Background.Panel}" Padding="{DynamicResource Padding.Panel.Compact}">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource Spacing.S}">
+            <StackPanel Spacing="{DynamicResource Spacing.Micro}">
                 <TextBlock Classes="inspector-group-title" HorizontalAlignment="Left" Text="{DynamicResource Studio_Structure}" />
                 <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_OutlineHint}" TextWrapping="Wrap" HorizontalAlignment="Left"
                            IsVisible="{Binding HasDraft}" />
             </StackPanel>
             <!-- 模板结构大纲：Ctrl/Shift 多选，右键打开菜单，拖动重排顺序或嵌套父容器。 -->
-            <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="4">
+            <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource Spacing.XS}">
                 <Button x:Name="StudioCanvasNode" Classes="outline-canvas" Classes.selected="{Binding IsCanvasSelected}"
                         Command="{Binding SelectCanvasCommand}" IsVisible="{Binding HasDraft}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                     <TextBlock Text="{DynamicResource Studio_CanvasNode}" FontWeight="SemiBold" />
@@ -41,7 +41,7 @@
                     <TreeView.ItemTemplate>
                         <TreeDataTemplate x:DataType="vm:StudioNodeViewModel" ItemsSource="{Binding Children}">
                             <Border Classes="outline-row" ToolTip.Tip="{Binding DisplayName}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}">
                                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"
                                                Classes.root="{Binding IsRoot}" />
                                     <Border Classes="outline-card-badge" IsVisible="{Binding IsCard}">

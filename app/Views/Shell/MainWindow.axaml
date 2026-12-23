@@ -390,7 +390,7 @@
                                                      NavigateUri="{Binding ReleasePageUri}" />
                                 </Grid>
                                 <Border Classes="diagnostic-code-well"
-                                        Padding="12,10"
+                                        Padding="{DynamicResource Padding.Card.Standard}"
                                         MaxHeight="180">
                                     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                                   VerticalScrollBarVisibility="Auto">
@@ -423,7 +423,7 @@
                                 </StackPanel>
                                 <Border x:Name="UpdateManualCommandBorder"
                                         Classes="diagnostic-code-well"
-                                        Padding="10,8"
+                                        Padding="{DynamicResource Padding.CardHeader.Standard}"
                                         IsVisible="{Binding HasManualInstallCommand}">
                                     <StackPanel Spacing="6">
                                         <TextBlock FontSize="12"
@@ -449,8 +449,8 @@
                                     </StackPanel>
                                 </Border>
                                 <Border x:Name="UpdateErrorBanner"
-                                        CornerRadius="6"
-                                        Padding="10,8"
+                                        CornerRadius="{DynamicResource Radius.Control}"
+                                        Padding="{DynamicResource Padding.CardHeader.Standard}"
                                         Background="{DynamicResource Brush.Background.Panel}"
                                         BorderBrush="{DynamicResource Brush.Status.Error}"
                                         BorderThickness="1"
@@ -636,7 +636,7 @@
                                    Text="{Binding Gallery.Session.ImportErrorDialogMessage}" />
                         <Border x:Name="GalleryImportErrorDialogListBorder"
                                 Classes="diagnostic-code-well"
-                                Padding="10,8"
+                                Padding="{DynamicResource Padding.Card.Standard}"
                                 MaxHeight="180"
                                 IsVisible="{Binding Gallery.Session.HasImportErrorDialogItems}">
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled"

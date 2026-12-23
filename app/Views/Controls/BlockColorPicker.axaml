@@ -166,11 +166,11 @@
                                 </Grid>
                             </Grid>
                         </Border>
-                        <StackPanel Margin="12" Spacing="8">
+                        <StackPanel Margin="{DynamicResource Padding.Card.Standard}" Spacing="{DynamicResource Spacing.S}">
                             <!-- 允许自动时，自动格作为色板左上第 1 格（由代码插入），与右下“透明”格对称；不再单独占行。 -->
                             <UniformGrid x:Name="ColorPresetGrid" Columns="6" />
                             <Border x:Name="ColorInputWell" Classes="block-color-input-well" Padding="7,0,6,0">
-                                <Grid ColumnDefinitions="Auto,*,1,48" ColumnSpacing="4">
+                                <Grid ColumnDefinitions="Auto,*,1,48" ColumnSpacing="{DynamicResource Spacing.XS}">
                                     <Grid MinWidth="11" IsHitTestVisible="False" VerticalAlignment="Center">
                                         <TextBlock x:Name="ColorHexMark" Text="#" FontSize="12"
                                                    Foreground="{DynamicResource Brush.Text.Tertiary}"

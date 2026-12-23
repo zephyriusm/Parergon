@@ -50,7 +50,7 @@
             <TextBlock Text="{DynamicResource Diagnostic_PathLabel}"
                        FontSize="12"
                        Foreground="{DynamicResource Brush.Text.Tertiary}" />
-            <Border Classes="diagnostic-code-well" Padding="8,5">
+            <Border Classes="diagnostic-code-well">
                 <SelectableTextBlock x:Name="DiagnosticFlyoutPath"
                                      Text="{Binding TargetPath}"
                                      FontFamily="{DynamicResource Font.Monospace}"
@@ -75,7 +75,7 @@
             <TextBlock Text="{DynamicResource Diagnostic_TechnicalLabel}"
                        FontSize="12"
                        Foreground="{DynamicResource Brush.Text.Tertiary}" />
-            <Border Classes="diagnostic-code-well" Padding="8,6">
+            <Border Classes="diagnostic-code-well">
                 <ScrollViewer MaxHeight="180"
                               HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto">

@@ -79,7 +79,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Height" Value="128" />
         <Setter Property="Margin" Value="12,4,12,12" />
-        <Setter Property="Padding" Value="12" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Panel.Compact}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Top" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -291,7 +291,7 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Foreground}" />
     </Style>
     <Style Selector=".gallery-workspace Border.gallery-crop-info-card">
-        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Card.Standard}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
@@ -415,7 +415,7 @@
     <Style Selector=".gallery-workspace Border.export-summary-card">
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
-        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.CardHeader.Standard}" />
     </Style>
     <Style Selector=".gallery-workspace TextBlock.panel-subtitle">
         <Setter Property="TextWrapping" Value="Wrap" />
@@ -521,7 +521,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
-        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.CardHeader.Standard}" />
     </Style>
     <Style Selector="Border.gallery-batch-hint TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
@@ -628,7 +628,7 @@
 
     <!-- Region heading above a group of cards, shown only when a template has several regions or a shared overlay anchor. -->
     <Style Selector="StackPanel.gallery-card-group">
-        <Setter Property="Spacing" Value="6" />
+        <Setter Property="Spacing" Value="{DynamicResource Spacing.Compact}" />
     </Style>
     <Style Selector="StackPanel.gallery-card-group-header">
         <Setter Property="Margin" Value="0,4,0,0" />
@@ -697,14 +697,14 @@
         <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="Border.gallery-anchor-panel">
-        <Setter Property="Padding" Value="8" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Card.Compact}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Border.gallery-anchor-stage">
-        <Setter Property="Padding" Value="4" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Inline}" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
@@ -809,7 +809,7 @@
     </Style>
     <Style Selector="Border.gallery-logo-panel">
         <Setter Property="Width" Value="264" />
-        <Setter Property="Padding" Value="8" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Card.Compact}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
@@ -932,7 +932,7 @@
     </Style>
     <Style Selector="Border.gallery-chip-panel">
         <Setter Property="Width" Value="280" />
-        <Setter Property="Padding" Value="4" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Inline}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
     </Style>
@@ -955,6 +955,12 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
     </Style>
     <Style Selector="Expander.gallery-object-expander">
+        <Style.Resources>
+            <Thickness x:Key="ExpanderHeaderMargin">0</Thickness>
+            <StaticResource x:Key="ExpanderHeaderPadding" ResourceKey="Padding.CardHeader.Tall" />
+            <Thickness x:Key="ExpanderIconMargin">12,2,0,0</Thickness>
+            <Thickness x:Key="ExpanderContentPadding">0</Thickness>
+        </Style.Resources>
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="BorderThickness" Value="0" />
@@ -962,7 +968,7 @@
     </Style>
     <Style Selector="Expander.gallery-object-expander /template/ ToggleButton#ExpanderHeader">
         <Setter Property="MinHeight" Value="56" />
-        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.CardHeader.Tall}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>

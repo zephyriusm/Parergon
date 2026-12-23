@@ -272,6 +272,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Strip.Compact}" />
     </Style>
 
     <!-- 状态栏中间画幅比例对比触发器与详情浮层卡片（严格保持 20px 高以内，维持 27px 状态栏几何恒定） -->
@@ -340,11 +341,11 @@
         <Setter Property="CornerRadius" Value="6" />
     </Style>
     <Style Selector="Border.aspect-detail-neighbor">
-        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Padding" Value="{DynamicResource Padding.Card.Standard}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
     </Style>
     <Style Selector="Border.aspect-detail-neighbor.closer">
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Strong}" />

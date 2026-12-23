@@ -6,13 +6,13 @@
              Classes="gallery-field-editor"
              x:DataType="vm:GalleryFieldEditorViewModel">
     <Border x:Name="GalleryFieldEditorRoot" Padding="0,2" IsVisible="{Binding IsCardSeparatorVisible}">
-        <StackPanel Spacing="6">
+        <StackPanel Spacing="{DynamicResource Spacing.Compact}">
             <Grid ColumnDefinitions="*,Auto,Auto">
                 <TextBlock Classes="gallery-field-label" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" />
                 <!-- Short arrangement choices sit on the label's row: segments, or a small number. -->
                 <Border x:Name="GalleryChoiceTrack" Grid.Column="1" Margin="8,0,0,0" Classes="segment-track" IsVisible="{Binding IsChoicePicker}" IsEnabled="{Binding IsEditable}">
                     <ItemsControl x:Name="GalleryChoiceOptions" ItemsSource="{Binding ChoiceOptions}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Micro}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:GalleryChoiceOption">
                                 <ToggleButton Classes="gallery-typography-button gallery-choice-option" IsChecked="{Binding IsSelected, Mode=OneWay}"
@@ -28,13 +28,13 @@
                 <controls:OverlayAnchorPicker x:Name="GalleryAnchorPicker" Grid.Column="1" Margin="8,0,0,0" IsVisible="{Binding IsAnchorPicker}" />
                 <Button Grid.Column="2" Margin="6,0,0,0" Classes="ghost gallery-field-reset" Command="{Binding ResetCommand}" IsVisible="{Binding ShowReset}" ToolTip.Tip="{DynamicResource Gallery_ResetField}"><PathIcon Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.Reset}" /></Button>
             </Grid>
-            <StackPanel Spacing="8" IsEnabled="{Binding IsEditable}">
+            <StackPanel Spacing="{DynamicResource Spacing.S}" IsEnabled="{Binding IsEditable}">
                 <ToggleSwitch IsChecked="{Binding BooleanValue, Mode=TwoWay}" IsVisible="{Binding IsBoolean}" />
                 <!-- Text content: the fields it shows, as removable chips in order, plus a list to add more. -->
-                <StackPanel x:Name="GalleryTextChipEditor" Spacing="8" IsVisible="{Binding IsTextContent}">
+                <StackPanel x:Name="GalleryTextChipEditor" Spacing="{DynamicResource Spacing.S}" IsVisible="{Binding IsTextContent}">
                     <Border x:Name="GalleryTextChipBox" Classes="gallery-chip-box"
                             PointerPressed="OnChipBoxPressed" PointerReleased="OnChipBoxReleased">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.XS}">
                             <ItemsControl x:Name="GalleryTextChips" ItemsSource="{Binding TextChips}" VerticalAlignment="Center">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
@@ -42,7 +42,7 @@
                                         <Border Classes="gallery-chip" ToolTip.Tip="{Binding Detail}" Cursor="SizeAll"
                                                 PointerPressed="OnChipPointerPressed" PointerMoved="OnChipPointerMoved"
                                                 PointerReleased="OnChipPointerReleased" PointerCaptureLost="OnChipCaptureLost">
-                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Micro}">
                                                 <TextBlock Classes="gallery-chip-label" Text="{Binding Label}" IsVisible="{Binding !IsLiteral}" />
                                                 <TextBox Classes="gallery-chip-input" Text="{Binding Text}" IsVisible="{Binding IsLiteral}"
                                                          PlaceholderText="{DynamicResource Gallery_TextChipLiteral}" />
@@ -62,7 +62,7 @@
                                 <Button.Flyout>
                                     <Flyout Placement="BottomEdgeAlignedRight">
                                         <Border x:Name="GalleryTextFieldPanel" Classes="gallery-chip-panel">
-                                            <StackPanel Spacing="4">
+                                            <StackPanel Spacing="{DynamicResource Spacing.XS}">
                                                 <TextBlock x:Name="GalleryFieldExamplesHint" Classes="gallery-option-detail"
                                                            FontSize="{DynamicResource Typography.Caption}" Margin="6,4"
                                                            Text="{DynamicResource Gallery_FieldExamples}"
@@ -72,7 +72,7 @@
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:GalleryTextFieldOption">
                                                                 <Button Classes="ghost gallery-chip-option" Classes.checked="{Binding IsChecked}" Click="OnChipFieldClick">
-                                                                    <Grid ColumnDefinitions="18,Auto,*" ColumnSpacing="6">
+                                                                    <Grid ColumnDefinitions="18,Auto,*" ColumnSpacing="{DynamicResource Spacing.Compact}">
                                                                         <PathIcon Classes="lucide" Width="14" Height="14" VerticalAlignment="Center" Data="{StaticResource Geometry.Check}" IsVisible="{Binding IsChecked}" />
                                                                         <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Label}" />
                                                                         <TextBlock Grid.Column="2" Classes="gallery-option-detail" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -86,7 +86,7 @@
                                                 </ScrollViewer>
                                                 <Separator Margin="0,2" />
                                                 <Button x:Name="GalleryTextChipAddLiteral" Classes="ghost gallery-chip-option" Click="OnChipLiteralClick">
-                                                    <Grid ColumnDefinitions="18,Auto,*" ColumnSpacing="6">
+                                                    <Grid ColumnDefinitions="18,Auto,*" ColumnSpacing="{DynamicResource Spacing.Compact}">
                                                         <PathIcon Classes="lucide" Width="14" Height="14" VerticalAlignment="Center" Data="{StaticResource Geometry.Plus}" />
                                                         <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{DynamicResource Gallery_TextChipLiteral}" />
                                                         <TextBlock x:Name="GalleryCustomTextExample" Grid.Column="2" Classes="gallery-option-detail"
@@ -102,11 +102,11 @@
                             </Button>
                         </Grid>
                     </Border>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsEnabled="{Binding IsTextSeparatorActive}" IsVisible="{Binding ShowTextSeparator}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}" IsEnabled="{Binding IsTextSeparatorActive}" IsVisible="{Binding ShowTextSeparator}">
                         <TextBlock Classes="gallery-field-label" Text="{DynamicResource Gallery_FieldSeparator}" VerticalAlignment="Center" />
                         <Border x:Name="GalleryTextSeparatorTrack" Grid.Column="1" Classes="segment-track">
                             <ItemsControl ItemsSource="{Binding TextSeparatorOptions}">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Micro}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:GalleryTextSeparatorOption">
                                         <ToggleButton Classes="gallery-typography-button gallery-separator-option" IsChecked="{Binding IsSelected, Mode=OneWay}"
@@ -158,12 +158,12 @@
                                 </ControlTheme>
                             </Flyout.FlyoutPresenterTheme>
                             <Border x:Name="GalleryLogoPanel" Classes="gallery-logo-panel">
-                                <StackPanel Spacing="6">
+                                <StackPanel Spacing="{DynamicResource Spacing.Compact}">
                                 <!-- Second level: a brand's logos under a back row naming the brand. -->
                                 <Button x:Name="GalleryLogoBrandBack" Classes="ghost gallery-logo-back" IsVisible="{Binding IsBrowsingBrand}"
                                         Click="OnLogoBrandBackClick" AutomationProperties.Name="{DynamicResource Gallery_LogoAllBrands}"
                                         ToolTip.Tip="{DynamicResource Gallery_LogoAllBrands}">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}">
                                         <PathIcon Classes="lucide" Width="14" Height="14" Data="{StaticResource Geometry.ChevronLeft}" />
                                         <TextBlock x:Name="GalleryLogoBrandName" Text="{Binding BrowsedBrand.Label}" FontWeight="SemiBold" />
                                     </StackPanel>
@@ -176,7 +176,7 @@
                                                 <Button Classes="gallery-logo-tile" Classes.selected="{Binding IsSelected}" Click="OnLogoTileClick" ToolTip.Tip="{Binding Description}"
                                                         AutomationProperties.Name="{Binding Description}">
                                                     <Panel>
-                                                        <StackPanel Spacing="4">
+                                                        <StackPanel Spacing="{DynamicResource Spacing.XS}">
                                                             <Panel Height="28">
                                                                 <controls:LogoThumbnail Classes="gallery-logo-image" Width="60" Height="24" Source="{Binding Thumbnail}" />
                                                                 <PathIcon Classes="lucide gallery-logo-none" Data="{StaticResource Geometry.Ban}" IsVisible="{Binding IsNone}" />
@@ -200,7 +200,7 @@
                 </Button>
                 <Border x:Name="GallerySeparatorTrack" Classes="segment-track" HorizontalAlignment="Left" IsVisible="{Binding IsSeparatorPicker}">
                     <ItemsControl x:Name="GallerySeparatorOptions" ItemsSource="{Binding SeparatorOptions}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Micro}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:GallerySeparatorOption">
                                 <ToggleButton Classes="gallery-typography-button gallery-separator-option" IsChecked="{Binding IsSelected, Mode=OneWay}"

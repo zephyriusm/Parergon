@@ -19,8 +19,8 @@
         Title="{DynamicResource Settings_Title}">
     <Window.Styles>
         <Style Selector="Button.settings-nav">
-            <Setter Property="Height" Value="32" />
-            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Height" Value="{DynamicResource Control.Standard}" />
+            <Setter Property="MinHeight" Value="{DynamicResource Control.Standard}" />
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -88,8 +88,8 @@
         <Style Selector="Button.settings-option-card">
             <Setter Property="Height" Value="NaN" />
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Padding" Value="12,10" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="{DynamicResource Padding.CardHeader.Standard}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Background" Value="{DynamicResource Brush.State.Idle}" />
@@ -216,8 +216,8 @@
         </Style>
 
         <Style Selector="Border.settings-feedback">
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="{DynamicResource Padding.CardHeader.Standard}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
             <Setter Property="Background" Value="{DynamicResource Brush.Accent.Soft}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.SoftBorder}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -291,12 +291,12 @@
                 <Border Grid.Column="0" Background="{DynamicResource Brush.Background.Panel}"
                         BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,1,0"
                         Padding="10,12">
-                    <StackPanel Spacing="4">
+                    <StackPanel Spacing="{DynamicResource Spacing.XS}">
                         <Button x:Name="NavGeneralButton" Classes="settings-nav"
                                 Classes.selected="{Binding IsGeneralSection}"
                                 Command="{Binding SelectSectionCommand}"
                                 CommandParameter="{x:Static vm:SettingsSection.General}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.S}">
                                 <PathIcon Classes="ui-icon lucide" Data="{StaticResource Geometry.Settings}" />
                                 <TextBlock Text="{DynamicResource Settings_NavGeneral}" VerticalAlignment="Center" />
                             </StackPanel>
@@ -305,7 +305,7 @@
                                 Classes.selected="{Binding IsThemeSection}"
                                 Command="{Binding SelectSectionCommand}"
                                 CommandParameter="{x:Static vm:SettingsSection.Theme}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.S}">
                                 <PathIcon Classes="ui-icon lucide" Data="{StaticResource Geometry.Palette}" />
                                 <TextBlock Text="{DynamicResource Settings_NavTheme}" VerticalAlignment="Center" />
                             </StackPanel>
@@ -314,7 +314,7 @@
                                 Classes.selected="{Binding IsAboutSection}"
                                 Command="{Binding SelectSectionCommand}"
                                 CommandParameter="{x:Static vm:SettingsSection.About}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.S}">
                                 <PathIcon Classes="ui-icon lucide" Data="{StaticResource Geometry.Info}" />
                                 <TextBlock Text="{DynamicResource Settings_NavAbout}" VerticalAlignment="Center" />
                             </StackPanel>
@@ -325,12 +325,12 @@
                 <!-- 右侧内容滚动区 -->
                 <ScrollViewer Grid.Column="1" Background="{DynamicResource Brush.Background.Surface}"
                               HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <Grid Margin="24,20">
+                    <Grid Margin="{DynamicResource Padding.Panel.Page}">
                         <!-- 1. 通用页 -->
                         <StackPanel x:Name="SettingsGeneralPage" Spacing="20" IsVisible="{Binding IsGeneralSection}">
-                            <StackPanel Spacing="8">
+                            <StackPanel Spacing="{DynamicResource Spacing.S}">
                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Settings_Language}" />
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}">
                                     <Button x:Name="LanguageChineseButton" Classes="settings-option-card"
                                             Classes.selected="{Binding IsChineseLanguage}"
                                             Command="{Binding ChangeLanguageCommand}" CommandParameter="zh-CN">
@@ -359,11 +359,11 @@
                             </StackPanel>
 
                             <!-- 诊断与日志 -->
-                            <StackPanel x:Name="SettingsDiagnosticsSection" Spacing="8">
+                            <StackPanel x:Name="SettingsDiagnosticsSection" Spacing="{DynamicResource Spacing.S}">
                                 <TextBlock Classes="inspector-group-title"
                                            Text="{DynamicResource Settings_DiagnosticsGroup}" />
                                 <Border x:Name="SettingsDiagnosticsCard"
-                                        CornerRadius="8"
+                                        CornerRadius="{DynamicResource Radius.Large}"
                                         ClipToBounds="True"
                                         Background="{DynamicResource Brush.Background.Panel}"
                                         BorderBrush="{DynamicResource Brush.Border.Default}"
@@ -372,7 +372,7 @@
                                         <!-- 第一行：会话级调试日志开关 + 实时级别徽标 -->
                                         <Grid Grid.Row="0" Margin="14,12" ColumnDefinitions="*,Auto" ColumnSpacing="14">
                                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.S}" VerticalAlignment="Center">
                                                     <TextBlock FontSize="13"
                                                                FontWeight="Medium"
                                                                Foreground="{DynamicResource Brush.Text.Primary}"
@@ -405,8 +405,8 @@
                                         <Border Grid.Row="1" Height="1" Background="{DynamicResource Brush.Divider}" />
 
                                         <!-- 第二行：运行日志目录与一键打开文件夹按钮 -->
-                                        <Grid Grid.Row="2" Margin="14,10" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center"
+                                        <Grid Grid.Row="2" Margin="14,10" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.M}">
+                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource Spacing.Micro}" VerticalAlignment="Center"
                                                         ToolTip.Tip="{Binding LogDirectoryPath}">
                                                 <TextBlock FontSize="13"
                                                            FontWeight="Medium"
@@ -422,13 +422,13 @@
                                             <Button x:Name="OpenLogFolderButton"
                                                     Grid.Column="1"
                                                     Classes="secondary"
-                                                    Height="28"
-                                                    MinHeight="28"
+                                                    Height="{DynamicResource Control.Compact}"
+                                                    MinHeight="{DynamicResource Control.Compact}"
                                                     Padding="10,0"
                                                     FontSize="12"
                                                     VerticalAlignment="Center"
                                                     Click="OnOpenLogFolderClick">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}">
                                                     <PathIcon Classes="lucide" Width="14" Height="14"
                                                               Data="{StaticResource Geometry.Folder}" />
                                                     <TextBlock VerticalAlignment="Center"
@@ -442,14 +442,14 @@
 
                             <!-- 应用更新 -->
                             <StackPanel x:Name="SettingsUpdatesSection"
-                                        Spacing="8"
+                                        Spacing="{DynamicResource Spacing.S}"
                                         IsVisible="{Binding HasUpdates}">
                                 <TextBlock Classes="inspector-group-title"
                                            Text="{DynamicResource Settings_UpdatesGroup}" />
                                 <Border x:Name="SettingsUpdatesCard"
                                         DataContext="{Binding Updates}"
                                         x:DataType="vmShell:UpdatesViewModel"
-                                        CornerRadius="8"
+                                        CornerRadius="{DynamicResource Radius.Large}"
                                         ClipToBounds="True"
                                         Background="{DynamicResource Brush.Background.Panel}"
                                         BorderBrush="{DynamicResource Brush.Border.Default}"
@@ -476,7 +476,7 @@
                                         <Border Grid.Row="1" Height="1" Background="{DynamicResource Brush.Divider}" />
 
                                         <!-- 第二行：镜像加速前缀配置 -->
-                                        <StackPanel Grid.Row="2" Margin="14,12" Spacing="6">
+                                        <StackPanel Grid.Row="2" Margin="14,12" Spacing="{DynamicResource Spacing.Compact}">
                                             <TextBlock FontSize="13"
                                                        FontWeight="Medium"
                                                        Foreground="{DynamicResource Brush.Text.Primary}"
@@ -484,7 +484,7 @@
                                             <TextBlock Classes="inspector-help"
                                                        TextWrapping="Wrap"
                                                        Text="{DynamicResource Settings_UpdateMirrorDesc}" />
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                                 <TextBox x:Name="UpdateMirrorPrefixTextBox"
                                                          Grid.Column="0"
                                                          FontFamily="{DynamicResource Font.Monospace}"
@@ -494,8 +494,8 @@
                                                 <Button x:Name="UpdateMirrorApplyButton"
                                                         Grid.Column="1"
                                                         Classes="secondary"
-                                                        Height="32"
-                                                        MinHeight="32"
+                                                        Height="{DynamicResource Control.Standard}"
+                                                        MinHeight="{DynamicResource Control.Standard}"
                                                         Padding="12,0"
                                                         FontSize="12"
                                                         Content="{DynamicResource Settings_UpdateMirrorApply}"
@@ -518,8 +518,8 @@
                                         <Border Grid.Row="3" Height="1" Background="{DynamicResource Brush.Divider}" />
 
                                         <!-- 第三行：当前版本状态与检查更新操作 -->
-                                        <Grid Grid.Row="4" Margin="14,10" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <Grid Grid.Row="4" Margin="14,10" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
+                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource Spacing.Micro}" VerticalAlignment="Center">
                                                 <TextBlock FontSize="13"
                                                            FontWeight="Medium"
                                                            Foreground="{DynamicResource Brush.Text.Primary}"
@@ -532,12 +532,12 @@
                                             </StackPanel>
                                             <StackPanel Grid.Column="1"
                                                         Orientation="Horizontal"
-                                                        Spacing="6"
+                                                        Spacing="{DynamicResource Spacing.Compact}"
                                                         VerticalAlignment="Center">
                                                 <Button x:Name="SettingsViewUpdateButton"
                                                         Classes="primary"
-                                                        Height="28"
-                                                        MinHeight="28"
+                                                        Height="{DynamicResource Control.Compact}"
+                                                        MinHeight="{DynamicResource Control.Compact}"
                                                         Padding="10,0"
                                                         FontSize="12"
                                                         IsVisible="{Binding HasUpdateAvailable}"
@@ -545,12 +545,12 @@
                                                         Click="OnViewUpdateClick" />
                                                 <Button x:Name="SettingsCheckUpdatesButton"
                                                         Classes="secondary"
-                                                        Height="28"
-                                                        MinHeight="28"
+                                                        Height="{DynamicResource Control.Compact}"
+                                                        MinHeight="{DynamicResource Control.Compact}"
                                                         Padding="10,0"
                                                         FontSize="12"
                                                         Command="{Binding CheckForUpdatesCommand}">
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}">
                                                         <PathIcon Classes="lucide" Width="13" Height="13"
                                                                   Data="{StaticResource Geometry.Refresh}" />
                                                         <TextBlock VerticalAlignment="Center"
@@ -565,20 +565,20 @@
                         </StackPanel>
 
                         <!-- 2. 主题页 -->
-                        <StackPanel x:Name="SettingsThemePage" Spacing="16" IsVisible="{Binding IsThemeSection}">
+                        <StackPanel x:Name="SettingsThemePage" Spacing="{DynamicResource Spacing.L}" IsVisible="{Binding IsThemeSection}">
                             <!-- 外观模式 -->
-                            <StackPanel Spacing="8">
+                            <StackPanel Spacing="{DynamicResource Spacing.S}">
                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Settings_AppearanceMode}" />
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource Spacing.S}">
                                     <Button x:Name="ThemeDarkCardButton" Classes="settings-option-card"
                                             Classes.selected="{Binding IsDarkTheme}"
                                             Command="{Binding ChangeThemeCommand}"
                                             CommandParameter="{x:Static appearance:ApplicationTheme.Dark}">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                             <Border Classes="appearance-thumb dark" Width="42" Height="28"
                                                     CornerRadius="4" Background="#18191D"
-                                                    BorderThickness="1" Padding="4">
-                                                <StackPanel Spacing="4" VerticalAlignment="Center">
+                                                    BorderThickness="1" Padding="{DynamicResource Padding.Inline}">
+                                                <StackPanel Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                                                     <Border Height="5" Width="20" HorizontalAlignment="Left" CornerRadius="2"
                                                             Background="{DynamicResource Brush.Accent.Default}" />
                                                     <Border Height="6" CornerRadius="2" Background="#252730" />
@@ -596,11 +596,11 @@
                                             Classes.selected="{Binding IsLightTheme}"
                                             Command="{Binding ChangeThemeCommand}"
                                             CommandParameter="{x:Static appearance:ApplicationTheme.Light}">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                             <Border Classes="appearance-thumb light" Width="42" Height="28"
                                                     CornerRadius="4" Background="#EDEEF0"
-                                                    BorderThickness="1" Padding="4">
-                                                <StackPanel Spacing="4" VerticalAlignment="Center">
+                                                    BorderThickness="1" Padding="{DynamicResource Padding.Inline}">
+                                                <StackPanel Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                                                     <Border Height="5" Width="20" HorizontalAlignment="Left" CornerRadius="2"
                                                             Background="{DynamicResource Brush.Accent.Default}" />
                                                     <Border Height="6" CornerRadius="2" Background="#FFFFFF" />
@@ -618,18 +618,18 @@
                             </StackPanel>
 
                             <!-- 三色预设与导入导出 -->
-                            <StackPanel Spacing="8">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <StackPanel Spacing="{DynamicResource Spacing.S}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                     <TextBlock Classes="inspector-group-title" VerticalAlignment="Center"
                                                Text="{DynamicResource Settings_ThemePresets}" />
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                        <Button x:Name="ImportThemeButton" Classes="secondary" Height="28" MinHeight="28"
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}">
+                                        <Button x:Name="ImportThemeButton" Classes="secondary" Height="{DynamicResource Control.Compact}" MinHeight="{DynamicResource Control.Compact}"
                                                 Padding="10,0" FontSize="12" Click="OnImportThemeClick"
                                                 Content="{DynamicResource Settings_ThemeImport}" />
-                                        <Button x:Name="ExportThemeButton" Classes="secondary" Height="28" MinHeight="28"
+                                        <Button x:Name="ExportThemeButton" Classes="secondary" Height="{DynamicResource Control.Compact}" MinHeight="{DynamicResource Control.Compact}"
                                                 Padding="10,0" FontSize="12" Click="OnExportThemeClick"
                                                 Content="{DynamicResource Settings_ThemeExport}" />
-                                        <Button x:Name="ResetThemeButton" Classes="ghost" Height="28" MinHeight="28"
+                                        <Button x:Name="ResetThemeButton" Classes="ghost" Height="{DynamicResource Control.Compact}" MinHeight="{DynamicResource Control.Compact}"
                                                 Padding="8,0" FontSize="12" Command="{Binding ResetThemeCommand}"
                                                 Content="{DynamicResource Settings_ThemeReset}" />
                                     </StackPanel>
@@ -646,10 +646,9 @@
                                             <Grid Margin="0,0,8,8">
                                                 <Button Classes="settings-option-card"
                                                         Classes.selected="{Binding IsSelected}"
-                                                        Padding="10,8"
                                                         Command="{Binding SelectCommand}"
                                                         CommandParameter="{Binding Id}">
-                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                                         <!-- 紧凑三色指示组（背景 / 前景 / 强调色） -->
                                                         <StackPanel Orientation="Horizontal" Spacing="-4" VerticalAlignment="Center">
                                                             <Border Classes="theme-swatch-neutral" Width="12" Height="12" CornerRadius="6"
@@ -700,11 +699,11 @@
                                            Text="{Binding ActiveThemeDescription}" />
 
                                 <!-- 当前主题三色摘要条（强调色 / 背景 / 前景） -->
-                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                                    <Border Padding="8,6" CornerRadius="6"
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource Spacing.S}">
+                                    <Border Padding="{DynamicResource Padding.Strip.Compact}" CornerRadius="{DynamicResource Radius.Control}"
                                             Background="{DynamicResource Brush.Background.Panel}"
                                             BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Spacing.Compact}">
                                             <Border Width="12" Height="12" CornerRadius="3"
                                                     Background="{Binding ActiveAccentBrush}"
                                                     BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1"
@@ -718,10 +717,10 @@
                                                        VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
-                                    <Border Grid.Column="1" Padding="8,6" CornerRadius="6"
+                                    <Border Grid.Column="1" Padding="{DynamicResource Padding.Strip.Compact}" CornerRadius="{DynamicResource Radius.Control}"
                                             Background="{DynamicResource Brush.Background.Panel}"
                                             BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Spacing.Compact}">
                                             <Border Width="12" Height="12" CornerRadius="3"
                                                     Background="{Binding ActiveBackgroundBrush}"
                                                     BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1"
@@ -735,10 +734,10 @@
                                                        VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
-                                    <Border Grid.Column="2" Padding="8,6" CornerRadius="6"
+                                    <Border Grid.Column="2" Padding="{DynamicResource Padding.Strip.Compact}" CornerRadius="{DynamicResource Radius.Control}"
                                             Background="{DynamicResource Brush.Background.Panel}"
                                             BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Spacing.Compact}">
                                             <Border Width="12" Height="12" CornerRadius="3"
                                                     Background="{Binding ActiveForegroundBrush}"
                                                     BorderBrush="{DynamicResource Brush.Border.Strong}" BorderThickness="1"
@@ -765,25 +764,25 @@
 
                             <!-- 实时控件预览：标题与其他分组一致；卡片内按「操作按钮 / 选择控件」两行排布，
                                  控件尺寸、图标尺寸与主界面真实控件完全一致（28px 高、16px 图标），保证像素对齐。 -->
-                            <StackPanel x:Name="ThemeLivePreviewSection" Spacing="8">
+                            <StackPanel x:Name="ThemeLivePreviewSection" Spacing="{DynamicResource Spacing.S}">
                                 <TextBlock Classes="inspector-group-title" Text="{DynamicResource Settings_ThemeLivePreview}" />
-                                <Border x:Name="ThemeLivePreviewCard" CornerRadius="8" ClipToBounds="True"
+                                <Border x:Name="ThemeLivePreviewCard" CornerRadius="{DynamicResource Radius.Large}" ClipToBounds="True"
                                         Background="{DynamicResource Brush.Background.Panel}"
                                         BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
                                     <Grid RowDefinitions="Auto,Auto,Auto">
                                         <!-- 第一行：主按钮 / 次按钮 / 禁用态 -->
-                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="14,12">
-                                            <Button Classes="primary" Height="28" MinHeight="28" Padding="10,0" FontSize="12">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.S}" Margin="14,12">
+                                            <Button Classes="primary" Height="{DynamicResource Control.Compact}" MinHeight="{DynamicResource Control.Compact}" Padding="10,0" FontSize="12">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}">
                                                     <PathIcon Classes="lucide" Width="14" Height="14"
                                                               Data="{StaticResource Geometry.Export}" />
                                                     <TextBlock VerticalAlignment="Center"
                                                                Text="{DynamicResource Settings_ThemeLivePreviewButton}" />
                                                 </StackPanel>
                                             </Button>
-                                            <Button Classes="secondary" Height="28" MinHeight="28" Padding="10,0" FontSize="12"
+                                            <Button Classes="secondary" Height="{DynamicResource Control.Compact}" MinHeight="{DynamicResource Control.Compact}" Padding="10,0" FontSize="12"
                                                     Content="{DynamicResource Settings_ThemeImport}" />
-                                            <Button Classes="primary" IsEnabled="False" Height="28" MinHeight="28"
+                                            <Button Classes="primary" IsEnabled="False" Height="{DynamicResource Control.Compact}" MinHeight="{DynamicResource Control.Compact}"
                                                     Padding="10,0" FontSize="12"
                                                     Content="{DynamicResource Settings_ThemeLivePreviewDisabled}" />
                                         </StackPanel>
@@ -792,22 +791,22 @@
                                         <Border Grid.Row="1" Height="1" Background="{DynamicResource Brush.Divider}" />
 
                                         <!-- 第二行：复选框 + 分段选择 + 字形开关 -->
-                                        <Grid Grid.Row="2" Margin="14,10" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                                        <Grid Grid.Row="2" Margin="14,10" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                             <CheckBox VerticalAlignment="Center" IsChecked="True" FontSize="12"
                                                       Content="{DynamicResource Settings_ThemeLivePreviewCheck}" />
                                             <Border Grid.Column="2" Classes="segment-track">
-                                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Micro}">
                                                     <RadioButton GroupName="SettingsPreviewSeg" Classes="inspector-segment"
-                                                                 Height="28" MinHeight="28" Padding="10,0" FontSize="12"
+                                                                 Height="{DynamicResource Control.Compact}" MinHeight="{DynamicResource Control.Compact}" Padding="10,0" FontSize="12"
                                                                  IsChecked="True"
                                                                  Content="{DynamicResource Settings_ThemeLivePreviewSegment}" />
                                                     <RadioButton GroupName="SettingsPreviewSeg" Classes="inspector-segment"
-                                                                 Height="28" MinHeight="28" Padding="10,0" FontSize="12"
+                                                                 Height="{DynamicResource Control.Compact}" MinHeight="{DynamicResource Control.Compact}" Padding="10,0" FontSize="12"
                                                                  Content="{DynamicResource Settings_ThemeLivePreviewAuto}" />
                                                 </StackPanel>
                                             </Border>
                                             <Border Grid.Column="3" Classes="segment-track">
-                                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Micro}">
                                                     <ToggleButton Classes="gallery-typography-button">
                                                         <PathIcon Classes="lucide" Width="16" Height="16"
                                                                   Data="{StaticResource Geometry.Bold}" />
@@ -826,15 +825,15 @@
 
                         <!-- 3. 关于页 -->
                         <Grid IsVisible="{Binding IsAboutSection}">
-                            <StackPanel x:Name="SettingsAboutPage" Spacing="16" DataContext="{Binding About}"
+                            <StackPanel x:Name="SettingsAboutPage" Spacing="{DynamicResource Spacing.L}" DataContext="{Binding About}"
                                         x:DataType="vm:AboutViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                                 <Image Width="52" Height="52" Source="/Assets/Branding/zephyrius_yuanjiao_logo.png" />
-                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <StackPanel Spacing="{DynamicResource Spacing.Micro}" VerticalAlignment="Center">
                                     <TextBlock Classes="display-title" Text="{Binding ProductName}" />
                                     <StackPanel x:Name="AboutVersionTapTarget"
                                                 Orientation="Horizontal"
-                                                Spacing="8"
+                                                Spacing="{DynamicResource Spacing.S}"
                                                 Background="Transparent"
                                                 VerticalAlignment="Center"
                                                 PointerPressed="OnAboutVersionPointerPressed">
@@ -863,12 +862,12 @@
                                 <Border x:Name="AboutUpdatesBar"
                                         DataContext="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).Updates}"
                                         x:DataType="vmShell:UpdatesViewModel"
-                                        CornerRadius="8"
-                                        Padding="12,10"
+                                        CornerRadius="{DynamicResource Radius.Large}"
+                                        Padding="{DynamicResource Padding.CardHeader.Standard}"
                                         Background="{DynamicResource Brush.Background.Panel}"
                                         BorderBrush="{DynamicResource Brush.Border.Default}"
                                         BorderThickness="1">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                         <TextBlock x:Name="AboutUpdateStatusText"
                                                    Grid.Column="0"
                                                    FontSize="12"
@@ -878,12 +877,12 @@
                                                    Text="{Binding StatusSummaryText}" />
                                         <StackPanel Grid.Column="1"
                                                     Orientation="Horizontal"
-                                                    Spacing="6"
+                                                    Spacing="{DynamicResource Spacing.Compact}"
                                                     VerticalAlignment="Center">
                                             <Button x:Name="AboutViewUpdateButton"
                                                     Classes="primary"
-                                                    Height="28"
-                                                    MinHeight="28"
+                                                    Height="{DynamicResource Control.Compact}"
+                                                    MinHeight="{DynamicResource Control.Compact}"
                                                     Padding="10,0"
                                                     FontSize="12"
                                                     IsVisible="{Binding HasUpdateAvailable}"
@@ -891,8 +890,8 @@
                                                     Click="OnViewUpdateClick" />
                                             <Button x:Name="AboutCheckUpdatesButton"
                                                     Classes="secondary"
-                                                    Height="28"
-                                                    MinHeight="28"
+                                                    Height="{DynamicResource Control.Compact}"
+                                                    MinHeight="{DynamicResource Control.Compact}"
                                                     Padding="10,0"
                                                     FontSize="12"
                                                     Command="{Binding CheckForUpdatesCommand}"
@@ -904,7 +903,7 @@
                             <TextBlock Text="{DynamicResource About_Description}" TextWrapping="Wrap" />
                             <Border Height="1" Background="{DynamicResource Brush.Divider}" />
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
-                                  ColumnSpacing="16" RowSpacing="10">
+                                  ColumnSpacing="{DynamicResource Spacing.L}" RowSpacing="{DynamicResource Spacing.S}">
                                 <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Secondary}"
                                            Text="{DynamicResource About_Author}" />
                                 <SelectableTextBlock Grid.Column="1" VerticalAlignment="Center"
@@ -920,7 +919,7 @@
                                 <HyperlinkButton Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Padding="0"
                                                  Content="{Binding FeedbackEmail}" NavigateUri="{Binding FeedbackUri}" />
                             </Grid>
-                            <StackPanel Orientation="Horizontal" Spacing="16">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.L}">
                                 <HyperlinkButton Padding="0" Content="{DynamicResource About_ProjectRepository}"
                                                  NavigateUri="{Binding ProjectRepositoryUri}" />
                                 <HyperlinkButton Padding="0" Content="{DynamicResource About_ThirdPartyNotices}"

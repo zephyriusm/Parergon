@@ -328,7 +328,7 @@
                             </TabItem>
                             <TabItem x:Name="StudioGalleryPreviewTab" Header="{DynamicResource Studio_GalleryPreviewTab}" IsVisible="{Binding CanShowGalleryView}">
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                    <StackPanel Classes="gallery-workspace" Margin="12" Spacing="8" DataContext="{Binding GalleryTrial}" x:DataType="vm:StudioGalleryTrialViewModel">
+                                    <StackPanel Classes="gallery-workspace" Margin="{DynamicResource Padding.Panel.Compact}" Spacing="{DynamicResource Spacing.S}" DataContext="{Binding GalleryTrial}" x:DataType="vm:StudioGalleryTrialViewModel">
                                         <TextBlock Classes="panel-subtitle" Text="{DynamicResource Studio_GalleryViewHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                                         <Button Content="{DynamicResource Studio_GalleryViewReset}" HorizontalAlignment="Left" IsVisible="{Binding HasTrialEdits}"
                                                 Command="{Binding $parent[UserControl].((vm:StudioWorkspaceViewModel)DataContext).ResetGalleryTrialCommand}" />
@@ -391,26 +391,26 @@
         </Grid>
 
         <Border Background="#99000000" IsVisible="{Binding IsModalOpen}">
-            <Border MinWidth="380" MaxWidth="440" Padding="24" CornerRadius="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <Border MinWidth="380" MaxWidth="440" Padding="{DynamicResource Padding.Panel.Dialog}" CornerRadius="{DynamicResource Radius.Large}" HorizontalAlignment="Center" VerticalAlignment="Center"
                     Background="{DynamicResource Brush.Background.Surface}" BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
-                <StackPanel Spacing="16">
-                    <StackPanel Spacing="12" IsVisible="{Binding IsNamingDialogOpen}">
+                <StackPanel Spacing="{DynamicResource Spacing.L}">
+                    <StackPanel Spacing="{DynamicResource Spacing.M}" IsVisible="{Binding IsNamingDialogOpen}">
                         <TextBlock Classes="inspector-group-title" Text="{Binding NamingDialogTitle}" />
                         <TextBlock Classes="panel-subtitle" Text="{Binding NamingDialogHint}" TextWrapping="Wrap" HorizontalAlignment="Left" />
                         <TextBox x:Name="StudioSaveNameInput" Text="{Binding SaveName, Mode=TwoWay}" KeyDown="OnNamingDialogInputKeyDown" />
                     </StackPanel>
-                    <StackPanel Spacing="12" IsVisible="{Binding IsDraftChangeConfirmationOpen}">
+                    <StackPanel Spacing="{DynamicResource Spacing.M}" IsVisible="{Binding IsDraftChangeConfirmationOpen}">
                         <TextBlock Classes="inspector-group-title" Text="{DynamicResource Studio_Unsaved}" />
                         <TextBlock TextWrapping="Wrap" Text="{DynamicResource Studio_ReplaceDraftMessage}" />
                     </StackPanel>
-                    <StackPanel Spacing="12" IsVisible="{Binding IsLibraryDialogOpen}">
+                    <StackPanel Spacing="{DynamicResource Spacing.M}" IsVisible="{Binding IsLibraryDialogOpen}">
                         <TextBlock Classes="inspector-group-title" Text="{Binding LibraryDialogTitle}" />
                         <TextBlock TextWrapping="Wrap" Text="{Binding LibraryDialogMessage}" />
                         <TextBox x:Name="StudioLibraryNameInput" Text="{Binding LibraryEntryName, Mode=TwoWay}" IsVisible="{Binding IsLibraryRename}" />
                     </StackPanel>
                     <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
                                Foreground="{DynamicResource Brush.Status.Error}" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Spacing.S}">
                         <Button x:Name="StudioCancelDialogButton" Content="{DynamicResource Action_Cancel}" Command="{Binding CancelDialogCommand}" />
                         <Button x:Name="StudioConfirmNameButton" Classes="primary" Content="{DynamicResource Studio_Save}"
                                 Command="{Binding ConfirmNameCommand}" IsVisible="{Binding IsNamingDialogOpen}" />

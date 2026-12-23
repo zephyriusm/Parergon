@@ -160,13 +160,14 @@ Parergon 面向**高密度桌面生产力工具**场景（`300px` 窄侧栏检�
    - **保留原状（非独立条形控件）**：`Button.gallery-anchor-cell (38×30)`（九宫格空间网格单元）、`Border.gallery-chip (26px)`（`36px` 芯片框内嵌标签）、`Border.image-data-notice-bar (MinHeight=26)`（非交互只读提示条，留待 P1/P2 随提示条内边距评估）。
 3. **契约锁定**：新增 `tests/Parergon.TemplateContractTests/DesignTokensContractTests.cs` 锁定全部 Token 与 P0 控件高度/派生内槽契约，并同步更新 `GalleryObjectCardLayoutTests.cs` 紧凑锚点高度断言与 `GalleryWorkspaceLayoutTests.cs` Studio 预览子栏控件高度断言。
 
-### P1：统一卡片内边距 & 提升 Spacing Token 复用率
+### P1：统一卡片内边距 & 提升 Spacing Token 复用率（已完成）
 1. **同类卡片 Padding 归并**：
-   - 将 `export-summary-card (10,8)`、`gallery-crop-info-card (10,8)`、`gallery-batch-hint (10,7)`、`settings-feedback (10,8)`、`aspect-detail-neighbor (10,8)`、`AspectFlyoutRulerCard (12,9)` 统一按语义归并至 `Padding.Card.Standard (12)` 或 `Padding.CardHeader.Standard (12,8)`。
-   - 将 `diagnostic-code-well (8,5 / 8,6)`、`studio-summary (8,6)`、`image-data-readonly-note (8,6)` 统一引用 `Padding.Strip.Compact (8,6)`。
-   - 将 `settings-option-card (12,10)`、`GalleryCropPanelView` 底部栏 `(12,10)` 与双行对象卡头 `ExpanderHeaderPadding (12,10)` 分别明确对应 `Padding.CardHeader.Standard (12,8)` 或 `Padding.CardHeader.Tall (12,10)`。
-2. **提升 Spacing Token 复用率**：
-   - 优先在高频主题样式（`Controls.axaml`、`Gallery.axaml`、`Studio.axaml`、`Workspace.axaml`）与核心检查器骨架（`GalleryInspectorView`、`StudioCanvasInspectorView`、`StudioObjectInspectorView`、`ExportSettingsFormView`、`SettingsWindow`）中改用 `{DynamicResource Spacing.*}` 与 `{DynamicResource Padding.*}`；逐文件核查而非正则批量替换。
+   - 将多行卡片主体 `gallery-crop-info-card (10,8)`、`aspect-detail-neighbor (10,8)` 与弹窗滚动卡（`UpdateDialogReleaseNotes` / `GalleryImportErrorDialogListBorder`）统一归并至 `Padding.Card.Standard (12)`；将单行摘要/反馈条与画幅详情卡 `export-summary-card (10,8)`、`gallery-batch-hint (10,7)`、`settings-feedback (10,8)`、`AspectFlyoutRulerCard (12,9)`、画幅明细卡 `(12,8)` 与 `UpdateManualCommandBorder` / `UpdateErrorBanner` 统一归并至 `Padding.CardHeader.Standard (12,8)`。
+   - 将 `Border.diagnostic-code-well` 默认内边距统一设为 `Padding.Strip.Compact (8,6)`（`DiagnosticDetailCardView` 移除 `8,5 / 8,6` 硬编码），并让 `studio-summary`、`image-data-readonly-note` 与设置页主题三色摘要条统一引用 `Padding.Strip.Compact (8,6)`。
+   - 将 `Button.settings-option-card`（清除主题预设卡上的局部 `10,8` 覆写）、`AboutUpdatesBar` 与 `GalleryCropPanelView` 底部栏（`GalleryCropFooterBar`）统一至 `Padding.CardHeader.Standard (12,8)`；将双行对象卡头 `ExpanderHeaderPadding` 收口至 `Gallery.axaml` 中 `Expander.gallery-object-expander` 的 `<Style.Resources>` 统一绑定 `Padding.CardHeader.Tall (12,10)`（清理三处视图重复声明）。
+2. **提升 Spacing / Padding Token 复用率**：
+   - 逐文件核查并改造 `Controls.axaml`、`Gallery.axaml`、`Workspace.axaml`、`GalleryInspectorView`、`GalleryObjectCardView`、`GalleryFieldEditorView`、`GalleryCropPanelView`、`ExportSettingsFormView`、`GalleryView`、`StudioCanvasInspectorView`、`StudioObjectInspectorView`、`StudioOutlinePaneView`、`StudioView`、`SettingsWindow`、`BlockColorPicker`，统一复用 `{DynamicResource Spacing.*}` 与 `{DynamicResource Padding.*}`（`14px`、`5px` 与底部 `14px` 边距等漂移值保留给 P2 集中收口）。
+3. **契约锁定**：在 `DesignTokensContractTests.cs` 新增 P1 卡片/提示条/代码槽/折叠头内边距契约测试，并在 `SettingsWindowTests.cs` 补充 `settings-option-card`、`settings-feedback` 与 `AboutUpdatesBar` 的 `Padding.CardHeader.Standard` 断言。
 
 ### P2：奇数值与中间漂移值逐项清理 + 双轨布局显式化
 1. **待归并的漂移值清单**（`StatusBar = 27px` 已进白名单，不修改）：

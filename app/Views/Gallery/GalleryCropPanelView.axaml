@@ -7,8 +7,8 @@
              x:DataType="vm:GalleryWorkspaceViewModel">
     <Grid RowDefinitions="Auto,*,Auto">
         <Border Grid.Row="0" Classes="gallery-preview-subbar">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}" VerticalAlignment="Center">
                     <PathIcon Classes="lucide" Width="15" Height="15" Data="{StaticResource Geometry.Crop}" />
                     <TextBlock Classes="gallery-crop-section-title"
                                VerticalAlignment="Center"
@@ -30,12 +30,12 @@
         <ScrollViewer Grid.Row="1"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="12" Spacing="14" IsEnabled="{Binding Session.IsNotExporting}">
+            <StackPanel Margin="{DynamicResource Padding.Panel.Compact}" Spacing="14" IsEnabled="{Binding Session.IsNotExporting}">
                 <!-- 1. 画幅比例预设网格 -->
-                <StackPanel Spacing="6">
+                <StackPanel Spacing="{DynamicResource Spacing.Compact}">
                     <TextBlock Classes="gallery-crop-section-title"
                                Text="{DynamicResource Gallery_CropPresetSection}" />
-                    <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6">
+                    <UniformGrid Columns="3" ColumnSpacing="{DynamicResource Spacing.Compact}" RowSpacing="{DynamicResource Spacing.Compact}">
                         <Button Classes="gallery-crop-preset-chip"
                                 Classes.selected="{Binding CurrentPhotoCropPreset, Converter={StaticResource EnumEqualsConverter}, ConverterParameter={x:Static rendering:CropAspectPreset.Original}}"
                                 Command="{Binding ApplyCropPresetToSelectionCommand}"
@@ -75,7 +75,7 @@
                 </StackPanel>
 
                 <!-- 2. 方向策略分段 -->
-                <StackPanel Spacing="6">
+                <StackPanel Spacing="{DynamicResource Spacing.Compact}">
                     <TextBlock Classes="gallery-crop-section-title"
                                Text="{DynamicResource Gallery_CropOrientationSection}" />
                     <Border Classes="segment-track">
@@ -103,10 +103,10 @@
                 </StackPanel>
 
                 <!-- 3. 单轴快捷对齐 -->
-                <StackPanel Spacing="6">
+                <StackPanel Spacing="{DynamicResource Spacing.Compact}">
                     <TextBlock Classes="gallery-crop-section-title"
                                Text="{DynamicResource Gallery_CropAlignSection}" />
-                    <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6">
+                    <UniformGrid Columns="3" ColumnSpacing="{DynamicResource Spacing.Compact}" RowSpacing="{DynamicResource Spacing.Compact}">
                         <Button Classes="gallery-crop-preset-chip"
                                 Command="{Binding AlignCropAxisToSelectionCommand}"
                                 CommandParameter="{x:Static renderSvc:CropAlignAxis.Left}"
@@ -126,7 +126,7 @@
                         <Button Classes="gallery-crop-preset-chip"
                                 Command="{Binding FlipCurrentCropOrientationCommand}"
                                 ToolTip.Tip="{DynamicResource Gallery_CropFlipOrientation}">
-                            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" HorizontalAlignment="Center">
                                 <PathIcon Classes="lucide" Width="13" Height="13" Data="{StaticResource Geometry.FlipOrientation}" />
                                 <TextBlock FontSize="12" Text="{DynamicResource Gallery_CropFlipOrientation}" />
                             </StackPanel>
@@ -139,7 +139,7 @@
                 </StackPanel>
 
                 <!-- 4. 成片对称补白与安全区参考线 -->
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{DynamicResource Spacing.S}">
                     <CheckBox x:Name="GalleryCropPadCanvasCheckBox"
                               IsChecked="{Binding IsCropPadCanvasEnabled, Mode=TwoWay}"
                               Content="{DynamicResource Gallery_CropPadCanvasToggle}" />
@@ -153,10 +153,10 @@
 
                 <!-- 5. 裁后画幅信息只读卡 -->
                 <Border Classes="gallery-crop-info-card">
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="{DynamicResource Spacing.Compact}">
                         <TextBlock Classes="gallery-crop-section-title"
                                    Text="{DynamicResource Gallery_CropMetricsSection}" />
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing.S}">
                             <TextBlock Classes="gallery-crop-hint"
                                        Text="{DynamicResource Gallery_CropCroppedPhotoSize}" />
                             <TextBlock Grid.Column="1"
@@ -165,7 +165,7 @@
                                        FontFeatures="tnum"
                                        Text="{Binding CroppedPhotoMetricsLabel}" />
                         </Grid>
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing.S}">
                             <TextBlock Classes="gallery-crop-hint"
                                        Text="{DynamicResource Gallery_CropFinalCanvasSize}" />
                             <TextBlock Grid.Column="1"
@@ -174,7 +174,7 @@
                                        FontFeatures="tnum"
                                        Text="{Binding FinalCanvasMetricsLabel}" />
                         </Grid>
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing.S}">
                             <TextBlock Classes="gallery-crop-hint"
                                        Text="{DynamicResource Gallery_CropRetention}" />
                             <TextBlock Grid.Column="1"
@@ -193,14 +193,15 @@
 
         <!-- 底部快捷动作条：重置 + 确认并下一张 -->
         <Border Grid.Row="2"
-                Padding="12,10"
+                x:Name="GalleryCropFooterBar"
+                Padding="{DynamicResource Padding.CardHeader.Standard}"
                 BorderBrush="{DynamicResource Brush.Divider}"
                 BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing.S}">
                 <Button x:Name="GalleryCropResetButton"
                         Classes="ghost"
-                        Height="32"
-                        MinHeight="32"
+                        Height="{DynamicResource Control.Standard}"
+                        MinHeight="{DynamicResource Control.Standard}"
                         Padding="10,0"
                         FontSize="12"
                         Command="{Binding ResetCropCommand}"
@@ -208,8 +209,8 @@
                 <Button Grid.Column="1"
                         x:Name="GalleryCropConfirmNextButton"
                         Classes="primary"
-                        Height="32"
-                        MinHeight="32"
+                        Height="{DynamicResource Control.Standard}"
+                        MinHeight="{DynamicResource Control.Standard}"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
                         FontSize="12"
