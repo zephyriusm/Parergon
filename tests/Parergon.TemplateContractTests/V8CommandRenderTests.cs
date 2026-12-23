@@ -25,7 +25,7 @@ public sealed class V8CommandRenderTests
     [InlineData("blur_frame")]
     [InlineData("impression_frame")]
     [InlineData("overlay_frame")]
-    [InlineData("travel_journal")]
+    [InlineData("complex_frame")]
     public Task
         Native_review_accepts_every_production_v8_template_and_preserves_the_published_design(string directory) =>
         AvaloniaTestRuntime.RunAsync(() =>

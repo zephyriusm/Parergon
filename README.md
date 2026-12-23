@@ -49,8 +49,8 @@
       <sub><b>Card Frame</b> · 卡片边框</sub>
     </td>
     <td align="center" width="33%">
-      <img src="templates/travel_journal/preview.png" alt="Travel Journal" /><br />
-      <sub><b>Travel Journal</b> · 文字与边框水印组合</sub>
+      <img src="templates/complex_frame/preview.png" alt="Complex Frame" /><br />
+      <sub><b>Complex Frame</b> · 文字与边框水印组合</sub>
     </td>
     <td align="center" width="33%">
       <img src="templates/overlay_frame/preview.png" alt="Overlay Frame" /><br />

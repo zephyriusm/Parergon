@@ -1,9 +1,9 @@
 {
     "$schema": "../template.schema.json",
     "formatVersion": 10,
-    "id": "builtin.travel-journal",
-    "name": "Travel Journal",
-    "tags": ["travel", "journal", "composite"],
+    "id": "builtin.complex-frame",
+    "name": "Complex Frame",
+    "tags": ["complex", "composite", "travel"],
     "canvas": { "photoCornerRadius": 12 },
     "background": "#FFFFFFFF",
     "textStyle": {

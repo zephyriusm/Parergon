@@ -18,7 +18,7 @@
 | `blur_frame` | `builtin.blur-frame` | Blur Frame | Frame / Horizontal | 模糊照片背景与底部信息栏 |
 | `impression_frame` | `builtin.impression-frame` | Impression Frame | Frame / Vertical | 左侧信息栏、最小宽高比与跨角构图 |
 | `overlay_frame` | `builtin.overlay-frame` | Overlay Frame | Overlay | 照片上的参数覆盖层 |
-| `travel_journal` | `builtin.travel-journal` | Travel Journal | Composite | 结构信息栏与 Overlay 共同组成设计 |
+| `complex_frame` | `builtin.complex-frame` | Complex Frame | Composite | 结构信息栏与 Overlay 共同组成设计 |
 
 目录、显示名称和分类变化都不应无故重分配身份。
 

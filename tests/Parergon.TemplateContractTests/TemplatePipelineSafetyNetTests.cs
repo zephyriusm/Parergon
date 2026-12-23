@@ -25,10 +25,10 @@ public sealed class TemplatePipelineSafetyNetTests : IDisposable
             ["builtin.blur-frame"]       = "fe8dfcdd2dbdad0dff37b120316b7d7787c804f82cee261c43794d3b8b8126eb",
             ["builtin.card-frame"]       = "4d1ca4058082a2e0a494762f1a89ef5b3a26e9ad896f4664b97ff94ef5341074",
             ["builtin.classic-camera"]   = "f387c428dfa59525b5b4ee0fc09342a98e34dd3eb33bfc4f91be8c1199bb8a65",
+            ["builtin.complex-frame"]    = "95819b0786e84e84f48ccccb6a05b018155032e792fb2cf14fe1481a70e3fd84",
             ["builtin.impression-frame"] = "98d08d5ae9555eb69077934f283e9dd5d5da7c392b004444b8c01a0ef5c3a01f",
             ["builtin.minimal"]          = "37bd4f3dbe994acdc1781ed19c60313e6c61a704c98582015e2939651006e0a4",
             ["builtin.overlay-frame"]    = "44abdb9221ae25b753171733f53afc1028fb9ac8cf7140fc02529ca99399c7bd",
-            ["builtin.travel-journal"]   = "95819b0786e84e84f48ccccb6a05b018155032e792fb2cf14fe1481a70e3fd84",
         };
 
     private static readonly IReadOnlyDictionary<string, string> GoldenStarterHashes =

@@ -24,7 +24,7 @@ public sealed class TemplatePreviewRegistryTests
     [InlineData("overlay_frame")]
     [InlineData("impression_frame")]
     [InlineData("card_frame")]
-    [InlineData("travel_journal")]
+    [InlineData("complex_frame")]
     public void Shipped_preview_loads_from_template_directory_at_card_resolution(string name)
     {
         using var entry = JsonDocument.Parse(File.ReadAllText(

@@ -13,10 +13,10 @@ public sealed class TemplateDirectoryUnificationTests
         ("blur_frame", "builtin.blur-frame"),
         ("card_frame", "builtin.card-frame"),
         ("classic_camera", "builtin.classic-camera"),
+        ("complex_frame", "builtin.complex-frame"),
         ("impression_frame", "builtin.impression-frame"),
         ("minimal", "builtin.minimal"),
         ("overlay_frame", "builtin.overlay-frame"),
-        ("travel_journal", "builtin.travel-journal"),
     ];
 
     [Fact]

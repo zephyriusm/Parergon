@@ -25,7 +25,7 @@ public sealed class GalleryObjectCardLayoutTests
             gallery.SelectedInspectorTabIndex = 0;
             foreach (var id in new[]
                      {
-                         "builtin.overlay-frame", "builtin.impression-frame", "builtin.travel-journal",
+                         "builtin.overlay-frame", "builtin.impression-frame", "builtin.complex-frame",
                          "builtin.blur-frame"
                      })
             {
