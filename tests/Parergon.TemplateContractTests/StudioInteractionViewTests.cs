@@ -1094,6 +1094,25 @@ public sealed class StudioInteractionViewTests
                 studio.LayoutPanel.TopEdge.SelectCommand.Execute(null);
                 studio.LayoutPanel.SetBorderCommand.Execute(null);
                 await DrainAsync(window, view);
+                // 四边示意图：上、下边解除全局 32px 定高并按内容自适应，两行文字在边框与内边距内垂直对称居中不贴底；左、右边维持 92px
+                void AssertHorizontalEdgeCentered(Button edge)
+                {
+                    Assert.True(double.IsNaN(edge.Height));
+                    Assert.True(edge.Bounds.Height >= 48.0);
+                    var stack     = Assert.IsType<StackPanel>(edge.Content);
+                    var origin    = stack.TranslatePoint(default, edge)!.Value;
+                    var topGap    = origin.Y;
+                    var bottomGap = edge.Bounds.Height - (origin.Y + stack.Bounds.Height);
+                    Assert.True(topGap >= edge.BorderThickness.Top + edge.Padding.Top - 0.5);
+                    Assert.True(bottomGap >= edge.BorderThickness.Bottom + edge.Padding.Bottom - 0.5);
+                    Assert.InRange(Math.Abs(topGap - bottomGap), 0.0, 1.5);
+                }
+
+                AssertHorizontalEdgeCentered(view.FindStudioControl<Button>("StudioLayoutEdgeTop")!);
+                AssertHorizontalEdgeCentered(view.FindStudioControl<Button>("StudioLayoutEdgeBottom")!);
+                Assert.Equal(92.0, view.FindStudioControl<Button>("StudioLayoutEdgeLeft")!.Bounds.Height, 0.5);
+                Assert.Equal(92.0, view.FindStudioControl<Button>("StudioLayoutEdgeRight")!.Bounds.Height, 0.5);
+
                 var borderGroup = view.FindStudioControl<StackPanel>("StudioEdgeBorderGroup")!;
                 var borderGrid  = borderGroup.Children.OfType<Grid>().First();
                 Assert.Equal(new GridLength(72), borderGrid.ColumnDefinitions[0].Width);

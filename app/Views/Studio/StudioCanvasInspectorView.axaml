@@ -12,7 +12,7 @@
             <!-- 四边示意图：点击各边即可在下方切换无 / 边框 / 信息栏并调整参数。 -->
             <Grid x:Name="StudioLayoutDiagram" Margin="6,0" ColumnDefinitions="64,*,64" RowDefinitions="Auto,92,Auto" ColumnSpacing="4" RowSpacing="4">
                 <Button x:Name="StudioLayoutEdgeTop" Classes="layout-edge" Classes.selected="{Binding TopEdge.IsSelected}" Classes.bar="{Binding TopEdge.IsInfoBar}"
-                        Command="{Binding TopEdge.SelectCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Grid.ColumnSpan="3" MinHeight="40">
+                        Command="{Binding TopEdge.SelectCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Grid.ColumnSpan="3" MinHeight="48">
                     <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Text="{Binding TopEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         <TextBlock Text="{Binding TopEdge.Summary}" Classes="panel-subtitle" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
@@ -36,7 +36,7 @@
                     </StackPanel>
                 </Button>
                 <Button x:Name="StudioLayoutEdgeBottom" Classes="layout-edge" Classes.selected="{Binding BottomEdge.IsSelected}" Classes.bar="{Binding BottomEdge.IsInfoBar}"
-                        Command="{Binding BottomEdge.SelectCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Grid.Row="2" Grid.ColumnSpan="3" MinHeight="40">
+                        Command="{Binding BottomEdge.SelectCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Grid.Row="2" Grid.ColumnSpan="3" MinHeight="48">
                     <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Text="{Binding BottomEdge.Title}" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         <TextBlock Text="{Binding BottomEdge.Summary}" Classes="panel-subtitle" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
