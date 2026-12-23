@@ -503,7 +503,7 @@ public sealed class GalleryObjectCardLayoutTests
                                    && ReferenceEquals(control.DataContext, sharedAnchor));
             Assert.True(groupPicker.IsVisible);
             var trigger = groupPicker.FindControl<Button>("AnchorPickerButton")!;
-            Assert.Equal(26, trigger.Bounds.Height);
+            Assert.Equal(28, trigger.Bounds.Height);
             AssertChevronCenter(trigger, groupPicker.FindControl<PathIcon>("AnchorPickerChevron")!);
             fixture.Capture("cards-overlay-frame-header");
 

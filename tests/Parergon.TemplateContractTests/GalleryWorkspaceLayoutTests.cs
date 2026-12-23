@@ -203,9 +203,9 @@ public sealed class GalleryWorkspaceLayoutTests
             var densityButton        = studioView.FindStudioControl<Button>("StudioAnnotationDensityButton")!;
             var sampleButton         = studioView.FindStudioControl<Button>("StudioSamplePhotoButton")!;
             Assert.Equal(42d, studioPreviewToolbar.Bounds.Height, 1);
-            Assert.Equal(30d, centreMode.Bounds.Height, 1);
-            Assert.Equal(30d, guidesSplitGroup.Bounds.Height, 1);
-            Assert.Equal(30d, sampleButton.Bounds.Height, 1);
+            Assert.Equal(28d, centreMode.Bounds.Height, 1);
+            Assert.Equal(28d, guidesSplitGroup.Bounds.Height, 1);
+            Assert.Equal(28d, sampleButton.Bounds.Height, 1);
             AssertInside(centreMode, studioPreviewToolbar);
             AssertInside(guidesToggle, studioPreviewToolbar);
             AssertInside(densityButton, studioPreviewToolbar);
