@@ -30,9 +30,9 @@
                     Click="OnCopyClick"
                     AutomationProperties.Name="{DynamicResource StatusBar_CopyDiagnostic}">
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}">
-                    <Panel Width="13" Height="13" VerticalAlignment="Center">
-                        <PathIcon Classes="lucide copy-icon" Width="13" Height="13" Data="{StaticResource Geometry.Copy}" />
-                        <PathIcon Classes="lucide copied-icon" Width="13" Height="13" Data="{StaticResource Geometry.Check}" />
+                    <Panel Width="{DynamicResource Icon.Small}" Height="{DynamicResource Icon.Small}" VerticalAlignment="Center">
+                        <PathIcon Classes="lucide copy-icon" Width="{DynamicResource Icon.Small}" Height="{DynamicResource Icon.Small}" Data="{StaticResource Geometry.Copy}" />
+                        <PathIcon Classes="lucide copied-icon" Width="{DynamicResource Icon.Small}" Height="{DynamicResource Icon.Small}" Data="{StaticResource Geometry.Check}" />
                     </Panel>
                     <TextBlock Classes="copy-label" Text="{DynamicResource StatusBar_CopyDiagnostic}" VerticalAlignment="Center" />
                     <TextBlock Classes="copied-label" Text="{DynamicResource StatusBar_Copied}" VerticalAlignment="Center" />

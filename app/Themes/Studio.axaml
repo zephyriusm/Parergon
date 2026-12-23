@@ -470,7 +470,7 @@
     <Style Selector="Button.studio-sample-menu-item /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
     </Style>
     <Style Selector="Button.studio-sample-menu-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Brush.Interaction.Hover}" />

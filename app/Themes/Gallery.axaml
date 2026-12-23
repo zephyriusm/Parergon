@@ -705,7 +705,7 @@
     </Style>
     <Style Selector="Border.gallery-anchor-stage">
         <Setter Property="Padding" Value="{DynamicResource Padding.Inline}" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Background.Muted}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />

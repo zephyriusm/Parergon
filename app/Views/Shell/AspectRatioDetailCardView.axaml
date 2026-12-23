@@ -187,7 +187,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}" VerticalAlignment="Center">
                         <PathIcon Classes="lucide"
-                                  Width="11" Height="11"
+                                  Width="12" Height="12"
                                   Foreground="{DynamicResource Brush.Text.Tertiary}"
                                   Data="{StaticResource Geometry.AspectPhoto}" />
                         <TextBlock Text="{Binding EffectiveRowLabel}"
@@ -237,7 +237,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}" VerticalAlignment="Center">
                         <PathIcon Classes="lucide"
-                                  Width="11" Height="11"
+                                  Width="12" Height="12"
                                   Foreground="{DynamicResource Brush.Text.Primary}"
                                   Data="{StaticResource Geometry.AspectFramed}" />
                         <TextBlock Text="{DynamicResource StatusBar_AspectFramedCanvasLabel}"

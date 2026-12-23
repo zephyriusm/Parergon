@@ -380,7 +380,7 @@
                                                                Text="{DynamicResource Settings_EnableDebugLogging}" />
                                                     <Border x:Name="SettingsLogLevelBadge"
                                                             Padding="6,1"
-                                                            CornerRadius="4"
+                                                            CornerRadius="{DynamicResource Radius.Small}"
                                                             Background="{DynamicResource Brush.Background.Muted}"
                                                             VerticalAlignment="Center">
                                                         <TextBlock x:Name="SettingsLogLevelBadgeText"
@@ -551,7 +551,7 @@
                                                         FontSize="12"
                                                         Command="{Binding CheckForUpdatesCommand}">
                                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}">
-                                                        <PathIcon Classes="lucide" Width="13" Height="13"
+                                                        <PathIcon Classes="lucide" Width="{DynamicResource Icon.Small}" Height="{DynamicResource Icon.Small}"
                                                                   Data="{StaticResource Geometry.Refresh}" />
                                                         <TextBlock VerticalAlignment="Center"
                                                                    Text="{DynamicResource Updates_CheckNow}" />
@@ -576,7 +576,7 @@
                                             CommandParameter="{x:Static appearance:ApplicationTheme.Dark}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                             <Border Classes="appearance-thumb dark" Width="42" Height="28"
-                                                    CornerRadius="4" Background="#18191D"
+                                                    CornerRadius="{DynamicResource Radius.Small}" Background="#18191D"
                                                     BorderThickness="1" Padding="{DynamicResource Padding.Inline}">
                                                 <StackPanel Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                                                     <Border Height="5" Width="20" HorizontalAlignment="Left" CornerRadius="2"
@@ -598,7 +598,7 @@
                                             CommandParameter="{x:Static appearance:ApplicationTheme.Light}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Spacing.S}">
                                             <Border Classes="appearance-thumb light" Width="42" Height="28"
-                                                    CornerRadius="4" Background="#EDEEF0"
+                                                    CornerRadius="{DynamicResource Radius.Small}" Background="#EDEEF0"
                                                     BorderThickness="1" Padding="{DynamicResource Padding.Inline}">
                                                 <StackPanel Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
                                                     <Border Height="5" Width="20" HorizontalAlignment="Left" CornerRadius="2"
@@ -688,7 +688,7 @@
                                                         ToolTip.Tip="{DynamicResource Settings_ThemeDelete}"
                                                         Command="{Binding DeleteCommand}"
                                                         CommandParameter="{Binding Id}">
-                                                    <PathIcon Classes="lucide" Width="11" Height="11"
+                                                    <PathIcon Classes="lucide" Width="12" Height="12"
                                                               Data="{StaticResource Geometry.Close}" />
                                                 </Button>
                                             </Grid>

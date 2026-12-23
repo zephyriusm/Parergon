@@ -54,8 +54,8 @@
                                 VerticalAlignment="Center"
                                 IsVisible="{Binding IsSingleEditing}">
                         <PathIcon Classes="lucide"
-                                  Width="13"
-                                  Height="13"
+                                  Width="{DynamicResource Icon.Small}"
+                                  Height="{DynamicResource Icon.Small}"
                                   Foreground="{DynamicResource Brush.Accent.Text}"
                                   Data="{StaticResource Geometry.Edit}" />
                         <TextBlock Classes="image-data-header-title"
@@ -71,8 +71,8 @@
                                     Spacing="6"
                                     VerticalAlignment="Center">
                             <PathIcon Classes="lucide"
-                                      Width="13"
-                                      Height="13"
+                                      Width="{DynamicResource Icon.Small}"
+                                      Height="{DynamicResource Icon.Small}"
                                       Foreground="{DynamicResource Brush.Accent.Text}"
                                       Data="{StaticResource Geometry.Layers}" />
                             <TextBlock Classes="image-data-header-title"
@@ -189,7 +189,7 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
 
-                            <!-- 常驻非破坏性提示条（26px 高） -->
+                            <!-- 常驻非破坏性提示条（紧凑 28px 档） -->
                             <Border Classes="image-data-notice-bar">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                                     <PathIcon Grid.Column="0"
@@ -213,14 +213,14 @@
                                                TextTrimming="CharacterEllipsis" />
                                     <StackPanel Grid.Column="1"
                                                 Orientation="Horizontal"
-                                                Spacing="3"
+                                                Spacing="{DynamicResource Spacing.XS}"
                                                 VerticalAlignment="Center"
                                                 IsVisible="{Binding IsBatchEditing}">
                                         <TextBlock Classes="image-data-notice-text"
                                                    Text="{DynamicResource ImageData_BatchSessionHintPrefix}" />
                                         <PathIcon Classes="lucide"
-                                                  Width="11"
-                                                  Height="11"
+                                                  Width="12"
+                                                  Height="12"
                                                   VerticalAlignment="Center"
                                                   Foreground="{DynamicResource Brush.Text.Secondary}"
                                                   Data="{StaticResource Geometry.Ban}" />

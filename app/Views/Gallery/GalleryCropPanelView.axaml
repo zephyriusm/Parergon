@@ -9,7 +9,7 @@
         <Border Grid.Row="0" Classes="gallery-preview-subbar">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing.S}" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.Compact}" VerticalAlignment="Center">
-                    <PathIcon Classes="lucide" Width="15" Height="15" Data="{StaticResource Geometry.Crop}" />
+                    <PathIcon Classes="lucide" Width="{DynamicResource Icon.Standard}" Height="{DynamicResource Icon.Standard}" Data="{StaticResource Geometry.Crop}" />
                     <TextBlock Classes="gallery-crop-section-title"
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource Brush.Text.Primary}"
@@ -127,7 +127,7 @@
                                 Command="{Binding FlipCurrentCropOrientationCommand}"
                                 ToolTip.Tip="{DynamicResource Gallery_CropFlipOrientation}">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" HorizontalAlignment="Center">
-                                <PathIcon Classes="lucide" Width="13" Height="13" Data="{StaticResource Geometry.FlipOrientation}" />
+                                <PathIcon Classes="lucide" Width="{DynamicResource Icon.Small}" Height="{DynamicResource Icon.Small}" Data="{StaticResource Geometry.FlipOrientation}" />
                                 <TextBlock FontSize="12" Text="{DynamicResource Gallery_CropFlipOrientation}" />
                             </StackPanel>
                         </Button>

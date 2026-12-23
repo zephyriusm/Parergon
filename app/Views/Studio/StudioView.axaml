@@ -155,13 +155,13 @@
                                                       IsChecked="{Binding ShowPreviewGuides, Mode=TwoWay}"
                                                       ToolTip.Tip="{DynamicResource Studio_ToggleGuides}"
                                                       AutomationProperties.Name="{DynamicResource Studio_ToggleGuides}">
-                                            <PathIcon Classes="lucide" Width="15" Height="15" Data="{StaticResource Geometry.Ruler}" />
+                                            <PathIcon Classes="lucide" Width="{DynamicResource Icon.Standard}" Height="{DynamicResource Icon.Standard}" Data="{StaticResource Geometry.Ruler}" />
                                         </ToggleButton>
                                         <Border Classes="studio-guides-split-divider" />
                                         <Button x:Name="StudioAnnotationDensityButton" Classes="studio-density-trigger"
                                                 ToolTip.Tip="{Binding AnnotationDensityDescription}"
                                                 AutomationProperties.Name="{DynamicResource Studio_AnnotationDensity}">
-                                            <PathIcon Classes="lucide" Width="11" Height="11" Data="{StaticResource Geometry.ChevronDown}" Opacity="0.82" />
+                                            <PathIcon Classes="lucide" Width="12" Height="12" Data="{StaticResource Geometry.ChevronDown}" Opacity="0.82" />
                                             <Button.Flyout>
                                                 <Flyout Placement="BottomEdgeAlignedRight">
                                                     <StackPanel Spacing="8" Width="264">

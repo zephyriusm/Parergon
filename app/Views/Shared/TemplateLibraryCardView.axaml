@@ -3,7 +3,7 @@
              x:DataType="vm:StudioLibraryEntryViewModel">
     <StackPanel Spacing="{DynamicResource Spacing.XS}" Margin="2,6"
                 ToolTip.Tip="{Binding Description, Converter={StaticResource NullIfWhiteSpaceConverter}}">
-        <Border Height="94" Background="{DynamicResource Brush.Background.Workspace}" CornerRadius="4" ClipToBounds="True">
+        <Border Height="94" Background="{DynamicResource Brush.Background.Workspace}" CornerRadius="{DynamicResource Radius.Small}" ClipToBounds="True">
             <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
         </Border>
         <TextBlock Text="{Binding Name}" TextWrapping="Wrap" HorizontalAlignment="Left" />

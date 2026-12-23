@@ -124,9 +124,9 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="ListBox.composite-dropdown-list ListBoxItem Border.composite-dropdown-item">
-        <Setter Property="Height" Value="28" />
+        <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
         <Setter Property="Padding" Value="8,0,12,0" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="ListBox.composite-dropdown-list ListBoxItem:pointerover Border.composite-dropdown-item">

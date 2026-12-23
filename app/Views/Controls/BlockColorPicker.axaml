@@ -93,7 +93,7 @@
                             <Setter Property="Background" Value="{DynamicResource BlockColorInputWellBackground}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
                             <Setter Property="BorderThickness" Value="1" />
-                            <Setter Property="CornerRadius" Value="5" />
+                            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
                             <Setter Property="Height" Value="{DynamicResource Control.Compact}" />
                         </Style>
                         <Style Selector="Border.block-color-input-well:pointerover">
@@ -138,7 +138,7 @@
                                                        themes:UiRenderingOptions.UseTabularNumbers="True"
                                                        VerticalAlignment="Center" />
                                             <Border x:Name="ColorPreviewAlphaBadge" IsVisible="False"
-                                                    CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
+                                                    CornerRadius="{DynamicResource Radius.Small}" Padding="6,2" VerticalAlignment="Center">
                                                 <TextBlock x:Name="ColorPreviewAlphaLabel" FontSize="11"
                                                            FontWeight="SemiBold"
                                                            themes:UiRenderingOptions.UseTabularNumbers="True"
@@ -151,14 +151,14 @@
                                 <Grid x:Name="ColorAutoPreview" ColumnDefinitions="*,*" IsVisible="False">
                                     <Border Grid.Column="0" Background="#EFEFF2">
                                         <PathIcon x:Name="ColorAutoPreviewLightGlyph" Classes="lucide"
-                                                  Width="22" Height="22"
+                                                  Width="{DynamicResource Icon.Large}" Height="{DynamicResource Icon.Large}"
                                                   Data="{StaticResource Geometry.TextAlignLeft}"
                                                   Foreground="#18191D"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <Border Grid.Column="1" Background="#1D1F24">
                                         <PathIcon x:Name="ColorAutoPreviewDarkGlyph" Classes="lucide"
-                                                  Width="22" Height="22"
+                                                  Width="{DynamicResource Icon.Large}" Height="{DynamicResource Icon.Large}"
                                                   Data="{StaticResource Geometry.TextAlignLeft}"
                                                   Foreground="#F3F4F6"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -171,11 +171,11 @@
                             <UniformGrid x:Name="ColorPresetGrid" Columns="6" />
                             <Border x:Name="ColorInputWell" Classes="block-color-input-well" Padding="6,0">
                                 <Grid ColumnDefinitions="Auto,*,1,48" ColumnSpacing="{DynamicResource Spacing.XS}">
-                                    <Grid MinWidth="11" IsHitTestVisible="False" VerticalAlignment="Center">
+                                    <Grid MinWidth="12" IsHitTestVisible="False" VerticalAlignment="Center">
                                         <TextBlock x:Name="ColorHexMark" Text="#" FontSize="12"
                                                    Foreground="{DynamicResource Brush.Text.Tertiary}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        <Border x:Name="ColorInputAutoIcon" IsVisible="False" Width="11" Height="11"
+                                        <Border x:Name="ColorInputAutoIcon" IsVisible="False" Width="12" Height="12"
                                                 CornerRadius="2" ClipToBounds="True" Background="#FFFFFF"
                                                 BorderBrush="{DynamicResource BlockColorSwatchInsetBorder}" BorderThickness="1"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center">

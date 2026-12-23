@@ -55,7 +55,7 @@
                                             ToolTip.Tip="{Binding HeaderUpdateBadgeToolTip}"
                                             AutomationProperties.Name="{Binding HeaderUpdateBadgeToolTip}">
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing.XS}" VerticalAlignment="Center">
-                                            <PathIcon Classes="lucide" Width="11" Height="11"
+                                            <PathIcon Classes="lucide" Width="12" Height="12"
                                                       Data="{StaticResource Geometry.Download}" />
                                             <TextBlock Text="{Binding HeaderUpdateBadgeText}"
                                                        FontFamily="{DynamicResource Font.Monospace}"

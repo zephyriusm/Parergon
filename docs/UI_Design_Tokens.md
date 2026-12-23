@@ -178,7 +178,8 @@ Parergon 面向**高密度桌面生产力工具**场景（`300px` 窄侧栏检�
    - 零散 `22px` 按钮：`Button.image-data-add-make` 与 `SettingsActiveThemeBadgeHost` 归并至 `Control.Small (24)`（徽章圆角同步为 `12`），`Button.theme-preset-delete` 归并至 `Control.Micro (20)`。
 2. **双轨布局显式化**：`GalleryView`（`GalleryInspector`）、`StudioView`（`StudioInspectorContent`）与 `ImageDataPanelView`（`ImageDataScrollContent`）统一引用 `{DynamicResource Inspector.ScrollPadding}`（`6,12,6,12`），并在 `DesignTokensContractTests.cs` 新增 P2 漂移值与双轨布局契约测试。
 
-### P3：图标、圆角与剩余微组件收口
-- **图标**：将 `13px / 15px` 归并至 `14 / 16px`，`22px` 归并至 `20 / 24px`，`11px` 归并至 `12px` 受限微图标档。
-- **圆角**：确认所有 `4px / 5px / 9px / 10px` 均符合 2.4 节内贴合或胶囊派生公式，清理无公式依据的零散圆角（如 `3.5px`、独立块上的 `5px`）。
-- **关联回归验证**：每阶段改动完成后均运行 `dotnet test` 覆盖 `Parergon.TemplateContractTests` 全套 UI 布局与渲染契约测试。
+### P3：图标、圆角与剩余微组件收口（已完成）
+- **图标**：将全仓 `15px` 图标（裁剪模式头、Studio 标尺按钮）归并至 `Icon.Standard (16)`；将 `13px` 图标（`image-data-affix-icon`、照片信息编辑头、裁剪方向翻转、检查更新、诊断复制按钮）归并至 `Icon.Small (14)`；将 `22px` 图标（`BlockColorPicker` 自动对比预览图标）归并至 `Icon.Large (20)`；将零散 `11px` 微图标（自定义主题删除钮、批量提示禁写图标、画幅详情与状态栏微图标、顶栏更新徽标、Studio 标注密度小箭头、`ColorInputAutoIcon`）统一归并至 `12px` 受限微图标档。
+- **圆角**：核验全仓 `4px / 5px / 9px / 10px / 12px` 派生圆角均符合 2.4 节内贴合或胶囊公式；将无公式依据的独立圆角收口——`Border.block-color-input-well (5)` 归并至 `Radius.Control (6)`，`Border.composite-dropdown-item (5)`、`studio-sample-menu-item` 模板圆角 (`4`)、`Border.gallery-anchor-stage (4)`、状态栏微按钮与 `diagnostic-flyout-copy` / `diagnostic-code-well (4)`、`ColorPreviewAlphaBadge (4 / Padding 5,1 → 6,2)`、`SettingsLogLevelBadge (4)`、深浅色外观缩略框 (`4`) 与 `TemplateLibraryCardView` 缩略图内框 (`4`) 统一收口至 `Radius.Small (3)`。
+- **剩余微组件**：将 P0 阶段留待评估的 `Border.image-data-notice-bar`（原 `MinHeight=26`、`Padding=8,4`）收口至 `Control.Compact (28)` 与 `Padding.Strip.Compact (8,6)`，并清理其内部 `Spacing=3` 至 `Spacing.XS (4)`。
+- **契约锁定**：在 `DesignTokensContractTests.cs` 新增 P3 图标、圆角与微组件契约测试，并通过 `Parergon.TemplateContractTests` 回归验证。
