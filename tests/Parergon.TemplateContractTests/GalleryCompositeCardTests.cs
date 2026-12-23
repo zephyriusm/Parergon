@@ -59,7 +59,7 @@ public sealed class GalleryCompositeCardTests
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             // The model rows, the Logo, then the settings rows as one card each.
-            Assert.Equal(["型号", "Logo", "参数"], gallery.ObjectCards.Select(card => card.Name));
+            Assert.Equal(["型号", "Logo", "拍摄参数"], gallery.ObjectCards.Select(card => card.Name));
             var model = gallery.ObjectCards.Single(card => card.Name == "型号");
             Assert.True(model.IsComposite);
             Assert.Equal(["镜头型号", "相机型号"], model.Rows.Select(row => row.Name));
@@ -130,7 +130,8 @@ public sealed class GalleryCompositeCardTests
             model.Rows[1].ContentField!.ToggleChipField(Parergon.App.Models.Images.MetadataFieldNames.LensMake);
             await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            model = gallery.ObjectCards.Single(card => card.Name == "型号");
+            // 新增镜头厂商后含厂商字段，标题随实时内容从「型号」自动升格为「器材」。
+            model = gallery.ObjectCards.Single(card => card.Name == "器材");
             Assert.True(model.IsSplit);
             Assert.True(model.Rows[1].IsExpanded);
             Assert.True(model.Rows[1].IsModified);
@@ -237,7 +238,7 @@ public sealed class GalleryCompositeCardTests
                 entry.TemplateId == "builtin.overlay-frame"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            Assert.Equal(["相机型号", "参数"], gallery.ObjectCards.Select(card => card.Name));
+            Assert.Equal(["相机型号", "拍摄参数"], gallery.ObjectCards.Select(card => card.Name));
             var group = Assert.Single(gallery.ObjectCardGroups);
             Assert.Equal("照片内", group.Title);
             Assert.True(group.HasPlacementAnchor);

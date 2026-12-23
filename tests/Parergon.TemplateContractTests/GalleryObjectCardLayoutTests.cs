@@ -312,7 +312,7 @@ public sealed class GalleryObjectCardLayoutTests
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             // The settings card's first row, named after the fields it shows.
-            var settings = gallery.ObjectCards.Single(card => card.Name == "参数");
+            var settings = gallery.ObjectCards.Single(card => card.Name == "拍摄参数");
             Assert.Equal(["拍摄参数", "拍摄时间"], settings.Rows.Select(row => row.Name));
             var exposure = settings.Rows[0];
             var content  = exposure.ContentField!;
@@ -367,7 +367,7 @@ public sealed class GalleryObjectCardLayoutTests
             content.SelectedTextSeparator = content.TextSeparatorOptions.Single(option => option.Glyph == "|");
             await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            settings = gallery.ObjectCards.Single(card => card.Name == "参数");
+            settings = gallery.ObjectCards.Single(card => card.Name == "拍摄参数");
             exposure = settings.Rows[0];
             Assert.Equal(["焦距", "光圈", "快门速度"], exposure.ContentField!.TextChips.Select(chip => chip.Label));
             Assert.True(exposure.IsModified);
@@ -389,14 +389,24 @@ public sealed class GalleryObjectCardLayoutTests
                 entry.TemplateId == "builtin.complex-frame"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            // 分组标题保持稳定的参照区名称，且不再拆出独立的“放置区域”卡片。
+            // 分组标题保持稳定的参照区名称，且不再拆出独立的“叠加位置”卡片。
             Assert.Equal(["底栏", "照片内"], gallery.ObjectCardGroups.Select(group => group.Title));
             Assert.All(gallery.ObjectCardGroups, group => Assert.False(group.HasPlacementAnchor));
-            Assert.DoesNotContain(gallery.ObjectCards, card => card.Name == "放置区域");
+            Assert.DoesNotContain(gallery.ObjectCards, card => card.Name is "叠加位置" or "放置区域");
+
+            // 底栏两张卡片分别呈现「自定义文字」和跨类 2 项直列「相机型号 · 焦距」，并绑定对应语义图标。
+            var footerGroup = gallery.ObjectCardGroups[0];
+            Assert.Equal(["自定义文字", "相机型号 · 焦距"], footerGroup.Cards.Select(card => card.Name));
+            Assert.Equal([GalleryCardIconKind.CustomText, GalleryCardIconKind.Mixed],
+                footerGroup.Cards.Select(card => card.IconKind));
+            Assert.StartsWith("TRAVEL JOURNAL", footerGroup.Cards[0].Summary);
 
             var overlayGroup = gallery.ObjectCardGroups[1];
             var captionCard  = Assert.Single(overlayGroup.Cards);
-            Assert.Equal("At the Heart of the Image", captionCard.Name);
+            Assert.Equal("自定义文字", captionCard.Name);
+            Assert.Equal(GalleryCardIconKind.CustomText, captionCard.IconKind);
+            Assert.Contains("At the Heart of the Image", captionCard.Summary);
+            Assert.Contains("下中", captionCard.Summary);
             var placementBlock = Assert.Single(captionCard.TrailingBlocks);
             Assert.Equal(GalleryEditorBlockKind.Placement, placementBlock.Kind);
             Assert.True(placementBlock.IsInline);
@@ -408,8 +418,13 @@ public sealed class GalleryObjectCardLayoutTests
 
             captionCard.IsExpanded = true;
             fixture.Arrange();
+            var frameIcon = fixture.Window.GetVisualDescendants().OfType<PathIcon>()
+                .Single(icon => icon.Name == "GalleryFrameAppearanceIcon");
+            Assert.NotNull(frameIcon.Data);
             var cardView = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>()
                 .Single(view => ReferenceEquals(view.DataContext, captionCard));
+            var objectIcon = cardView.FindControl<PathIcon>("GalleryObjectIcon")!;
+            Assert.NotNull(objectIcon.Data);
             // 卡片内不再嵌套通用 PropertyValueEditorView，也不再为单个“位置”字段套子 Expander。
             Assert.DoesNotContain(cardView.GetVisualDescendants().OfType<PropertyValueEditorView>(),
                 editor => editor.GetSelfAndVisualAncestors().OfType<Visual>()
@@ -471,12 +486,14 @@ public sealed class GalleryObjectCardLayoutTests
                 entry.TemplateId == "builtin.overlay-frame"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            // 多卡片叠加层将共享锚点上提至分组头右侧，不再出现独立的“放置区域”卡片。
+            // 多卡片叠加层将共享锚点上提至分组头右侧，不再出现独立的“叠加位置”卡片。
             var group = Assert.Single(gallery.ObjectCardGroups);
             Assert.Equal("照片内", group.Title);
             Assert.True(group.HasPlacementAnchor);
             Assert.True(group.ShowHeader);
-            Assert.Equal(["相机型号", "参数"], group.Cards.Select(card => card.Name));
+            Assert.Equal(["相机型号", "拍摄参数"], group.Cards.Select(card => card.Name));
+            Assert.Equal([GalleryCardIconKind.Gear, GalleryCardIconKind.Exposure],
+                group.Cards.Select(card => card.IconKind));
             var sharedAnchor = group.PlacementAnchorField!;
             Assert.Equal("右下", sharedAnchor.SelectedAnchorLabel);
 
@@ -558,6 +575,9 @@ public sealed class GalleryObjectCardLayoutTests
                 Assert.Equal(["照片内 · 放置1", "照片内 · 放置2"], groups.Select(item => item.Title));
                 Assert.All(groups, item => Assert.Single(item.Cards));
                 Assert.All(groups, item => Assert.False(item.HasPlacementAnchor));
+                Assert.Equal(["叠加位置", "叠加位置"], groups.Select(item => item.Cards[0].Name));
+                Assert.All(groups, item => Assert.Equal(GalleryCardIconKind.Anchor, item.Cards[0].IconKind));
+                Assert.Equal(["左上", "右下"], groups.Select(item => item.Cards[0].Summary));
             }
             finally
             {

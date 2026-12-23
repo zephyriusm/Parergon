@@ -285,14 +285,232 @@ public sealed class GalleryObjectCardTests
         Assert.True(card.IsModified);
     }
 
+    [Fact]
+    public void Card_classification_follows_exposed_hierarchy_dominance_and_option_b_mixing()
+    {
+        var zh = new LocalizationService("zh-CN", preferencePath: null);
+        var en = LocalizationService.English;
+
+        static DesignTextContent TextOf(params DesignTextSegment[] segments) => new() { Segments = [.. segments] };
+        static MetadataBinding Field(string name) => name == GalleryTextFieldCatalog.GpsCoordinates
+            ? new MetadataBinding { Field = MetadataFieldNames.GpsLatitude, Formatter = new GpsCoordinatesFormatter() }
+            : new MetadataBinding { Field = name };
+        static LiteralSegment Lit(string value) => new() { Value = value };
+
+        // 1. 纯字面与空文本
+        Assert.Equal(("自定义文字", GalleryCardIconKind.CustomText),
+            Classify(TextOf(Lit("TRAVEL JOURNAL")), zh));
+        Assert.Equal(("Custom text", GalleryCardIconKind.CustomText),
+            Classify(TextOf(Lit("TRAVEL JOURNAL")), en));
+        Assert.Equal(("文字", GalleryCardIconKind.CustomText),
+            Classify(TextOf(), zh));
+
+        // 2. 单字段与通用细分图标
+        Assert.Equal(("相机型号", GalleryCardIconKind.Gear),
+            Classify(TextOf(Field(MetadataFieldNames.CameraModel)), zh));
+        Assert.Equal(("拍摄时间", GalleryCardIconKind.Time),
+            Classify(TextOf(Field(MetadataFieldNames.CaptureDateTimeOriginal)), zh));
+        Assert.Equal(("GPS 坐标", GalleryCardIconKind.Location),
+            Classify(TextOf(Field(GalleryTextFieldCatalog.GpsCoordinates)), zh));
+        Assert.Equal(("作者", GalleryCardIconKind.Author),
+            Classify(TextOf(Field(MetadataFieldNames.AuthorArtist)), zh));
+        // 字面修饰词不抢占元数据主类
+        Assert.Equal(("相机型号", GalleryCardIconKind.Gear),
+            Classify(TextOf(Lit("Shot on"), Field(MetadataFieldNames.CameraModel)), zh));
+
+        // 3. 同大类嵌套（窄规则优先）
+        Assert.Equal(("型号", GalleryCardIconKind.Gear),
+            Classify(TextOf(Field(MetadataFieldNames.CameraModel), Field(MetadataFieldNames.LensModel)), zh));
+        Assert.Equal(("相机", GalleryCardIconKind.Gear),
+            Classify(TextOf(Field(MetadataFieldNames.CameraMake), Field(MetadataFieldNames.CameraModel)), zh));
+        Assert.Equal(("镜头", GalleryCardIconKind.Gear),
+            Classify(TextOf(Field(MetadataFieldNames.LensMake), Field(MetadataFieldNames.LensModel)), zh));
+        Assert.Equal(("器材", GalleryCardIconKind.Gear),
+            Classify(TextOf(Field(MetadataFieldNames.CameraMake), Field(MetadataFieldNames.LensModel)), zh));
+        Assert.Equal(("器材", GalleryCardIconKind.Gear),
+            Classify(TextOf(Field(MetadataFieldNames.CameraMake), Field(MetadataFieldNames.CameraModel),
+                Field(MetadataFieldNames.LensModel)), zh));
+        Assert.Equal(("拍摄参数", GalleryCardIconKind.Exposure),
+            Classify(TextOf(Field(MetadataFieldNames.ExposureFocalLength),
+                Field(MetadataFieldNames.ExposureFocalLength35mm)), zh));
+        Assert.Equal(("拍摄参数", GalleryCardIconKind.Exposure),
+            Classify(TextOf(Field(MetadataFieldNames.ExposureAperture), Field(MetadataFieldNames.ExposureShutterSpeed),
+                Field(MetadataFieldNames.ExposureIso)), zh));
+        Assert.Equal(("通用", GalleryCardIconKind.General),
+            Classify(TextOf(Field(MetadataFieldNames.AuthorArtist),
+                Field(MetadataFieldNames.CaptureDateTimeOriginal)), zh));
+        Assert.Equal(("General", GalleryCardIconKind.General),
+            Classify(TextOf(Field(MetadataFieldNames.AuthorArtist),
+                Field(MetadataFieldNames.CaptureDateTimeOriginal)), en));
+
+        // 4. 跨大类：2:1 / 4:1 主导归主导大类；1:1 按选项 B 直列；3+ 项均匀混搭归「自定义」
+        Assert.Equal(("相机型号 · 焦距", GalleryCardIconKind.Mixed),
+            Classify(TextOf(Field(MetadataFieldNames.CameraModel),
+                Field(MetadataFieldNames.ExposureFocalLength)), zh));
+        Assert.Equal(("拍摄参数", GalleryCardIconKind.Exposure),
+            Classify(TextOf(Field(MetadataFieldNames.ExposureFocalLength), Field(MetadataFieldNames.ExposureAperture),
+                Field(MetadataFieldNames.CameraModel)), zh));
+        Assert.Equal(("器材", GalleryCardIconKind.Gear),
+            Classify(TextOf(Field(MetadataFieldNames.CameraModel), Field(MetadataFieldNames.LensModel),
+                Field(MetadataFieldNames.ExposureFocalLength)), zh));
+        Assert.Equal(("自定义", GalleryCardIconKind.Mixed),
+            Classify(TextOf(Field(MetadataFieldNames.CameraModel), Field(MetadataFieldNames.ExposureFocalLength),
+                Field(MetadataFieldNames.CaptureDateTimeOriginal)), zh));
+        Assert.Equal(("Custom", GalleryCardIconKind.Mixed),
+            Classify(TextOf(Field(MetadataFieldNames.CameraModel), Field(MetadataFieldNames.ExposureFocalLength),
+                Field(MetadataFieldNames.CaptureDateTimeOriginal)), en));
+        Assert.Equal(("自定义", GalleryCardIconKind.Mixed),
+            Classify(TextOf(Field(MetadataFieldNames.CameraModel), Field(MetadataFieldNames.LensModel),
+                Field(MetadataFieldNames.ExposureAperture), Field(MetadataFieldNames.ExposureShutterSpeed)), zh));
+        Assert.Equal(("自定义", GalleryCardIconKind.Mixed),
+            Classify(TextOf(Field(MetadataFieldNames.ExposureFocalLength), Field(MetadataFieldNames.ExposureAperture),
+                Field(MetadataFieldNames.CameraModel), Field(MetadataFieldNames.CaptureDateTimeOriginal)), zh));
+
+        // 5. 未暴露字段：单字段仍展示名称，多字段不参与暴露大类合并
+        Assert.Equal(("曝光补偿", GalleryCardIconKind.Exposure),
+            Classify(TextOf(Field(MetadataFieldNames.ExposureCompensation)), zh));
+        Assert.Equal(("自定义", GalleryCardIconKind.Mixed),
+            Classify(TextOf(Field(MetadataFieldNames.ExposureCompensation), Field(MetadataFieldNames.ExposureFlash),
+                Field(MetadataFieldNames.ColorWhiteBalance)), zh));
+
+        static (string?, GalleryCardIconKind) Classify(DesignTextContent content, ILocalizationService loc)
+        {
+            var result = GalleryCardNames.ClassifyText(content, loc);
+            return (result.Name, result.IconKind);
+        }
+    }
+
+    [Fact]
+    public void Live_editing_updates_title_icon_and_summary_while_preserving_explicit_author_display_name()
+    {
+        var zh         = new LocalizationService("zh-CN", preferencePath: null);
+        var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
+        var target     = new NodeCapabilityTarget { NodeId = "camera-model" };
+        var content = Editor(target,
+            new GalleryValue<DesignTextContent>(new DesignTextContent
+            {
+                Segments = [new LiteralSegment { Value = "TRAVEL JOURNAL" }],
+            }), property: "text.content", localization: zh);
+        var anchor = Editor(target, new GalleryValue<OverlayAnchor>(OverlayAnchor.BottomCenter),
+            property: "placement.anchor", localization: zh, definition: definition);
+        GalleryFieldEditorViewModel[] fields = [content, anchor];
+
+        using var card = new GalleryObjectCardViewModel(fields, fields, definition, null, zh,
+            metadata: new ImageMetadata { CameraModel = "ILCE-7M4" });
+        Assert.Equal("自定义文字", card.Name);
+        Assert.Equal(GalleryCardIconKind.CustomText, card.IconKind);
+        Assert.Equal("TRAVEL JOURNAL · 下中", card.Summary);
+
+        // 实时切换折叠锚点会同步刷新副标题中的方位摘要。
+        anchor.SelectAnchor(anchor.AnchorOptions.Single(option => option.Anchor == OverlayAnchor.TopRight));
+        Assert.Equal("TRAVEL JOURNAL · 右上", card.Summary);
+
+        // 实时删掉字面文本并改为拍摄时间（照片无拍摄时间）→ 标题与图标切换，且副标题不重复显示字段名。
+        content.RemoveChip(content.TextChips[0]);
+        Assert.Equal("文字", card.Name);
+        Assert.Equal(GalleryCardIconKind.CustomText, card.IconKind);
+
+        content.ToggleChipField(MetadataFieldNames.CaptureDateTimeOriginal);
+        Assert.Equal("拍摄时间", card.Name);
+        Assert.Equal(GalleryCardIconKind.Time, card.IconKind);
+        Assert.Equal("右上", card.Summary);
+
+        // 再加入焦距与光圈（2:1 拍摄参数主导）→ 标题与图标实时切为「拍摄参数」。
+        content.ToggleChipField(MetadataFieldNames.ExposureFocalLength);
+        content.ToggleChipField(MetadataFieldNames.ExposureAperture);
+        Assert.Equal("拍摄参数", card.Name);
+        Assert.Equal(GalleryCardIconKind.Exposure, card.IconKind);
+
+        // 若节点在 Studio 中设置了显式 DisplayName，标题保持作者命名不变，但图标仍随实时内容联动。
+        var root = Assert.IsType<ContainerNode>(definition.InfoBars[0].Root);
+        var namedDefinition = definition with
+        {
+            InfoBars =
+            [
+                definition.InfoBars[0] with
+                {
+                    Root = root with
+                    {
+                        Children =
+                        [
+                            root.Children[0] with
+                            {
+                                Node = root.Children[0].Node with { DisplayName = "作者定制标题" }
+                            }
+                        ]
+                    }
+                }
+            ]
+        };
+        using var namedCard = new GalleryObjectCardViewModel([content], [content], namedDefinition, null, zh);
+        Assert.Equal("作者定制标题", namedCard.Name);
+        Assert.Equal(GalleryCardIconKind.Exposure, namedCard.IconKind);
+        content.LiteralText = "HELLO";
+        Assert.Equal("作者定制标题", namedCard.Name);
+        Assert.Equal(GalleryCardIconKind.CustomText, namedCard.IconKind);
+    }
+
+    [Fact]
+    public void Composite_card_disambiguates_duplicate_row_labels_and_updates_live_classification()
+    {
+        var zh = new LocalizationService("zh-CN", preferencePath: null);
+        var definition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
+        var root       = Assert.IsType<ContainerNode>(definition.InfoBars[0].Root);
+        var row1Node   = new TextNode { NodeId = "row-1", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "LINE 1" }] } };
+        var row2Node   = new TextNode { NodeId = "row-2", Content = new DesignTextContent { Segments = [new LiteralSegment { Value = "LINE 2" }] } };
+        var cardNode = new ContainerNode
+        {
+            NodeId   = "custom-card",
+            AsCard   = true,
+            Layout   = new StackLayout { Direction = StackDirection.Vertical },
+            Children = [new ChildSlot { Node = row1Node }, new ChildSlot { Node = row2Node }],
+        };
+        var withComposite = definition with
+        {
+            InfoBars =
+            [
+                definition.InfoBars[0] with { Root = root with { Children = [new ChildSlot { Node = cardNode }] } }
+            ]
+        };
+
+        var row1Content = Editor(new NodeCapabilityTarget { NodeId = "row-1" },
+            new GalleryValue<DesignTextContent>(row1Node.Content), property: "text.content", localization: zh);
+        var row2Content = Editor(new NodeCapabilityTarget { NodeId = "row-2" },
+            new GalleryValue<DesignTextContent>(row2Node.Content), property: "text.content", localization: zh);
+        var allFields = new[] { row1Content, row2Content };
+        var row1Card  = new GalleryObjectCardViewModel([row1Content], allFields, withComposite, null, zh);
+        var row2Card  = new GalleryObjectCardViewModel([row2Content], allFields, withComposite, null, zh);
+        using var composite = new GalleryObjectCardViewModel([], allFields, withComposite, null, zh,
+            target: new NodeCapabilityTarget { NodeId = "custom-card" }, rows: [row1Card, row2Card]);
+
+        Assert.Equal("自定义文字", composite.Name);
+        Assert.Equal(GalleryCardIconKind.CustomText, composite.IconKind);
+        // 合并模式下两行重名自动编号消歧。
+        Assert.Equal(["自定义文字 1", "自定义文字 2"], composite.MergedRows.Select(row => row.RowEditor!.Label));
+
+        // 将第 2 行改为相机型号 → 2 项跨类按选项 B 直列，且行标签不再重名、取消序号。
+        row2Content.MetadataField = MetadataFieldNames.CameraModel;
+        Assert.Equal("自定义文字 · 相机型号", composite.Name);
+        Assert.Equal(GalleryCardIconKind.Mixed, composite.IconKind);
+        Assert.Equal(["自定义文字", "相机型号"], composite.MergedRows.Select(row => row.RowEditor!.Label));
+
+        // 第 2 行再加焦距 → 1 自定义文字 + 1 器材 + 1 拍摄参数（均匀 1:1:1）→ 「自定义」。
+        row2Content.ToggleChipField(MetadataFieldNames.ExposureFocalLength);
+        Assert.Equal("自定义", composite.Name);
+        Assert.Equal(GalleryCardIconKind.Mixed, composite.IconKind);
+    }
+
     private static GalleryFieldEditorViewModel Editor(CapabilityTarget target, GalleryOverrideValue current,
         string? group = null,
-        string property = "text.font.weight") =>
+        string property = "text.font.weight",
+        ILocalizationService? localization = null,
+        TemplateDefinition? definition = null) =>
         new(
             new GalleryEditableField(target,
                 new CapabilityRule
                 {
                     Target = target, Property = property, Mode = CapabilityMode.Editable, DisplayGroup = group
                 }),
-            current, _ => Task.CompletedTask, _ => Task.CompletedTask, LocalizationService.English);
+            current, _ => Task.CompletedTask, _ => Task.CompletedTask, localization ?? LocalizationService.English,
+            definition: definition);
 }

@@ -24,7 +24,7 @@ public sealed class StudioCardTests
     public void Split_and_combine_round_trip_a_card_container_and_what_gallery_offers_for_it()
     {
         var definition = Classic();
-        Assert.Equal(["Logo", "型号", "参数"], Names(definition));
+        Assert.Equal(["Logo", "型号", "拍摄参数"], Names(definition));
         var model = Preview(definition)[1];
         Assert.Equal(["相机型号", "镜头型号"], model.Rows);
 
@@ -34,7 +34,7 @@ public sealed class StudioCardTests
         Assert.DoesNotContain(TemplateCapabilityCatalog.Derive(split.Definition).Rules,
             rule => Targets(rule, "identity-group"));
         // The rows' own rules stay, so each row is a card again.
-        Assert.Equal(["Logo", "相机型号", "镜头型号", "参数"], Names(split.Definition));
+        Assert.Equal(["Logo", "相机型号", "镜头型号", "拍摄参数"], Names(split.Definition));
 
         var combined = _editor.CombineAsCard(split.Definition, ["identity-group"]);
         Assert.True(Container(combined.Definition, "identity-group").AsCard);
@@ -49,7 +49,7 @@ public sealed class StudioCardTests
                 .Select(rule => rule.Property).Order(StringComparer.Ordinal));
         Assert.Equal(TemplateCapabilityCatalog.Derive(definition).Rules.Length,
             TemplateCapabilityCatalog.Derive(combined.Definition).Rules.Length);
-        Assert.Equal(["Logo", "型号", "参数"], Names(combined.Definition));
+        Assert.Equal(["Logo", "型号", "拍摄参数"], Names(combined.Definition));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class StudioCardTests
         var stack       = Assert.IsType<StackLayout>(card.Layout);
         Assert.Equal((parentStack.Direction, parentStack.Gap, parentStack.CrossAlign),
             (stack.Direction, stack.Gap, stack.CrossAlign));
-        Assert.Equal(["Logo", "型号", "参数"], Names(wrapped.Definition));
+        Assert.Equal(["Logo", "型号", "拍摄参数"], Names(wrapped.Definition));
     }
 
     [Fact]
@@ -148,20 +148,20 @@ public sealed class StudioCardTests
         Assert.True(workspace.IsInCard);
         Assert.False(workspace.CanOfferCombine);
         Assert.Contains("「型号」", workspace.CardMembershipText);
-        Assert.Equal(["Logo", "型号", "参数"], workspace.CardPreview.Select(item => item.Name));
+        Assert.Equal(["Logo", "型号", "拍摄参数"], workspace.CardPreview.Select(item => item.Name));
         Assert.Equal("型号", workspace.CardPreview.Single(item => item.IsSelected).Name);
 
         workspace.SplitCardCommand.Execute(null);
         Assert.Equal("identity-group", workspace.SelectedNode!.NodeId);
         Assert.False(workspace.IsInCard);
         Assert.True(workspace.CanOfferCombine);
-        Assert.Equal(["Logo", "相机型号", "镜头型号", "参数"], workspace.CardPreview.Select(item => item.Name));
+        Assert.Equal(["Logo", "相机型号", "镜头型号", "拍摄参数"], workspace.CardPreview.Select(item => item.Name));
         // The siblings are offered, the selected one checked; the card beside it cannot join.
         Assert.Equal(["camera-brand", "identity-group", "metadata-group"],
             workspace.CardSiblings.Select(option => option.NodeId));
         Assert.Equal(["identity-group"],
             workspace.CardSiblings.Where(option => option.IsChecked).Select(option => option.NodeId));
-        Assert.Equal(["Logo", "型号", "参数"], workspace.CardSiblings.Select(option => option.Name));
+        Assert.Equal(["Logo", "型号", "拍摄参数"], workspace.CardSiblings.Select(option => option.Name));
         Assert.Equal([true, true, false], workspace.CardSiblings.Select(option => option.CanJoin));
 
         workspace.CombineAsCardCommand.Execute(null);
@@ -170,13 +170,13 @@ public sealed class StudioCardTests
         Assert.Contains("卡片", workspace.SelectedNode!.DisplayName);
         workspace.NodeEditor.DisplayName = "器材";
         Assert.True(workspace.TryApplyInputs(), workspace.ErrorMessage);
-        Assert.Equal(["Logo", "器材", "参数"], workspace.CardPreview.Select(item => item.Name));
+        Assert.Equal(["Logo", "器材", "拍摄参数"], workspace.CardPreview.Select(item => item.Name));
 
         // Choosing a card in the preview selects its object.
         workspace.SelectCardCommand.Execute(workspace.CardPreview[2]);
         Assert.Equal("metadata-group", workspace.SelectedNode!.NodeId);
         workspace.UndoCommand.Execute(null);
-        Assert.Equal(["Logo", "型号", "参数"], workspace.CardPreview.Select(item => item.Name));
+        Assert.Equal(["Logo", "型号", "拍摄参数"], workspace.CardPreview.Select(item => item.Name));
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed class StudioCardTests
                 window.Show();
                 window.UpdateLayout();
                 var root = Assert.Single(workspace.RootNodes);
-                Assert.Equal(["Logo", "型号", "参数"], root.Children.Select(node => node.Name));
+                Assert.Equal(["Logo", "型号", "拍摄参数"], root.Children.Select(node => node.Name));
                 Assert.DoesNotContain(root.Children, node => node.DisplayName.Contains('{'));
                 Assert.True(root.Children.Single(node => node.NodeId == "identity-group").IsCard);
                 var tree = view.FindStudioControl<TreeView>("StudioStructureTree")!;
@@ -230,6 +230,45 @@ public sealed class StudioCardTests
 
             return Task.CompletedTask;
         });
+
+    [Fact]
+    public void Studio_outline_keeps_literal_hint_while_card_preview_uses_semantic_title_and_respects_display_name()
+    {
+        var complexPath = Path.Combine(AppContext.BaseDirectory, "templates", "complex_frame", "template.json");
+        var definition  = Serializer.DeserializeDefinition(File.ReadAllText(complexPath));
+        var footerRoot  = Assert.IsType<ContainerNode>(definition.InfoBars[0].Root);
+        var titleNode   = Assert.IsType<TextNode>(footerRoot.Children[0].Node);
+        var cameraNode  = Assert.IsType<TextNode>(footerRoot.Children[1].Node);
+        var overlayRoot = Assert.IsType<ContainerNode>(definition.InfoBars[1].Root);
+        var captionNode = Assert.IsType<TextNode>(overlayRoot.Children[0].Node);
+
+        // Studio 大纲树保留字面内容提示，Gallery 卡片预览展示统一能力名。
+        Assert.Equal("自定义文字（TRAVEL JOURNAL）", StudioWorkspaceViewModel.ObjectName(definition, titleNode, _zh));
+        Assert.Equal("相机型号 · 焦距", StudioWorkspaceViewModel.ObjectName(definition, cameraNode, _zh));
+        Assert.Equal("自定义文字（At the Heart of the …）", StudioWorkspaceViewModel.ObjectName(definition, captionNode, _zh));
+
+        Assert.Equal(["自定义文字", "相机型号 · 焦距"],
+            StudioWorkspaceViewModel.BuildCardPreview(definition, definition.InfoBars[0].Id, null, _zh)
+                .Select(item => item.Name));
+        Assert.Equal(["自定义文字"],
+            StudioWorkspaceViewModel.BuildCardPreview(definition, definition.InfoBars[1].Id, null, _zh)
+                .Select(item => item.Name));
+
+        // 英文环境下同样保持本地化提示与卡片语义标题。
+        var en = LocalizationService.English;
+        Assert.Equal("Custom text (TRAVEL JOURNAL)", StudioWorkspaceViewModel.ObjectName(definition, titleNode, en));
+        Assert.Equal(["Custom text", "Camera model · Focal length"],
+            StudioWorkspaceViewModel.BuildCardPreview(definition, definition.InfoBars[0].Id, null, en)
+                .Select(item => item.Name));
+
+        // 作者显式指定 DisplayName 时，大纲树与卡片预览均直接采用作者名称。
+        var renamed = Update(definition, titleNode.NodeId, node => node with { DisplayName = "旅行主标题" });
+        var renamedTitle = Assert.IsType<ContainerNode>(renamed.InfoBars[0].Root).Children[0].Node;
+        Assert.Equal("旅行主标题", StudioWorkspaceViewModel.ObjectName(renamed, renamedTitle, _zh));
+        Assert.Equal(["旅行主标题", "相机型号 · 焦距"],
+            StudioWorkspaceViewModel.BuildCardPreview(renamed, renamed.InfoBars[0].Id, null, _zh)
+                .Select(item => item.Name));
+    }
 
     private IReadOnlyList<StudioCardPreviewItem> Preview(TemplateDefinition definition) =>
         StudioWorkspaceViewModel.BuildCardPreview(definition, definition.InfoBars[0].Id, null, _zh);
