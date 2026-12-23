@@ -209,10 +209,11 @@ public sealed class GalleryObjectCardTests
         Assert.False(card.HasFontSizeControl);
         Assert.Equal(fields.Length, card.Blocks.Sum(block => block.Fields.Count) + card.TypographyFields.Count);
         var placement = card.TrailingBlocks[1];
-        Assert.True(placement.IsCollapsible);
-        Assert.False(placement.IsExpanded);
-        Assert.Empty(placement.InlineFields);
-        Assert.Same(anchor, Assert.Single(placement.CollapsibleFields));
+        Assert.False(placement.IsCollapsible);
+        Assert.True(placement.IsExpanded);
+        Assert.False(placement.ShowHeader);
+        Assert.Same(anchor, Assert.Single(placement.InlineFields));
+        Assert.Empty(placement.CollapsibleFields);
     }
 
     [Fact]

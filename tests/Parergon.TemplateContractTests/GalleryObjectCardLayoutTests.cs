@@ -5,9 +5,12 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Parergon.App.Models.Templates.Documents;
+using Parergon.App.Services.Localization;
 using Parergon.App.ViewModels.Gallery;
 using Parergon.App.Views.Controls;
 using Parergon.App.Views.Gallery;
+using Parergon.App.Views.Shared;
 using Xunit;
 
 namespace Parergon.TemplateContractTests;
@@ -372,6 +375,197 @@ public sealed class GalleryObjectCardLayoutTests
             settings.IsExpanded = true;
             fixture.Arrange();
             fixture.Capture("cards-text-chips-edited");
+        });
+
+    [Fact]
+    public Task Complex_frame_folds_single_overlay_anchor_into_its_text_card_with_spatial_grid_picker() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
+            await fixture.PreparePhotoAsync();
+            var gallery = fixture.Workspace.Gallery;
+            gallery.SelectedInspectorTabIndex = 0;
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
+                entry.TemplateId == "builtin.complex-frame"));
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+            // 分组标题保持稳定的参照区名称，且不再拆出独立的“放置区域”卡片。
+            Assert.Equal(["底栏", "照片内"], gallery.ObjectCardGroups.Select(group => group.Title));
+            Assert.All(gallery.ObjectCardGroups, group => Assert.False(group.HasPlacementAnchor));
+            Assert.DoesNotContain(gallery.ObjectCards, card => card.Name == "放置区域");
+
+            var overlayGroup = gallery.ObjectCardGroups[1];
+            var captionCard  = Assert.Single(overlayGroup.Cards);
+            Assert.Equal("At the Heart of the Image", captionCard.Name);
+            var placementBlock = Assert.Single(captionCard.TrailingBlocks);
+            Assert.Equal(GalleryEditorBlockKind.Placement, placementBlock.Kind);
+            Assert.True(placementBlock.IsInline);
+            Assert.False(placementBlock.ShowHeader);
+            var anchorField = Assert.Single(placementBlock.InlineFields);
+            Assert.Equal("位置", anchorField.Label);
+            Assert.Equal("下中", anchorField.SelectedAnchorLabel);
+            Assert.Equal(9, anchorField.AnchorOptions.Count);
+
+            captionCard.IsExpanded = true;
+            fixture.Arrange();
+            var cardView = fixture.Window.GetVisualDescendants().OfType<GalleryObjectCardView>()
+                .Single(view => ReferenceEquals(view.DataContext, captionCard));
+            // 卡片内不再嵌套通用 PropertyValueEditorView，也不再为单个“位置”字段套子 Expander。
+            Assert.DoesNotContain(cardView.GetVisualDescendants().OfType<PropertyValueEditorView>(),
+                editor => editor.GetSelfAndVisualAncestors().OfType<Visual>()
+                    .TakeWhile(visual => !ReferenceEquals(visual, cardView)).All(visual => visual.IsVisible));
+            Assert.DoesNotContain(cardView.GetVisualDescendants().OfType<Expander>(),
+                expander => expander.Classes.Contains("gallery-block-expander") && expander.IsVisible);
+
+            var picker = cardView.GetVisualDescendants().OfType<OverlayAnchorPicker>()
+                .Single(control => ReferenceEquals(control.DataContext, anchorField));
+            Assert.True(picker.IsVisible);
+            var trigger = picker.FindControl<Button>("AnchorPickerButton")!;
+            Assert.Equal(32, trigger.Bounds.Height);
+            AssertChevronCenter(trigger, picker.FindControl<PathIcon>("AnchorPickerChevron")!);
+            var effectsScroll = fixture.Window.FindControl<GalleryView>("GalleryWorkspaceView")!
+                .FindControl<ScrollViewer>("GalleryEffectsScroll")!;
+            effectsScroll.Offset = new Vector(0, Math.Max(0, effectsScroll.Extent.Height - effectsScroll.Viewport.Height));
+            fixture.Arrange();
+            fixture.Capture("cards-complex-frame-caption");
+
+            var flyout = Assert.IsType<Flyout>(trigger.Flyout);
+            flyout.ShowAt(trigger);
+            Assert.True(flyout.IsOpen);
+            var panel = Assert.IsType<Border>(flyout.Content);
+            panel.UpdateLayout();
+            var cells = panel.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Classes.Contains("gallery-anchor-cell")).ToArray();
+            Assert.Equal(9, cells.Length);
+            Assert.Equal("下中", panel.GetVisualDescendants().OfType<TextBlock>()
+                .Single(text => text.Name == "AnchorPickerHint").Text);
+            fixture.CaptureControl(panel, "cards-complex-frame-anchor-flyout");
+
+            // 通过九宫格切换至“左上”并验证自动提交、修改标记与整卡重置均生效。
+            cells.Single(cell => cell.DataContext is GalleryAnchorOption { Anchor: OverlayAnchor.TopLeft })
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.False(flyout.IsOpen);
+            Assert.Equal("左上", anchorField.SelectedAnchorLabel);
+            await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            captionCard = Assert.Single(gallery.ObjectCardGroups[1].Cards);
+            Assert.True(captionCard.IsModified);
+            Assert.Equal("左上", Assert.Single(captionCard.TrailingBlocks[0].InlineFields).SelectedAnchorLabel);
+
+            await captionCard.ResetObjectCommand.ExecuteAsync(null);
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            captionCard = Assert.Single(gallery.ObjectCardGroups[1].Cards);
+            Assert.False(captionCard.IsModified);
+            Assert.Equal("下中", Assert.Single(captionCard.TrailingBlocks[0].InlineFields).SelectedAnchorLabel);
+        });
+
+    [Fact]
+    public Task Overlay_frame_surfaces_shared_anchor_in_group_header_and_empty_overlay_falls_back_cleanly() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            using var fixture = new GalleryWorkspaceLayoutTests.Fixture("zh-CN", 1280, 800);
+            await fixture.PreparePhotoAsync();
+            var gallery = fixture.Workspace.Gallery;
+            gallery.SelectedInspectorTabIndex = 0;
+            gallery.SelectTemplateForPreview(gallery.LibraryEntries.Single(entry =>
+                entry.TemplateId == "builtin.overlay-frame"));
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+            // 多卡片叠加层将共享锚点上提至分组头右侧，不再出现独立的“放置区域”卡片。
+            var group = Assert.Single(gallery.ObjectCardGroups);
+            Assert.Equal("照片内", group.Title);
+            Assert.True(group.HasPlacementAnchor);
+            Assert.True(group.ShowHeader);
+            Assert.Equal(["相机型号", "参数"], group.Cards.Select(card => card.Name));
+            var sharedAnchor = group.PlacementAnchorField!;
+            Assert.Equal("右下", sharedAnchor.SelectedAnchorLabel);
+
+            fixture.Arrange();
+            var groupPicker = fixture.Window.GetVisualDescendants().OfType<OverlayAnchorPicker>()
+                .Single(control => control.Name == "GalleryGroupAnchorPicker"
+                                   && ReferenceEquals(control.DataContext, sharedAnchor));
+            Assert.True(groupPicker.IsVisible);
+            var trigger = groupPicker.FindControl<Button>("AnchorPickerButton")!;
+            Assert.Equal(26, trigger.Bounds.Height);
+            AssertChevronCenter(trigger, groupPicker.FindControl<PathIcon>("AnchorPickerChevron")!);
+            fixture.Capture("cards-overlay-frame-header");
+
+            // 切换分组头共享锚点，验证提交生效且显示分组头单字段重置按钮。
+            sharedAnchor.SelectAnchor(sharedAnchor.AnchorOptions.Single(o => o.Anchor == OverlayAnchor.TopRight));
+            await gallery.AutoEditWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            group        = Assert.Single(gallery.ObjectCardGroups);
+            sharedAnchor = group.PlacementAnchorField!;
+            Assert.Equal("右上", sharedAnchor.SelectedAnchorLabel);
+            Assert.True(sharedAnchor.ShowReset);
+
+            await sharedAnchor.ResetCommand.ExecuteAsync(null);
+            await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.Equal("右下", Assert.Single(gallery.ObjectCardGroups).PlacementAnchorField!.SelectedAnchorLabel);
+
+            // 无内容卡片的纯装饰叠加层兜底保留独立锚点卡，且两个同参照叠加层分组名互不冲突。
+            var baseDefinition = StudioTestFixtures.Document().CurrentRevision.Snapshot.Definition;
+            var emptyOne = new OverlayInfoBar
+            {
+                Id        = "empty-overlay-1",
+                Reference = new PhotoOverlayReference(),
+                Anchor    = OverlayAnchor.TopLeft,
+                Root      = new ContainerNode
+                {
+                    NodeId = "empty-root-1",
+                    Layout = new StackLayout { Direction = StackDirection.Horizontal },
+                },
+            };
+            var emptyTwo = emptyOne with
+            {
+                Id     = "empty-overlay-2",
+                Anchor = OverlayAnchor.BottomRight,
+                Root   = new ContainerNode
+                {
+                    NodeId = "empty-root-2",
+                    Layout = new StackLayout { Direction = StackDirection.Horizontal },
+                },
+            };
+            var twoEmpty = baseDefinition with
+            {
+                Frame = new DesignFrame
+                {
+                    Top    = new NoFrameEdge(),
+                    Right  = new NoFrameEdge(),
+                    Bottom = new NoFrameEdge(),
+                    Left   = new NoFrameEdge(),
+                },
+                Overlays = [emptyOne, emptyTwo],
+            };
+            var loc = new LocalizationService("zh-CN", preferencePath: null);
+            GalleryFieldEditorViewModel AnchorEditor(OverlayInfoBar bar) => new(
+                new(new InfoBarCapabilityTarget { InfoBarId = bar.Id },
+                    new CapabilityRule
+                    {
+                        Target   = new InfoBarCapabilityTarget { InfoBarId = bar.Id },
+                        Property = "placement.anchor",
+                        Mode     = CapabilityMode.Editable,
+                    }),
+                new Parergon.App.Models.Templates.Gallery.GalleryValue<OverlayAnchor>(bar.Anchor),
+                _ => Task.CompletedTask, _ => Task.CompletedTask, loc, definition: twoEmpty);
+
+            var fields = new[] { AnchorEditor(emptyOne), AnchorEditor(emptyTwo) };
+            var groups = GalleryObjectCardBuilder.Build(fields, twoEmpty, (own, target, rows) =>
+                new GalleryObjectCardViewModel(own, fields, twoEmpty, null, loc, target: target, rows: rows));
+            try
+            {
+                Assert.Equal(2, groups.Count);
+                Assert.Equal(["照片内 · 放置1", "照片内 · 放置2"], groups.Select(item => item.Title));
+                Assert.All(groups, item => Assert.Single(item.Cards));
+                Assert.All(groups, item => Assert.False(item.HasPlacementAnchor));
+            }
+            finally
+            {
+                foreach (var card in groups.SelectMany(item => item.Cards))
+                {
+                    card.Dispose();
+                }
+            }
         });
 
     private static void AssertChevronCenter(Control host, PathIcon chevron)

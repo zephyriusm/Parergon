@@ -12,6 +12,7 @@ using Parergon.App.Services.Logos;
 using Parergon.App.Services.Templates.Documents;
 using Parergon.App.ViewModels.Gallery;
 using Parergon.App.ViewModels.Studio;
+using Parergon.App.Views.Controls;
 using Parergon.App.Views.Gallery;
 using Xunit;
 
@@ -164,10 +165,24 @@ public sealed class GalleryEditingFieldsTests
             var anchor = Editor("placement.anchor", new GalleryValue<OverlayAnchor>(OverlayAnchor.BottomRight));
             WithView(anchor, view =>
             {
-                var selector = Assert.Single(view.GetVisualDescendants().OfType<ComboBox>(),
-                    control => ReferenceEquals(control.DataContext, anchor.TypedEditor));
-                selector.SetCurrentValue(ComboBox.SelectedItemProperty,
-                    anchor.TypedEditor.Options.Single(option => option.Value == nameof(OverlayAnchor.TopLeft)));
+                Assert.True(anchor.IsAnchorPicker);
+                Assert.False(anchor.ShowGeneralTypedEditor);
+                Assert.Equal("Position", anchor.Label);
+                Assert.Equal("Bottom right", anchor.SelectedAnchorLabel);
+                var picker = view.FindControl<OverlayAnchorPicker>("GalleryAnchorPicker")!;
+                Assert.True(picker.IsVisible);
+                var trigger = picker.FindControl<Button>("AnchorPickerButton")!;
+                var flyout  = Assert.IsType<Flyout>(trigger.Flyout);
+                flyout.ShowAt(trigger);
+                var panel = Assert.IsType<Border>(flyout.Content);
+                panel.UpdateLayout();
+                var cells = panel.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.Classes.Contains("gallery-anchor-cell")).ToArray();
+                Assert.Equal(9, cells.Length);
+                cells.Single(cell => cell.DataContext is GalleryAnchorOption { Anchor: OverlayAnchor.TopLeft })
+                    .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Assert.False(flyout.IsOpen);
+                Assert.Equal("Top left", anchor.SelectedAnchorLabel);
                 Assert.Equal(OverlayAnchor.TopLeft,
                     Assert.IsType<GalleryValue<OverlayAnchor>>(anchor.Capture().Value).Value);
             });

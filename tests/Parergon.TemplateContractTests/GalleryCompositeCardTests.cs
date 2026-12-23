@@ -237,7 +237,12 @@ public sealed class GalleryCompositeCardTests
                 entry.TemplateId == "builtin.overlay-frame"));
             await gallery.PreviewWork.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            Assert.Equal(["相机型号", "参数", "放置区域"], gallery.ObjectCards.Select(card => card.Name));
+            Assert.Equal(["相机型号", "参数"], gallery.ObjectCards.Select(card => card.Name));
+            var group = Assert.Single(gallery.ObjectCardGroups);
+            Assert.Equal("照片内", group.Title);
+            Assert.True(group.HasPlacementAnchor);
+            Assert.True(group.ShowHeader);
+            Assert.Equal("右下", group.PlacementAnchorField!.SelectedAnchorLabel);
             var settings = gallery.ObjectCards[1];
             Assert.Equal(["焦距", "光圈", "快门速度", "ISO"], settings.Rows.Select(row => row.Name));
             // Right-aligned rows, as before the lines moved into the card container.
