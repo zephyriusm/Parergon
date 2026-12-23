@@ -589,6 +589,117 @@ public sealed class DesignTokensContractTests
             }
         });
 
+    [Fact]
+    public Task P3_icons_corner_radii_and_remaining_micro_components_match_specification() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var localization = new LocalizationService();
+            localization.Initialize();
+
+            // 1. 独立控件与微组件：图标尺寸（14/20）、无公式依据圆角收口（6/3）与 image-data-notice-bar 收口（28 / 8,6）。
+            var affixIcon      = new PathIcon { Classes = { "lucide", "image-data-affix-icon" } };
+            var noticeBar      = new Border { Classes = { "image-data-notice-bar" } };
+            var anchorStage    = new Border { Classes = { "gallery-anchor-stage" } };
+            var statusAction   = new Button { Classes = { "status-bar-action" }, Content = "操作" };
+            var diagCopyButton = new Button { Classes = { "diagnostic-flyout-copy" }, Content = "复制" };
+            var diagCodeWell   = new Border { Classes = { "diagnostic-code-well" } };
+            var colorPicker    = new BlockColorPicker();
+            var host           = new StackPanel
+            {
+                Children = { affixIcon, noticeBar, anchorStage, statusAction, diagCopyButton, diagCodeWell, colorPicker }
+            };
+            var window = new Window { Width = 360, Height = 520, Content = host, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                Assert.Equal(14d, affixIcon.Width, 6);
+                Assert.Equal(14d, affixIcon.Height, 6);
+
+                Assert.Equal(28d, noticeBar.MinHeight, 6);
+                Assert.Equal(new Thickness(8, 6), noticeBar.Padding);
+
+                Assert.Equal(new CornerRadius(3), anchorStage.CornerRadius);
+                Assert.Equal(new CornerRadius(3), statusAction.CornerRadius);
+                Assert.Equal(new CornerRadius(3), diagCopyButton.CornerRadius);
+                Assert.Equal(new CornerRadius(3), diagCodeWell.CornerRadius);
+
+                colorPicker.ColorFlyout.ShowAt(colorPicker.FindControl<Button>("ColorPickerButton")!);
+                var pickerPanel = Assert.IsType<Border>(colorPicker.ColorFlyout.Content);
+                pickerPanel.Measure(new Size(300, 400));
+                pickerPanel.Arrange(new Rect(pickerPanel.DesiredSize));
+                pickerPanel.UpdateLayout();
+
+                var inputWell = pickerPanel.GetVisualDescendants().OfType<Border>()
+                    .Single(border => border.Name == "ColorInputWell");
+                Assert.Equal(new CornerRadius(6), inputWell.CornerRadius);
+                var alphaBadge = pickerPanel.GetVisualDescendants().OfType<Border>()
+                    .Single(border => border.Name == "ColorPreviewAlphaBadge");
+                Assert.Equal(new CornerRadius(3), alphaBadge.CornerRadius);
+                Assert.Equal(new Thickness(6, 2), alphaBadge.Padding);
+                var lightGlyph = pickerPanel.GetVisualDescendants().OfType<PathIcon>()
+                    .Single(icon => icon.Name == "ColorAutoPreviewLightGlyph");
+                var darkGlyph  = pickerPanel.GetVisualDescendants().OfType<PathIcon>()
+                    .Single(icon => icon.Name == "ColorAutoPreviewDarkGlyph");
+                Assert.Equal(20d, lightGlyph.Width, 6);
+                Assert.Equal(20d, darkGlyph.Width, 6);
+            }
+            finally
+            {
+                colorPicker.ColorFlyout.Hide();
+                window.Content = null;
+                window.Close();
+            }
+
+            // 2. 诊断卡片复制图标（14px）与画幅详情卡片微图标（12px）。
+            var reporter   = new AppDiagnosticReporter();
+            var diagEntry  = reporter.ReportError("Studio.Preview", "预览失败", new InvalidOperationException("bad"));
+            var diagCard   = new DiagnosticDetailCardView { DataContext = diagEntry };
+            var diagWindow = new Window { Width = 480, Height = 360, Content = diagCard, ShowInTaskbar = false };
+            try
+            {
+                diagWindow.Show();
+                diagWindow.UpdateLayout();
+                var copyButton = diagCard.FindControl<Button>("DiagnosticFlyoutCopyButton")!;
+                var copyIcons  = copyButton.GetVisualDescendants().OfType<PathIcon>().ToArray();
+                Assert.Equal(2, copyIcons.Length);
+                Assert.All(copyIcons, icon =>
+                {
+                    Assert.Equal(14d, icon.Width, 6);
+                    Assert.Equal(14d, icon.Height, 6);
+                });
+            }
+            finally
+            {
+                diagWindow.Content = null;
+                diagWindow.Close();
+            }
+
+            // 3. Studio 标尺图标（16px）与密度下拉小箭头（12px）。
+            using var studio = StudioMinimumLoopTests.CreateWorkspace();
+            await studio.InitializeAsync(TestContext.Current.CancellationToken);
+            studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
+            var studioView   = new StudioView { DataContext = studio };
+            var studioWindow = new Window { Width = 1280, Height = 780, Content = studioView, ShowInTaskbar = false };
+            try
+            {
+                studioWindow.Show();
+                await StudioInteractionViewTests.DrainAsync(studioWindow, studioView);
+                var guidesIcon = studioView.FindControl<ToggleButton>("StudioGuidesToggleButton")!
+                    .GetVisualDescendants().OfType<PathIcon>().Single();
+                var densityChevron = studioView.FindControl<Button>("StudioAnnotationDensityButton")!
+                    .GetVisualDescendants().OfType<PathIcon>().Single();
+                Assert.Equal(16d, guidesIcon.Width, 6);
+                Assert.Equal(12d, densityChevron.Width, 6);
+            }
+            finally
+            {
+                studioView.DataContext = null;
+                studioWindow.Close();
+            }
+        });
+
     private static void AssertDouble(Application app, ThemeVariant variant, string key, double expected)
     {
         Assert.True(app.TryFindResource(key, variant, out var value), $"Missing token {key} in {variant}.");
