@@ -132,6 +132,20 @@ class ReleaseTests(unittest.TestCase):
                 release.create_draft("v1.2.3", COMMIT, self.directory, REPOSITORY)
         self.assertEqual(2, command.call_count)
 
+    def test_release_notes_follow_release_template_and_list_all_platform_assets(self):
+        notes = release.build_release_notes("v1.2.3", COMMIT, REPOSITORY)
+        self.assertTrue(notes.startswith("Parergon v1.2.3 正式发布。\n"))
+        for heading in ("## 新增功能", "## 优化与修复", "## 下载与说明"):
+            self.assertIn(heading, notes)
+        self.assertIn("`Parergon-1.2.3-win-x64.zip`（解压即用，支持应用内更新）", notes)
+        for rid, _, pattern in release.RELEASE_PLATFORMS:
+            expected_name = pattern.format(version="1.2.3", rid=rid)
+            self.assertIn(f"`{expected_name}`", notes)
+        self.assertIn(f"https://github.com/{REPOSITORY}/compare/<prev-tag>...v1.2.3", notes)
+        marker = release.release_marker(COMMIT)
+        self.assertIn(marker, notes)
+        self.assertGreater(notes.index(marker), notes.index("\n---\n"))
+
     def test_new_release_stays_a_draft(self):
         complete = {"isDraft": True, "url": "https://example.invalid/draft", "assets": [
             {"name": path.name} for path in self.directory.iterdir()
@@ -143,6 +157,11 @@ class ReleaseTests(unittest.TestCase):
         create_arguments = command.call_args_list[2].args
         self.assertIn("--draft", create_arguments)
         self.assertIn("--verify-tag", create_arguments)
+        notes_file = Path(create_arguments[create_arguments.index("--notes-file") + 1])
+        self.assertEqual(
+            release.build_release_notes("v1.2.3", COMMIT, REPOSITORY),
+            notes_file.read_text(encoding="utf-8"),
+        )
         self.assertFalse(any("edit" in call.args for call in command.call_args_list))
 
     def test_retry_can_update_the_same_commit_draft(self):

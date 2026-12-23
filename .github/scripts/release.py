@@ -88,6 +88,42 @@ def validate_assets(directory: Path, version: str) -> list[Path]:
     return assets
 
 
+def release_marker(commit: str) -> str:
+    return f"<!-- parergon-release:{commit} -->"
+
+
+def build_release_notes(tag: str, commit: str, repository: str) -> str:
+    version = tag_version(tag)
+    assets = {
+        rid: pattern.format(version=version, rid=rid)
+        for rid, _, pattern in RELEASE_PLATFORMS
+    }
+    marker = release_marker(commit)
+    return (
+        f"Parergon {tag} 正式发布。\n\n"
+        "<!-- TODO：用 1 句话概括本版本核心更新 -->\n\n"
+        "## 新增功能\n\n"
+        "- **功能名称**：<!-- TODO：简要说明 -->\n\n"
+        "## 优化与修复\n\n"
+        "- **优化与修复**：<!-- TODO：简要说明 -->\n\n"
+        "## 下载与说明\n\n"
+        "下方 Assets 提供以下自包含安装包及对应的 `.sha256` 校验文件：\n\n"
+        f"- **Windows (x64)**：`{assets['win-x64']}`（解压即用，支持应用内更新）\n"
+        "- **macOS (Apple Silicon / Intel)**："
+        f"`{assets['osx-arm64']}` / `{assets['osx-x64']}`\n"
+        "- **Linux (Debian / Ubuntu x64 / arm64)**："
+        f"`{assets['linux-x64']}` / `{assets['linux-arm64']}`\n\n"
+        "> 说明：目前完整桌面验收以 Windows 为主；macOS 与 Linux 安装包已接入 CI 自动构建"
+        "与基础校验，完整功能仍需对应平台实机验证。\n\n"
+        f"**完整变更记录**：https://github.com/{repository}/compare/<prev-tag>...{tag}\n\n"
+        "---\n"
+        "<!-- 以下草稿元信息建议在正式公开前删除 -->\n"
+        f"{marker}\n"
+        f"> 本草稿由标签 `{tag}`（提交 `{commit}`）自动构建；验收后请在 GitHub 手动公开"
+        "并决定是否标记为预发布，对应源码可从 Source code 附件获取。\n"
+    )
+
+
 def create_draft(tag: str, commit: str, directory: Path, repository: str) -> str:
     version = tag_version(tag)
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
@@ -98,7 +134,7 @@ def create_draft(tag: str, commit: str, directory: Path, repository: str) -> str
     remote_commit = command("gh", "api", f"repos/{repository}/commits/{tag}", "--jq", ".sha").stdout.strip()
     if remote_commit != commit:
         raise ReleaseError("The remote version tag changed during the build; no Release was modified.")
-    marker = f"<!-- parergon-release:{commit} -->"
+    marker = release_marker(commit)
     existing = command("gh", "release", "view", tag, "--repo", repository,
                        "--json", "isDraft,body,url", check=False)
     if existing.returncode == 0:
@@ -110,15 +146,7 @@ def create_draft(tag: str, commit: str, directory: Path, repository: str) -> str
         if "not found" not in existing.stderr.lower():
             raise ReleaseError(f"Cannot inspect the existing Release: {existing.stderr.strip()}")
         notes = directory.parent / "release-notes.md"
-        notes.write_text(
-            f"{marker}\n"
-            f"从版本标签 `{tag}`、提交 `{commit}` 自动构建。\n\n"
-            "附件包含 Windows x64 绿色便携压缩包（.zip）、Apple Silicon Mac、Intel Mac（.dmg）及 Linux x64/arm64（.deb）安装包和 SHA-256 校验文件。\n\n"
-            "完整功能与安装流程需验收。\n\n"
-            "验收后可在 GitHub 手动公开此草稿，并按实际状态选择是否标记为预发布版本。\n"
-            "对应源码可从本 Release 的 Source code 附件获取。\n",
-            encoding="utf-8",
-        )
+        notes.write_text(build_release_notes(tag, commit, repository), encoding="utf-8")
         command("gh", "release", "create", tag, *map(str, assets), "--repo", repository,
                 "--verify-tag", "--draft", "--title", f"Parergon {tag}", "--notes-file", str(notes))
     completed = json.loads(command("gh", "release", "view", tag, "--repo", repository,
