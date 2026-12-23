@@ -1,6 +1,6 @@
 # 界面开发规范
 
-整理日期：`2026-12-23`。本文定义 Parergon V1.0.0 桌面端的设计系统、三色主题引擎、工作区布局与控件选型规范。底层度量、Token 命名与例外白名单见[UI Design Tokens 与尺寸收口规范](UI_Design_Tokens.md)，模板业务见[模板系统](template.md)，模型推导能力见[模型契约](model-contract.md)。
+整理日期：`2026-12-23`。本文定义 Parergon V1.0.0 桌面端的设计系统、三色主题引擎、度量令牌与控件规范、工作区布局与选型约定。模板业务见[模板系统](template.md)，模型推导能力见[模型契约](model-contract.md)。
 
 ## 规范分层与实现位置
 
@@ -30,14 +30,41 @@
 | 强调色与前景 | `Brush.Accent.Default/Hover/Pressed/Soft`、`Brush.Accent.Foreground` | 依据强调色亮度自适应白字或深色炭字，确保高对比度 |
 | 状态色 | `Brush.Status.Success/Warning/Error` | 校验错误、警告提示与成功反馈 |
 
-### 度量、图标、字体与动效
+### 设计令牌与控件尺寸规范
 
-> 完整 Token 键值表、派生内槽公式、允许的例外白名单及 P0–P3 收口路线图见 [UI_Design_Tokens.md](UI_Design_Tokens.md)。
+面向高密度桌面生产力工具场景，以 **`4px` 基础栅格**为骨架，并显式保留有明确语义边界的 `2px` / `6px` 微调例外；语义优先于数值，基础令牌定义于 `app/Themes/Controls.axaml` 并由 `DesignTokensContractTests.cs` 契约锁定。
+
+| 维度 | Token 与数值 | 适用场景与边界约定 |
+| --- | --- | --- |
+| **基础间距** | `Spacing.XS=4`、`S=8`、`M=12`、`L=16`、`XL=24`、`XXL=32` | `XS` 紧凑按钮/芯片缝隙；`S` **同组控件与表单默认行距**；`M` 检查器不同内容组间距；`L` 独立设置/弹窗内容组；`XL` 大区块与预览区外留白（`Margin.Preview`）；`XXL` 空态大段分隔 |
+| **微调间距** | `Spacing.Micro=2`、`Spacing.Compact=6` | `Micro` 仅限分段轨道内边距与光学微调；`Compact` 仅限图标-文字间距、成对双输入列与紧凑工具条，不用于大区块分组 |
+| **控件高度（主三档）** | `Control.Compact=28`、`Control.Standard=32`、`Control.Large=40` | 不设 `36px` 档。`Compact` 用于筛选/搜索/照片信息紧凑表单/检查器图标钮/折叠头/下拉项/单层预览子栏/紧凑锚点与预设芯片；`Standard` 为常规输入、按钮与全部复合输入控件默认高度；`Large` 仅限少量主触发器或含缩略图触发器（如 `gallery-logo-trigger`） |
+| **控件高度（微档）** | `Control.Micro=20`、`Control.Small=24` | `Micro` 仅限全局状态栏操作钮、顶栏 `DEV`/更新胶囊、标签删除/清除钮（**严禁**用于常规表单或主工具栏）；`Small` 仅限卡片标题栏/浮层次级微操作钮及分段轨道内胶囊下限 |
+| **图标尺寸** | `Icon.Small=14`、`Standard=16`、`Large=20`、`XLarge=24` | `Small` 前缀/折叠/勾选/提示条副图标；`Standard` 工具栏与标准按钮主力图标；`Large` 标题/强调图标；`XLarge` 空态与大弹窗主图标（仅 `Micro` 级微控件内部允许 `12px` 受限微图标例外） |
+| **圆角** | `Radius.None=0`、`Small=3`、`Control=6`、`Large=8`、`Window=12` | `None` 直角容器/页签；`Small` 微徽标、标签芯片、缩略图内框与九宫格单元；`Control` 按钮/输入框/卡片/弹层默认主力圆角；`Large` 画布外框与拖拽浮卡；`Window` 自绘窗口与模态对话框 |
+| **面板内边距** | `Padding.Panel.Compact=12`、`Panel=16`、`Panel.Page=24,20`、`Panel.Dialog=24` | 分别对应工作区侧栏面板、次级独立抽屉、设置页滚动区/模板页头、模态对话框主体卡片 |
+| **卡片主体内边距** | `Padding.Card.Compact=8`、`Card.Standard=12`、`Card.Spacious=16` | **四边等距**：分别对应小型弹层微卡片、侧栏标准卡片展开体/颜色弹层/摘要卡片、宽容器内容大卡片 |
+| **标题与单行条内边距** | `Padding.Strip.Compact=8,6`、`CardHeader.Standard=12,8`、`CardHeader.Tall=12,10` | **非对称光学补偿**：`Strip.Compact` 紧凑提示条/只读备注/代码槽；`CardHeader.Standard` 单行卡片头/单行选项卡/侧栏底栏（内含 `24px` 钮总高 `40px`）；`CardHeader.Tall` 双行折叠对象卡头（满足 `MinHeight=56`） |
+
+#### 派生几何公式与自适应规则
+
+- **有边框内槽**：`InnerHeight = OuterHeight - 2 × BorderThickness`（`32px` 壳体内嵌控件 `30px`、`28px` 壳体内嵌控件 `26px`），不单独设立高度档位。
+- **嵌套分段轨道**：内嵌选中胶囊必须满足 `InnerCapsule >= 24px`（`Control.Small`）。无边框轨道（`Padding=2`）支持 `28 → 24px` 与 `32 → 28px`；有边框轨道（`Border=1, Padding=2`）禁止降档至 `28px`，须归入 `32px`（内胶囊 `26px`）或改用无边框轨道。
+- **派生圆角**：内贴合圆角取 `max(0, OuterRadius - BorderThickness/TrackPadding)`（如 `6px` 壳体内部触发钮 `5px`、`6px` 轨道内部胶囊 `4px`）；全圆角胶囊取 `Height / 2`。
+- **自适应多行卡片按钮**：含两行及以上文本的按钮（`layout-edge`、`starter-option`、`studio-template`、`settings-option-card`）须显式设置 `Height="NaN"` 覆盖全局定高，仅以 `MinHeight` 控制下限。
+
+#### 例外白名单（一等契约，禁止机械改写）
+
+- **全局底部状态栏 `27px`**：`1px` 顶线 + `26px` 偶数内容区，确保内部 `20px`（`Control.Micro`）控件上下严格对称 `3px`。
+- **派生内槽/圆角与 `12px` 微图标**：由上述公式派生的 `30/26px`、`5/4px` 与 `Micro` 级控件内 `12px` 受限微图标。
+- **检查器 `6px` 光学出血双轨**：保证 `28px` 图标按钮内 `16px` 图标右缘与下方表单正文精确对齐。
+- **四边布局图窄列水平内边距 `4px`**：`StudioLayoutDiagram` 左右 `64px` 窄列保持 `Padding` 水平 `4px`，防止短摘要提前折行。
+- **非交互几何装饰件与工作区骨架尺寸**：`1px` 分割线、`3px` 选中竖条、`4/6px` 圆点、`5px` `GridSplitter` 热区；页签/子栏 `42px`、主工具栏 `44px`、对象卡头 `MinHeight=56`、样式条 `160px`、颜色弹层宽 `220px`、抽屉宽 `560px`。
+
+### 图标、窗口、字体与动效
 
 | 类别 | 规范约定 |
 | --- | --- |
-| 圆角与间距 | `Radius`: `None=0`、`Small=3`、`Control/Medium=6`、`Large=8`、`Window=12`；基础 `Spacing`: `XS=4`、`S=8`、`M=12`、`L=16`、`XL=24`、`XXL=32`，受控微调 `Micro=2`、`Compact=6` |
-| 控件与图标 | 主三档 `Compact=28`、`Standard/Primary=32`、`Large=40`（受限微档 `Micro=20`、`Small=24`）；`Icon`: `14/16/20/24` |
 | 图标规范 | 使用 [Lucide](https://lucide.dev)（`lucide-static 1.61.0`），存为 `app/Themes/Icons.axaml` 的 24×24 `Geometry.*` 绝对路径，通过 `<PathIcon Classes="lucide" />` 引用（2 单位描边），不污染全局 `PathIcon` 模板 |
 | 窗口外框 | Windows 使用 `BorderOnly` 原生边框与系统阴影；macOS/Linux 使用圆角 `12` 自绘外框（最大化方角） |
 | 字体与字重 | 三族静态 TrueType 体系：`Font.UI`（`Inter 4.1` 4 字重 + 内嵌 `Noto Sans SC` 4 字重子集回退系统 CJK）、`Font.DisplaySerif`（原版 `Source Serif 4` 600 + 内嵌 `Noto Serif SC` 600 子集，**严格限 5 处展示白名单**：顶栏 `brand-title` `16px`、Gallery/Studio 空态 `preview-empty-title` `20px`、Studio 开始页与关于页 `display-title` `22px`，禁止用于任何功能控件与模板卡片名）、`Font.Monospace`；字号规范 `22/20/16`（展示/词标）、`15`（面板/页签，600）、`13`（分区标题 600 / 正文 400 / 数值 500）、`12`（标签/辅助 400，含中文文案底线），仅备案纯西文/数字微徽标允许 `11px`；全部数值控件、计数徽标、状态栏进度/尺寸、溢出表与 Studio 自绘标注层统一启用 `tnum` 等宽数字 |
@@ -107,11 +134,17 @@
 | `Border.segment-track` + `RadioButton.inspector-segment` | `2–4` 个互斥选项（背景模式、对齐、线条方向、标签模式、导出格式） | 胶囊 `Muted` 轨道包裹无边框分段按钮；选中态浅底强调色 + 半粗 | 不在轨道外使用散落孤立按钮 |
 | `Slider` + `SliderValueEditor` | 连续百分比细调（画布模糊 `0–100%`、JPEG 质量） | `SliderResetBehavior` 支持双击滑块复位默认值（`50%`/`95%`）；右侧支持输入整数 | 离散或精细尺寸使用输入框 |
 
-### 表单标签列宽三档规范
+### 检查器双轨布局与表单列宽
 
-| 分档 | 适用范围 | 网格定义与间距 |
+检查器（默认宽 `300px`，`260–420px`）采用**正向双轨光学出血模型**，统一由以下令牌控制：
+
+- `Inspector.ScrollPadding = 6,12,6,12`：主滚动内容容器外边距（Gallery、Studio 与照片信息检查器统一复用）。
+- `Inspector.TrackBleed = 6`：外层滚动容器水平边距，即折叠标题条与右侧 `28px` 图标按钮（`inspector-icon-action`，内含 `16px` 图标）向主轴外侧的光学出血量。
+- `Inspector.ContentInset = 12`：表单正文、分割线与卡片的视觉左右边距（由外层 `6px` + 子项 `Margin="6,0"` 合成）。
+
+| 表单列宽分档 | 适用范围 | 网格定义与间距 |
 | --- | --- | --- |
-| **标准检查器单列** | `300px` 检查器常规单行标签 + 控件 | `ColumnDefinitions="72,*"`、`ColumnSpacing="8"` |
+| **标准检查器单列** | `300px` 检查器常规单行标签 + 控件 | `ColumnDefinitions="72,*"`（`Inspector.LabelColumn`）、`ColumnSpacing="8"` |
 | **窄弹层表单** | `244px` 覆盖层 `Flyout` 表单（`StudioOverlayEditor`） | `ColumnDefinitions="52,*"`、`ColumnSpacing="6"` |
 | **成对双列区块** | 一行并列两个等权属性（文字样式、堆叠排列、分隔线、底框样式组合） | 上行 `panel-subtitle`，下行 `ColumnDefinitions="*,*"`、`ColumnSpacing="8"` |
 
