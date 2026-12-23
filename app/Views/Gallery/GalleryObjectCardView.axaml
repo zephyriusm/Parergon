@@ -35,7 +35,9 @@
                       ToolTip.Tip="{Binding Position}"
                       PointerEntered="OnCardPointerEntered" PointerExited="OnCardPointerExited">
                     <StackPanel x:Name="GalleryObjectHeader" Spacing="3">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <PathIcon x:Name="GalleryObjectIcon" Classes="lucide" Width="14" Height="14" VerticalAlignment="Center"
+                                      Data="{Binding IconKind, Converter={StaticResource GalleryCardIconConverter}}" />
                             <TextBlock x:Name="GalleryObjectName" Classes="gallery-object-name" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                             <Ellipse x:Name="GalleryObjectModifiedMark" Classes="gallery-modified-mark" IsVisible="{Binding IsModified}"
                                      ToolTip.Tip="{DynamicResource Gallery_ObjectModified}" />

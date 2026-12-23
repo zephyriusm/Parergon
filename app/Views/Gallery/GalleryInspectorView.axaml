@@ -150,7 +150,9 @@
                     <Expander.Header>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Background="Transparent">
                             <StackPanel Spacing="3">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon x:Name="GalleryFrameAppearanceIcon" Classes="lucide" Width="14" Height="14" VerticalAlignment="Center"
+                                              Data="{StaticResource Geometry.AspectFramed}" />
                                     <TextBlock Classes="gallery-object-name"
                                                Text="{DynamicResource Gallery_FrameAppearanceCardTitle}"
                                                TextTrimming="CharacterEllipsis" />

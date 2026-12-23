@@ -8,6 +8,7 @@
         <converters:EnumEqualsConverter x:Key="EnumEqualsConverter" />
         <converters:ArgbColorToBrushConverter x:Key="ArgbColorToBrushConverter" />
         <converters:NullIfWhiteSpaceConverter x:Key="NullIfWhiteSpaceConverter" />
+        <converters:GalleryCardIconConverter x:Key="GalleryCardIconConverter" />
     </Application.Resources>
 
     <Application.Styles>
