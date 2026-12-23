@@ -4,13 +4,17 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using Parergon.App.Models.Appearance;
+using Parergon.App.Models.Templates;
 using Parergon.App.Models.Templates.Documents;
 using Parergon.App.Models.Templates.Studio;
 using Parergon.App.Services;
+using Parergon.App.Services.Appearance;
 using Parergon.App.Services.Configuration;
 using Parergon.App.Services.Localization;
 using Parergon.App.Services.Rendering;
@@ -1277,6 +1281,77 @@ public sealed class StudioInteractionViewTests
                 window.Close();
             }
         });
+
+    [Fact]
+    public Task Studio_preview_toolbar_uses_surface_backdrop_so_centre_mode_track_matches_other_segment_tracks() =>
+        AvaloniaTestRuntime.RunAsync(async () =>
+        {
+            var localization = new LocalizationService("zh-CN", preferencePath: null);
+            localization.Initialize();
+            var themeService = ThemeService.CreateInMemory();
+            themeService.Initialize();
+            using var studio = StudioMinimumLoopTests.CreateWorkspace();
+            await studio.InitializeAsync(TestContext.Current.CancellationToken);
+            studio.OpenDraft(StudioDraft.FromLibrary(StudioTestFixtures.Document()));
+
+            var view   = new StudioView { DataContext = studio };
+            var window = new Window { Content = view, Width = 1280, Height = 780, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                await DrainAsync(window, view);
+                studio.SelectCanvasCommand.Execute(null);
+                await DrainAsync(window, view);
+
+                var previewToolbar = view.FindStudioControl<Border>("StudioPreviewToolbar")!;
+                var centreMode     = view.FindStudioControl<Border>("StudioCentreMode")!;
+                var inspectorTrack = view.FindStudioControl<Border>("StudioCanvasBackgroundMode")!;
+
+                Assert.Contains("segment-track", centreMode.Classes);
+                Assert.Contains("segment-track", inspectorTrack.Classes);
+
+                foreach (var builtIn in BuiltInThemes.All)
+                {
+                    themeService.SetActiveTheme(builtIn.Id);
+                    foreach (var mode in new[] { ApplicationTheme.Light, ApplicationTheme.Dark })
+                    {
+                        themeService.SetTheme(mode);
+                        await DrainAsync(window, view);
+
+                        var expected        = ThemeService.BuildPalette(builtIn, mode);
+                        var toolbarColor    = Assert.IsAssignableFrom<ISolidColorBrush>(previewToolbar.Background).Color;
+                        var centreTrackColor = Assert.IsAssignableFrom<ISolidColorBrush>(centreMode.Background).Color;
+                        var otherTrackColor = Assert.IsAssignableFrom<ISolidColorBrush>(inspectorTrack.Background).Color;
+
+                        Assert.Equal(ToAvaloniaColor(expected.BackgroundSurface), toolbarColor);
+                        Assert.Equal(ToAvaloniaColor(expected.BackgroundMuted), centreTrackColor);
+                        Assert.Equal(otherTrackColor, centreTrackColor);
+
+                        var deltaL = Math.Abs(
+                            PerceptualColor.FromSrgb(centreTrackColor.R, centreTrackColor.G, centreTrackColor.B).L -
+                            PerceptualColor.FromSrgb(toolbarColor.R, toolbarColor.G, toolbarColor.B).L);
+                        Assert.True(deltaL >= 0.04d,
+                            $"{builtIn.Id} ({mode}) StudioCentreMode vs StudioPreviewToolbar deltaL={deltaL:F3} < 0.04");
+
+                        if (builtIn.Id == BuiltInThemes.ClassicThemeId)
+                        {
+                            Capture(view, mode == ApplicationTheme.Light
+                                ? "studio-centre-mode-light"
+                                : "studio-centre-mode-dark");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                view.DataContext = null;
+                window.Close();
+                themeService.ResetToDefault();
+            }
+        });
+
+    private static Color ToAvaloniaColor(ArgbColor color) =>
+        Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue);
 
     private static void AssertChevronCenter(Control host, PathIcon chevron)
     {
